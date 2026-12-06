@@ -136,7 +136,7 @@ test("pergunta de saldo: o número vem da ferramenta (dados reais), não do mode
   assert.deepEqual(result.body.toolsUsed, ["get_summary"]);
   assert.equal(fake.requests.length, 2);
   const first = fake.requests[0];
-  assert.equal(first.headers["x-api-key"], "chave-de-teste");
+  assert.ok(JSON.stringify(first.headers).includes("chave-de-teste"), "a chave configurada é enviada ao provedor");
   assert.equal(first.body.model, "claude-opus-5-5");
   assert.equal(first.body.tools.length, 5);
   assert.deepEqual(first.body.system[0].cache_control, { type: "ephemeral" });

@@ -17,6 +17,8 @@ import { ensureTransactionRequestIndex, requestIndexKey, requestIndexOptions } f
 import { FeatureFlag, AdminAudit, AdminNote, AppConfig, CouponUsage, Subscription, SupportTicket, registerAdminRoutes, seedAdminDefaults } from "./admin.js";
 import { accessDenied as policyAccessDenied, canManageUser, canAccessAdmin, canAccessSuperAdmin, effectiveRole } from "./admin-policy.js";
 import { DebtPlan, registerDebtPlanRoutes } from "./debt-plan.js";
+import { registerAssistantRoutes } from "./assistant-routes.js";
+import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
 import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
 
 dotenv.config();
@@ -114,6 +116,8 @@ const userSchema = new mongoose.Schema(
     termsAcceptedAt: { type: Date },
     privacyAcceptedAt: { type: Date },
     legalVersion: { type: String, maxlength: 20 },
+    assistantConsentAt: { type: Date },
+    assistantConsentVersion: { type: String, maxlength: 20 },
     accessStatus: { type: String, enum: ["active", "trial", "blocked"], default: "active" },
     trialEndsAt: { type: Date },
     blockedAt: { type: Date },
@@ -861,7 +865,7 @@ app.patch("/api/me/password", auth, async (req, res) => {
   }
 });
 
-const deleteAccount = userId => deleteUserData({User,Space,Member,Account,Transaction,PurchasePlan,Invite,DebtPlan,AuditLog,BackupSnapshot,MerchantCategoryMap,Subscription,CouponUsage,SupportTicket,AdminNote,AdminAudit,Session},userId);
+const deleteAccount = userId => deleteUserData({User,Space,Member,Account,Transaction,PurchasePlan,Invite,DebtPlan,AuditLog,BackupSnapshot,MerchantCategoryMap,Subscription,CouponUsage,SupportTicket,AdminNote,AdminAudit,Session,AssistantLog,AssistantUsage},userId);
 app.delete("/api/me", auth, async (req,res) => {
   if(ADMIN_EMAILS.has(String(req.user.email).toLowerCase()))return res.status(403).json({message:"O administrador principal não pode excluir a própria conta."});
   await deleteAccount(req.user._id);
@@ -1413,6 +1417,8 @@ app.patch("/api/admin/users/:userId/access", auth, adminOnly, asyncHandler(async
 
 registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser:(actor,target)=>canManageUser(actor,target,ADMIN_EMAILS),deleteAccount,sendRecovery:sendRecoveryForUser});
 registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction });
+// Assistente financeiro: atrás da chave "assistente" (desligada) e da variável ANTHROPIC_API_KEY.
+registerAssistantRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, userCanAccessSpace, spaceViewIds });
 
 app.use((_req, res) => res.status(404).json({ message: "Rota não encontrada." }));
 

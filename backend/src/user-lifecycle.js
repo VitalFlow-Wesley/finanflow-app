@@ -2,7 +2,7 @@ import { MfaCredential } from "./mfa.js";
 import mongoose from "mongoose";
 
 export async function deleteUserData(models, userId) {
-  const { User, Space, Member, Account, Transaction, PurchasePlan, Invite, DebtPlan, AuditLog, BackupSnapshot, MerchantCategoryMap, Subscription, CouponUsage, SupportTicket, AdminNote, AdminAudit, Session } = models;
+  const { User, Space, Member, Account, Transaction, PurchasePlan, Invite, DebtPlan, AuditLog, BackupSnapshot, MerchantCategoryMap, Subscription, CouponUsage, SupportTicket, AdminNote, AdminAudit, Session, AssistantLog, AssistantUsage } = models;
   await mongoose.connection.transaction(async session => {
     const memberships = await Member.find({ userId }).session(session).lean();
     const owned = await Space.find({ ownerId: userId }).session(session).lean();
@@ -35,5 +35,8 @@ export async function deleteUserData(models, userId) {
       [AdminAudit, { $or: [{ adminId: userId }, { targetUserId: userId }] }], [MfaCredential, { userId }], [Session, { userId }], [User, { _id: userId }]
     ];
     for (const [Model, filter] of filters) await Model.deleteMany(filter, { session });
+    // Assistente (opcional): registros técnicos e contadores diários da pessoa. Não há conversas guardadas.
+    if (AssistantLog) await AssistantLog.deleteMany({ userId }, { session });
+    if (AssistantUsage) await AssistantUsage.deleteMany({ scope: "user-day", key: { $regex: `^${String(userId)}:` } }, { session });
   });
 }

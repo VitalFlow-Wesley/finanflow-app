@@ -1,52 +1,34 @@
-# FinanFlow production deploy
+# Publicação do FinanFlow (produção)
 
-This repository is a monorepo. Each production service must point to its own app folder.
+Produção usa **Vercel** (site) e **Render** (API). O repositório é um monorepo e cada serviço aponta para a sua pasta. A Railway **não** é mais usada (o período de teste terminou).
 
-## Frontend on Vercel
+## Site na Vercel
 
-- Root directory: `frontend`
-- Build command: `npm run build`
-- Output directory: `dist`
-- Required environment variable:
-  - `VITE_API_URL`: public HTTPS URL of the Railway backend, without a trailing slash.
+- Pasta raiz (Root Directory): `frontend`
+- Instalação e build: definidos em `frontend/vercel.json` (`pnpm`), saída `dist`.
+- **Não é preciso `VITE_API_URL` em produção.** O `vercel.json` repassa `/api/*` para `https://finanflow-api.onrender.com/api/*`, então o navegador conversa sempre com o próprio endereço do site (sem CORS entre domínios e com o cookie de sessão no mesmo endereço). `VITE_API_URL` serve só para o desenvolvimento local.
+- Se o endereço da API mudar, altere o `destination` em `frontend/vercel.json`.
 
-## Backend on Railway
+## API no Render
 
-- Root Directory: `/backend`
-- Config File Path, if Railway asks for it: `/backend/railway.json`
-- Start Command: `npm start`
-- Healthcheck Path: `/api/health`
+Definida em `render.yaml` (serviço `finanflow-api`, pasta `backend`, `node src/server.js`, verificação de saúde em `/api/health`, deploy automático a cada commit).
 
-Required backend variables:
+Variáveis obrigatórias (painel do Render, nunca no repositório):
 
-- `MONGODB_URI`
-- `JWT_SECRET`
-- `CORS_ORIGIN`
-- `FRONTEND_URL`
+- `MONGODB_URI`: conexão do MongoDB Atlas (com o nome do banco).
+- `JWT_SECRET`: segredo aleatório com pelo menos 32 caracteres.
+- `CORS_ORIGIN`: endereço **exato** do site, sem barra no final (hoje `https://vitalflow.ia.br`). O servidor confere o cabeçalho `Origin` em todo pedido que altera dados, inclusive os que passam pelo proxy da Vercel; um valor diferente do endereço real do site derruba login e cadastro com erro 403.
+- `FRONTEND_URL`: o mesmo endereço do site; entra nos links de recuperação de senha e de convite.
+- `ADMIN_EMAILS`: e-mails de administradores, separados por vírgula.
 
-Optional but needed for password reset email:
+Opcionais: `RESEND_API_KEY` e `EMAIL_FROM` (e-mails de recuperação de senha); `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI` (ver `GOOGLE-LOGIN.md`).
 
-- `RESEND_API_KEY`
-- `EMAIL_FROM`
+## Conferir depois de publicar
 
-## Production validation
+1. Abrir `https://finanflow-api.onrender.com/api/health`: deve responder `{"ok":true,"app":"FinanFlow API","database":"connected"}`.
+2. Entrar no site e abrir o painel inicial; os cartões devem mostrar valores, não "Aguardando dados".
+3. Fazer um cadastro ou login de teste para confirmar que o `CORS_ORIGIN` está certo.
 
-After Railway deploys the backend, open:
+## Plano gratuito do Render
 
-```txt
-https://your-api.up.railway.app/api/health
-```
-
-Expected response:
-
-```json
-{
-  "ok": true,
-  "app": "FinanFlow API",
-  "database": "connected"
-}
-```
-
-If Railway returns `Application not found`, the public domain is pointing to the wrong service or the service has not deployed.
-
-After the API healthcheck works, redeploy the Vercel frontend with `VITE_API_URL` pointing to that exact Railway URL.
+Em plano gratuito a API **dorme quando fica ociosa** e a primeira chamada leva de 30 a 60 segundos. O app tenta de novo por até 60 segundos para leituras, mas escritas e o futuro assistente sofrem com a espera. Opções: um plano pago (recomendado quando houver mais usuários) ou um monitor externo chamando `/api/ready` a cada 10 minutos (gratuito, porém frágil).

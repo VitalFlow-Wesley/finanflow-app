@@ -1,12 +1,13 @@
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm } from "./form-state.js";
 import { getCoupleMenuState } from "./space-menu.js";
 import OrionBrand from "./OrionBrand.jsx";
 import MultiAccounts from "./MultiAccounts.jsx";
+import Assistant from "./Assistant.jsx";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
 import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
@@ -41,6 +42,7 @@ const menu = [
   { label: "Contas", shortLabel: "Contas", icon: CreditCard },
   { label: "Planejamento", shortLabel: "Planejar", icon: TrendingUp },
   { label: "Relatórios", shortLabel: "Relatórios", icon: ChartPie },
+  { label: "Assistente", shortLabel: "Assistente", icon: Sparkles },
 ];
 
 function CoupleHeartsIcon({ size = 22, ...props }) {
@@ -178,7 +180,9 @@ async function apiAttempt(path, options, timeoutMs) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (response.status === 401 && readStoredUser() && path !== "/api/auth/login") window.dispatchEvent(new Event("finanflow:unauthorized"));
-      throw new Error(data.message || "A API não conseguiu concluir esta operação.");
+      const failure = new Error(data.message || "A API não conseguiu concluir esta operação.");
+      if (data.code) failure.code = data.code;
+      throw failure;
     }
     return data;
   } catch (error) {
@@ -861,7 +865,7 @@ export default function App() {
         </div>
 
         <nav className="sidebar-nav">
-          {menu.filter(({label})=>{const key={Planejamento:"planejamento","Relatórios":"relatorios"}[label];return !key||platformFeatures[key]!==false;}).map(({ label, shortLabel, icon: Icon }) => (
+          {menu.filter(({label})=>{if(label==="Assistente")return platformFeatures.assistente===true;const key={Planejamento:"planejamento","Relatórios":"relatorios"}[label];return !key||platformFeatures[key]!==false;}).map(({ label, shortLabel, icon: Icon }) => (
             <button key={label} className={activeMenu === label ? "active" : ""} onClick={() => setActiveMenu(label)} aria-label={label}>
               <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
               <span className="nav-label-full">{label}</span>
@@ -924,6 +928,7 @@ export default function App() {
         {activeMenu === "Planejamento" && debtPlanOpen && <DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly />}
         {activeMenu === "Planejamento" && !debtPlanOpen && <Planejamento openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} />}
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
+        {activeMenu === "Assistente" && platformFeatures.assistente === true && <Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} />}
         {activeMenu === "Configurações" && <Config reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} />}
         {activeMenu === "Casal" && <Casal coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {dueTransactions.length > 0 && !transactionFormOpen && <DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={markTransactionPaid} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} />}

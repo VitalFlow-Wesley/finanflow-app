@@ -7,6 +7,7 @@ import "./product-fix.css";
 import "./green-wallet-theme.css";
 import "./premium-redesign.css";
 import "./accounts.css";
+import "./assistant.css";
 import "./orion-theme.css";
 import { resolveBrand } from "./orion-tokens.js";
 

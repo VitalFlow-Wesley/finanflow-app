@@ -169,3 +169,28 @@ test("a rejected proposal never returns an executable input", () => {
   const result = evaluateAction("create_transaction", expense({ amount: -1 }), ctx());
   assert.equal(result.input, undefined);
 });
+
+test("consultas do assistente: contas, gastos por categoria e 'posso comprar?'", () => {
+  assert.equal(evaluateAction("list_accounts", {}, ctx()).decision, "execute");
+  assert.equal(evaluateAction("list_accounts", { limit: 3 }, ctx()).decision, "invalid");
+  assert.equal(evaluateAction("spending_by_category", {}, ctx()).decision, "execute");
+  assert.equal(evaluateAction("spending_by_category", { month: "2026-12" }, ctx()).decision, "execute");
+  assert.equal(evaluateAction("spending_by_category", { from: "2026-12-01", to: "2026-12-31" }, ctx()).decision, "execute");
+  assert.equal(evaluateAction("spending_by_category", { month: "2026-12", from: "2026-12-01" }, ctx()).decision, "invalid");
+  assert.equal(evaluateAction("spending_by_category", { from: "2026-12-31", to: "2026-12-01" }, ctx()).decision, "invalid");
+  assert.equal(evaluateAction("can_i_buy", { total: 1200 }, ctx()).input.installments, 1);
+  assert.equal(evaluateAction("can_i_buy", { total: 1200, installments: 12 }, ctx()).decision, "execute");
+  assert.equal(evaluateAction("can_i_buy", {}, ctx()).decision, "clarify");
+  for (const bad of [{ total: "1200" }, { total: -5 }, { total: 100, installments: 0 }, { total: 100, installments: 121 }, { total: 100, installments: 2.5 }]) {
+    assert.equal(evaluateAction("can_i_buy", bad, ctx()).decision, "invalid", JSON.stringify(bad));
+  }
+});
+
+test("as consultas novas são só de leitura e não expõem identidade", () => {
+  for (const name of ["list_accounts", "spending_by_category", "can_i_buy"]) {
+    assert.equal(ACTIONS[name].access, "read", name);
+    const definition = toToolDefinitions().find((item) => item.name === name);
+    for (const forbidden of FORBIDDEN_MODEL_FIELDS) assert.ok(!Object.keys(definition.parameters.properties).includes(forbidden), `${name} expõe ${forbidden}`);
+    assert.equal(definition.parameters.additionalProperties, false);
+  }
+});

@@ -33,7 +33,9 @@ const fields = {
   from: { kind: "date", label: "Data inicial", description: "Início do período (AAAA-MM-DD)." },
   to: { kind: "date", label: "Data final", description: "Fim do período (AAAA-MM-DD)." },
   month: { kind: "month", label: "Mês", description: "Mês no formato AAAA-MM; omitido = mês atual." },
-  limit: { kind: "int", min: 1, max: 50, label: "Limite", description: "Quantidade máxima de itens (1 a 50)." }
+  limit: { kind: "int", min: 1, max: 50, label: "Limite", description: "Quantidade máxima de itens (1 a 50)." },
+  total: { kind: "money", label: "Valor total", description: "Valor total da compra em reais, número positivo com até 2 casas decimais." },
+  installments: { kind: "int", min: 1, max: 120, label: "Parcelas", description: "Número de parcelas mensais (1 a 120); omitido = 1 (à vista)." }
 };
 
 function pick(names, required = []) {
@@ -67,6 +69,26 @@ export const ACTIONS = Object.freeze({
     description: "Resume receitas, despesas e saldo de um mês.",
     access: "read", risk: "read", reversible: true,
     fields: pick(["month"])
+  },
+  list_accounts: {
+    description: "Lista as contas com saldo atual e saldo inicial, mais o saldo do vale-refeição (separado das contas).",
+    access: "read", risk: "read", reversible: true,
+    fields: {}
+  },
+  spending_by_category: {
+    description: "Soma as despesas por categoria em um mês (AAAA-MM) ou em um período (from/to), separando o que já foi pago do que ainda está pendente. Não inclui dívidas nem metas.",
+    access: "read", risk: "read", reversible: true,
+    fields: pick(["month", "from", "to"]),
+    refine(input) {
+      if (input.month && (input.from || input.to)) throw new InputError("Use o mês OU o período, não os dois.");
+      if (input.from && input.to && input.from > input.to) throw new InputError("A data inicial não pode ser depois da final.");
+    }
+  },
+  can_i_buy: {
+    description: "Simula se uma compra cabe no saldo livre seguro atual, dividindo o valor total em parcelas mensais.",
+    access: "read", risk: "read", reversible: true,
+    fields: pick(["total", "installments"], ["total"]),
+    defaults: { installments: 1 }
   },
   set_transaction_status: {
     description: "Marca um lançamento como pago ou pendente.",

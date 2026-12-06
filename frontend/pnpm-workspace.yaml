@@ -3,7 +3,8 @@ packages:
 minimumReleaseAgeExclude:
   - dompurify@3.4.18
 overrides:
-  dompurify: ^3.4.18
+  dompurify: ^3.5.0
+  "cross-spawn@<7.1.1": ^7.1.2
   "brace-expansion@<2": ^1.1.21
   "brace-expansion@>=2 <3": ^2.1.7
   "brace-expansion@>=3": ^5.0.13

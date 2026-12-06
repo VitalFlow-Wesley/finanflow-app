@@ -106,6 +106,15 @@ Fluxos que não podem regredir, derivados das rotas e dos testes existentes. Cad
 4. **Acesso de escrita:** a sessão não consegue dar push em `finanflow-app` porque o GitHub App da Claude não está instalado nele. Para eu abrir PRs, instale-o em https://github.com/apps/claude/installations/select_target.
 5. **CI:** rodar `quality.yml` para validar os 29 testes de backend que aqui ficaram bloqueados.
 
+## Atualização de 06/12/2026: deploy esclarecido
+
+Informação trazida pelo dono do produto e conferida no código:
+- **A produção é Vercel (site) + Render (API).** O site chama `/api` e o `vercel.json` repassa para `finanflow-api.onrender.com`. A Railway terminou o período de teste e não hospeda a API. Os arquivos que ainda citavam Railway foram corrigidos (`DEPLOYMENT.md`, `README.md`, `GOOGLE-LOGIN.md`, `PRODUCTION-CHECKLIST.md`, `frontend/env.example`; `backend/railway.json` removido). Isso resolve o risco 1 da tabela abaixo e a pergunta 1 da seção 6.
+- `VITE_API_URL` não é usada em produção (só no desenvolvimento local).
+- **`CORS_ORIGIN`**: o servidor confere o cabeçalho `Origin` em todo pedido que altera dados, mesmo via proxy da Vercel. Os documentos tratam `https://vitalflow.ia.br` como o endereço do site, então o valor do `render.yaml` provavelmente está certo; a confirmação é o login funcionar. Precisa ser o endereço exato, sem barra no final.
+- **Segredos:** nenhum segredo no código atual nem nos 267 commits de `main` (padrões de URL do MongoDB, chaves da Anthropic, Resend e AWS, chave privada, `JWT_SECRET` literal), e nenhum `.env` foi versionado. Não cobre outras branches, o painel do Render/Vercel/Atlas nem outros formatos de segredo.
+- **Pendência de texto legal:** a Política de Privacidade dentro do app (`App.jsx`, seção "Compartilhamento e operadores") cita "Vercel, Railway, MongoDB e Resend". Se a Railway não é mais usada, o texto deve citar o Render. É texto legal versionado (`LEGAL_VERSION`), então a mudança e a necessidade de novo consentimento são decisão do dono do produto, não foram alteradas.
+
 ## 7. Próximos passos (após a Fase 0)
 
 1. Fase 1 / OR-004: consolidar os CSS em tokens e componentes ORION (identidade já definida).

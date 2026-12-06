@@ -14,6 +14,8 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      # CORS_ORIGIN e FRONTEND_URL devem ser o endereço EXATO do site (sem barra no final).
+      # O valor real fica no painel do Render; confira se bate com o domínio da Vercel.
       - key: CORS_ORIGIN
         value: https://vitalflow.ia.br
       - key: FRONTEND_URL

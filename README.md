@@ -23,7 +23,7 @@ O FinanFlow já está em fase de MVP funcional avançado. Ele possui:
 
 ```txt
 frontend/  Aplicação React + Vite para Vercel
-backend/   API Node.js + Express + MongoDB para Railway
+backend/   API Node.js + Express + MongoDB para Render
 ```
 
 ## Stack
@@ -32,20 +32,18 @@ backend/   API Node.js + Express + MongoDB para Railway
 - Backend: Node.js + Express
 - Banco: MongoDB Atlas
 - Deploy frontend: Vercel
-- Deploy backend: Railway
+- Deploy backend: Render (`render.yaml`); a Railway não é mais usada
 - E-mail de recuperação: Resend, quando configurado
 
 ## Configuração de produção
 
-No frontend da Vercel, configure:
-
-- `VITE_API_URL`: URL pública HTTPS do backend, sem barra no final.
+No frontend da Vercel não é preciso configurar a URL da API: em produção o site chama `/api/...` e o `vercel.json` repassa para o backend no Render. `VITE_API_URL` só vale no desenvolvimento local.
 
 No backend, configure:
 
 - `MONGODB_URI`: conexão do MongoDB Atlas.
 - `JWT_SECRET`: segredo aleatório com pelo menos 32 caracteres.
-- `CORS_ORIGIN`: origens permitidas separadas por vírgula, incluindo a URL da Vercel.
+- `CORS_ORIGIN`: endereço **exato** do site (por exemplo `https://vitalflow.ia.br`, sem barra no final); várias origens separadas por vírgula. O servidor compara com o cabeçalho `Origin` do navegador mesmo quando o pedido passa pelo proxy da Vercel, então um valor errado faz o login falhar com erro 403.
 - `FRONTEND_URL`: URL pública do frontend para links de recuperação de senha.
 - `RESEND_API_KEY`: chave do Resend para recuperação de senha por e-mail.
 - `EMAIL_FROM`: remetente autorizado no Resend.

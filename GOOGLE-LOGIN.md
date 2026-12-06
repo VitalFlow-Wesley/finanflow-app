@@ -8,18 +8,18 @@ O FinanFlow usa OAuth 2.0 com OpenID Connect. O servidor valida o ID token emiti
 2. Em **APIs e serviços → Credenciais**, crie uma credencial do tipo **ID do cliente OAuth**, aplicação **Web**.
 3. Adicione esta URI de redirecionamento autorizada:
 
-   `https://finanflow-api-production.up.railway.app/api/auth/google/callback`
+   `https://finanflow-api.onrender.com/api/auth/google/callback`
 
 4. Copie o ID do cliente e o segredo gerados.
 
-## Variáveis da Railway
+## Variáveis do Render
 
 Defina estas variáveis no serviço da API e faça um novo deploy:
 
 ```text
 GOOGLE_CLIENT_ID=<ID do cliente OAuth>
 GOOGLE_CLIENT_SECRET=<segredo do cliente OAuth>
-GOOGLE_REDIRECT_URI=https://finanflow-api-production.up.railway.app/api/auth/google/callback
+GOOGLE_REDIRECT_URI=https://finanflow-api.onrender.com/api/auth/google/callback
 FRONTEND_URL=https://vitalflow.ia.br
 NODE_ENV=production
 ```

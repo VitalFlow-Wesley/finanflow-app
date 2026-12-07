@@ -8,7 +8,6 @@ import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransactio
 import { getCoupleMenuState } from "./space-menu.js";
 import OrionBrand from "./OrionBrand.jsx";
 import MultiAccounts from "./MultiAccounts.jsx";
-import Assistant from "./Assistant.jsx";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
 import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
@@ -16,6 +15,7 @@ import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
 import commitmentsCalendarIcon from "./assets/financial-icons/commitments-calendar.webp";
 import safeShieldIcon from "./assets/financial-icons/safe-shield.webp";
 const AdminApp = lazy(() => import("./AdminApp.jsx"));
+const Assistant = lazy(() => import("./Assistant.jsx"));
 const LazyDebtPlanPage = lazy(() => import("./DebtPlan.jsx"));
 const LazyDebtPlanReport = lazy(() => import("./DebtPlan.jsx").then(module => ({ default: module.DebtPlanReport })));
 const MfaPanel = lazy(() => import("./MfaPanel.jsx"));
@@ -960,7 +960,7 @@ export default function App() {
         {activeMenu === "Planejamento" && debtPlanOpen && <DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly />}
         {activeMenu === "Planejamento" && !debtPlanOpen && <Planejamento openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} />}
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
-        {activeMenu === "Assistente" && platformFeatures.assistente === true && <Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} />}
+        {activeMenu === "Assistente" && platformFeatures.assistente === true && <Suspense fallback={<p role="status">Carregando assistente...</p>}><Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} /></Suspense>}
         {activeMenu === "Configurações" && <Config reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} />}
         {activeMenu === "Casal" && <Casal coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {dueTransactions.length > 0 && !transactionFormOpen && <DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={markTransactionPaid} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} />}

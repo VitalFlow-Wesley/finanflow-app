@@ -37,7 +37,7 @@ before(async () => {
   sessions = mongoose.connection.collection("sessions");
   const probe = createServer().listen(0, "127.0.0.1"); await once(probe, "listening");
   const port = probe.address().port; await new Promise((resolve) => probe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("remember"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "boss@example.test", CORS_ORIGIN: origin, RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("remember"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "boss@example.test", AUTH_RATE_LIMIT_MAX: "500", CORS_ORIGIN: origin, RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (c) => logs += c); server.stderr.on("data", (c) => logs += c);
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* subindo */ } await new Promise((r) => setTimeout(r, 100)); }

@@ -89,7 +89,8 @@ test("5) 'sair de todos' revoga as outras sessões e a atual", async () => {
   assert.equal(out.status, 200, JSON.stringify(out.body));
   assert.equal((await request("/api/me", phone.cookie)).status, 401, "a outra sessão tem que cair");
   assert.equal((await request("/api/me", laptop.cookie)).status, 401, "a sessão atual também");
-  assert.equal(await sessions.countDocuments({ userId: new mongoose.Types.ObjectId((await login("bia@example.test")).body.user._id) }), 1, "só a sessão nova da outra pessoa existe");
+  const ana = await mongoose.connection.collection("users").findOne({ email: "ana@example.test" });
+  assert.equal(await sessions.countDocuments({ userId: ana._id }), 0, "nenhuma sessão da pessoa pode sobrar no servidor");
 });
 
 test("6) pessoa A nunca revoga nem usa a sessão da pessoa B", async () => {

@@ -82,7 +82,7 @@ function rateLimit({ windowMs, max }) {
 }
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 10 });
-const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5 });
+const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 5 });
 
 app.use(cors({
   origin(origin, callback) {

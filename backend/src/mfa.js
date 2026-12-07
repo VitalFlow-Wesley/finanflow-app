@@ -49,7 +49,7 @@ export function registerMfaRoutes(app, { User, Session, auth, adminOnly, authLim
     });
     req.user.mfaVersion = nextVersion;
     req.user.mfaEnabled = true;
-    await setSession(res, req.user, true);
+    await setSession(res, req.user, true, req.authSession.remembered === true);
     res.json({ user: publicUser(req.user, true), recoveryCodes: codes });
   }));
   app.post("/api/auth/mfa/verify", authLimiter, auth, route(async (req, res) => {
@@ -66,7 +66,7 @@ export function registerMfaRoutes(app, { User, Session, auth, adminOnly, authLim
     }
     if (!changed?.modifiedCount) return res.status(400).json({ message: "Código inválido ou já utilizado." });
     await Session.deleteOne({ _id: req.authSession._id });
-    await setSession(res, req.user, true);
+    await setSession(res, req.user, true, req.authSession.remembered === true);
     res.json({ user: publicUser(req.user, true) });
   }));
 }

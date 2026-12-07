@@ -302,7 +302,7 @@ export default function App() {
   useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => setMessage(error.message)); }, [user]);
   useEffect(() => {
     if (!googleAuthResult.token) { if (googleAuthResult.error) setMessage(googleAuthResult.error); return; }
-    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); });
+    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: takeGoogleRemember() }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); });
   }, [googleAuthResult]);
 
 
@@ -402,7 +402,7 @@ export default function App() {
     try {
       const path = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
       setMessage("Conectando ao servidor. O primeiro acesso pode levar um minuto...");
-      const data = await api(path, { method: "POST", body: JSON.stringify(authForm) });
+      const data = await api(path, { method: "POST", body: JSON.stringify(authMode === "login" ? authForm : { ...authForm, remember: undefined }) });
       clearUserState();
       localStorage.removeItem("finanflow_token");
       localStorage.setItem("finanflow_user", JSON.stringify(data.user));
@@ -787,6 +787,16 @@ export default function App() {
     spaceRequestId.current += 1;
   }
 
+  async function logoutEverywhere() {
+    try { await api("/api/auth/logout-all", { method: "POST", body: JSON.stringify({}) }); } catch (error) { setMessage(error.message); return; }
+    localStorage.removeItem("finanflow_token");
+    localStorage.removeItem("finanflow_user");
+    clearUserState();
+    setAuthMode("login");
+    setMessage("Você saiu de todos os dispositivos. Entre novamente para continuar.");
+    setUser(null);
+  }
+
   async function logout() {
     try { await api("/api/auth/logout", { method: "POST" }); } catch (error) { setMessage(error.message); return; }
     localStorage.removeItem("finanflow_token");
@@ -961,7 +971,7 @@ export default function App() {
         {activeMenu === "Planejamento" && !debtPlanOpen && <Planejamento openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} />}
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
         {activeMenu === "Assistente" && platformFeatures.assistente === true && <Suspense fallback={<p role="status">Carregando assistente...</p>}><Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} /></Suspense>}
-        {activeMenu === "Configurações" && <Config reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} />}
+        {activeMenu === "Configurações" && <Config logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} />}
         {activeMenu === "Casal" && <Casal coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {dueTransactions.length > 0 && !transactionFormOpen && <DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={markTransactionPaid} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} />}
         {transactionToDelete && <ConfirmationModal confirmation={{ eyebrow: "Excluir lançamento", title: `Excluir “${transactionToDelete.description}”?`, description: `${transactionToDelete.type === "receita" ? "A receita de" : "O valor de"} ${money(transactionToDelete.amount)} será removido do seu histórico.`, note: transactionToDelete.seriesId && transactionToDelete.recurrence === "monthly" ? "Esta é uma conta fixa. Todas as repetições, inclusive as dos próximos meses, também serão excluídas." : transactionToDelete.seriesId && Number(transactionToDelete.installmentCount || 1) > 1 ? `Este lançamento faz parte de um parcelamento. Todas as ${transactionToDelete.installmentCount} parcelas serão excluídas.` : "Somente este lançamento será excluído. Essa ação ficará registrada no histórico de segurança.", confirmLabel: "Excluir lançamento" }} loading={loading} close={() => setTransactionToDelete(null)} confirm={confirmDeleteTransaction} />}
@@ -1021,6 +1031,10 @@ function VerifyEmailScreen({ token, onComplete }) {
   return <main className="auth-page"><section className="auth-card"><span className="eyebrow">Segurança da conta</span><h1>{state === "confirming" ? "Confirmando…" : state === "success" ? "E-mail confirmado" : "Não foi possível confirmar"}</h1><p>{message || "Validando seu link de segurança."}</p><a className="auth-submit verify-return" href="/" onClick={onComplete}>{state === "success" ? "Continuar para o FinanFlow" : "Voltar ao FinanFlow"}</a></section></main>;
 }
 
+function takeGoogleRemember() {
+  try { const value = sessionStorage.getItem("finanflow_remember") === "1"; sessionStorage.removeItem("finanflow_remember"); return value; } catch { return false; }
+}
+
 function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthForm, handleAuth, loading, message, setMessage }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
@@ -1036,6 +1050,7 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
     if (!isLogin && !authForm.acceptLegal) { setMessage("Aceite os Termos de Uso e a Política de Privacidade para criar sua conta com Google."); return; }
     if (!googleAvailable) { setMessage("O login com Google está sendo configurado. Use e-mail e senha por enquanto."); return; }
     const baseUrl = import.meta.env.DEV ? (API_URL || window.location.origin) : "https://finanflow-api.onrender.com";
+    try { if (isLogin && authForm.remember === true) sessionStorage.setItem("finanflow_remember", "1"); else sessionStorage.removeItem("finanflow_remember"); } catch { /* sem armazenamento: segue sem lembrar */ }
     window.location.assign(baseUrl + "/api/auth/google?intent=" + (isLogin ? "login" : "register"));
   }
 
@@ -1086,6 +1101,7 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
             </span>
           </div>
           {!isLogin && <label className="legal-consent"><input type="checkbox" checked={Boolean(authForm.acceptLegal)} onChange={(event) => setAuthForm({ ...authForm, acceptLegal: event.target.checked })} required /><span>Li e aceito os <a href="/termos" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>}
+          {isLogin && <label className="remember-me"><input type="checkbox" checked={authForm.remember === true} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim neste dispositivo por 30 dias<small>Não vale para contas administrativas. Use só em aparelho seu.</small></span></label>}
           {isLogin && <button className="auth-forgot" type="button" onClick={forgotPassword}>Esqueci minha senha</button>}
           <button className="auth-submit" disabled={loading}>{loading ? "Aguarde..." : isLogin ? "Entrar" : "Criar conta"}</button>
         </form>
@@ -1692,7 +1708,7 @@ function AdminPanel() {
   </section>;
 }
 
-function Config({ reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions }) {
+function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions }) {
   const [confirmation, setConfirmation] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(() => user?.profilePhoto || "");
   const [pendingPhoto, setPendingPhoto] = useState("");
@@ -1854,6 +1870,7 @@ function Config({ reserve, setReserve, saveReserve, user, setUser, firstName, em
         <div className="data-action-grid">
           <button type="button" className="data-action" onClick={exportData}><FileDown size={24} /><span><strong>Exportar dados</strong><small>Baixe seus dados financeiros.</small></span></button>
           <button type="button" className="data-action" onClick={logout}><LogOut size={24} /><span><strong>Sair da conta</strong><small>Encerre sua sessão neste dispositivo.</small></span></button>
+          <button type="button" className="data-action" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Segurança da conta", title: "Sair de todos os dispositivos?", description: "Sua conta será desconectada em todos os aparelhos e navegadores, inclusive neste. Você terá de entrar de novo com e-mail e senha.", note: "Isso não apaga nenhum dado. Use se perdeu um aparelho ou entrou em um computador de outra pessoa.", confirmLabel: "Sair de todos", action: logoutEverywhere })}><ShieldCheck size={24} /><span><strong>Sair de todos os dispositivos</strong><small>Encerra todas as sessões abertas.</small></span></button>
           <button type="button" className="data-action danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData })}><Database size={24} /><span><strong>Zerar dados financeiros</strong><small>Remove lançamentos e saldos.</small></span></button>
           <button type="button" className="data-action danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", typeToConfirm: "APAGAR", action: deleteUserAccount })}><Trash2 size={24} /><span><strong>Apagar conta</strong><small>Ação irreversível.</small></span></button>
         </div>

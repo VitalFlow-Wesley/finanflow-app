@@ -24,3 +24,8 @@
 .duplicate-warning{display:grid;gap:4px;margin:10px 0;padding:10px 12px;border:1px solid #f3a62b;border-radius:12px;background:#fff7e8;color:#7a4b00}
 .undo-bar{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#0b2a22;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .undo-bar button{min-height:40px;padding:6px 14px;border-radius:10px}
+
+/* Onda 3: "Lembrar de mim" na entrada */
+.auth-card .remember-me { display:flex!important; flex-direction:row!important; align-items:flex-start; gap:10px; font-size:.86rem!important; font-weight:700!important; line-height:1.4; }
+.auth-card .remember-me input { width:20px!important; min-width:20px; height:20px!important; min-height:20px!important; margin-top:1px; padding:0!important; flex:0 0 auto; accent-color:#078a5a; box-shadow:none!important; }
+.auth-card .remember-me small { display:block; margin-top:2px; font-size:.78rem; font-weight:500; color:#5b7a6f; }

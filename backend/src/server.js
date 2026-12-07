@@ -266,20 +266,29 @@ const Invite = mongoose.model("Invite", inviteSchema);
 const AuditLog = mongoose.model("AuditLog", auditLogSchema);
 const BackupSnapshot = mongoose.model("BackupSnapshot", backupSnapshotSchema);
 
-const Session = mongoose.model("Session", new mongoose.Schema({ userId: { type: mongoose.Schema.Types.ObjectId, index: true }, tokenHash: { type: String, unique: true }, mfaVerified: { type: Boolean, default: false }, mfaVersion: { type: Number, default: 0 }, expiresAt: { type: Date, expires: 0 } }, { timestamps: true }));
+const Session = mongoose.model("Session", new mongoose.Schema({ userId: { type: mongoose.Schema.Types.ObjectId, index: true }, tokenHash: { type: String, unique: true }, remembered: { type: Boolean, default: false },
+  mfaVerified: { type: Boolean, default: false }, mfaVersion: { type: Number, default: 0 }, expiresAt: { type: Date, expires: 0 } }, { timestamps: true }));
 
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
-function createToken(user) {
-  return jwt.sign({ userId: user._id.toString(), email: user.email, passwordVersion: Number(user.passwordVersion || 0), jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: effectiveRole(user, ADMIN_EMAILS) === "USER" ? "8h" : "1h", issuer: "finanflow" });
+const SESSION_HOURS = { admin: 1, user: 8, remembered: 720 };
+// Server-side rule: only normal users can ever hold a remembered (30 day) session. Administrators are always 1 hour.
+function sessionHours(user, remember = false) {
+  if (effectiveRole(user, ADMIN_EMAILS) !== "USER") return SESSION_HOURS.admin;
+  return remember === true ? SESSION_HOURS.remembered : SESSION_HOURS.user;
+}
+function createToken(user, remember = false) {
+  return jwt.sign({ userId: user._id.toString(), email: user.email, passwordVersion: Number(user.passwordVersion || 0), jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: sessionHours(user, remember) + "h", issuer: "finanflow" });
 }
 
 const SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-finanflow_session" : "finanflow_session";
 const sessionOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" };
-async function setSession(res, user, mfaVerified = false) {
-  const token = createToken(user);
-  await Session.create({ userId: user._id, mfaVerified, mfaVersion: Number(user.mfaVersion || 0), tokenHash: hashResetToken(token), expiresAt: new Date(jwt.decode(token).exp * 1000) });
-  res.cookie(SESSION_COOKIE, token, { ...sessionOptions, maxAge: (effectiveRole(user, ADMIN_EMAILS) === "USER" ? 8 : 1) * 3600000 });
+async function setSession(res, user, mfaVerified = false, remember = false) {
+  const hours = sessionHours(user, remember);
+  const remembered = hours === SESSION_HOURS.remembered;
+  const token = createToken(user, remembered);
+  await Session.create({ userId: user._id, mfaVerified, mfaVersion: Number(user.mfaVersion || 0), remembered, tokenHash: hashResetToken(token), expiresAt: new Date(jwt.decode(token).exp * 1000) });
+  res.cookie(SESSION_COOKIE, token, { ...sessionOptions, maxAge: hours * 3600000 });
   res.set("Cache-Control", "no-store");
 }
 
@@ -806,7 +815,7 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
     user.loginLockedUntil = undefined;
     user.lastLoginAt = new Date();
     await user.save();
-    await setSession(res, user);
+    await setSession(res, user, false, req.body?.remember === true);
     res.json({ user: publicUser(user, false) });
   } catch (error) {
     if (error instanceof InputError) return res.status(401).json({ message: "E-mail ou senha inválidos." });
@@ -819,9 +828,16 @@ app.post("/api/auth/session", authLimiter, async (req, res) => {
   if (!code || code.length > 100) return res.status(401).json({ message: "Confirmação de login inválida." });
   const user = await User.findOneAndUpdate({ oauthExchangeHash: hashResetToken(code), oauthExchangeExpiresAt: { $gt: new Date() } }, { $unset: { oauthExchangeHash: 1, oauthExchangeExpiresAt: 1 } }, { new: true });
   if (!user || accessDenied(user)) return res.status(401).json({ message: "Confirmação de login expirada." });
-  await setSession(res, user);
+  await setSession(res, user, false, req.body?.remember === true);
   res.json({ user: publicUser(user, false) });
 });
+app.post("/api/auth/logout-all", auth, asyncHandler(async (req, res) => {
+  if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({ message: "Origem inválida." });
+  const result = await Session.deleteMany({ userId: req.user._id });
+  res.clearCookie(SESSION_COOKIE, sessionOptions);
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, revoked: result.deletedCount || 0 });
+}));
 app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({message:"Origem inválida."}); const token=readCookie(req,SESSION_COOKIE); if(token)await Session.deleteOne({tokenHash:hashResetToken(token)}); res.clearCookie(SESSION_COOKIE, sessionOptions); res.set("Cache-Control","no-store"); res.json({ ok: true }); });
 
 registerMfaRoutes(app, { User, Session, auth, adminOnly, authLimiter, setSession, publicUser, JWT_SECRET });

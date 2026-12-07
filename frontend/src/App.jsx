@@ -1825,7 +1825,7 @@ function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setU
         </div>
       </section>
 
-      <PasswordSettings logout={logout} />
+      <PasswordSettings logout={logout} onLogoutAll={() => setConfirmation({ eyebrow: "Segurança da conta", title: "Sair de todos os dispositivos?", description: "Sua conta será desconectada em todos os aparelhos e navegadores, inclusive neste. Você terá de entrar de novo com e-mail e senha.", note: "Isso não apaga nenhum dado. Use se perdeu um aparelho ou entrou em um computador de outra pessoa.", confirmLabel: "Sair de todos", action: logoutEverywhere })} />
 
       <section className="settings-card settings-protection">
         <SettingsTitle number="4" icon={ShieldCheck} title="Proteção financeira" />
@@ -1870,7 +1870,6 @@ function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setU
         <div className="data-action-grid">
           <button type="button" className="data-action" onClick={exportData}><FileDown size={24} /><span><strong>Exportar dados</strong><small>Baixe seus dados financeiros.</small></span></button>
           <button type="button" className="data-action" onClick={logout}><LogOut size={24} /><span><strong>Sair da conta</strong><small>Encerre sua sessão neste dispositivo.</small></span></button>
-          <button type="button" className="data-action" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Segurança da conta", title: "Sair de todos os dispositivos?", description: "Sua conta será desconectada em todos os aparelhos e navegadores, inclusive neste. Você terá de entrar de novo com e-mail e senha.", note: "Isso não apaga nenhum dado. Use se perdeu um aparelho ou entrou em um computador de outra pessoa.", confirmLabel: "Sair de todos", action: logoutEverywhere })}><ShieldCheck size={24} /><span><strong>Sair de todos os dispositivos</strong><small>Encerra todas as sessões abertas.</small></span></button>
           <button type="button" className="data-action danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData })}><Database size={24} /><span><strong>Zerar dados financeiros</strong><small>Remove lançamentos e saldos.</small></span></button>
           <button type="button" className="data-action danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", typeToConfirm: "APAGAR", action: deleteUserAccount })}><Trash2 size={24} /><span><strong>Apagar conta</strong><small>Ação irreversível.</small></span></button>
         </div>
@@ -2055,7 +2054,7 @@ function RecentTransactions({ transactions, setActiveMenu, selectedMonthKey, act
   );
 }
 
-function PasswordSettings({ logout }) {
+function PasswordSettings({ logout, onLogoutAll }) {
   const [form, setForm] = useState({ currentPassword: "", newPassword: "", confirmation: "" });
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -2087,7 +2086,7 @@ function PasswordSettings({ logout }) {
         <button disabled={loading}>{loading ? "Alterando..." : "Alterar senha"}</button>
       </form>
       {message && <div className="status-box" role="status" aria-live="polite">{message}</div>}
-      <div className="active-sessions"><span className="session-icon"><MonitorSmartphone size={23} /></span><div><strong>Sessões ativas</strong><small>Você está conectado em 1 dispositivo.</small></div><button type="button" className="settings-outline" onClick={logout}><LogOut size={17} />Sair de todos os dispositivos</button></div>
+      <div className="active-sessions"><span className="session-icon"><MonitorSmartphone size={23} /></span><div><strong>Sessões ativas</strong><small>Encerra todas as sessões abertas, em qualquer aparelho.</small></div><button type="button" className="settings-outline" onClick={onLogoutAll}><LogOut size={17} />Sair de todos os dispositivos</button></div>
     </section>
   );
 }

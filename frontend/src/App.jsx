@@ -36,6 +36,7 @@ const transactionCategories = {
   despesa: ["Alimentação", "Moradia", "Transporte", "Saúde", "Educação", "Lazer", "Assinaturas", "Compras", "Serviços", "Impostos", "Pets", "Família", "Outras despesas"],
   divida: ["Cartão de crédito", "Empréstimo", "Financiamento", "Moradia", "Veículo", "Impostos", "Educação", "Saúde", "Outras dívidas"],
 };
+const countLabel = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const menu = [
   { label: "Início", shortLabel: "Início", icon: House },
   { label: "Lançamentos", shortLabel: "Lançar", icon: ArrowLeftRight },
@@ -841,6 +842,10 @@ export default function App() {
 
   if(platformConfig?.maintenanceMode&&!user.isAdmin)return <main className="maintenance-page"><ShieldCheck size={48}/><span className="eyebrow">Manutenção programada</span><h1>FinanFlow está em manutenção</h1><p>{platformConfig.maintenanceMessage}</p><button onClick={()=>window.location.reload()}>Verificar novamente</button></main>;
 
+  if (window.location.pathname === "/admin" && !user.isAdmin) {
+    return <main className="maintenance-page" role="alert"><ShieldCheck size={48} aria-hidden="true" /><span className="eyebrow">Administração</span><h1>Acesso negado</h1><p>Sua conta não tem permissão para acessar esta área. Você continua conectado.</p><button type="button" onClick={() => { window.history.pushState({}, "", "/"); window.location.reload(); }}>Voltar ao FinanFlow</button></main>;
+  }
+
   if (window.location.pathname === "/admin") {
     return <Suspense fallback={<p role="status">Carregando administração...</p>}><AdminApp api={api} user={user} onSecurity={() => setSecurityOpen(true)} onExit={() => { window.history.pushState({}, "", "/"); window.location.reload(); }} onLogout={logout} /></Suspense>;
   }
@@ -951,7 +956,7 @@ function LegalPage({ type }) {
       {privacy ? <>
         <h2>1. Dados tratados</h2><p>Tratamos nome, e-mail, foto opcional, credenciais protegidas, lançamentos financeiros, contas, metas, preferências, registros de segurança e dados do espaço compartilhado que você decidir criar.</p>
         <h2>2. Para que usamos</h2><p>Os dados são usados para autenticar seu acesso, prestar as funções do aplicativo, sincronizar dispositivos, gerar relatórios, recuperar sua conta, prevenir fraude e atender solicitações.</p>
-        <h2>3. Compartilhamento e operadores</h2><p>Usamos fornecedores de infraestrutura e comunicação, como Vercel, Railway, MongoDB e Resend. Eles recebem somente o necessário para operar o serviço. No modo casal, os dados do espaço compartilhado ficam visíveis aos integrantes aceitos.</p>
+        <h2>3. Compartilhamento e operadores</h2><p>Usamos fornecedores de infraestrutura e comunicação, como Vercel, Render, MongoDB e Resend. Eles recebem somente o necessário para operar o serviço. No modo casal, os dados do espaço compartilhado ficam visíveis aos integrantes aceitos.</p>
         <h2>4. Armazenamento e segurança</h2><p>Aplicamos autenticação, senhas com hash, controle de acesso, limitação de tentativas e comunicação HTTPS. Nenhum sistema é infalível; por isso, não compartilhe sua senha e mantenha seu dispositivo protegido.</p>
         <h2>5. Seus direitos</h2><p>Você pode acessar e exportar dados, corrigir o perfil, sair do modo casal e excluir a conta nas Configurações. Também pode solicitar confirmação, revisão, portabilidade ou informação sobre o tratamento.</p>
         <h2>6. Retenção</h2><p>Conservamos dados enquanto a conta estiver ativa ou pelo período necessário ao serviço, à segurança e a obrigações legais. Ao excluir a conta, removemos os dados vinculados, salvo retenção legal indispensável.</p>
@@ -1046,7 +1051,7 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
           <div className="password-field">
             <label htmlFor="auth-password">Senha</label>
             <span className="password-input">
-              <input id="auth-password" aria-label="Senha" value={authForm.password} onChange={(event) => setAuthForm({ ...authForm, password: event.target.value })} placeholder="Mínimo 12 caracteres" type={showPassword ? "text" : "password"} autoComplete={isLogin ? "current-password" : "new-password"} required minLength={isLogin ? 1 : 12} maxLength={128} />
+              <input id="auth-password" aria-label="Senha" value={authForm.password} onChange={(event) => setAuthForm({ ...authForm, password: event.target.value })} placeholder={isLogin ? "Sua senha" : "Mínimo 12 caracteres"} type={showPassword ? "text" : "password"} autoComplete={isLogin ? "current-password" : "new-password"} required minLength={isLogin ? 1 : 12} maxLength={128} />
               <button className="password-toggle" type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} title={showPassword ? "Ocultar senha" : "Mostrar senha"}>
                 {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
               </button>
@@ -1058,6 +1063,7 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
         </form>
         <><div className="auth-divider"><span>ou</span></div><button type="button" className="google-auth-button" onClick={continueWithGoogle} disabled={loading}><svg className="google-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.22-.2-1.75H12v3.49h5.37c-.11.87-.72 2.18-2.08 3.06l-.02.12 3.02 2.29.21.02c1.93-1.74 3.05-4.31 3.05-7.23Z"/><path fill="#34A853" d="M12 21.5c2.63 0 4.84-.85 6.45-2.31l-3.07-2.43c-.82.56-1.92.95-3.38.95a5.86 5.86 0 0 1-5.54-3.97l-.12.01-3.14 2.38-.04.11A9.75 9.75 0 0 0 12 21.5Z"/><path fill="#FBBC05" d="M6.46 13.74A5.72 5.72 0 0 1 6.15 12c0-.61.11-1.2.3-1.74v-.13L3.27 7.71l-.11.05A9.5 9.5 0 0 0 2.5 12c0 1.52.37 2.96.66 4.24l3.3-2.5Z"/><path fill="#EA4335" d="M12 6.29c1.84 0 3.08.78 3.79 1.42l2.76-2.64C16.83 3.5 14.63 2.5 12 2.5a9.75 9.75 0 0 0-8.84 5.26l3.3 2.5A5.86 5.86 0 0 1 12 6.29Z"/></svg>{isLogin ? "Entrar com Google" : "Criar conta com Google"}</button></>
         <button className="ghost-button auth-switch" onClick={changeMode}>{isLogin ? "Ainda não tenho conta" : "Já tenho conta"}</button>
+        <p className="auth-help">Com o Google, o FinanFlow recebe só seu nome, e-mail e foto de perfil. Nunca recebemos sua senha do Google nem acesso a outros dados.</p>
         <p className="auth-legal-links"><a href="/termos">Termos</a><span>•</span><a href="/privacidade">Privacidade</a></p>
         {message && <div className="status-box" role="status" aria-live="polite">{message}</div>}
       </section>
@@ -1067,7 +1073,7 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
             <button className="modal-close" type="button" onClick={() => setShowRecovery(false)} aria-label="Fechar recuperação" title="Fechar"><X size={20} aria-hidden="true" /></button>
             <span className="eyebrow">Segurança da conta</span>
             <h2 id="recovery-title">Recuperar senha</h2>
-            <p>Informe seu e-mail. Se ele estiver cadastrado, enviaremos um link de confirmação válido por 30 minutos.</p>
+            <p>Informe seu e-mail. Se ele estiver cadastrado, enviaremos um link de confirmação válido por 30 minutos.</p><p className="auth-help">Não chegou? Confira a caixa de spam, aguarde alguns minutos e peça um novo link (cada pedido novo invalida o anterior). Se continuar sem receber, fale com o suporte pelo e-mail da conta.</p>
             <form className="form" onSubmit={requestPasswordReset}>
               <label>E-mail da conta<input type="email" value={recoveryEmail} onChange={(event) => setRecoveryEmail(event.target.value)} placeholder="seuemail@exemplo.com" required maxLength={254} autoComplete="email" /></label>
               <button disabled={recoveryLoading}>{recoveryLoading ? "Enviando..." : "Enviar link de recuperação"}</button>
@@ -1451,7 +1457,11 @@ function Planejamento({ openDebtPlan, api, spaceId, summary, hasData, buyForm, s
 
 function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode, summary, reserve }) {
   const [debtReportState, setDebtReportState] = useState(null);
-  const pdfReady = debtReportState?.spaceId === String(spaceId) && debtReportState.ready;
+  const [pdfWaited, setPdfWaited] = useState(false);
+  useEffect(() => { setPdfWaited(false); const timer = window.setTimeout(() => setPdfWaited(true), 8000); return () => window.clearTimeout(timer); }, [spaceId]);
+  const planState = debtReportState?.spaceId === String(spaceId) ? debtReportState : null;
+  // O PDF nunca fica preso esperando o plano de dívidas: libera quando ele carrega, falha ou passa de 8 s (o plano sai só se estiver pronto).
+  const pdfReady = Boolean(planState?.ready || planState?.failed || pdfWaited);
   const [periodMonths, setPeriodMonths] = useState(6);
   const periodOptions = [{ value: "1", label: "Mês atual" }, { value: "3", label: "3 meses" }, { value: "6", label: "6 meses" }, { value: "12", label: "1 ano" }];
   const monthNumber = (key) => { const [year, month] = String(key).split("-").map(Number); return (year * 12) + month - 1; };
@@ -1536,7 +1546,7 @@ function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode, summa
         <div className="reports-actions">
           <DashboardSelect compact label="Período do relatório" value={String(periodMonths)} onChange={(value) => setPeriodMonths(Number(value))} options={periodOptions} />
           <button type="button" className="report-action secondary" onClick={exportCsv}><FileDown size={16} />Planilha</button>
-          <button type="button" className="report-action" disabled={!pdfReady} onClick={() => window.print()}><Printer size={16} />{pdfReady ? "PDF" : debtReportState?.failed ? "PDF indisponível" : "Preparando PDF..."}</button>
+          <button type="button" className="report-action" disabled={!pdfReady} onClick={() => window.print()}><Printer size={16} />{pdfReady ? "PDF" : "Preparando PDF..."}</button>
         </div>
       </header>
 
@@ -1548,13 +1558,13 @@ function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode, summa
       <p className="report-funds-note">Fluxo da conta principal. Vale-refeição ao fim do período: <strong>{money(mealBalance)}</strong>. Dinheiro separado em metas no período: <strong>{money(savedInPeriod)}</strong>.</p>
       <div className="report-executive-title"><span><BarChart3 size={18}/></span><div><h2>Resumo executivo</h2><small>Principais números do período</small></div></div>
       <section className="report-summary-grid">
-        <article className="report-kpi income"><span>Receitas recebidas</span><strong>{money(currentTotals.income)}</strong><small>{realized.filter((item) => item.type === "receita").length} lançamentos</small></article>
-        <article className="report-kpi expense"><span>Despesas pagas</span><strong>{money(currentTotals.expenses)}</strong><small>{realized.filter((item) => item.type === "despesa").length} lançamentos</small></article>
-        <article className="report-kpi debt"><span>Dívidas pagas</span><strong>{money(currentTotals.debt)}</strong><small>{realized.filter((item) => item.type === "divida").length} lançamentos</small></article>
+        <article className="report-kpi income"><span>Receitas recebidas</span><strong>{money(currentTotals.income)}</strong><small>{countLabel(realized.filter((item) => item.type === "receita").length,"lançamento","lançamentos")}</small></article>
+        <article className="report-kpi expense"><span>Despesas pagas</span><strong>{money(currentTotals.expenses)}</strong><small>{countLabel(realized.filter((item) => item.type === "despesa").length,"lançamento","lançamentos")}</small></article>
+        <article className="report-kpi debt"><span>Dívidas pagas</span><strong>{money(currentTotals.debt)}</strong><small>{countLabel(realized.filter((item) => item.type === "divida").length,"lançamento","lançamentos")}</small></article>
         <article className={`report-kpi balance ${net < 0 ? "negative" : ""}`}><span>Resultado do período</span><strong>{money(net)}</strong><small>{change === null ? "Sem período anterior para comparar" : `${change >= 0 ? "+" : ""}${change.toFixed(1).replace(".", ",")}% sobre o período anterior`}</small></article>
         <article className="report-kpi neutral"><span>Saldo inicial</span><strong>{money(initialBalance)}</strong><small>No início do período</small></article>
         <article className="report-kpi income"><span>Saldo final</span><strong>{money(finalBalance)}</strong><small>Ao final do período</small></article>
-        <article className="report-kpi pending"><span>Compromissos pendentes</span><strong>{money(pendingTotal)}</strong><small>{pending.length} lançamentos pendentes</small></article>
+        <article className="report-kpi pending"><span>Compromissos pendentes</span><strong>{money(pendingTotal)}</strong><small>{countLabel(pending.length,"lançamento pendente","lançamentos pendentes")}</small></article>
         <article className={`report-kpi safe ${safeBalance < 0 ? "negative" : ""}`}><span>Saldo livre seguro</span><strong>{money(safeBalance)}</strong><small>Após compromissos e reserva de {money(reserve)}</small></article>
       </section>
 
@@ -1574,7 +1584,7 @@ function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode, summa
         <article className="panel report-largest"><div className="report-section-head"><div><span className="eyebrow">Destaques</span><h2>Maiores saídas</h2></div><small>Top 5 do período</small></div>{largestExpenses.length ? <div className="largest-expense-list">{largestExpenses.map((item, index) => <div key={item._id || `${item.date}-${index}`}><span className="expense-rank">{index + 1}</span><span><strong>{item.description}</strong><small>{activeMode === "couple" && `${item.responsibleName || "Casal"} · `}{item.category}</small></span><em>{money(item.amount)}</em></div>)}</div> : <Empty title="Nenhuma saída registrada" text="Despesas e dívidas pagas aparecerão nesta lista." />}</article>
 
         <article className="panel report-comparison"><div className="report-section-head"><div><span className="eyebrow">Comparativo</span><h2>Período anterior</h2></div><small>{periodMonths} {periodMonths === 1 ? "mês" : "meses"}</small></div><div className="comparison-list"><DataRow label="Receitas anteriores" description="Entradas do período anterior" value={money(previousTotals.income)} /><DataRow label="Saídas anteriores" description="Despesas e dívidas anteriores" value={money(previousTotals.expenses + previousTotals.debt)} /><DataRow label="Resultado anterior" description="Balanço do período anterior" value={money(previousNet)} /></div></article>
-        <article className="panel report-pending-card"><div className="report-section-head"><div><span className="eyebrow">Situação atual</span><h2>Pendências e compromissos</h2></div><small>{pending.length} itens</small></div><div className={pendingTotal > 0 ? "pending-summary alert" : "pending-summary"}><ReceiptText size={28}/><strong>{money(pendingTotal)}</strong><p>{pendingTotal > 0 ? "Valor total que ainda aguarda pagamento ou recebimento." : "Parabéns! Você não possui compromissos pendentes no período."}</p></div></article>
+        <article className="panel report-pending-card"><div className="report-section-head"><div><span className="eyebrow">Situação atual</span><h2>Pendências e compromissos</h2></div><small>{countLabel(pending.length,"item","itens")}</small></div><div className={pendingTotal > 0 ? "pending-summary alert" : "pending-summary"}><ReceiptText size={28}/><strong>{money(pendingTotal)}</strong><p>{pendingTotal > 0 ? "Valor total que ainda aguarda pagamento ou recebimento." : "Parabéns! Você não possui compromissos pendentes no período."}</p></div></article>
       </section>
       <section className="panel report-insights"><div className="report-section-head"><div><span className="eyebrow">Leitura inteligente</span><h2>Insights do período</h2></div><small>Gerados somente com seus dados</small></div><div className="report-insight-grid"><article className={net < 0 ? "negative" : "positive"}><strong>{net < 0 ? "Período negativo" : "Período positivo"}</strong><p>O resultado financeiro foi de {money(net)} no período.</p></article><article className="orange"><strong>Peso das despesas</strong><p>{expenseRatio === null ? "Não houve receitas recebidas para calcular a proporção." : `As saídas representam ${expenseRatio.toFixed(1).replace(".", ",")}% das receitas.`}</p></article><article className="blue"><strong>Maior categoria</strong><p>{topCategory ? `${topCategory.name} concentrou ${((topCategory.amount / totalOutflow) * 100).toFixed(0)}% dos gastos (${money(topCategory.amount)}).` : "Não houve gastos pagos por categoria."}</p></article><article className={pendingTotal > 0 ? "orange" : "positive"}><strong>Pendências</strong><p>{pendingTotal > 0 ? `${money(pendingTotal)} ainda aguardam pagamento ou recebimento.` : "Não há compromissos pendentes no período."}</p></article></div></section>
       <DebtPlanReport key={spaceId} api={api} spaceId={spaceId} onReady={setDebtReportState} />
@@ -1794,8 +1804,8 @@ function Config({ reserve, setReserve, saveReserve, user, setUser, firstName, em
         <div className="data-action-grid">
           <button type="button" className="data-action" onClick={exportData}><FileDown size={24} /><span><strong>Exportar dados</strong><small>Baixe seus dados financeiros.</small></span></button>
           <button type="button" className="data-action" onClick={logout}><LogOut size={24} /><span><strong>Sair da conta</strong><small>Encerre sua sessão neste dispositivo.</small></span></button>
-          <button type="button" className="data-action danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", action: resetSpaceData })}><Database size={24} /><span><strong>Zerar dados financeiros</strong><small>Remove lançamentos e saldos.</small></span></button>
-          <button type="button" className="data-action danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", action: deleteUserAccount })}><Trash2 size={24} /><span><strong>Apagar conta</strong><small>Ação irreversível.</small></span></button>
+          <button type="button" className="data-action danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData })}><Database size={24} /><span><strong>Zerar dados financeiros</strong><small>Remove lançamentos e saldos.</small></span></button>
+          <button type="button" className="data-action danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", typeToConfirm: "APAGAR", action: deleteUserAccount })}><Trash2 size={24} /><span><strong>Apagar conta</strong><small>Ação irreversível.</small></span></button>
         </div>
       </section>
       <UserSupport />
@@ -1820,13 +1830,18 @@ function SettingsTitle({ icon: Icon, title, danger = false }) {
 }
 
 function ConfirmationModal({ confirmation, loading, close, confirm }) {
+  // Ações destrutivas pedem para digitar uma palavra: confirmação em duas etapas (ler + digitar).
+  const [typed, setTyped] = useState("");
+  const required = confirmation.typeToConfirm || "";
+  const locked = Boolean(required) && typed.trim().toUpperCase() !== required.toUpperCase();
   return (
     <div className="modal-backdrop confirmation-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !loading) close(); }}>
       <section className="modal-card confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" aria-describedby="confirmation-description">
         <button className="modal-close" type="button" disabled={loading} onClick={close} aria-label="Fechar confirmação" title="Fechar"><X size={20} aria-hidden="true" /></button>
         <span className="confirmation-icon" aria-hidden="true"><ReceiptText size={25} /></span><span className="eyebrow">{confirmation.eyebrow}</span><h2 id="confirmation-title">{confirmation.title}</h2><p id="confirmation-description">{confirmation.description}</p>
         <div className="confirmation-note"><ShieldCheck size={18} aria-hidden="true" /><span>{confirmation.note}</span></div>
-        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className="confirmation-danger" disabled={loading} onClick={confirm}>{loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
+        {required && <label className="confirmation-type">Para continuar, digite <strong>{required}</strong><input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="characters" disabled={loading} /></label>}
+        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className="confirmation-danger" disabled={loading || locked} onClick={confirm}>{loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
       </section>
     </div>
   );
@@ -2210,9 +2225,18 @@ function Decision({ buyForm, setBuyForm, ready, free, transactions, plans, saveP
         <button disabled={loading}>{loading ? "Salvando..." : "Adicionar ao planejamento"}</button>
       </form>
       <div className="purchase-capacity">
-        <span><small>Mínimo seguro por compra</small><strong>{ready ? money(minimumPerPlan) : "Aguardando dados"}</strong></span>
-        <span><small>Máximo recomendado</small><strong>{ready ? money(maximumPerPlan) : "Aguardando dados"}</strong></span>
-        <p>Baseado em {monthlyHistory.length || 0} {monthlyHistory.length === 1 ? "mês" : "meses"} do seu histórico. Com mais objetivos, o valor disponível é dividido entre todos.</p>
+        {ready && monthlyHistory.length < 2 ? (
+          <>
+            <span><small>Estimativa por compra</small><strong>{money(maximumPerPlan)}</strong></span>
+            <p role="note">Base insuficiente: com {monthlyHistory.length || 0} {monthlyHistory.length === 1 ? "mês" : "meses"} de histórico ainda não dá para separar um mínimo seguro de um máximo recomendado. Use este valor só como referência; com pelo menos 2 meses de lançamentos mostramos os dois limites.</p>
+          </>
+        ) : (
+          <>
+            <span><small>Mínimo seguro por compra</small><strong>{ready ? money(minimumPerPlan) : "Aguardando dados"}</strong></span>
+            <span><small>Máximo recomendado</small><strong>{ready ? money(maximumPerPlan) : "Aguardando dados"}</strong></span>
+            <p>Baseado em {monthlyHistory.length || 0} {monthlyHistory.length === 1 ? "mês" : "meses"} do seu histórico. Com mais objetivos, o valor disponível é dividido entre todos.</p>
+          </>
+        )}
       </div>
       {plans.length > 0 ? <div className="purchase-plan-list">{plans.map((plan) => {
         const fairShare = Math.max(0, maximumPerPlan);

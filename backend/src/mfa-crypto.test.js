@@ -14,6 +14,6 @@ test("verification allows bounded drift, rejects replay, malformed and stale cod
 });
 test("MFA encryption authenticates ciphertext and recovery codes contain high entropy", () => {
  const encrypted=seal("private-seed","root-key");assert.equal(unseal(encrypted,"root-key"),"private-seed");
- assert.throws(()=>unseal(encrypted,"other-key"));assert.throws(()=>unseal(encrypted.slice(0,-2)+"AA","root-key"));
+ assert.throws(()=>unseal(encrypted,"other-key"));const flipped=encrypted.slice(0,-2)+(encrypted.slice(-2)==="AA"?"BB":"AA");assert.notEqual(flipped,encrypted);assert.throws(()=>unseal(flipped,"root-key"));
  const codes=recoveryCodes();assert.equal(new Set(codes).size,10);assert.equal(codes[0].length,23);assert.equal(recoveryHash(codes[0]),recoveryHash(codes[0].replaceAll("-","").toLowerCase()));
 });

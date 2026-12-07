@@ -1,4 +1,6 @@
-export function createTransactionForm(type = "despesa", date = new Date().toISOString().slice(0, 10)) {
+export const localToday = () => new Date().toLocaleDateString("en-CA");
+
+export function createTransactionForm(type = "despesa", date = localToday()) {
   return {
     type,
     description: "",

@@ -63,14 +63,15 @@ test("simulação completa", { timeout: 170000 }, async () => {
     const list = (await http(`/api/spaces/${space.maria}/transactions`, U.maria.cookie)).body.transactions.filter((t) => t.description === "Café");
     assert.equal(list.length, 1, `veio ${list.length}`); return "1 lançamento";
   });
-  await step("Maria", "lista de lançamentos traz os 4 lançamentos", async () => { const r = await http(`/api/spaces/${space.maria}/transactions`, U.maria.cookie); assert.equal(r.body.transactions.length, 4, `veio ${r.body.transactions.length}`); return "4 lançamentos"; });
+  await step("Maria", "lista de lançamentos traz os lançamentos criados", async () => { const r = await http(`/api/spaces/${space.maria}/transactions`, U.maria.cookie); assert.equal(r.body.transactions.length, 4, `veio ${r.body.transactions.length}`); return "4 lançamentos"; });
   await step("Maria", "valor negativo, zero e texto são recusados", async () => {
     for (const amount of [-5, 0, "abc"]) assert.equal((await http(`/api/spaces/${space.maria}/transactions`, U.maria.cookie, tx({ amount, requestId: "bad" + amount }))).status, 400, `amount ${amount}`);
     return "3 recusas";
   });
-  await step("Maria", "data inválida e categoria vazia são recusadas", async () => {
+  await step("Maria", "data inválida é recusada e categoria vazia vira 'Outro'", async () => {
     assert.equal((await http(`/api/spaces/${space.maria}/transactions`, U.maria.cookie, tx({ date: "2026-13-45", requestId: "bd" }))).status, 400);
-    assert.equal((await http(`/api/spaces/${space.maria}/transactions`, U.maria.cookie, tx({ category: "", requestId: "bc" }))).status, 400); return "2 recusas";
+    const c = await http(`/api/spaces/${space.maria}/transactions`, U.maria.cookie, tx({ category: "", description: "SemCategoria", requestId: "bc" })); expectStatus(c, 201);
+    assert.equal(c.body.transaction.category, "Outro"); return "data recusada; categoria padrão 'Outro'";
   });
   await step("Maria", "edita o valor do mercado", async () => expectStatus(await http(`/api/spaces/${space.maria}/transactions/${txId}`, U.maria.cookie, tx({ amount: 65 }), "PUT"), 200));
   await step("Maria", "marca a conta de luz como paga", async () => {
@@ -160,9 +161,9 @@ test("simulação completa", { timeout: 170000 }, async () => {
     assert.equal((await http("/api/coupons/redeem", U.maria.cookie, { code: "BEMVINDO" })).status, 400); return "uso único respeitado";
   });
   await step("Admin", "bloqueia o acesso de uma pessoa e ela perde a entrada", async () => {
-    const r = await http(`/api/admin/users/${U.maria.adminId}/access`, U.chefe.cookie, { accessStatus: "blocked" }, "PATCH"); expectStatus(r, 200);
+    const r = await http(`/api/admin/users/${U.maria.adminId}/access`, U.chefe.cookie, { action: "block" }, "PATCH"); expectStatus(r, 200);
     const l = await http("/api/auth/login", null, { email: U.maria.email, password: U.maria.password }); assert.ok([401, 403].includes(l.status), `login ${l.status}`);
-    expectStatus(await http(`/api/admin/users/${U.maria.adminId}/access`, U.chefe.cookie, { accessStatus: "active" }, "PATCH"), 200); return `login bloqueado (${l.status}) e liberado depois`;
+    expectStatus(await http(`/api/admin/users/${U.maria.adminId}/access`, U.chefe.cookie, { action: "unblock" }, "PATCH"), 200); return `login bloqueado (${l.status}) e liberado depois`;
   });
   await step("Admin", "exporta usuários", async () => expectStatus(await http("/api/admin/export/users", U.chefe.cookie), 200));
   await step("Admin", "NÃO consegue virar sessão de 30 dias depois do login", async () => {

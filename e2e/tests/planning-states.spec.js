@@ -12,9 +12,11 @@ function watch(page) {
   page.on("console", message => { if (message.type() === "error") logs.push(message.text()); });
   return { errors, logs };
 }
-async function open(page, context, info) {
+// Rotas registradas depois valem primeiro no Playwright: por isso a interceptação entra (setup) depois do useActor.
+async function open(page, context, info, setup) {
   const fixture = await actor(info.project.name, "finance");
   await useActor(context, fixture);
+  if (setup) await setup();
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Abrir menu do perfil", exact: true })).toBeVisible();
   return fixture;
@@ -43,15 +45,14 @@ test("Planejamento abre com dados reais, com e sem histórico, sem exceção", a
 });
 test("formato inesperado do plano de dívidas mostra aviso com caminho de volta, nunca página em branco", async ({ page, context }, info) => {
   const seen = watch(page);
-  await context.route("**/api/spaces/*/debt-plan", async route => {
+  await open(page, context, info, () => context.route("**/api/spaces/*/debt-plan", async route => {
     const response = await route.fetch();
     const body = await response.json();
     // Dívida sem situação: formato que a API não deveria devolver, mas que documentos antigos podem ter.
     body.debts = [{ id: "x", name: "Dívida antiga", originalBalance: 1000, currentBalance: 1000, minimumPayment: 100, ownerUserId: "u" }];
     body.summary = { ...body.summary, original: 1000, remaining: 1000 };
     await route.fulfill({ response, json: body });
-  });
-  await open(page, context, info);
+  }));
   await planningTab(page).click();
   await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "Não foi possível mostrar o plano de dívidas" })).toBeVisible();
@@ -61,8 +62,7 @@ test("formato inesperado do plano de dívidas mostra aviso com caminho de volta,
   expect(technical.join(" ")).not.toMatch(/Dívida antiga|1000/);
 });
 test("falha da API do plano de dívidas mostra o erro e mantém o resto do Planejamento", async ({ page, context }, info) => {
-  await context.route("**/api/spaces/*/debt-plan", route => route.fulfill({ status: 500, json: { message: "Erro interno." } }));
-  await open(page, context, info);
+  await open(page, context, info, () => context.route("**/api/spaces/*/debt-plan", route => route.fulfill({ status: 500, json: { message: "Erro interno." } })));
   await planningTab(page).click();
   await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: /Erro interno/ })).toBeVisible();

@@ -1,0 +1,31 @@
+name: Conferir versão em produção
+# Depois de cada merge na main (e sob demanda), compara o commit da main com o que está no ar:
+# API (Render) em /api/health e site (Vercel) em /version.json. Custo zero; só leitura pública.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  versao:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      SITE: https://vitalflow.ia.br
+    steps:
+      - name: Esperar o deploy e comparar commits
+        run: |
+          want="${GITHUB_SHA:0:7}"
+          echo "Commit esperado (main): $want"
+          for i in $(seq 1 20); do
+            api=$(curl -fsS -m 30 "$SITE/api/health" 2>/dev/null | jq -r '.commit // "sem-campo-commit"' 2>/dev/null || echo "indisponivel")
+            site=$(curl -fsS -m 30 "$SITE/version.json" 2>/dev/null | jq -r '.commit // "sem-campo-commit"' 2>/dev/null || echo "sem-json")
+            echo "tentativa $i: API=$api  SITE=$site"
+            if [ "$api" = "$want" ] && [ "$site" = "$want" ]; then
+              echo "### Produção em dia: API e site no commit $want" >> "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep 45
+          done
+          { echo "### Produção DESATUALIZADA"; echo "- main: \`$want\`"; echo "- API (/api/health): \`$api\`"; echo "- Site (/version.json): \`$site\`"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1

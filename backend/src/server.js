@@ -613,7 +613,8 @@ async function createIndividualSpaceForUser(user) {
 }
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, app: "FinanFlow API", database: mongoose.connection.readyState === 1 ? "connected" : "disconnected" });
+  // "commit" vem do próprio Render (RENDER_GIT_COMMIT): mostra qual versão está no ar, sem expor dados.
+  res.json({ ok: true, app: "FinanFlow API", database: mongoose.connection.readyState === 1 ? "connected" : "disconnected", commit: (process.env.RENDER_GIT_COMMIT || "").slice(0, 7) || null });
 });
 
 app.get("/api/ready", (_req, res) => {

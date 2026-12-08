@@ -48,7 +48,7 @@ try {
  await writeFile(fixtureFile,JSON.stringify(financialFixtures),{mode:0o600});
  await mongoose.disconnect();
  const admins=["desktop.owner","desktop.mfa","mobile.owner","mobile.mfa"].map(x=>x+"@example.test").join(",");
- backend=spawn(process.execPath,["src/server.js"],{cwd:backendDir,env:{...process.env,PORT:"4392",MONGODB_URI:uri,JWT_SECRET:"disposable-browser-suite-root-key-947",ADMIN_EMAILS:admins,CORS_ORIGIN:"http://127.0.0.1:5392",FRONTEND_URL:"http://127.0.0.1:5392",NODE_ENV:"development",GOOGLE_CLIENT_ID:"",GOOGLE_CLIENT_SECRET:"",GOOGLE_REDIRECT_URI:"",RESEND_API_KEY:"",EMAIL_FROM:""},stdio:["ignore","pipe","pipe"]});
+ backend=spawn(process.execPath,["src/server.js"],{cwd:backendDir,env:{...process.env,PORT:"4392",MONGODB_URI:uri,JWT_SECRET:"disposable-browser-suite-root-key-947",ADMIN_EMAILS:admins,CORS_ORIGIN:"http://127.0.0.1:5392",FRONTEND_URL:"http://127.0.0.1:5392",NODE_ENV:"development",AUTH_RATE_LIMIT_MAX:"200",GOOGLE_CLIENT_ID:"",GOOGLE_CLIENT_SECRET:"",GOOGLE_REDIRECT_URI:"",RESEND_API_KEY:"",EMAIL_FROM:""},stdio:["ignore","pipe","pipe"]});
  let logs="";backend.stdout.on("data",x=>logs=(logs+x).slice(-6000));backend.stderr.on("data",x=>logs=(logs+x).slice(-6000));
  let ready=false;
  for(let i=0;i<600;i++){if(backend.exitCode!==null)throw Error(logs);try{if((await fetch("http://127.0.0.1:4392/api/ready")).ok){ready=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,100));}

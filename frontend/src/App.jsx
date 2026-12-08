@@ -1,6 +1,6 @@
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
 import { csvRows } from "./csv.js";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
@@ -183,7 +183,7 @@ async function apiAttempt(path, options, timeoutMs) {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if (response.status === 401 && readStoredUser() && path !== "/api/auth/login") window.dispatchEvent(new Event("finanflow:unauthorized"));
+      if (response.status === 401 && readStoredUser() && path !== "/api/auth/login") { window.finanflow401 = `${path.split("?")[0]} | ${data.message}`; window.dispatchEvent(new Event("finanflow:unauthorized")); }
       const failure = new Error(data.message || "A API não conseguiu concluir esta operação.");
       if (data.code) failure.code = data.code;
       throw failure;
@@ -210,10 +210,11 @@ export default function App() {
   const [securityOpen, setSecurityOpen] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authForm, setAuthForm] = useState({ name: "", email: "", password: "", acceptLegal: false });
+  const [routeKey, bumpRoute] = useReducer((n) => n + 1, 0);
   const [activeMenu, setActiveMenu] = useState(() => window.location.pathname === "/planejamento/dividas" ? "Planejamento" : "Início");
   const [debtPlanOpen, setDebtPlanOpen] = useState(() => window.location.pathname === "/planejamento/dividas");
   const openDebtPlan = (open) => { setDebtPlanOpen(open); window.history.pushState({}, "", open ? "/planejamento/dividas" : "/"); };
-  useEffect(() => { const onPop = () => { setDebtPlanOpen(window.location.pathname === "/planejamento/dividas"); setActiveMenu("Planejamento"); }; window.addEventListener("popstate", onPop); return () => window.removeEventListener("popstate", onPop); }, []);
+  useEffect(() => { const onPop = () => { bumpRoute(); setDebtPlanOpen(window.location.pathname === "/planejamento/dividas"); setActiveMenu("Planejamento"); }; window.addEventListener("popstate", onPop); return () => window.removeEventListener("popstate", onPop); }, []);
   const [activeMode, setActiveMode] = useState(() => localStorage.getItem(ACTIVE_MODE_KEY) === "couple" ? "couple" : "individual");
   const [spaces, setSpaces] = useState([]);
   const [activeSpaceId, setActiveSpaceId] = useState("");
@@ -301,7 +302,7 @@ export default function App() {
     if (selected) await loadSpaceData(selected);
   }
 
-  useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => setMessage(error.message)); }, [user]);
+  useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => setMessage(error.message)); }, [user, routeKey]);
   useEffect(() => {
     if (!googleAuthResult.token) { if (googleAuthResult.error) setMessage(googleAuthResult.error); return; }
     api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: takeGoogleRemember() }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); });
@@ -309,7 +310,7 @@ export default function App() {
 
 
   useEffect(()=>{api("/api/platform/config").then(setPlatformConfig).catch(()=>undefined);},[]);
-  useEffect(()=>{if(user && !user.mfaRequired && window.location.pathname !== "/admin")Promise.all([api("/api/platform/features"),api("/api/announcements/current")]).then(([features,notices])=>{setPlatformFeatures(features.features||{});setAnnouncements(notices.announcements||[]);}).catch(()=>undefined);},[user?.id,user?.mfaRequired]);
+  useEffect(()=>{if(user && !user.mfaRequired && window.location.pathname !== "/admin")Promise.all([api("/api/platform/features"),api("/api/announcements/current")]).then(([features,notices])=>{setPlatformFeatures(features.features||{});setAnnouncements(notices.announcements||[]);}).catch(()=>undefined);},[user?.id,user?.mfaRequired,routeKey]);
 
   useEffect(() => {
     localStorage.removeItem("finanflow_token");
@@ -330,7 +331,7 @@ export default function App() {
       }
       setAuthMode("login");
       setUser(null);
-      setMessage("Sua sessão expirou. Entre novamente.");
+      setMessage(`Sua sessão expirou. Entre novamente.${window.finanflow401 ? ` (Motivo: ${window.finanflow401})` : ""}`);
     };
     window.addEventListener("finanflow:unauthorized", handleUnauthorized);
     return () => window.removeEventListener("finanflow:unauthorized", handleUnauthorized);
@@ -886,7 +887,7 @@ export default function App() {
   if(platformConfig?.maintenanceMode&&!user.isAdmin)return <main className="maintenance-page"><ShieldCheck size={48}/><span className="eyebrow">Manutenção programada</span><h1>FinanFlow está em manutenção</h1><p>{platformConfig.maintenanceMessage}</p><button onClick={()=>window.location.reload()}>Verificar novamente</button></main>;
 
   if (window.location.pathname === "/admin") {
-    return <Suspense fallback={<p role="status">Carregando administração...</p>}><AdminApp api={api} user={user} onSecurity={() => setSecurityOpen(true)} onExit={() => { window.history.pushState({}, "", "/"); window.location.reload(); }} onLogout={logout} /></Suspense>;
+    return <Suspense fallback={<p role="status">Carregando administração...</p>}><AdminApp api={api} user={user} onSecurity={() => setSecurityOpen(true)} onExit={() => { window.history.pushState({}, "", "/"); bumpRoute(); }} onLogout={logout} /></Suspense>;
   }
 
   if (pendingInvite) {
@@ -932,7 +933,7 @@ export default function App() {
               </button>
               {!coupleMenuState.enabled && coupleSpace && <button type="button" className="profile-menu-invite" onClick={() => { setProfileMenuOpen(false); setActiveMenu("Casal"); }}>Ver convite</button>}
               <div className="profile-menu-divider" />
-              {user.isAdmin && <button type="button" className="profile-menu-action admin-link" role="menuitem" onClick={() => { window.history.pushState({}, "", "/admin"); window.location.reload(); }}><Server size={18} aria-hidden="true" />Administração</button>}
+              {user.isAdmin && <button type="button" className="profile-menu-action admin-link" role="menuitem" onClick={() => { window.history.pushState({}, "", "/admin"); bumpRoute(); }}><Server size={18} aria-hidden="true" />Administração</button>}
               <button type="button" className="profile-menu-action" role="menuitem" onClick={() => { setProfileMenuOpen(false); setActiveMenu("Configurações"); }}><Settings size={18} aria-hidden="true" />Configurações</button>
               <button type="button" className="profile-menu-action logout" role="menuitem" onClick={() => { setProfileMenuOpen(false); logout(); }}><LogOut size={18} aria-hidden="true" />Sair da conta</button>
             </section>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "finanflow-pwa-v4";
+const CACHE_NAME = "finanflow-pwa-v5";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -24,7 +24,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname === "/version.json") return;
 
   // Versioned build assets are immutable: avoid a network round trip on each opening.
   if (/^\/assets\/.+-[A-Za-z0-9_-]{8,}\.(js|css|woff2?|png|webp|svg)$/.test(url.pathname)) {

@@ -108,7 +108,8 @@ test("app -> Administração -> voltar ao FinanFlow mantém a sessão, sem recar
  await page.getByRole("menuitem",{name:/Administração/}).click();
  await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
  expect(new URL(page.url()).pathname).toBe("/admin");
- await page.getByRole("button",{name:/Voltar ao FinanFlow/}).first().click();
+ await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).first().click();
+ await page.getByRole("button",{name:/Meu espaço/}).first().click();
  await expect(page.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible();
  expect(new URL(page.url()).pathname).toBe("/");
  expect(await page.evaluate(()=>window.__semRecarregar===true)).toBe(true);

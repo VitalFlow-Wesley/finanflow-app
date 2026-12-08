@@ -32,3 +32,9 @@ Opcionais: `RESEND_API_KEY` e `EMAIL_FROM` (e-mails de recuperação de senha); 
 ## Plano gratuito do Render
 
 Em plano gratuito a API **dorme quando fica ociosa** e a primeira chamada leva de 30 a 60 segundos. O app tenta de novo por até 60 segundos para leituras, mas escritas e o futuro assistente sofrem com a espera. Opções: um plano pago (recomendado quando houver mais usuários) ou um monitor externo chamando `/api/ready` a cada 10 minutos (gratuito, porém frágil).
+
+## Como conferir qual versão está no ar
+- **API (Render):** abra `https://vitalflow.ia.br/api/health`. O campo `commit` mostra os 7 primeiros caracteres do commit publicado (o Render informa `RENDER_GIT_COMMIT`). `null` significa que a API não é um deploy do Render com Git.
+- **Site (Vercel):** abra `https://vitalflow.ia.br/version.json`. O campo `commit` vem de `VERCEL_GIT_COMMIT_SHA`.
+- Compare com o último commit da `main` no GitHub. Se forem diferentes, o deploy está atrasado: veja o painel do Render (Events/Logs, procurando build com erro) e o da Vercel (domínio ligado ao projeto/branch de produção certo).
+- As chaves `multiconta` e `assistente` são criadas (desligadas) a cada inicialização da API. Se o Admin → Recursos mostrar só 5 recursos, a API no ar é anterior a 27/11/2026.

@@ -109,3 +109,11 @@ test("input validates status, dates, rates and installment bounds", () => {
   assert.equal(validateDebt(body).interestRateMonthly, null);
   for (const change of [{ dueDate: "2026-02-30" }, { status: "PAID" }, { interestRateMonthly: -2 }, { totalInstallments: 1, remainingInstallments: 2 }, { shared: "false" }]) assert.throws(() => validateDebt({ ...body, ...change }));
 });
+test("dívida antiga sem situação sai do plano com situação definida (evitava página em branco no Planejamento)", () => {
+  const legacy = { id: "legacy", name: "Dívida antiga", originalBalance: 100000, currentBalance: 100000, minimumPayment: 10000, ownerUserId: "u1" };
+  const noStatus = buildPlan([legacy], {}, { recommended: 0, safePaymentCapacity: 0 }, today);
+  assert.equal(noStatus.debts[0].status, "ACTIVE");
+  const paid = buildPlan([{ ...legacy, currentBalance: 0 }], {}, { recommended: 0, safePaymentCapacity: 0 }, today);
+  assert.equal(paid.debts[0].status, "PAID");
+  for (const item of noStatus.debts) assert.ok(typeof item.status === "string" && item.status.length > 0);
+});

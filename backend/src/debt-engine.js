@@ -159,7 +159,7 @@ export function buildPlan(debts, plan, financialCapacity, today) {
   const monthlyBudget = userPayment ?? suggestedPayment;
   const requestedExtra = plan.monthlyExtraAmount ?? financialCapacity.recommended;
   const extra = Math.max(0, monthlyBudget - minimums);
-  const normalized = debts.map(d => ({ ...d, ...debtMarkers(d, today), status: d.currentBalance === 0 ? "PAID" : d.status }));
+  const normalized = debts.map(d => ({ ...d, ...debtMarkers(d, today), status: d.currentBalance === 0 ? "PAID" : d.status || "ACTIVE" }));
   const simulation = simulate(normalized, 0, strategy, today, { monthlyBudget });
   const suggestedSimulation = simulate(normalized, 0, strategy, today, { monthlyBudget: suggestedPayment });
   const baseline = simulate(normalized, 0, strategy, today, { rollover: false });

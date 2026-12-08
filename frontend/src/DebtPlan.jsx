@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, ChevronDown, CircleDollarSign, FileText, HandCoins, Plus, RefreshCw, ShieldCheck, Target, TriangleAlert, WalletCards } from "lucide-react";
 import "./debt-plan.css";
 import "./debt-plan-status.css";
@@ -44,6 +44,22 @@ function PlanSelect({ label, value, onChange, options }) {
   useEffect(() => { if (!open) return undefined; const close = event => { if (!root.current?.contains(event.target)) setOpen(false); }; const escape = event => { if (event.key === "Escape") setOpen(false); }; document.addEventListener("pointerdown", close); document.addEventListener("keydown", escape); return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); }; }, [open]);
   return <div className={`dp-select ${open ? "is-open" : ""}`} ref={root}><span>{label}</span><button type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)}>{selected.label}<ChevronDown size={16} /></button>{open && <div className="dp-select-menu" role="listbox" aria-label={label}>{options.map(option => <button key={option.value} type="button" role="option" aria-selected={option.value === value} className={option.value === value ? "selected" : ""} onClick={() => { onChange(option.value); setOpen(false); }}>{option.label}{option.value === value && <Check size={15} />}</button>)}</div>}</div>;
 }
+// Protege a tela de Planejamento: se algo falhar ao desenhar, mostra um aviso com caminho de volta em vez de página em branco.
+// O registro técnico leva só o tipo e o texto curto do erro (nunca valores ou nomes da pessoa).
+export class PlanningGuard extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error, info) {
+    const frames = String(info?.componentStack || "").split("\n").map(line => line.trim()).filter(Boolean).slice(0, 4);
+    console.error("planning_render_failed", { name: error?.name, message: String(error?.message || "").slice(0, 160), frames });
+  }
+  componentDidUpdate(previous) { if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false }); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <section className="panel" role="alert"><h2>{this.props.title || "Não foi possível abrir o Planejamento"}</h2><p>Algo nos dados desta tela veio em um formato inesperado. Seus lançamentos e saldos continuam salvos e nada foi alterado.</p><div className="row-actions"><button type="button" onClick={() => this.setState({ failed: false })}>Tentar novamente</button>{this.props.onBack && <button type="button" className="ghost-button" onClick={this.props.onBack}>Voltar ao início</button>}</div></section>;
+  }
+}
+
 export function DebtPlanReport({ api, spaceId, onReady }) {
   const { data, error, load } = usePlan(api, spaceId);
   useEffect(() => { onReady?.({ spaceId: String(spaceId), ready: Boolean(data) && !error, failed: Boolean(error) }); }, [data, error, spaceId, onReady]);

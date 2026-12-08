@@ -1,5 +1,6 @@
 import { updatePendingSeries } from "./pending-series.js";
 import { registerMfaRoutes } from "./mfa.js";
+import { authFailure } from "./auth-errors.js";
 import express from "express";
 import { reconcileSubscription, extendTrial, grantManualPlan } from "./access-management.js";
 import { deleteUserData } from "./user-lifecycle.js";
@@ -383,8 +384,10 @@ async function auth(req, res, next) {
     req.authSession = currentSession;
     if (user.mfaEnabled && !currentSession.mfaVerified && req.path !== "/api/me" && !req.path.startsWith("/api/auth/mfa/")) return res.status(403).json({ message: "Confirme o segundo fator para continuar.", code: "MFA_REQUIRED" });
     next();
-  } catch {
-    return res.status(401).json({ message: "Sessão inválida." });
+  } catch (error) {
+    const failure = authFailure(error);
+    if (failure.status !== 401) console.error("Falha ao validar a sessão (não é token inválido):", error?.name, error?.message);
+    return res.status(failure.status).json({ message: failure.message });
   }
 }
 

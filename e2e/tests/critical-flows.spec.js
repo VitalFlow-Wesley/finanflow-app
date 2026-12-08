@@ -100,18 +100,28 @@ test("MFA: configura, impede acesso sem código, rejeita repetição e permite r
 });
 
 // Relato de produção (07/12/2026): app -> Administração -> voltar derrubava a sessão. A navegação agora acontece dentro do app, sem recarregar a página.
-test("app -> Administração -> voltar ao FinanFlow mantém a sessão, sem recarregar a página",async({page},info)=>{
+test("app -> Administração -> voltar ao FinanFlow mantém a sessão: 2 idas e voltas e recarregamento no /admin",async({page},info)=>{
  await login(page,email(info.project.name,"owner"),"/");
- await expect(page.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible();
+ const profile=page.getByRole("button",{name:"Abrir menu do perfil",exact:true});
+ await expect(profile).toBeVisible();
  await page.evaluate(()=>{window.__semRecarregar=true;});
- await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
- await page.getByRole("menuitem",{name:/Administração/}).click();
- await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
- expect(new URL(page.url()).pathname).toBe("/admin");
- await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).first().click();
- await page.getByRole("button",{name:/Meu espaço/}).first().click();
- await expect(page.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible();
- expect(new URL(page.url()).pathname).toBe("/");
+ for(let volta=1;volta<=2;volta++){
+  await profile.first().click();
+  await page.getByRole("menuitem",{name:/Administração/}).click();
+  await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/admin");
+  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).first().click();
+  await page.getByRole("button",{name:/Meu espaço/}).first().click();
+  await expect(profile).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+ }
  expect(await page.evaluate(()=>window.__semRecarregar===true)).toBe(true);
  expect((await page.request.get(api+"/api/spaces")).status()).toBe(200);
+ // Recarregar a página inteira já dentro do /admin também não pode derrubar a sessão.
+ await profile.first().click();
+ await page.getByRole("menuitem",{name:/Administração/}).click();
+ await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
+ expect(new URL(page.url()).pathname).toBe("/admin");
 });

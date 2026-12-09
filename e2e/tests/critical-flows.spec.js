@@ -125,3 +125,18 @@ test("app -> Administração -> voltar ao FinanFlow mantém a sessão: 2 idas e 
  await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
  expect(new URL(page.url()).pathname).toBe("/admin");
 });
+
+// Login com Google: enquanto a configuração do Google carrega, o botão mostra "Aguarde, conectando..." (sem aviso de "sendo configurado").
+test("Entrar com Google mostra estado de carregamento até a configuração chegar",async({page})=>{
+ let liberar;const espera=new Promise(resolve=>{liberar=resolve;});
+ await page.route("**/api/auth/providers",async route=>{await espera;await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({google:true})});});
+ await page.goto("/");
+ const carregando=page.getByRole("button",{name:"Aguarde, conectando..."});
+ await expect(carregando).toBeVisible();
+ await expect(carregando).toBeDisabled();
+ await expect(page.getByText(/sendo configurado/)).toHaveCount(0);
+ liberar();
+ const pronto=page.getByRole("button",{name:"Entrar com Google"});
+ await expect(pronto).toBeVisible();
+ await expect(pronto).toBeEnabled();
+});

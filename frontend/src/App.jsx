@@ -1,7 +1,7 @@
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
 import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransaction, suggestFromHistory, templateToForm } from "./quick-entry.js";
@@ -48,6 +48,27 @@ const menu = [
   { label: "Relatórios", shortLabel: "Relatórios", icon: ChartPie },
   { label: "Assistente", shortLabel: "Assistente", icon: Sparkles },
 ];
+
+function BottomBar({ activeMenu, go, openNew, features, isAdmin, goAdmin }) {
+  const [more, setMore] = useState(false);
+  const on = (label) => activeMenu === label ? " active" : "";
+  const pick = (fn) => () => { setMore(false); fn(); };
+  const extra = [["Lançamentos", ArrowLeftRight], ["Contas", CreditCard], ["Casal", HeartHandshake, "Espaço do casal"], ["Configurações", Settings]];
+  if (features.assistente === true) extra.splice(2, 0, ["Assistente", Sparkles]);
+  return <>
+    {more && <div className="more-sheet" role="dialog" aria-label="Mais opções" onClick={() => setMore(false)}><div onClick={(e) => e.stopPropagation()}>
+      {extra.map(([label, Icon, text]) => <button key={label} type="button" className={activeMenu === label ? "active" : ""} onClick={pick(() => go(label))}><Icon size={20} aria-hidden="true" />{text || label}</button>)}
+      {isAdmin && <button type="button" onClick={pick(goAdmin)}><Server size={20} aria-hidden="true" />Administração</button>}
+    </div></div>}
+    <nav className="bottom-bar" aria-label="Navegação principal">
+      <button type="button" className={"bb" + on("Início")} onClick={pick(() => go("Início"))}><House size={22} aria-hidden="true" /><span>Resumo</span></button>
+      {features.planejamento !== false ? <button type="button" className={"bb" + on("Planejamento")} onClick={pick(() => go("Planejamento"))}><TrendingUp size={22} aria-hidden="true" /><span>Planejamento</span></button> : <i />}
+      <button type="button" className="bb bb-new" aria-label="Adicionar novo lançamento" onClick={pick(openNew)}><span><Plus size={28} strokeWidth={3} aria-hidden="true" /></span><small>Novo</small></button>
+      {features.relatorios !== false ? <button type="button" className={"bb" + on("Relatórios")} onClick={pick(() => go("Relatórios"))}><ChartPie size={22} aria-hidden="true" /><span>Relatórios</span></button> : <i />}
+      <button type="button" className={"bb" + (["Lançamentos", "Contas", "Assistente", "Casal", "Configurações"].includes(activeMenu) ? " active" : "")} aria-expanded={more} onClick={() => setMore(!more)}><Ellipsis size={22} aria-hidden="true" /><span>Mais</span></button>
+    </nav>
+  </>;
+}
 
 function CoupleHeartsIcon({ size = 22, ...props }) {
   return <span className="couple-hearts-icon" style={{ width: size, height: size }} {...props}><Heart /><Heart /></span>;
@@ -987,6 +1008,7 @@ export default function App() {
         {undoEntry && <div className="undo-bar" role="status"><span>Lançamento criado: {undoEntry.label}</span><button type="button" onClick={undoLastEntry} disabled={loading}>Desfazer</button></div>}
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
       </section>
+      <BottomBar activeMenu={activeMenu} go={setActiveMenu} features={platformFeatures} isAdmin={user.isAdmin} goAdmin={() => { window.history.pushState({}, "", "/admin"); bumpRoute(); }} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>
   );
 }

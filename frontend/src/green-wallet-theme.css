@@ -67,8 +67,6 @@ body {
 }
 
 .mode-button,
-.primary-btn,
-.mini-form button,
 button:not(.ghost-button):not(.danger-button):not(.inline-danger):not(.admin-plain) {
   background: linear-gradient(135deg, #10b981, #059669) !important;
   color: #ffffff !important;
@@ -76,8 +74,6 @@ button:not(.ghost-button):not(.danger-button):not(.inline-danger):not(.admin-pla
 }
 
 .mode-button:hover,
-.primary-btn:hover,
-.mini-form button:hover,
 button:not(.ghost-button):not(.danger-button):not(.inline-danger):not(.admin-plain):hover {
   background: linear-gradient(135deg, #059669, #047857) !important;
   color: #ffffff !important;
@@ -88,10 +84,8 @@ button:not(.ghost-button):not(.danger-button):not(.inline-danger):not(.admin-pla
 .panel,
 .quick-start,
 .stat-card,
-.account-row,
 .transaction-row,
 .data-row,
-.mode-inline,
 .empty-state,
 .invite-placeholder,
 .invite-content,
@@ -110,8 +104,7 @@ button:not(.ghost-button):not(.danger-button):not(.inline-danger):not(.admin-pla
 .quick-start h2,
 .invite-placeholder h3,
 .empty-state strong,
-.transaction-main strong,
-.account-row strong {
+.transaction-main strong {
   color: #064e3b !important;
 }
 
@@ -120,9 +113,7 @@ button:not(.ghost-button):not(.danger-button):not(.inline-danger):not(.admin-pla
 .stat-card p,
 .empty-state p,
 .transaction-main span,
-.account-row span,
 .data-row span,
-.mode-inline span,
 .invite-content p,
 .invite-placeholder p {
   color: #64746b !important;
@@ -185,9 +176,7 @@ textarea,
 .buy-grid input,
 .buy-grid select,
 .field-grid input,
-.field-grid select,
-.account-edit-grid input,
-.account-edit-grid select {
+.field-grid select {
   background: #f0fdf4 !important;
   color: #064e3b !important;
   border-color: #bbf7d0 !important;
@@ -210,37 +199,22 @@ label,
   color: #64746b !important;
 }
 
-.quick-actions button,
 .invite-actions button,
-.type-grid button,
 .ghost-button {
   background: #ecfdf5 !important;
   border-color: #bbf7d0 !important;
   color: #047857 !important;
 }
 
-.quick-actions button:hover,
 .invite-actions button:hover,
-.type-grid button:hover,
 .ghost-button:hover {
   background: #d1fae5 !important;
   border-color: #86efac !important;
   color: #064e3b !important;
 }
 
-.type-grid button.selected,
-.type-grid button.active {
-  background: #10b981 !important;
-  border-color: #059669 !important;
-  color: #ffffff !important;
-}
-
-.account-row,
 .transaction-row,
-.data-row,
-.upcoming-list article,
-.planning-lines div,
-.mode-inline {
+.data-row {
   background: #f0fdf4 !important;
   border-color: #bbf7d0 !important;
 }
@@ -263,7 +237,6 @@ label,
 }
 
 .data-row strong,
-.account-row em,
 .transaction-row em {
   color: #064e3b !important;
 }
@@ -279,23 +252,12 @@ label,
   color: #047857 !important;
 }
 
-.decision-box.bad {
-  background: #fff7ed !important;
-  border-color: #fed7aa !important;
-  color: #c2410c !important;
-}
-
 .empty-state,
 .invite-warning,
 .status-box {
   background: #f0fdf4 !important;
   border-color: #bbf7d0 !important;
   color: #064e3b !important;
-}
-
-.danger-zone {
-  border-color: #fecaca !important;
-  background: #fff7f7 !important;
 }
 
 .danger-button,
@@ -312,15 +274,10 @@ label,
 }
 
 .invite-link-box,
-.fake-qr,
 .qr-card {
   background: #f0fdf4 !important;
   border-color: #bbf7d0 !important;
   color: #064e3b !important;
-}
-
-.fake-qr i {
-  background: #064e3b !important;
 }
 
 .floating-message {

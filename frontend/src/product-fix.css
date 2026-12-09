@@ -36,10 +36,8 @@ button:active {
 .grid-two,
 .panel,
 .stat-card,
-.account-row,
 .transaction-row,
-.invite-grid,
-.settings-stack {
+.invite-grid {
   max-width: 100%;
   min-width: 0;
 }
@@ -237,13 +235,6 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
   margin-top: 14px;
 }
 
-.install-panel > button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
 @media (display-mode: standalone) {
   .finanflow-app {
     min-height: 100dvh;
@@ -357,19 +348,9 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
   max-width: 760px !important;
 }
 
-.quick-actions {
-  gap: 9px !important;
-}
-
-.quick-actions button,
 .invite-actions button,
-.security-actions button,
 .action-row button,
 .row-actions button,
-.type-grid button,
-.mode-inline button,
-.primary-btn,
-.mini-form button,
 button {
   min-height: 38px !important;
   border-radius: 12px !important;
@@ -378,27 +359,16 @@ button {
   font-weight: 820 !important;
 }
 
-.quick-actions button,
 .invite-actions button,
-.type-grid button,
 .ghost-button {
   background: rgba(34, 211, 238, 0.055) !important;
   border: 1px solid rgba(34, 211, 238, 0.20) !important;
   color: rgba(248, 250, 252, 0.92) !important;
 }
 
-.quick-actions button:hover,
 .invite-actions button:hover,
-.type-grid button:hover,
 .ghost-button:hover {
   background: rgba(34, 211, 238, 0.11) !important;
-  color: var(--cyan) !important;
-}
-
-.type-grid button.selected,
-.type-grid button.active {
-  background: rgba(34, 211, 238, 0.13) !important;
-  border-color: rgba(34, 211, 238, 0.38) !important;
   color: var(--cyan) !important;
 }
 
@@ -458,9 +428,7 @@ textarea,
 .buy-grid input,
 .buy-grid select,
 .field-grid input,
-.field-grid select,
-.account-edit-grid input,
-.account-edit-grid select {
+.field-grid select {
   min-width: 0;
   min-height: 40px !important;
   border-radius: 11px !important;
@@ -478,39 +446,30 @@ label,
 }
 
 .buy-grid,
-.field-grid,
-.account-edit-grid {
+.field-grid {
   max-width: 100%;
   min-width: 0;
   gap: 11px !important;
 }
 
-.account-row,
 .transaction-row,
-.data-row,
-.mode-inline,
-.upcoming-list article,
-.planning-lines div {
+.data-row {
   border-radius: 14px !important;
   padding: 12px !important;
   gap: 10px !important;
 }
 
-.account-row em,
 .transaction-row em,
 .data-row strong {
   font-size: 14px !important;
 }
 
-.transaction-main strong,
-.account-row strong {
+.transaction-main strong {
   font-size: 14px !important;
 }
 
 .transaction-main span,
-.account-row span,
-.data-row span,
-.mode-inline span {
+.data-row span {
   font-size: 12px !important;
 }
 
@@ -537,7 +496,6 @@ label,
 }
 
 .invite-actions button,
-.security-actions button,
 .row-actions button,
 .action-row button {
   min-width: 0;
@@ -652,48 +610,6 @@ label,
     border-bottom: 0 !important;
   }
 
-  .sidebar-nav,
-  .sidebar nav {
-    position: fixed !important;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 100;
-    width: 100%;
-    min-height: 66px;
-    padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
-    display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-    gap: 2px !important;
-    border-top: 1px solid rgba(16, 185, 129, 0.2);
-    background: rgba(2, 18, 13, 0.97);
-    box-shadow: 0 -12px 35px rgba(0, 0, 0, 0.24);
-    backdrop-filter: blur(14px);
-  }
-
-  .sidebar-nav button,
-  .sidebar nav button {
-    min-height: 50px !important;
-    padding: 4px 2px !important;
-    gap: 0 !important;
-    border-radius: 9px !important;
-    flex-direction: column;
-    justify-content: center;
-    font-size: 0 !important;
-    line-height: 1;
-  }
-
-  .sidebar-nav button svg,
-  .sidebar nav button svg {
-    width: 23px;
-    height: 23px;
-  }
-
-  .nav-label-full,
-  .nav-label-short {
-    display: none;
-  }
-
   .sidebar-footer {
     display: none !important;
   }
@@ -727,46 +643,32 @@ label,
   .grid-two,
   .field-grid,
   .buy-grid,
-  .type-grid,
-  .quick-actions,
   .invite-actions,
-  .security-actions,
   .action-row,
   .row-actions {
     grid-template-columns: 1fr !important;
   }
 
-  .quick-actions,
   .invite-actions,
-  .security-actions,
   .action-row,
   .row-actions {
     display: grid !important;
     width: 100%;
   }
 
-  .quick-actions button,
   .invite-actions button,
-  .security-actions button,
   .action-row button,
   .row-actions button {
     width: 100%;
     justify-content: center;
   }
 
-  .account-row,
-  .transaction-row,
-  .mode-inline {
+  .transaction-row {
     display: grid !important;
     grid-template-columns: 1fr !important;
     align-items: stretch;
   }
 
-  .account-edit-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .account-row em,
   .transaction-row em {
     text-align: left;
     width: 100%;
@@ -783,11 +685,6 @@ label,
 }
 
 @media (max-width: 420px) {
-  .sidebar-nav,
-  .sidebar nav {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-  }
-
   .brand strong {
     font-size: 15px !important;
   }

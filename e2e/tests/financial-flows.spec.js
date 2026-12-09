@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { actor, useActor, call, transaction, month, base } from "../financial-fixtures.js";
-async function nav(page,name){await page.getByRole("button",{name,exact:true}).click();}
+async function nav(page,name){if(page.viewportSize().width<=720&&!["Planejamento","Relatórios"].includes(name))await page.getByRole("button",{name:"Mais",exact:true}).click();await page.getByRole("button",{name,exact:true}).click();}
 // O lembrete de vencimentos abre sozinho depois que os lançamentos carregam (a fixture de série tem parcela atrasada) e, no celular,
 // cobre botões do extrato. Um isVisible() pontual corre contra esse carregamento; o handler fecha o aviso sempre que ele aparecer
 // e bloquear uma ação, independente de quando renderizar.

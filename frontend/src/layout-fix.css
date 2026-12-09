@@ -47,24 +47,10 @@
 }
 
 @media (max-width: 720px) {
-  .setting-control {
-    grid-template-columns: 1fr;
-  }
 
   .sidebar {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .sidebar-nav,
-  .sidebar nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-
-  .sidebar-nav button,
-  .sidebar nav button {
-    width: 100%;
-  }
 }

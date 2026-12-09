@@ -168,3 +168,20 @@ test("sair da conta por vontade própria não mostra aviso de sessão expirada",
  await page.waitForTimeout(1500);
  await expect(page.getByText(/expirou/)).toHaveCount(0);
 });
+
+test("barra inferior (celular): 5 itens, botão central abre o novo lançamento e Mais leva às demais telas",async({page},info)=>{
+ test.skip(info.project.name!=="mobile","a barra inferior só existe no celular");
+ await login(page,email(info.project.name,"user"),"/");
+ const bar=page.getByRole("navigation",{name:"Navegação principal"});
+ await expect(bar).toBeVisible();
+ await expect(bar.getByRole("button")).toHaveText(["Resumo","Planejamento","Novo","Relatórios","Mais"]);
+ const box=await bar.boundingBox();expect(box.y+box.height).toBeGreaterThan(page.viewportSize().height-2);
+ await bar.getByRole("button",{name:"Adicionar novo lançamento"}).click();
+ await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
+ await bar.getByRole("button",{name:"Mais",exact:true}).click();
+ for(const item of ["Lançamentos","Contas","Espaço do casal","Configurações"])await expect(page.getByRole("dialog",{name:"Mais opções"}).getByRole("button",{name:item,exact:true})).toBeVisible();
+ await page.getByRole("dialog",{name:"Mais opções"}).getByRole("button",{name:"Contas",exact:true}).click();
+ await expect(bar.getByRole("button",{name:"Mais",exact:true})).toHaveClass(/active/);
+ await bar.getByRole("button",{name:"Resumo",exact:true}).click();
+ await expect(bar.getByRole("button",{name:"Resumo",exact:true})).toHaveClass(/active/);
+});

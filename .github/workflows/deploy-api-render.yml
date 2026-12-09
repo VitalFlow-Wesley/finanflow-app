@@ -1,0 +1,39 @@
+name: Publicar API no Render
+# O serviço finanflow-api no Render foi criado a partir de um repositório público (sem conta do GitHub ligada),
+# e nesse caso o Render NÃO faz deploy automático. Este workflow chama o "Deploy Hook" do serviço a cada push na main.
+# Para ligar: Render > finanflow-api > Settings > Deploy Hook (copiar a URL) e guardá-la no GitHub em
+# Settings > Secrets and variables > Actions > New repository secret, com o nome RENDER_DEPLOY_HOOK_URL.
+# Sem o segredo, o workflow apenas avisa e não faz nada (nenhum custo, nenhuma falha).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "render.yaml"
+      - ".github/workflows/deploy-api-render.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-api-render
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+    steps:
+      - name: Disparar o deploy no Render
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "### Deploy da API não disparado" >> "$GITHUB_STEP_SUMMARY"
+            echo "O segredo RENDER_DEPLOY_HOOK_URL não está configurado. Faça o deploy manual no Render ou cadastre o segredo (veja o topo deste workflow)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -m 60 -X POST "$HOOK" || echo 000)
+          echo "Resposta do Render: HTTP $code"
+          case "$code" in
+            200|202) echo "### Deploy da API disparado (commit ${GITHUB_SHA:0:7}, HTTP $code)" >> "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "### Falha ao disparar o deploy (HTTP $code)" >> "$GITHUB_STEP_SUMMARY"; exit 1 ;;
+          esac

@@ -38,3 +38,10 @@ Em plano gratuito a API **dorme quando fica ociosa** e a primeira chamada leva d
 - **Site (Vercel):** abra `https://vitalflow.ia.br/version.json`. O campo `commit` vem de `VERCEL_GIT_COMMIT_SHA`.
 - Compare com o último commit da `main` no GitHub. Se forem diferentes, o deploy está atrasado: veja o painel do Render (Events/Logs, procurando build com erro) e o da Vercel (domínio ligado ao projeto/branch de produção certo).
 - As chaves `multiconta` e `assistente` são criadas (desligadas) a cada inicialização da API. Se o Admin → Recursos mostrar só 5 recursos, a API no ar é anterior a 27/11/2026.
+
+## Deploy da API no Render (importante)
+- O serviço `finanflow-api` foi criado a partir de uma **URL de repositório público**, sem conta do GitHub ligada ao Render. Segundo a documentação do Render, nesse caso o deploy automático **não existe**, mesmo que o painel mostre "Auto-Deploy: On Commit".
+- **Deploy manual:** Render > finanflow-api > Manual Deploy > Deploy latest commit.
+- **Deploy a cada merge (sem custo):** o workflow `Publicar API no Render` chama o Deploy Hook do serviço. Cadastre a URL do hook como segredo `RENDER_DEPLOY_HOOK_URL` no GitHub (Settings > Secrets and variables > Actions). Quem cadastra precisa ser administrador do repositório. Sem o segredo, o workflow só avisa.
+- **Antes de tornar o repositório privado:** ligue o GitHub ao Render (Account Settings > GitHub) e reconecte o serviço, senão o Render deixa de conseguir baixar o código.
+- Se um deploy novo falhar ao iniciar, o Render mantém a versão anterior no ar; olhe Deploys > Logs. A conferência `Conferir versão em produção` mostra qual commit está no ar.

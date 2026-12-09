@@ -157,3 +157,14 @@ test("sem cookie de sessão: volta ao login sem dizer que a sessão expirou",asy
  await expect(page.getByText(/expirou/)).toHaveCount(0);
  await expect(page.getByText(/Motivo:/)).toHaveCount(0);
 });
+
+// Sair por vontade própria nunca pode mostrar "Sua sessão expirou" nem "(Motivo: ...)".
+test("sair da conta por vontade própria não mostra aviso de sessão expirada",async({page},info)=>{
+ await login(page,email(info.project.name,"user"),"/");
+ await expect(page.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible();
+ await logout(page);
+ await expect(page.getByText(/expirou/)).toHaveCount(0);
+ await expect(page.getByText(/Motivo:/)).toHaveCount(0);
+ await page.waitForTimeout(1500);
+ await expect(page.getByText(/expirou/)).toHaveCount(0);
+});

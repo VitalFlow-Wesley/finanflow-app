@@ -155,6 +155,8 @@ function readStoredUser() {
   }
 }
 
+let leftAt = 0;
+
 // The API host sleeps when idle and can take up to a minute to wake up, so
 // read-only requests get a second, longer attempt instead of failing at once.
 async function api(path, options = {}) {
@@ -322,6 +324,7 @@ export default function App() {
 
   useEffect(() => {
     const handleUnauthorized = () => {
+      if (Date.now() - leftAt < 20000) return; // saída voluntária: nenhum 401 atrasado pode virar "sessão expirou"
       localStorage.removeItem("finanflow_token");
       localStorage.removeItem("finanflow_user");
       clearUserState();
@@ -791,6 +794,7 @@ export default function App() {
   }
 
   async function logoutEverywhere() {
+    leftAt = Date.now();
     try { await api("/api/auth/logout-all", { method: "POST", body: JSON.stringify({}) }); } catch (error) { setMessage(error.message); return; }
     localStorage.removeItem("finanflow_token");
     localStorage.removeItem("finanflow_user");
@@ -801,6 +805,7 @@ export default function App() {
   }
 
   async function logout() {
+    leftAt = Date.now();
     try { await api("/api/auth/logout", { method: "POST" }); } catch (error) { setMessage(error.message); return; }
     localStorage.removeItem("finanflow_token");
     localStorage.removeItem("finanflow_user");

@@ -331,7 +331,7 @@ export default function App() {
       }
       setAuthMode("login");
       setUser(null);
-      setMessage(`Sua sessão expirou. Entre novamente.${window.finanflow401 ? ` (Motivo: ${window.finanflow401})` : ""}`);
+      setMessage(window.finanflow401 === "Token não informado." ? "" : "Sua sessão expirou. Entre novamente.");
     };
     window.addEventListener("finanflow:unauthorized", handleUnauthorized);
     return () => window.removeEventListener("finanflow:unauthorized", handleUnauthorized);
@@ -995,7 +995,7 @@ function LegalPage({ type }) {
       <h1>{privacy ? "Política de Privacidade" : "Termos de Uso"}</h1>
       <p className="legal-lead">{privacy ? "Esta política explica, em linguagem simples, como tratamos seus dados pessoais e financeiros conforme a LGPD." : "Estes termos definem as regras para usar o FinanFlow com segurança e transparência."}</p>
       {privacy ? <>
-        <h2>1. Dados tratados</h2><p>Tratamos nome, e-mail, foto opcional, credenciais protegidas, lançamentos financeiros, contas, metas, preferências, registros de segurança e dados do espaço compartilhado que você decidir criar.</p>
+        <h2>1. Dados tratados</h2><p>Tratamos nome, e-mail, foto opcional, credenciais protegidas, lançamentos financeiros, contas, metas, preferências, registros de segurança e dados do espaço compartilhado que você decidir criar. Ao entrar com o Google, recebemos apenas nome, e-mail e foto de perfil; nunca recebemos sua senha do Google nem acesso a outros dados dele.</p>
         <h2>2. Para que usamos</h2><p>Os dados são usados para autenticar seu acesso, prestar as funções do aplicativo, sincronizar dispositivos, gerar relatórios, recuperar sua conta, prevenir fraude e atender solicitações.</p>
         <h2>3. Compartilhamento e operadores</h2><p>Usamos fornecedores de infraestrutura e comunicação, como Vercel, Render, MongoDB e Resend. Eles recebem somente o necessário para operar o serviço. No modo casal, os dados do espaço compartilhado ficam visíveis aos integrantes aceitos.</p>
         <h2>4. Armazenamento e segurança</h2><p>Aplicamos autenticação, senhas com hash, controle de acesso, limitação de tentativas e comunicação HTTPS. Nenhum sistema é infalível; por isso, não compartilhe sua senha e mantenha seu dispositivo protegido.</p>
@@ -1104,13 +1104,12 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
             </span>
           </div>
           {!isLogin && <label className="legal-consent"><input type="checkbox" checked={Boolean(authForm.acceptLegal)} onChange={(event) => setAuthForm({ ...authForm, acceptLegal: event.target.checked })} required /><span>Li e aceito os <a href="/termos" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>}
-          {isLogin && <label className="remember-me"><input type="checkbox" checked={authForm.remember === true} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim neste dispositivo por 30 dias<small>Não vale para contas administrativas. Use só em aparelho seu.</small></span></label>}
+          {isLogin && <label className="remember-me"><input type="checkbox" checked={authForm.remember === true} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim neste dispositivo por 30 dias</span></label>}
           {isLogin && <button className="auth-forgot" type="button" onClick={forgotPassword}>Esqueci minha senha</button>}
           <button className="auth-submit" disabled={loading}>{loading ? "Aguarde..." : isLogin ? "Entrar" : "Criar conta"}</button>
         </form>
         <><div className="auth-divider"><span>ou</span></div><button type="button" className="google-auth-button" onClick={continueWithGoogle} disabled={loading || googleAvailable === null}><svg className="google-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.22-.2-1.75H12v3.49h5.37c-.11.87-.72 2.18-2.08 3.06l-.02.12 3.02 2.29.21.02c1.93-1.74 3.05-4.31 3.05-7.23Z"/><path fill="#34A853" d="M12 21.5c2.63 0 4.84-.85 6.45-2.31l-3.07-2.43c-.82.56-1.92.95-3.38.95a5.86 5.86 0 0 1-5.54-3.97l-.12.01-3.14 2.38-.04.11A9.75 9.75 0 0 0 12 21.5Z"/><path fill="#FBBC05" d="M6.46 13.74A5.72 5.72 0 0 1 6.15 12c0-.61.11-1.2.3-1.74v-.13L3.27 7.71l-.11.05A9.5 9.5 0 0 0 2.5 12c0 1.52.37 2.96.66 4.24l3.3-2.5Z"/><path fill="#EA4335" d="M12 6.29c1.84 0 3.08.78 3.79 1.42l2.76-2.64C16.83 3.5 14.63 2.5 12 2.5a9.75 9.75 0 0 0-8.84 5.26l3.3 2.5A5.86 5.86 0 0 1 12 6.29Z"/></svg>{googleAvailable === null ? "Aguarde, conectando..." : isLogin ? "Entrar com Google" : "Criar conta com Google"}</button></>
         <button className="ghost-button auth-switch" onClick={changeMode}>{isLogin ? "Ainda não tenho conta" : "Já tenho conta"}</button>
-        <p className="auth-help">Com o Google, o FinanFlow recebe só seu nome, e-mail e foto de perfil. Nunca recebemos sua senha do Google nem acesso a outros dados.</p>
         <p className="auth-legal-links"><a href="/termos">Termos</a><span>•</span><a href="/privacidade">Privacidade</a></p>
         {message && <div className="status-box" role="status" aria-live="polite">{message}</div>}
       </section>

@@ -140,3 +140,20 @@ test("Entrar com Google mostra estado de carregamento até a configuração cheg
  await expect(pronto).toBeVisible();
  await expect(pronto).toBeEnabled();
 });
+
+// Tela de login limpa e aviso de sessão sem jargão (relato de 09/12/2026).
+test("tela de login limpa: sem textos extras e sem '(Motivo: ...)'",async({page})=>{
+ await page.goto("/");
+ await expect(page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
+ await expect(page.getByText(/Com o Google, o FinanFlow recebe/)).toHaveCount(0);
+ await expect(page.getByText(/Não vale para contas administrativas/)).toHaveCount(0);
+ await expect(page.getByText(/Motivo:/)).toHaveCount(0);
+});
+test("sem cookie de sessão: volta ao login sem dizer que a sessão expirou",async({page})=>{
+ // Usuário guardado no aparelho, mas nenhum cookie: a API responde 401 "Token não informado." (nunca havia sessão ativa).
+ await page.addInitScript(()=>{localStorage.setItem("finanflow_user",JSON.stringify({id:"000000000000000000000001",name:"Teste Sem Sessao",email:"sem.sessao@example.test",role:"USER",emailVerified:true}));});
+ await page.goto("/");
+ await expect(page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible({timeout:30000});
+ await expect(page.getByText(/expirou/)).toHaveCount(0);
+ await expect(page.getByText(/Motivo:/)).toHaveCount(0);
+});

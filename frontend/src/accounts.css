@@ -2,21 +2,44 @@
 .multi-accounts { display: grid; gap: 16px; }
 /* O estilo global dos cabeçalhos pinta os ícones; no botão principal o ícone deve acompanhar o texto. */
 .multi-accounts-head .panel-head > button svg { color: currentColor; }
+.multi-accounts-head { background: linear-gradient(135deg, #087d55, #05503a) !important; color: #fff; }
+.multi-accounts-head .eyebrow, .multi-accounts-head h2 { color: #fff !important; }
+html body #root .multi-accounts-head .panel-head > button { background: #fff !important; color: #087d55 !important; }
 .multi-accounts-total { display: grid; gap: 4px; margin-top: 6px; }
-.multi-accounts-total span { color: var(--muted, #64746b); font-size: 0.85rem; }
-.multi-accounts-total strong { font-size: 1.9rem; letter-spacing: -0.03em; }
-.multi-accounts-total small { color: var(--muted, #64746b); }
+.multi-accounts-total span, .multi-accounts-total small { color: rgba(255,255,255,.82); }
+html body #root .multi-accounts-total strong { color: #fff !important; font-size: 2rem; letter-spacing: -0.03em; }
 
-.multi-account-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.multi-account-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line, #cfe5d8); border-radius: 18px; background: var(--panel, #fff); }
+.multi-account-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+html body #root .multi-accounts button.multi-account-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--line, #cfe5d8); border-radius: 18px; background: #fff !important; color: #173a31 !important; text-align: left; box-shadow: none !important; }
+html body #root .multi-account-card svg { color: #647970 !important; }
+html body #root .multi-account-title small { color: #647970 !important; }
+html body #root .multi-account-amount { color: #087d55 !important; }
 .multi-account-card.is-archived { opacity: 0.8; }
 .multi-account-main { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
 .multi-account-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--panel-soft, #f0fdf4); color: var(--green, #059669); }
 .multi-account-title { display: grid; min-width: 0; }
 .multi-account-title strong { overflow-wrap: anywhere; }
-.multi-account-title small, .multi-account-balance small, .multi-account-balance span { color: var(--muted, #64746b); font-size: 0.8rem; }
-.multi-account-balance { display: grid; justify-items: end; text-align: right; }
-.multi-account-balance strong { font-size: 1.15rem; }
+.multi-account-title small { color: var(--muted, #64746b); font-size: 0.8rem; }
+.multi-account-amount { font-size: 1.05rem; white-space: nowrap; }
+
+html body #root .multi-account-detail h2, html body #root .multi-account-detail h3 { margin: 0; color: #173a31 !important; }
+.multi-account-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+html body #root .multi-accounts .multi-account-chips button { flex: 0 0 auto; min-height: 40px; padding: 0 16px; border: 1px solid var(--line, #cfe5d8); border-radius: 999px; background: #fff !important; color: #173a31 !important; font-weight: 700; box-shadow: none !important; }
+html body #root .multi-accounts .multi-account-chips button.active { background: #d9f4e6 !important; border-color: #087d55 !important; color: #05503a !important; }
+.multi-account-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.multi-account-hero > div { display: grid; gap: 2px; }
+.multi-account-hero small, .multi-analysis small { color: var(--muted, #64746b); }
+html body #root .multi-account-hero strong { color: #173a31 !important; font-size: 2rem; letter-spacing: -0.03em; }
+html body #root .multi-accounts .multi-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0; border: 0 !important; background: none !important; color: #087d55 !important; font-weight: 800; box-shadow: none !important; text-align: left; }
+.multi-statement { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.multi-statement li { color: #173a31; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 10px 12px; border: 1px solid var(--line, #cfe5d8); border-radius: 14px; background: #fff; font-size: 0.9rem; }
+.multi-statement em { font-style: normal; font-weight: 700; }
+.multi-account-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+html body #root .multi-accounts .multi-account-tiles button { display: grid; justify-items: center; gap: 6px; padding: 16px 4px; border: 0 !important; border-radius: 18px; background: #e8f7ef !important; color: #08734c !important; font-weight: 800; font-size: 0.9rem; box-shadow: none !important; }
+html body #root .multi-accounts .multi-account-tiles button.danger { background: #fdecec !important; color: #b3261e !important; }
+.multi-account-tiles button:disabled { opacity: 0.5; }
+.multi-analysis { display: grid; gap: 6px; padding: 18px; border: 1px solid var(--line, #cfe5d8); border-radius: 18px; background: #fff; }
+html body #root .multi-analysis strong { color: #173a31 !important; font-size: 1.8rem; }
 
 .multi-account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .multi-account-actions button { display: inline-flex; align-items: center; gap: 6px; }
@@ -34,8 +57,3 @@
 
 /* Ocultar valores (olhinho do app) */
 .values-hidden .multi-accounts [data-money] { color: transparent !important; text-shadow: 0 0 8px #285143 !important; user-select: none; }
-
-@media (max-width: 520px) {
-  .multi-account-main { grid-template-columns: auto 1fr; }
-  .multi-account-balance { grid-column: 1 / -1; justify-items: start; text-align: left; }
-}

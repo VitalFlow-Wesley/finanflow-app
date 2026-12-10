@@ -112,3 +112,26 @@ test("edição da escolhida e pendentes seguintes preserva pagamentos e identifi
  expect(after.map(row=>row._id)).toEqual(before.map(row=>row._id));expect(after[0]).toEqual(before[0]);expect(after[2]).toEqual(before[2]);expect(after.map(row=>row.amount)).toEqual([10,20,10,20]);expect(after.map(row=>row.status)).toEqual(["pago","pago","pago","pendente"]);expect(after[3].date).toMatch(/-20$/);
  await expect(page.locator(".transaction-row").filter({hasText:"Updated series fixture"}).locator(".transaction-value small")).toHaveText(/Total.*60,00/);
 });
+
+test("Multiconta (visual): lista compacta com saldos e detalhes da conta com ações",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ const nova=await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`,{name:"Nubank",balance:200});expect(nova.status).toBe(201);
+ const gasto=await call(page.request,`/api/spaces/${fixture.spaceId}/transactions`,transaction({description:"Mercado visual",amount:40,status:"pago",accountId:fixture.accountId}));expect(gasto.status).toBe(201);
+ // Só a chave Multiconta é ligada no navegador deste teste; o servidor e os dados são os reais do ambiente descartável.
+ await page.route("**/api/platform/features",async route=>{const response=await route.fetch();const body=await response.json();await route.fulfill({response,json:{...body,features:{...body.features,multiconta:true}}});});
+ await page.goto("/");await nav(page,"Contas");
+ await expect(page.getByText("2 de 6 contas ativas. O total soma todas as contas, inclusive as arquivadas.")).toBeVisible();
+ await expect(page.locator(".multi-accounts-total strong")).toHaveText(/1\.160,00/);
+ const principal=page.getByRole("button",{name:/Conta principal/}),nubank=page.getByRole("button",{name:/Nubank/});
+ await expect(principal).toContainText("960,00");await expect(nubank).toContainText("200,00");
+ await expect(page.getByRole("button",{name:/^Editar /})).toHaveCount(0);await expect(page.getByRole("button",{name:/^Arquivar /})).toHaveCount(0);await expect(page.getByRole("button",{name:/^Excluir /})).toHaveCount(0);
+ await principal.click();
+ await expect(page.getByText("Saldo disponível")).toBeVisible();
+ await expect(page.getByRole("group",{name:"Contas"}).getByRole("button")).toHaveText(["Todos","Conta principal","Nubank"]);
+ await expect(page.getByRole("heading",{name:/^Análise de /})).toBeVisible();
+ await expect(page.locator(".multi-analysis strong")).toHaveText(/40,00/);
+ await page.getByRole("button",{name:/Ver Extrato/}).click();await expect(page.getByRole("list",{name:"Extrato da conta"})).toContainText("Mercado visual");
+ for(const name of [/^Novo lançamento$/,/^Editar Conta principal$/,/^Arquivar Conta principal$/,/^Excluir Conta principal$/])await expect(page.getByRole("button",{name})).toBeVisible();
+ await page.getByRole("button",{name:/^Novo lançamento$/}).click();
+ await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
+});

@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
-import { Archive, ArchiveRestore, History, Landmark, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, History, Landmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { calculateAccountBalances } from "./account-balances.js";
+import { isMealTransaction } from "./finance.js";
 
 // Tela de Contas do recurso Multiconta (só aparece com a chave ligada, no modo individual).
 const MAX_ACCOUNTS = 6;
 const money = (value) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
 
-export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage }) {
+const shiftMonth = (key, delta) => { const [y, m] = key.split("-").map(Number); const d = new Date(y, m - 1 + delta, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const monthName = (key) => new Date(`${key}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+const currentMonth = () => new Date().toISOString().slice(0, 7);
+
+export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction }) {
+  const [selectedId, setSelectedId] = useState(null);
+  const [statementOpen, setStatementOpen] = useState(false);
+  const [month, setMonth] = useState(currentMonth);
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: "", balance: "" });
@@ -77,6 +85,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     run(async () => {
       await api(`${base}/${account._id}`, { method: "DELETE", body: JSON.stringify({ confirmName: deleting.confirm }) });
       setDeleting(null);
+      setSelectedId(null);
     }, `Conta ${account.name} excluída.`);
   }
 
@@ -102,33 +111,67 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
 
   function renderCard(account) {
     const current = balanceById.get(String(account._id)) ?? 0;
-    const linked = transactions.filter((item) => String(item.accountId) === String(account._id)).length;
-    const isEditing = editing?.id === account._id;
-    const isDeleting = deleting?.id === account._id;
-    const cannotRemove = lastActive(account) || onlyAccount;
     return (
-      <li key={account._id} className={`multi-account-card ${account.archived ? "is-archived" : ""}`}>
-        <div className="multi-account-main">
+      <li key={account._id}>
+        <button type="button" className={`multi-account-card ${account.archived ? "is-archived" : ""}`} onClick={() => { setSelectedId(String(account._id)); setStatementOpen(false); setMonth(currentMonth()); setEditing(null); setDeleting(null); }}>
           <span className="multi-account-icon" aria-hidden="true"><Landmark size={20} /></span>
-          <div className="multi-account-title">
+          <span className="multi-account-title">
             <strong>{account.name}</strong>
             <small>{account.archived ? "Arquivada" : account.ownerName || "Individual"}</small>
-          </div>
-          <div className="multi-account-balance">
-            <span>Saldo atual</span>
+          </span>
+          <strong className="multi-account-amount" data-money>{money(current)}</strong>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      </li>
+    );
+  }
+
+  const selected = accounts.find((account) => String(account._id) === selectedId);
+  if (selected) {
+    const account = selected;
+    const current = balanceById.get(String(account._id)) ?? 0;
+    const own = transactions.filter((item) => String(item.accountId) === String(account._id));
+    const statement = [...own].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 60);
+    const spent = own.filter((item) => item.status === "pago" && (item.type === "despesa" || item.type === "divida") && !isMealTransaction(item) && String(item.date || "").slice(0, 7) === month).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const cannotRemove = lastActive(account) || onlyAccount;
+    const chips = accounts.filter((item) => !item.archived || item._id === account._id);
+    return (
+      <section className="multi-accounts multi-account-detail">
+        <h2>Contas</h2>
+        <div className="multi-account-chips" role="group" aria-label="Contas">
+          <button type="button" onClick={() => { setSelectedId(null); setEditing(null); setDeleting(null); }}>Todos</button>
+          {chips.map((item) => <button key={item._id} type="button" className={item._id === account._id ? "active" : ""} aria-pressed={item._id === account._id} onClick={() => { setSelectedId(String(item._id)); setStatementOpen(false); setEditing(null); setDeleting(null); }}>{item.name}</button>)}
+        </div>
+        <div className="multi-account-hero">
+          <div>
+            <small>Saldo disponível{account.archived ? " (conta arquivada)" : ""}</small>
             <strong data-money>{money(current)}</strong>
             <small>Saldo inicial <span data-money>{money(account.balance)}</span></small>
           </div>
+          <button type="button" className="multi-link" aria-expanded={statementOpen} onClick={() => setStatementOpen((open) => !open)}>Ver Extrato <ChevronRight size={16} aria-hidden="true" /></button>
         </div>
-        <div className="multi-account-actions">
-          {!account.archived && <button type="button" className="ghost-button" disabled={busy} onClick={() => startEdit(account)} aria-label={`Editar ${account.name}`}><Pencil size={16} aria-hidden="true" /> Editar</button>}
+        {statementOpen && (statement.length ? (
+          <ul className="multi-statement" aria-label="Extrato da conta">
+            {statement.map((item) => <li key={item._id}><span>{String(item.date || "").slice(0, 10).split("-").reverse().join("/")}</span><strong>{item.description}</strong><em data-money>{item.type === "receita" ? "+" : "-"}{money(item.amount)}</em></li>)}
+          </ul>
+        ) : <p className="multi-account-note">Nenhum lançamento nesta conta.</p>)}
+        <div className="multi-account-tiles">
+          {!account.archived && <button type="button" disabled={busy} onClick={() => onNewTransaction?.(account._id)}><Plus size={22} aria-hidden="true" />Novo lançamento</button>}
+          {!account.archived && <button type="button" disabled={busy} onClick={() => startEdit(account)} aria-label={`Editar ${account.name}`}><Pencil size={22} aria-hidden="true" />Editar</button>}
           {account.archived
-            ? <button type="button" className="ghost-button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => setArchived(account, false)} aria-label={`Reativar ${account.name}`}><ArchiveRestore size={16} aria-hidden="true" /> Reativar</button>
-            : <button type="button" className="ghost-button" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => setArchived(account, true)} aria-label={`Arquivar ${account.name}`}><Archive size={16} aria-hidden="true" /> Arquivar</button>}
-          <button type="button" className="danger-button" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => startDelete(account)} aria-label={`Excluir ${account.name}`}><Trash2 size={16} aria-hidden="true" /> Excluir</button>
+            ? <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => setArchived(account, false)} aria-label={`Reativar ${account.name}`}><ArchiveRestore size={22} aria-hidden="true" />Reativar</button>
+            : <button type="button" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => setArchived(account, true)} aria-label={`Arquivar ${account.name}`}><Archive size={22} aria-hidden="true" />Arquivar</button>}
+          <button type="button" className="danger" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => startDelete(account)} aria-label={`Excluir ${account.name}`}><Trash2 size={22} aria-hidden="true" />Excluir</button>
         </div>
-        {isEditing && (
-          <form className="multi-account-form" onSubmit={submitEdit}>
+        <h3>Análise de {monthName(month)}</h3>
+        <div className="multi-analysis">
+          <small>{spent > 0 ? "Total gasto neste mês" : "Sem gastos neste mês"}</small>
+          <strong data-money>{money(spent)}</strong>
+          <button type="button" className="multi-link" onClick={() => setMonth(shiftMonth(month, -1))}>Acesse para analisar períodos anteriores. <ChevronRight size={16} aria-hidden="true" /></button>
+          {month !== currentMonth() && <button type="button" className="multi-link" onClick={() => setMonth(currentMonth())}>Voltar ao mês atual</button>}
+        </div>
+        {editing?.id === account._id && (
+          <form className="panel multi-account-form" onSubmit={submitEdit}>
             <label>Nome da conta<input value={editing.name} maxLength={80} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></label>
             <label>Saldo inicial<input type="number" step="0.01" inputMode="decimal" value={editing.balance} onChange={(event) => setEditing({ ...editing, balance: event.target.value })} /></label>
             <div className="multi-account-form-actions">
@@ -137,9 +180,9 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             </div>
           </form>
         )}
-        {isDeleting && (
-          <div className="multi-account-delete" role="group" aria-label={`Confirmar exclusão de ${account.name}`}>
-            <p><strong>Excluir a conta {account.name}?</strong> Isso apaga também <b>{linked} lançamento{linked === 1 ? "" : "s"}</b> dela. Uma cópia fica guardada no histórico. Se só quiser tirá-la da lista, use <em>Arquivar</em>.</p>
+        {deleting?.id === account._id && (
+          <div className="panel multi-account-delete" role="group" aria-label={`Confirmar exclusão de ${account.name}`}>
+            <p><strong>Excluir a conta {account.name}?</strong> Isso apaga também <b>{own.length} lançamento{own.length === 1 ? "" : "s"}</b> dela. Uma cópia fica guardada no histórico. Se só quiser tirá-la da lista, use <em>Arquivar</em>.</p>
             <label>Digite o nome da conta para confirmar<input value={deleting.confirm} onChange={(event) => setDeleting({ ...deleting, confirm: event.target.value })} autoComplete="off" /></label>
             <div className="multi-account-form-actions">
               <button type="button" className="danger-button" disabled={busy || !sameName(deleting.confirm, account.name)} onClick={() => confirmDelete(account)}>{busy ? "Excluindo..." : "Excluir definitivamente"}</button>
@@ -147,7 +190,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             </div>
           </div>
         )}
-      </li>
+      </section>
     );
   }
 
@@ -195,7 +238,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             {deletedAccounts.map((entry) => {
               const blocked = !entry.archived && atLimit;
               return (
-                <li key={entry._id} className="multi-account-card is-archived">
+                <li key={entry._id} className="multi-account-card is-archived multi-account-deleted-row">
                   <div className="multi-account-main">
                     <span className="multi-account-icon" aria-hidden="true"><Landmark size={20} /></span>
                     <div className="multi-account-title">

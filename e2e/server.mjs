@@ -33,10 +33,10 @@ try {
  const financialFixtures={};
  for(const project of ["desktop","mobile"]){
   financialFixtures[project]={};
-  for(const kind of ["finance","partnerA","partnerB","series"]){
+  for(const kind of ["finance","partnerA","partnerB","series","accounts"]){
    const userId=new mongoose.Types.ObjectId(),spaceId=new mongoose.Types.ObjectId(),accountId=new mongoose.Types.ObjectId();
    const email=`${project}.${kind}@example.test`,name=`${project} ${kind}`;
-   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
+   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:kind==="accounts"?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
    await mongoose.connection.collection("spaces").insertOne({_id:spaceId,name:"Individual",type:"individual",ownerId:userId,reserve:50,reserveConfigured:true,createdAt:new Date()});
    await mongoose.connection.collection("members").insertOne({spaceId,userId,role:"owner"});
    await mongoose.connection.collection("accounts").insertOne({_id:accountId,spaceId,name:"Conta principal",ownerName:name,balance:1000,createdAt:new Date()});
@@ -45,6 +45,8 @@ try {
    financialFixtures[project][kind]={userId:String(userId),spaceId:String(spaceId),accountId:String(accountId),cookie:token};
   }
  }
+ // Multiconta só para o grupo de teste (usuário descartável "accounts"); os demais usuários seguem com a chave efetivamente desligada.
+ await mongoose.connection.collection("featureflags").insertOne({key:"multiconta",name:"Multiconta",description:"e2e",audience:"TEST_GROUP",active:true,createdAt:new Date(),updatedAt:new Date()});
  await writeFile(fixtureFile,JSON.stringify(financialFixtures),{mode:0o600});
  await mongoose.disconnect();
  const admins=["desktop.owner","desktop.mfa","mobile.owner","mobile.mfa"].map(x=>x+"@example.test").join(",");

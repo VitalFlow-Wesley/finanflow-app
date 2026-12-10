@@ -495,12 +495,12 @@ html body #root .sidebar-user-zone .mode-button .couple-hearts-icon{position:rel
 .bottom-bar,.more-sheet{display:none}
 @media(max-width:720px){
 html body #root .sidebar .sidebar-nav{display:none!important}
-html body #root .bottom-bar{position:fixed;z-index:95;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:6px 2px max(6px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dbe9e1;box-shadow:0 -6px 22px rgba(14,75,54,.1)}
-html body #root .bb,html body #root .more-sheet button{display:grid!important;justify-items:center;gap:3px;min-width:0;min-height:50px!important;padding:5px 0 3px!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:#647970!important;font:inherit;font-size:10px!important;font-weight:800!important;letter-spacing:0!important;text-transform:none!important}
+html body #root .bottom-bar{position:fixed;z-index:95;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:6px 2px max(6px,env(safe-area-inset-bottom));background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -4px 20px rgba(14,75,54,.14)}
+html body #root .bb,html body #root .more-sheet button{position:relative;display:grid!important;justify-items:center;gap:3px;min-width:0;min-height:50px!important;padding:5px 0 3px!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:#647970!important;font:inherit;font-size:10px!important;font-weight:800!important;letter-spacing:0!important;text-transform:none!important}
 html body #root .bb span,html body #root .bb small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html body #root .bb.active,html body #root .more-sheet button.active{color:#08734c!important;background:#e8f7ef!important}
+html body #root .bb.active,html body #root .more-sheet button.active{color:#08734c!important}html body #root .bb.active::before{content:"";position:absolute;top:-6px;left:28%;right:28%;height:3px;border-radius:3px;background:#087d55}html body #root .more-sheet button.active{background:#e8f7ef!important}
 html body #root .bb-new{color:#08734c!important;font-size:10px}
-html body #root .bb-new span{display:grid;place-items:center;width:54px;height:54px;margin-top:-26px;border-radius:50%;background:#087d55;color:#fff;box-shadow:0 6px 16px rgba(8,125,85,.4);border:4px solid #fff}
+html body #root .bb-new span{display:grid;place-items:center;width:62px;height:62px;margin-top:-32px;border-radius:50%;background:#087d55;color:#fff;box-shadow:0 6px 18px rgba(8,125,85,.38)}
 html body #root .more-sheet{position:fixed;z-index:94;inset:0;display:block;background:rgba(5,30,22,.45)}
 .more-sheet>div{position:absolute;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));display:grid;gap:4px;padding:12px;background:#fff;border-radius:18px 18px 0 0}
 html body #root .more-sheet button{display:flex!important;align-items:center;gap:12px;font-size:15px!important;color:#173a31!important;text-align:left}

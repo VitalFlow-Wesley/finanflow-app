@@ -117,8 +117,7 @@ test("Multiconta (visual): lista compacta com saldos e detalhes da conta com aç
  const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
  const nova=await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`,{name:"Nubank",balance:200});expect(nova.status).toBe(201);
  const gasto=await call(page.request,`/api/spaces/${fixture.spaceId}/transactions`,transaction({description:"Mercado visual",amount:40,status:"pago",accountId:fixture.accountId}));expect(gasto.status).toBe(201);
- // Só a chave Multiconta é ligada no navegador deste teste; o servidor e os dados são os reais do ambiente descartável.
- await page.route("**/api/platform/features",async route=>{const response=await route.fetch();const body=await response.json();await route.fulfill({response,json:{...body,features:{...body.features,multiconta:true}}});});
+ // O usuário descartável 'accounts' está no grupo de teste da Multiconta (e2e/server.mjs); nenhum outro usuário recebe a chave.
  await page.goto("/");await nav(page,"Contas");
  await expect(page.getByText("2 de 6 contas ativas. O total soma todas as contas, inclusive as arquivadas.")).toBeVisible();
  await expect(page.locator(".multi-accounts-total strong")).toHaveText(/1\.160,00/);

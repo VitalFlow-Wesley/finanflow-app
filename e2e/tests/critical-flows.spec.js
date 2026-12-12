@@ -4,6 +4,7 @@ const api="http://127.0.0.1:5392", password="Browser-test-only-947!";
 const email=(project,kind)=>`${project}.${kind}@example.test`;
 async function login(page,address,path="/admin"){
  await page.goto(path);
+ await page.getByRole("button",{name:"Continuar com e-mail"}).click();
  await page.getByRole("textbox",{name:"E-mail",exact:true}).fill(address);
  await page.getByLabel("Senha",{exact:true}).fill(password);
  const readyRequests=[];
@@ -17,7 +18,7 @@ async function login(page,address,path="/admin"){
 async function logout(page){
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
  await page.getByRole("button",{name:/Sair da conta/}).or(page.getByRole("menuitem",{name:"Sair da conta",exact:true})).click();
- await expect(page.getByRole("heading",{name:"Entrar",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Continuar com Google"})).toBeVisible();
 }
 test.beforeEach(async({context})=>{
  // Fail closed: browser requests cannot reach production or external integrations.
@@ -136,7 +137,7 @@ test("Entrar com Google mostra estado de carregamento até a configuração cheg
  await expect(carregando).toBeDisabled();
  await expect(page.getByText(/sendo configurado/)).toHaveCount(0);
  liberar();
- const pronto=page.getByRole("button",{name:"Entrar com Google"});
+ const pronto=page.getByRole("button",{name:"Continuar com Google"});
  await expect(pronto).toBeVisible();
  await expect(pronto).toBeEnabled();
 });
@@ -144,16 +145,63 @@ test("Entrar com Google mostra estado de carregamento até a configuração cheg
 // Tela de login limpa e aviso de sessão sem jargão (relato de 09/12/2026).
 test("tela de login limpa: sem textos extras e sem '(Motivo: ...)'",async({page})=>{
  await page.goto("/");
- await expect(page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:/Continuar com Google/})).toBeVisible();
+ await expect(page.getByRole("button",{name:/Continuar com e-mail/})).toBeVisible();
  await expect(page.getByText(/Com o Google, o FinanFlow recebe/)).toHaveCount(0);
  await expect(page.getByText(/Não vale para contas administrativas/)).toHaveCount(0);
  await expect(page.getByText(/Motivo:/)).toHaveCount(0);
+});
+
+// Nova tela de entrada: topo com benefícios, folha com os botões; e-mail e cadastro abrem na própria folha.
+test("tela de entrada: benefícios, botões, formulário de e-mail e cadastro na folha, termos com links",async({page})=>{
+ await page.route("**/api/auth/providers",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({google:true})}));
+ await page.addInitScript(()=>{localStorage.setItem("finanflow_last_method","google");});
+ await page.goto("/");
+ for(const text of ["Fale o gasto, ele entra sozinho","Contas do casal no mesmo lugar","Veja pra onde seu dinheiro vai"])await expect(page.getByText(text,{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:/Continuar com Google/})).toContainText("Último usado");
+ await expect(page.getByRole("button",{name:/Continuar com e-mail/})).not.toContainText("Último usado");
+ await expect(page.getByRole("textbox")).toHaveCount(0);
+ await expect(page.getByRole("button",{name:/^Entrar$|^Criar conta$/}).first()).toBeVisible();
+ await expect(page.getByRole("link",{name:"Termos de Uso"})).toHaveAttribute("href","/termos");
+ await expect(page.getByRole("link",{name:"Política de Privacidade"})).toHaveAttribute("href","/privacidade");
+ await page.getByRole("button",{name:/Continuar com e-mail/}).click();
+ await expect(page.getByRole("textbox",{name:"E-mail",exact:true})).toBeVisible();
+ await expect(page.getByLabel("Senha",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Esqueci minha senha"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Voltar"}).click();
+ await page.getByRole("button",{name:"Criar conta",exact:true}).click();
+ for(const name of ["Nome","E-mail"])await expect(page.getByRole("textbox",{name,exact:true})).toBeVisible();
+ await expect(page.getByLabel("Senha",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Criar conta e entrar",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
+});
+
+test("Continuar com Google usa o fluxo que cria a conta na primeira vez e só entra nas seguintes",async({page})=>{
+ await page.route("**/api/auth/providers",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({google:true})}));
+ await page.route("https://finanflow-api.onrender.com/**",route=>route.fulfill({status:200,contentType:"text/html",body:"<p>google</p>"}));
+ await page.goto("/");
+ const pedido=page.waitForRequest(request=>request.url().includes("/api/auth/google?intent=register"));
+ await page.getByRole("button",{name:/Continuar com Google/}).click();
+ await pedido;
+});
+
+test("cadastro por e-mail abre sem caixa de aceite: o texto 'Ao continuar' vale como aceite e o formulário envia o aceite",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Criar conta",exact:true}).click();
+ await expect(page.getByRole("checkbox")).toHaveCount(0);
+ const envio=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/auth/register"&&request.method()==="POST");
+ await page.getByRole("textbox",{name:"Nome",exact:true}).fill("Pessoa Teste");
+ await page.getByRole("textbox",{name:"E-mail",exact:true}).fill("nova.pessoa@example.test");
+ await page.getByLabel("Senha",{exact:true}).fill("Senha-so-de-teste-947!");
+ await page.getByRole("button",{name:"Criar conta e entrar",exact:true}).click();
+ expect((await envio).postDataJSON().acceptLegal).toBe(true);
 });
 test("sem cookie de sessão: volta ao login sem dizer que a sessão expirou",async({page})=>{
  // Usuário guardado no aparelho, mas nenhum cookie: a API responde 401 "Token não informado." (nunca havia sessão ativa).
  await page.addInitScript(()=>{localStorage.setItem("finanflow_user",JSON.stringify({id:"000000000000000000000001",name:"Teste Sem Sessao",email:"sem.sessao@example.test",role:"USER",emailVerified:true}));});
  await page.goto("/");
- await expect(page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible({timeout:30000});
+ await expect(page.getByRole("button",{name:"Continuar com Google"})).toBeVisible({timeout:30000});
  await expect(page.getByText(/expirou/)).toHaveCount(0);
  await expect(page.getByText(/Motivo:/)).toHaveCount(0);
 });
@@ -184,4 +232,55 @@ test("barra inferior (celular): 5 itens, botão central abre o novo lançamento 
  await expect(bar.getByRole("button",{name:"Mais",exact:true})).toHaveClass(/active/);
  await bar.getByRole("button",{name:"Resumo",exact:true}).click();
  await expect(bar.getByRole("button",{name:"Resumo",exact:true})).toHaveClass(/active/);
+});
+
+// Tour do primeiro acesso: aparece uma vez, a marca fica na conta (vale em outro aparelho) e pode ser revisto nas Configurações.
+test("tour do primeiro acesso: 4 passos, final leva a criar conta, não repete em outro aparelho e reabre nas Configurações",async({page,browser},info)=>{
+ const project=info.project.name;
+ await login(page,email(project,"tour"),"/");
+ const tour=page.getByRole("dialog",{name:"Tour do FinanFlow"});
+ await expect(tour).toBeVisible();
+ await expect(tour.getByRole("heading",{name:"Bem-vindo ao FinanFlow"})).toBeVisible();
+ await expect(tour.getByText("Seu dinheiro sob controle, sem planilha")).toBeVisible();
+ await expect(tour.getByRole("progressbar")).toHaveAttribute("aria-valuenow","1");
+ await tour.getByRole("button",{name:"Próximo"}).click();
+ await expect(tour.getByRole("heading",{name:"Lance em segundos"})).toBeVisible();
+ await tour.getByRole("button",{name:"Próximo"}).click();
+ await expect(tour.getByRole("heading",{name:"Suas contas num lugar só"})).toBeVisible();
+ await tour.getByRole("button",{name:"Próximo"}).click();
+ await expect(tour.getByRole("heading",{name:"Comece agora"})).toBeVisible();
+ await expect(tour.getByRole("progressbar")).toHaveAttribute("aria-valuenow","4");
+ const marca=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/me/tour"&&response.request().method()==="PATCH");
+ await tour.getByRole("button",{name:"Criar minha primeira conta"}).click();
+ expect((await marca).status()).toBe(200);
+ await expect(tour).toHaveCount(0);
+ await expect(page.getByRole("heading",{name:/Contas|Conta principal/}).first()).toBeVisible();
+ // Outro aparelho (contexto novo, sem nada guardado): a marca está na conta, então o tour não volta.
+ const outro=await browser.newContext();
+ const segunda=await outro.newPage();
+ await login(segunda,email(project,"tour"),"/");
+ await expect(segunda.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible();
+ await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toHaveCount(0);
+ // Revisão pelas Configurações.
+ await segunda.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
+ await segunda.getByRole("menuitem",{name:"Configurações"}).click();
+ await segunda.getByRole("button",{name:"Ver tour de novo"}).click();
+ await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toBeVisible();
+ await segunda.getByRole("button",{name:"Fechar tour"}).click();
+ await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toHaveCount(0);
+ await outro.close();
+});
+
+test("tour: Pular tour encerra e nunca mais aparece",async({page},info)=>{
+ const project=info.project.name;
+ await login(page,email(project,"tourskip"),"/");
+ const tour=page.getByRole("dialog",{name:"Tour do FinanFlow"});
+ await expect(tour).toBeVisible();
+ const marca=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/me/tour"&&response.request().method()==="PATCH");
+ await tour.getByRole("button",{name:"Pular tour"}).click();
+ expect((await marca).status()).toBe(200);
+ await expect(tour).toHaveCount(0);
+ await page.reload();
+ await expect(page.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible();
+ await expect(page.getByRole("dialog",{name:"Tour do FinanFlow"})).toHaveCount(0);
 });

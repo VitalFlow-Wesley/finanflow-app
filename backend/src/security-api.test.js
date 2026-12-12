@@ -49,6 +49,18 @@ test("HttpOnly session, CSRF, reload and logout", async () => {
   assert.equal((await request("/api/me", login.cookie)).status, 401);
   assert.equal((await request("/api/me", alice.cookie)).status, 200);
 });
+test("tour do primeiro acesso: marca fica na conta; contas antigas já contam como vistas", async () => {
+  // Reaproveita um usuário já cadastrado (o limite de cadastros por IP não permite mais um registro aqui). Fica logo no começo do arquivo: testes seguintes apagam alice e bob.
+  assert.equal((await request("/api/me", alice.cookie)).body.user.tourSeen, false);
+  assert.equal((await request("/api/me/tour", null, { seen: true }, "PATCH")).status, 401);
+  const marcado = await request("/api/me/tour", alice.cookie, { seen: true }, "PATCH");
+  assert.equal(marcado.status, 200);
+  assert.equal(marcado.body.user.tourSeen, true);
+  assert.equal((await request("/api/me", alice.cookie)).body.user.tourSeen, true);
+  await users.updateOne({ email: alice.email }, { $set: { createdAt: new Date("2026-01-01") }, $unset: { tourSeenAt: 1 } });
+  assert.equal((await request("/api/me", alice.cookie)).body.user.tourSeen, true);
+});
+
 test("invalid support category and malformed admin ID return 400; server survives", async () => {
   assert.equal((await request("/api/support", alice.cookie, { subject: "Test", message: "Test", category: "INVALID" })).status, 400);
   assert.equal((await request("/api/admin/users/not-an-id", owner.cookie)).status, 400);

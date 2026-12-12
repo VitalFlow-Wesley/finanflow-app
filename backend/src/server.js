@@ -117,7 +117,6 @@ const userSchema = new mongoose.Schema(
     termsAcceptedAt: { type: Date },
     privacyAcceptedAt: { type: Date },
     legalVersion: { type: String, maxlength: 20 },
-    tourSeenAt: { type: Date },
     assistantConsentAt: { type: Date },
     assistantConsentVersion: { type: String, maxlength: 20 },
     accessStatus: { type: String, enum: ["active", "trial", "blocked"], default: "active" },
@@ -396,13 +395,9 @@ async function userCanAccessSpace(userId, spaceId) {
   return Boolean(await Member.findOne({ userId, spaceId }));
 }
 
-// Contas criadas antes do tour existir contam como "já viram": só quem se cadastra depois vê o tour sozinho.
-const TOUR_LAUNCH_DATE = new Date("2026-12-12T00:00:00Z");
-const tourSeen = (user) => Boolean(user.tourSeenAt) || (user.createdAt ? new Date(user.createdAt) < TOUR_LAUNCH_DATE : false);
-
 function publicUser(user, mfaVerified = true) {
   const role = effectiveRole(user,ADMIN_EMAILS);
-  return { mfaEnabled: Boolean(user.mfaEnabled), mfaRequired: Boolean(user.mfaEnabled && !mfaVerified), id: user._id, name: user.name, email: user.email, profilePhoto: user.profilePhoto || "", emailVerified: Boolean(user.emailVerified), role, isAdmin: role !== "USER", accessStatus: user.accessStatus || "active", trialEndsAt: user.trialEndsAt || null, trialStatus:user.trialStatus||"NOT_STARTED",planCode:user.planCode||"FREE",accessOrigin:user.accessOrigin||null, tourSeen: tourSeen(user) };
+  return { mfaEnabled: Boolean(user.mfaEnabled), mfaRequired: Boolean(user.mfaEnabled && !mfaVerified), id: user._id, name: user.name, email: user.email, profilePhoto: user.profilePhoto || "", emailVerified: Boolean(user.emailVerified), role, isAdmin: role !== "USER", accessStatus: user.accessStatus || "active", trialEndsAt: user.trialEndsAt || null, trialStatus:user.trialStatus||"NOT_STARTED",planCode:user.planCode||"FREE",accessOrigin:user.accessOrigin||null };
 }
 
 function accessDenied(user) {
@@ -852,12 +847,6 @@ app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(re
 registerMfaRoutes(app, { User, Session, auth, adminOnly, authLimiter, setSession, publicUser, JWT_SECRET });
 
 app.get("/api/me", auth, asyncHandler(async (req, res) => res.json({ user: publicUser(req.user, req.authSession?.mfaVerified) })));
-
-app.patch("/api/me/tour", auth, asyncHandler(async (req, res) => {
-  const seen = req.body?.seen !== false;
-  const user = await User.findByIdAndUpdate(req.user._id, seen ? { tourSeenAt: new Date() } : { $unset: { tourSeenAt: 1 } }, { new: true });
-  res.json({ user: publicUser(user, req.authSession?.mfaVerified) });
-}));
 
 app.patch("/api/me/profile", auth, async (req, res) => {
   try {

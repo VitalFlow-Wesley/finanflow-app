@@ -16,6 +16,7 @@ import safeShieldIcon from "./assets/financial-icons/safe-shield.webp";
 const AdminApp = lazy(() => import("./AdminApp.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
+const Tour = lazy(() => import("./Tour.jsx"));
 const LazyDebtPlanPage = lazy(() => import("./DebtPlan.jsx"));
 const LazyPlanningGuard = lazy(() => import("./DebtPlan.jsx").then(module => ({ default: module.PlanningGuard })));
 const LazyDebtPlanReport = lazy(() => import("./DebtPlan.jsx").then(module => ({ default: module.DebtPlanReport })));
@@ -231,6 +232,8 @@ export default function App() {
   const [googleAuthResult] = useState(() => consumeGoogleAuthResult());
   const [user, setUser] = useState(null);
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [tourDone, setTourDone] = useState(false);
+  const [tourReplay, setTourReplay] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authForm, setAuthForm] = useState({ name: "", email: "", password: "", acceptLegal: false });
   const [routeKey, bumpRoute] = useReducer((n) => n + 1, 0);
@@ -413,6 +416,19 @@ export default function App() {
       window.removeEventListener("appinstalled", handleInstalled);
     };
   }, []);
+
+  // Tour do primeiro acesso: a marca "visto" fica na conta; "Ver tour de novo" só reabre, sem apagar a marca.
+  function closeTour(action) {
+    setTourDone(true);
+    setTourReplay(false);
+    if (user && user.tourSeen === false) {
+      api("/api/me/tour", { method: "PATCH", body: JSON.stringify({ seen: true }) })
+        .then((data) => { localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); })
+        .catch(() => undefined);
+    }
+    if (action === "account") setActiveMenu("Contas");
+    if (action === "launch") { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }
+  }
 
   async function installApp() {
     if (!installPrompt) return;
@@ -1001,7 +1017,7 @@ export default function App() {
         {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
         {activeMenu === "Assistente" && platformFeatures.assistente === true && <Suspense fallback={<p role="status">Carregando assistente...</p>}><Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} /></Suspense>}
-        {activeMenu === "Configurações" && <Config logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} />}
+        {activeMenu === "Configurações" && <Config logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} />}
         {activeMenu === "Casal" && <Casal coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {dueTransactions.length > 0 && !transactionFormOpen && <DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={markTransactionPaid} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} />}
         {transactionToDelete && <ConfirmationModal confirmation={{ eyebrow: "Excluir lançamento", title: `Excluir “${transactionToDelete.description}”?`, description: `${transactionToDelete.type === "receita" ? "A receita de" : "O valor de"} ${money(transactionToDelete.amount)} será removido do seu histórico.`, note: transactionToDelete.seriesId && transactionToDelete.recurrence === "monthly" ? "Esta é uma conta fixa. Todas as repetições, inclusive as dos próximos meses, também serão excluídas." : transactionToDelete.seriesId && Number(transactionToDelete.installmentCount || 1) > 1 ? `Este lançamento faz parte de um parcelamento. Todas as ${transactionToDelete.installmentCount} parcelas serão excluídas.` : "Somente este lançamento será excluído. Essa ação ficará registrada no histórico de segurança.", confirmLabel: "Excluir lançamento" }} loading={loading} close={() => setTransactionToDelete(null)} confirm={confirmDeleteTransaction} />}
@@ -1009,6 +1025,7 @@ export default function App() {
         {undoEntry && <div className="undo-bar" role="status"><span>Lançamento criado: {undoEntry.label}</span><button type="button" onClick={undoLastEntry} disabled={loading}>Desfazer</button></div>}
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
       </section>
+      {(tourReplay || (user.tourSeen === false && !tourDone)) && <Suspense fallback={null}><Tour hasAccount={transactions.length > 0 || accounts.some((account) => account.userCreated || Number(account.balance) > 0)} onClose={() => closeTour()} onFinish={closeTour} /></Suspense>}
       <BottomBar activeMenu={activeMenu} go={setActiveMenu} features={platformFeatures} isAdmin={user.isAdmin} goAdmin={() => { window.history.pushState({}, "", "/admin"); bumpRoute(); }} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>
   );
@@ -1774,7 +1791,7 @@ function AdminPanel() {
   </section>;
 }
 
-function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions }) {
+function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour }) {
   const [confirmation, setConfirmation] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(() => user?.profilePhoto || "");
   const [pendingPhoto, setPendingPhoto] = useState("");
@@ -1919,6 +1936,11 @@ function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setU
       <section className="settings-card settings-app-card">
         <SettingsTitle number="6" icon={Download} title="Aplicativo" />
         <div className="settings-app-content"><div><h3>{isInstalled ? "FinanFlow instalado" : "Instalar FinanFlow"}</h3><p>Tenha o FinanFlow sempre à mão e gerencie suas finanças de qualquer lugar.</p><button type="button" disabled={isInstalled || !installPrompt} onClick={installApp}><Download size={17} />{isInstalled ? "Aplicativo instalado" : "Instalar aplicativo"}</button></div><span className="phone-illustration" aria-hidden="true"><Smartphone size={70} /><i>≈</i></span></div>
+      </section>
+
+      <section className="settings-card settings-app-card">
+        <SettingsTitle icon={Sparkles} title="Tour do FinanFlow" />
+        <div className="settings-app-content"><div><h3>Conheça o FinanFlow de novo</h3><p>Reveja em 4 passos como lançar gastos e organizar suas contas.</p><button type="button" onClick={replayTour}><Sparkles size={17} aria-hidden="true" />Ver tour de novo</button></div></div>
       </section>
 
       <section className="settings-card settings-history-card">

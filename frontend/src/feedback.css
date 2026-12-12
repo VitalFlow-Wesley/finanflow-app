@@ -1,0 +1,26 @@
+/* Detalhes que confirmam: respostas visuais curtas. Uso frequente (menus, barra, abas) não anima. */
+
+/* 1. Botão pulsa uma vez e vira "✓ Salvo" */
+@keyframes saved-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+html body #root button.saved-pulse { animation: saved-pulse .35s ease-out 1; background: #0a5a40 !important; color: #fff !important; }
+
+/* 2. Esqueleto enquanto a lista carrega; item otimista ainda sem confirmação do servidor */
+@keyframes skeleton-shine { to { background-position: -200% 0; } }
+.skeleton-list, ul.multi-account-list[aria-busy] { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.skeleton-row { height: 68px; border-radius: 14px; background: linear-gradient(90deg, #e3ede8 25%, #f1f7f3 50%, #e3ede8 75%); background-size: 200% 100%; animation: skeleton-shine 1.3s linear infinite; }
+.transaction-row.optimistic-item { opacity: .6; pointer-events: none; }
+
+/* 4. Todo modal e folha inferior escurece o fundo, igual ao tour */
+html body #root .modal-backdrop, html body #root .confirmation-backdrop, html body #root .more-sheet, html body #root .reminder-date-backdrop, html body .admin-modal-bg { background: rgba(2, 14, 10, .78) !important; }
+
+/* 3. Cartão de conta expandido */
+.multi-account-list > li.is-open { display: grid; gap: 12px; padding: 0 0 14px; border-radius: 18px; background: #fff; border: 1px solid #cfe5d8; }
+.multi-account-list > li.is-open > .multi-account-detail { display: grid; gap: 14px; padding: 0 14px; }
+
+/* 5. Uso frequente responde na hora: sem transição nem animação de entrada */
+html body #root .bottom-bar, html body #root .bottom-bar *, html body #root .more-sheet, html body #root .more-sheet *, html body #root .sidebar-nav button, html body #root .profile-menu, html body #root .profile-menu *, html body #root [role="tab"], html body #root .tabs button { transition: none !important; animation: none !important; }
+html body #root .bottom-bar button:hover, html body #root .more-sheet button:hover, html body #root .sidebar-nav button:hover { transform: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html body #root button.saved-pulse, .skeleton-row { animation: none !important; }
+}

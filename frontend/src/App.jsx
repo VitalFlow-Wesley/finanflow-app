@@ -8,6 +8,7 @@ import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransactio
 import { getCoupleMenuState } from "./space-menu.js";
 import OrionBrand from "./OrionBrand.jsx";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
+import { flashSaved, useSaved } from "./saved-flash.js";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
 import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
 import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
@@ -233,6 +234,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [tourDone, setTourDone] = useState(false);
+  const [dataReady, setDataReady] = useState(false);
   const [tourReplay, setTourReplay] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authForm, setAuthForm] = useState({ name: "", email: "", password: "", acceptLegal: false });
@@ -252,6 +254,8 @@ export default function App() {
   const [transactionFormOpen, setTransactionFormOpen] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState(null);
   const duplicateAcknowledged = useRef(false);
+  const savingTransaction = useRef(false);
+  const closeFormTimer = useRef(0);
   const [undoEntry, setUndoEntry] = useState(null);
   const [goalForm, setGoalForm] = useState({ description: "", amount: "" });
   const [editingGoalId, setEditingGoalId] = useState("");
@@ -310,6 +314,7 @@ export default function App() {
     setAccounts(accountData.accounts || []);
     setTransactions(txData.transactions || []);
     setPurchasePlans(planData.plans || []);
+    setDataReady(true);
   }
 
   async function loadSpaces(mode = localStorage.getItem(ACTIVE_MODE_KEY) === "couple" ? "couple" : "individual") {
@@ -328,7 +333,7 @@ export default function App() {
     if (selected) await loadSpaceData(selected);
   }
 
-  useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => setMessage(error.message)); }, [user, routeKey]);
+  useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => { setDataReady(true); setMessage(error.message); }); }, [user, routeKey]);
   useEffect(() => {
     if (!googleAuthResult.token) { if (googleAuthResult.error) setMessage(googleAuthResult.error); return; }
     api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: takeGoogleRemember() }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); try { localStorage.setItem("finanflow_last_method", "google"); } catch { /* sem armazenamento */ } setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); });
@@ -469,6 +474,7 @@ export default function App() {
     try {
       await api(`/api/spaces/${activeSpaceId}/accounts/${account._id}`, { method: "PUT", body: JSON.stringify({ name: account.name.trim(), ownerName: account.ownerName || firstName, balance }) });
       await loadSpaceData(activeSpaceId);
+      flashSaved("balance");
       setMessage("Saldo inicial atualizado.");
     } catch (error) {
       setMessage(error.message);
@@ -501,23 +507,48 @@ export default function App() {
     if (!editingTransactionId && !txForm.requestId) setTxForm((current) => ({ ...current, requestId }));
     const payload = { ...txForm, requestId: editingTransactionId ? undefined : requestId, description: txForm.description.trim(), category: txForm.category.trim() || "Outro", amount, installmentCount: Number(txForm.installmentCount || 1), accountId: txForm.accountId || null, responsibleName: firstName };
     const path = editingTransactionId ? `/api/spaces/${activeSpaceId}/transactions/${editingTransactionId}${txForm.editScope ? "/pending-series" : ""}` : `/api/spaces/${activeSpaceId}/transactions`;
-    setLoading(true);
+    if (savingTransaction.current) return;
+    // Lançamento simples novo aparece na lista na hora e é confirmado com o servidor depois; os demais (edição, parcelas, recorrência) esperam a resposta.
+    const optimistic = !editingTransactionId && !txForm.editScope && Number(txForm.installmentCount || 1) <= 1 && (!txForm.recurrence || txForm.recurrence === "none");
+    const draft = { ...txForm, requestId };
+    const tempId = `tmp-${requestId}`;
+    const finishForm = () => {
+      window.clearTimeout(closeFormTimer.current);
+      closeFormTimer.current = window.setTimeout(() => { setEditingTransactionId(""); setTxForm(createTransactionForm()); setTransactionFormOpen(false); }, 900);
+    };
+    savingTransaction.current = true;
+    if (optimistic) {
+      setTransactions((current) => [{ ...payload, _id: tempId, spaceId: activeSpaceId, optimistic: true }, ...current]);
+      flashSaved("transaction");
+      finishForm();
+    } else {
+      setLoading(true);
+    }
     try {
       const saved = await api(path, { method: editingTransactionId ? (txForm.editScope ? "PATCH" : "PUT") : "POST", body: JSON.stringify(payload) });
       if (!editingTransactionId && txForm.origin === "photo" && txForm.ocrMerchant && txForm.category) {
         api("/api/merchant-category-map", { method: "POST", body: JSON.stringify({ displayName: txForm.ocrMerchant, category: txForm.category }) }).catch(() => {});
       }
-      setEditingTransactionId("");
-      setTxForm(createTransactionForm());
-      setTransactionFormOpen(false);
+      if (!optimistic) { flashSaved("transaction"); finishForm(); }
       await loadSpaceData(activeSpaceId);
       const createdId = !editingTransactionId ? (saved?.transaction?._id || saved?.transactions?.[0]?._id) : null;
       if (createdId) setUndoEntry({ id: createdId, label: payload.description });
       setMessage(txForm.editScope ? "Parcela escolhida e pendentes seguintes atualizadas. Pagamentos concluídos preservados." : editingTransactionId ? "Lançamento atualizado." : "Lançamento salvo.");
     } catch (error) {
-      setMessage(error.message);
+      // O servidor recusou: desfaz o item otimista e devolve o formulário com tudo o que a pessoa digitou.
+      window.clearTimeout(closeFormTimer.current);
+      if (optimistic) {
+        setTransactions((current) => current.filter((item) => item._id !== tempId));
+        setTxForm(draft);
+        setEditingTransactionId("");
+        setActiveMenu("Lançamentos");
+        setTransactionFormOpen(true);
+      }
+      setMessage(`Não foi possível salvar. ${error.message} Seus dados continuam no formulário.`);
+      if (error.retryable) loadSpaceData(activeSpaceId).catch(() => undefined);
     } finally {
-      setLoading(false);
+      savingTransaction.current = false;
+      if (!optimistic) setLoading(false);
     }
   }
 
@@ -804,6 +835,7 @@ export default function App() {
       const data = await api(`/api/spaces/${activeSpaceId}/settings`, { method: "PATCH", body: JSON.stringify({ reserve: normalizedReserve }) });
       setSpaces((current) => current.map((space) => space._id === data.space._id ? data.space : space));
       setReserve(Number(data.space.reserve ?? 0));
+      flashSaved("reserve");
       setMessage("Limite protegido salvo neste espaço.");
     } catch (error) {
       setMessage(error.message);
@@ -1009,9 +1041,9 @@ export default function App() {
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} />
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
-        {activeMenu === "Lançamentos" && <Lancamentos txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
+        {activeMenu === "Lançamentos" && <Lancamentos dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
-          ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
+          ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}
         {activeMenu === "Planejamento" && debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => openDebtPlan(false)}><DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly /></PlanningGuard>}
         {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
@@ -1403,7 +1435,8 @@ function QuickEntry({ transactions, onPick }) {
   );
 }
 
-function Lancamentos({ txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
+function Lancamentos({ dataReady = true, txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
+  const savedTransaction = useSaved("transaction");
   const [entryMode, setEntryMode] = useState("choice");
   const [receiptPreview, setReceiptPreview] = useState("");
   const [receiptNotice, setReceiptNotice] = useState("");
@@ -1475,7 +1508,7 @@ function Lancamentos({ txForm, setTxForm, addTransaction, transactions, accounts
         </div>
         {duplicateWarning && <div className="duplicate-warning" role="alert"><strong>Parece duplicado</strong><span>Já existe “{duplicateWarning.description}” com o mesmo valor nesta data. Quer salvar outro igual?</span></div>}
         <div className="action-row">
-          <button disabled={loading} onClick={() => { if (duplicateWarning) acknowledgeDuplicate(); }}>{duplicateWarning ? "Salvar mesmo assim" : loading ? "Salvando..." : editingTransactionId ? "Salvar edição" : txForm.origin === "photo" ? "Confirmar lançamento" : "Salvar lançamento"}</button>
+          <button disabled={loading} className={savedTransaction ? "saved-pulse" : undefined} onClick={() => { if (duplicateWarning) acknowledgeDuplicate(); }}>{savedTransaction ? "✓ Salvo" : duplicateWarning ? "Salvar mesmo assim" : loading ? "Salvando..." : editingTransactionId ? "Salvar edição" : txForm.origin === "photo" ? "Confirmar lançamento" : "Salvar lançamento"}</button>
           {editingTransactionId && <button type="button" className="ghost-button" onClick={resetForm}>Cancelar edição</button>}
         </div>
       </form>}
@@ -1488,10 +1521,10 @@ function Lancamentos({ txForm, setTxForm, addTransaction, transactions, accounts
           </div>
         </div>
         <div className="transaction-list">
-          {monthTransactions.length ? <>
+          {!dataReady && !transactions.length ? <div className="skeleton-list" aria-busy="true" aria-label="Carregando lançamentos">{[0, 1, 2, 3].map((item) => <div key={item} className="skeleton-row" aria-hidden="true" />)}</div> : monthTransactions.length ? <>
             {!!pendingTransactions.length && <div className="transaction-group-title"><span>Pendentes</span><small>Por data de vencimento</small></div>}
             {pendingTransactions.map((item) => (
-            <article className={`transaction-row ${item.type} pending-item`} key={item._id}>
+            <article className={`transaction-row ${item.type} pending-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id}>
               <div className="transaction-main">
                 <strong>{item.description}</strong>
                 {activeMode === "couple" && <span className="transaction-owner"><UserRound size={12} aria-hidden="true" />{item.responsibleName || "Casal"}</span>}
@@ -1508,7 +1541,7 @@ function Lancamentos({ txForm, setTxForm, addTransaction, transactions, accounts
             ))}
             {!!completedTransactions.length && <div className="transaction-group-title completed-title"><span>Pagos e recebidos</span><small>Concluídos</small></div>}
             {completedTransactions.map((item) => (
-            <article className={`transaction-row ${item.type} completed-item`} key={item._id}>
+            <article className={`transaction-row ${item.type} completed-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id}>
               <div className="transaction-main"><strong>{item.description}</strong>{activeMode === "couple" && <span className="transaction-owner"><UserRound size={12} aria-hidden="true" />{item.responsibleName || "Casal"}</span>}<span>{item.category}{item.fundingSource === "meal" ? " · vale-refeição" : ""}{item.recurrence === "monthly" ? " · fixa mensal" : ""}{Number(item.installmentCount || 1) > 1 ? ` · parcela ${item.installmentNumber}/${item.installmentCount}` : ""}</span><span className="transaction-date">{item.type === "receita" ? "Recebido" : "Pago"} em {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</span></div>
               <div className="transaction-value"><b className={`transaction-status completed ${item.type === "receita" ? "received" : "paid"}`}>{item.type === "receita" ? "Recebido" : "Pago"}</b><em>{item.type === "receita" ? "+" : "−"}{money(item.amount)}</em>{Number(item.installmentCount || 1) > 1 && <small>Total {money(seriesTotals.get(transactionSeriesKey(item)) ?? item.totalAmount)}</small>}</div>
               <div className="row-actions"><button type="button" className="ghost-button" disabled={loading} onClick={() => editTransaction(item)}>Editar</button><button type="button" className="ghost-button" disabled={loading} onClick={() => duplicateTransaction(item)}>Duplicar</button><button type="button" className="danger-button inline-danger" disabled={loading} onClick={() => deleteTransaction(item)}>Excluir</button></div>
@@ -1521,6 +1554,7 @@ function Lancamentos({ txForm, setTxForm, addTransaction, transactions, accounts
 }
 
 function Contas({ accounts, setAccounts, updateAccount, summary, activeMode, loading }) {
+  const savedBalance = useSaved("balance");
   const account = accounts[0];
   const updateInitialBalance = (value) => setAccounts(accounts.map((item, index) => index === 0 ? { ...item, balance: value } : item));
 
@@ -1539,7 +1573,7 @@ function Contas({ accounts, setAccounts, updateAccount, summary, activeMode, loa
         {account && (
           <div className="initial-balance-form">
             <label>Saldo inicial<input type="number" value={account.balance} onChange={(event) => updateInitialBalance(event.target.value)} min={-MAX_MONEY} max={MAX_MONEY} step="0.01" inputMode="decimal" /></label>
-            <button type="button" disabled={loading} onClick={() => updateAccount(account)}>{loading ? "Salvando..." : "Salvar saldo inicial"}</button>
+            <button type="button" disabled={loading} className={savedBalance ? "saved-pulse" : undefined} onClick={() => updateAccount(account)}>{savedBalance ? "✓ Salvo" : loading ? "Salvando..." : "Salvar saldo inicial"}</button>
           </div>
         )}
       </section>
@@ -1792,6 +1826,8 @@ function AdminPanel() {
 }
 
 function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour }) {
+  const savedReserve = useSaved("reserve");
+  const savedProfile = useSaved("profile");
   const [confirmation, setConfirmation] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(() => user?.profilePhoto || "");
   const [pendingPhoto, setPendingPhoto] = useState("");
@@ -1856,6 +1892,7 @@ function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setU
       setUser(data.user);
       setPhotoPreview(data.user.profilePhoto || "");
       setPendingPhoto("");
+      flashSaved("profile");
       setProfileMessage("Perfil salvo e compartilhado com seu espaço do casal.");
     } catch (error) {
       setProfileMessage(error.message);
@@ -1902,7 +1939,7 @@ function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setU
             <label>E-mail<input value={email || ""} readOnly /></label>
             <div className={`email-verification ${user.emailVerified ? "is-verified" : ""}`}><strong>{user.emailVerified ? "E-mail confirmado" : "Confirme seu e-mail"}</strong><small>{user.emailVerified ? "Sua conta está protegida por um e-mail verificado." : "Enviaremos um link seguro para este endereço."}</small>{!user.emailVerified && <button type="button" className="settings-outline" disabled={verificationLoading} onClick={resendVerification}>{verificationLoading ? "Enviando..." : "Enviar link de confirmação"}</button>}{verificationMessage && <small className="settings-inline-message">{verificationMessage}</small>}</div>
             <p>Use uma foto sua para personalizar a conta. Nome e e-mail permanecem vinculados ao seu acesso.</p>
-            <button type="button" onClick={saveProfile}>Salvar perfil</button>
+            <button type="button" className={savedProfile ? "saved-pulse" : undefined} onClick={saveProfile}>{savedProfile ? "✓ Salvo" : "Salvar perfil"}</button>
             {profileMessage && <small className="settings-inline-message">{profileMessage}</small>}
           </div>
         </div>
@@ -1919,7 +1956,7 @@ function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setU
           <h3>Limite mínimo protegido</h3>
           <p>Defina um valor mínimo que deve ficar livre para garantir sua segurança financeira.</p>
           <label>Valor mínimo que deve ficar livre<input type="number" min="0" step="0.01" value={reserve} onChange={(e) => setReserve(Number(e.target.value || 0))} /></label>
-          <button type="button" disabled={loading} onClick={saveReserve}>{loading ? "Salvando..." : "Salvar proteção"}</button>
+          <button type="button" disabled={loading} className={savedReserve ? "saved-pulse" : undefined} onClick={saveReserve}>{savedReserve ? "✓ Salvo" : loading ? "Salvando..." : "Salvar proteção"}</button>
         </>}
       </section>
 

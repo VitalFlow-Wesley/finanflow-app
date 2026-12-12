@@ -126,11 +126,84 @@ test("Multiconta (visual): lista compacta com saldos e detalhes da conta com aç
  await expect(page.getByRole("button",{name:/^Editar /})).toHaveCount(0);await expect(page.getByRole("button",{name:/^Arquivar /})).toHaveCount(0);await expect(page.getByRole("button",{name:/^Excluir /})).toHaveCount(0);
  await principal.click();
  await expect(page.getByText("Saldo disponível")).toBeVisible();
- await expect(page.getByRole("group",{name:"Contas"}).getByRole("button")).toHaveText(["Todos","Conta principal","Nubank"]);
+ // Os detalhes abrem no próprio cartão, sem trocar de página: a lista, o total e o outro cartão continuam na tela.
+ const cartao=page.locator(".multi-account-card").first();
+ await expect(cartao).toHaveAttribute("aria-expanded","true");
+ await expect(page.locator(".multi-accounts-total strong")).toBeVisible();
+ await expect(page.locator(".multi-account-card").nth(1)).toContainText("Nubank");
  await expect(page.getByRole("heading",{name:/^Análise de /})).toBeVisible();
  await expect(page.locator(".multi-analysis strong")).toHaveText(/40,00/);
  await page.getByRole("button",{name:/Ver Extrato/}).click();await expect(page.getByRole("list",{name:"Extrato da conta"})).toContainText("Mercado visual");
  for(const name of [/^Novo lançamento$/,/^Editar Conta principal$/,/^Arquivar Conta principal$/,/^Excluir Conta principal$/])await expect(page.getByRole("button",{name})).toBeVisible();
+ await cartao.click();
+ await expect(cartao).toHaveAttribute("aria-expanded","false");
+ await expect(page.getByText("Saldo disponível")).toHaveCount(0);
+ await cartao.click();
  await page.getByRole("button",{name:/^Novo lançamento$/}).click();
  await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
+});
+
+// Detalhes que confirmam: resposta imediata, "✓ Salvo", desfazer com erro claro e fundo escurecido.
+async function preencherLancamento(page,description){
+ await nav(page,"Lançamentos");
+ const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
+ await page.getByRole("button",{name:/Lançamento manual/}).click();
+ const form=page.locator("form.transaction-form-panel");
+ await form.getByRole("combobox",{name:"Tipo",exact:true}).selectOption("despesa");
+ await form.getByLabel("Descrição",{exact:true}).fill(description);
+ await form.getByLabel("Valor",{exact:true}).fill("12.34");
+ await form.getByLabel("Data / vencimento",{exact:true}).fill(month()+"-10");
+ await form.getByRole("combobox",{name:"Categoria",exact:true}).selectOption("Moradia");
+ await form.getByRole("combobox",{name:"Status",exact:true}).selectOption("pago");
+ return form;
+}
+test("salvar lançamento responde na hora: botão '✓ Salvo' e item na lista antes de o servidor responder",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
+ await page.goto("/");
+ const form=await preencherLancamento(page,"Padaria otimista");
+ // O servidor "acorda devagar": 2 segundos para responder ao POST.
+ await page.route(/\/transactions$/,async route=>{if(route.request().method()==="POST")await new Promise(resolve=>setTimeout(resolve,2000));await route.continue();});
+ await form.getByRole("button",{name:"Salvar lançamento",exact:true}).click();
+ await expect(form.getByRole("button",{name:"✓ Salvo"})).toBeVisible({timeout:400});
+ await expect(page.locator(".transaction-row",{hasText:"Padaria otimista"})).toBeVisible({timeout:400});
+ await expect(page.locator(".transaction-row.optimistic-item")).toHaveCount(1);
+ // Depois da confirmação do servidor o item deixa de ser provisório e o formulário fecha.
+ await expect(page.locator(".transaction-row.optimistic-item")).toHaveCount(0,{timeout:10000});
+ await expect(form).not.toBeVisible();
+ await expect(page.locator(".transaction-row",{hasText:"Padaria otimista"})).toHaveCount(1);
+});
+test("servidor recusa o lançamento: o item some, o erro aparece e o formulário volta com o que foi digitado",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
+ await page.goto("/");
+ const form=await preencherLancamento(page,"Lançamento recusado");
+ await page.route(/\/transactions$/,async route=>{if(route.request().method()==="POST"){await new Promise(resolve=>setTimeout(resolve,1500));return route.fulfill({status:400,contentType:"application/json",body:JSON.stringify({message:"Valor recusado pelo servidor."})});}await route.continue();});
+ await form.getByRole("button",{name:"Salvar lançamento",exact:true}).click();
+ await expect(page.locator(".transaction-row",{hasText:"Lançamento recusado"})).toBeVisible({timeout:400});
+ await expect(page.getByText(/Não foi possível salvar\. Valor recusado pelo servidor\./)).toBeVisible({timeout:10000});
+ await expect(page.locator(".transaction-row",{hasText:"Lançamento recusado"})).toHaveCount(0);
+ const volta=page.locator("form.transaction-form-panel");
+ await expect(volta).toBeVisible();
+ await expect(volta.getByLabel("Descrição",{exact:true})).toHaveValue("Lançamento recusado");
+ await expect(volta.getByLabel("Valor",{exact:true})).toHaveValue("12.34");
+});
+test("configurações: salvar proteção vira '✓ Salvo' por cerca de 1 segundo e volta ao normal",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
+ await page.goto("/");
+ await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
+ await page.getByRole("menuitem",{name:"Configurações"}).click();
+ const botao=page.getByRole("button",{name:/Salvar proteção|✓ Salvo/});
+ await page.getByRole("button",{name:"Salvar proteção"}).click();
+ await expect(page.getByRole("button",{name:"✓ Salvo"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Salvar proteção"})).toBeVisible({timeout:3000});
+ await expect(botao).toHaveCount(1);
+});
+test("fundo escurecido nas folhas e sem animação na barra inferior (celular)",async({page,context},info)=>{
+ test.skip(info.project.name!=="mobile","A barra inferior só existe no celular.");
+ const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
+ await page.goto("/");
+ const barra=await page.locator(".bottom-bar .bb").first().evaluate(node=>{const style=getComputedStyle(node);return {transition:style.transitionDuration,animation:style.animationName};});
+ expect(barra).toEqual({transition:"0s",animation:"none"});
+ await page.getByRole("button",{name:"Mais",exact:true}).click();
+ const fundo=await page.locator(".more-sheet").evaluate(node=>getComputedStyle(node).backgroundColor);
+ expect(fundo).toBe("rgba(2, 14, 10, 0.78)");
 });

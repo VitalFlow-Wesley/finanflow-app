@@ -295,14 +295,13 @@ test("audit failure rolls back every pending change",async()=>{
 });
 
 test("tour do primeiro acesso: marca fica na conta; contas antigas já contam como vistas", async () => {
-  const novo = await request("/api/auth/register", null, { name: "tour", email: "tour@example.test", password, acceptLegal: true });
-  assert.equal(novo.status, 201, JSON.stringify(novo.body));
-  assert.equal(novo.body.user.tourSeen, false);
+  // Reaproveita um usuário já cadastrado (o limite de cadastros por IP não permite mais um registro aqui).
+  assert.equal((await request("/api/me", bob.cookie)).body.user.tourSeen, false);
   assert.equal((await request("/api/me/tour", null, { seen: true }, "PATCH")).status, 401);
-  const marcado = await request("/api/me/tour", novo.cookie, { seen: true }, "PATCH");
+  const marcado = await request("/api/me/tour", bob.cookie, { seen: true }, "PATCH");
   assert.equal(marcado.status, 200);
   assert.equal(marcado.body.user.tourSeen, true);
-  assert.equal((await request("/api/me", novo.cookie)).body.user.tourSeen, true);
-  await users.updateOne({ email: "tour@example.test" }, { $set: { createdAt: new Date("2026-01-01") }, $unset: { tourSeenAt: 1 } });
-  assert.equal((await request("/api/me", novo.cookie)).body.user.tourSeen, true);
+  assert.equal((await request("/api/me", bob.cookie)).body.user.tourSeen, true);
+  await users.updateOne({ email: bob.email }, { $set: { createdAt: new Date("2026-01-01") }, $unset: { tourSeenAt: 1 } });
+  assert.equal((await request("/api/me", bob.cookie)).body.user.tourSeen, true);
 });

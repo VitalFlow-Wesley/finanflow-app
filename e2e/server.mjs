@@ -25,8 +25,8 @@ try {
  const passwordHash=await bcrypt.hash("Browser-test-only-947!",10);
  const users=[];
  for(const project of ["desktop","mobile"]){
-  for(const kind of ["owner","mfa","user","courtesy"]){
-   users.push({name:`${project} ${kind}`,email:`${project}.${kind}@example.test`,passwordHash,role:"USER",emailVerified:true,accessStatus:kind==="courtesy"?"trial":"active",planCode:"FREE",trialStatus:kind==="courtesy"?"ACTIVE":"NOT_STARTED",...(kind==="courtesy"?{trialEndsAt:new Date(0)}:{}),createdAt:new Date(),updatedAt:new Date()});
+  for(const kind of ["owner","mfa","user","courtesy","tour","tourskip"]){
+   users.push({name:`${project} ${kind}`,email:`${project}.${kind}@example.test`,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:kind==="courtesy"?"trial":"active",planCode:"FREE",trialStatus:kind==="courtesy"?"ACTIVE":"NOT_STARTED",...(kind==="courtesy"?{trialEndsAt:new Date(0)}:{}),createdAt:new Date(),updatedAt:new Date()});
   }
  }
  await mongoose.connection.collection("users").insertMany(users);
@@ -36,7 +36,7 @@ try {
   for(const kind of ["finance","partnerA","partnerB","series","accounts"]){
    const userId=new mongoose.Types.ObjectId(),spaceId=new mongoose.Types.ObjectId(),accountId=new mongoose.Types.ObjectId();
    const email=`${project}.${kind}@example.test`,name=`${project} ${kind}`;
-   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:kind==="accounts"?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
+   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:kind==="accounts"?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
    await mongoose.connection.collection("spaces").insertOne({_id:spaceId,name:"Individual",type:"individual",ownerId:userId,reserve:50,reserveConfigured:true,createdAt:new Date()});
    await mongoose.connection.collection("members").insertOne({spaceId,userId,role:"owner"});
    await mongoose.connection.collection("accounts").insertOne({_id:accountId,spaceId,name:"Conta principal",ownerName:name,balance:1000,createdAt:new Date()});

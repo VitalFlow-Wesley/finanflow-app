@@ -1,7 +1,7 @@
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { ArrowLeft, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
 import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransaction, suggestFromHistory, templateToForm } from "./quick-entry.js";
@@ -328,7 +328,7 @@ export default function App() {
   useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => setMessage(error.message)); }, [user, routeKey]);
   useEffect(() => {
     if (!googleAuthResult.token) { if (googleAuthResult.error) setMessage(googleAuthResult.error); return; }
-    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: takeGoogleRemember() }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); });
+    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: takeGoogleRemember() }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); try { localStorage.setItem("finanflow_last_method", "google"); } catch { /* sem armazenamento */ } setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); });
   }, [googleAuthResult]);
 
 
@@ -434,6 +434,7 @@ export default function App() {
       localStorage.removeItem("finanflow_token");
       localStorage.setItem("finanflow_user", JSON.stringify(data.user));
       setUser(data.user);
+      try { localStorage.setItem("finanflow_last_method", "email"); } catch { /* sem armazenamento */ }
       setMessage("Acesso realizado com sucesso.");
     } catch (error) {
       setMessage(error.message);
@@ -1018,20 +1019,20 @@ function LegalPage({ type }) {
   return (
     <main className="legal-page"><article className="legal-document">
       <a className="legal-back" href="/">← Voltar ao FinanFlow</a>
-      <span className="eyebrow">FinanFlow · versão 03/09/2026</span>
+      <span className="eyebrow">FinanFlow · versão 12/12/2026</span>
       <h1>{privacy ? "Política de Privacidade" : "Termos de Uso"}</h1>
       <p className="legal-lead">{privacy ? "Esta política explica, em linguagem simples, como tratamos seus dados pessoais e financeiros conforme a LGPD." : "Estes termos definem as regras para usar o FinanFlow com segurança e transparência."}</p>
       {privacy ? <>
         <h2>1. Dados tratados</h2><p>Tratamos nome, e-mail, foto opcional, credenciais protegidas, lançamentos financeiros, contas, metas, preferências, registros de segurança e dados do espaço compartilhado que você decidir criar. Ao entrar com o Google, recebemos apenas nome, e-mail e foto de perfil; nunca recebemos sua senha do Google nem acesso a outros dados dele.</p>
         <h2>2. Para que usamos</h2><p>Os dados são usados para autenticar seu acesso, prestar as funções do aplicativo, sincronizar dispositivos, gerar relatórios, recuperar sua conta, prevenir fraude e atender solicitações.</p>
-        <h2>3. Compartilhamento e operadores</h2><p>Usamos fornecedores de infraestrutura e comunicação, como Vercel, Render, MongoDB e Resend. Eles recebem somente o necessário para operar o serviço. No modo casal, os dados do espaço compartilhado ficam visíveis aos integrantes aceitos.</p>
+        <h2>3. Compartilhamento e operadores</h2><p>Usamos fornecedores de infraestrutura e comunicação, como Vercel (site), Render (servidor), MongoDB (banco de dados) e Resend (e-mails). Eles recebem somente o necessário para operar o serviço. O assistente financeiro está desligado; se for ativado, as perguntas e os resultados das consultas necessárias serão processados pela Anthropic, empresa que desenvolve o Claude, como prestadora do serviço de inteligência artificial, possivelmente em servidores fora do Brasil, somente com o seu consentimento específico, que você pode revogar a qualquer momento. No modo casal, os dados do espaço compartilhado ficam visíveis aos integrantes aceitos.</p>
         <h2>4. Armazenamento e segurança</h2><p>Aplicamos autenticação, senhas com hash, controle de acesso, limitação de tentativas e comunicação HTTPS. Nenhum sistema é infalível; por isso, não compartilhe sua senha e mantenha seu dispositivo protegido.</p>
         <h2>5. Seus direitos</h2><p>Você pode acessar e exportar dados, corrigir o perfil, sair do modo casal e excluir a conta nas Configurações. Também pode solicitar confirmação, revisão, portabilidade ou informação sobre o tratamento.</p>
         <h2>6. Retenção</h2><p>Conservamos dados enquanto a conta estiver ativa ou pelo período necessário ao serviço, à segurança e a obrigações legais. Ao excluir a conta, removemos os dados vinculados, salvo retenção legal indispensável.</p>
         <h2>7. Contato</h2><p>Para dúvidas ou solicitações de privacidade, use o canal de suporte divulgado pelo FinanFlow. Nunca envie sua senha ou dados bancários completos.</p>
       </> : <>
         <h2>1. O serviço</h2><p>O FinanFlow ajuda a registrar receitas, despesas, dívidas, metas, lembretes e informações compartilhadas. Ele é uma ferramenta de organização e não substitui orientação contábil, jurídica ou de investimentos.</p>
-        <h2>2. Sua conta</h2><p>Forneça informações corretas, proteja sua senha e avise sobre uso não autorizado. Você responde pelos lançamentos e pelas decisões tomadas com base neles.</p>
+        <h2>2. Sua conta</h2><p>O FinanFlow é destinado apenas a maiores de 18 anos; ao criar uma conta, você declara ter 18 anos ou mais. Forneça informações corretas, proteja sua senha e avise sobre uso não autorizado. Você responde pelos lançamentos e pelas decisões tomadas com base neles.</p>
         <h2>3. Modo casal</h2><p>O compartilhamento só começa depois da aceitação do convite. Integrantes podem ver e alterar os dados do espaço comum. Dados individuais permanecem separados.</p>
         <h2>4. Disponibilidade</h2><p>Buscamos manter o aplicativo disponível e os cálculos corretos, mas podem ocorrer manutenções ou falhas de terceiros. Faça conferências antes de decisões financeiras importantes e mantenha exportações periódicas.</p>
         <h2>5. Uso permitido</h2><p>Não tente invadir, automatizar abusivamente, prejudicar outros usuários ou usar o serviço para atividade ilegal. O acesso pode ser limitado em caso de risco à segurança.</p>
@@ -1065,30 +1066,35 @@ function takeGoogleRemember() {
   try { const value = sessionStorage.getItem("finanflow_remember") === "1"; sessionStorage.removeItem("finanflow_remember"); return value; } catch { return false; }
 }
 
+const GOOGLE_SVG = <svg className="google-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.22-.2-1.75H12v3.49h5.37c-.11.87-.72 2.18-2.08 3.06l-.02.12 3.02 2.29.21.02c1.93-1.74 3.05-4.31 3.05-7.23Z"/><path fill="#34A853" d="M12 21.5c2.63 0 4.84-.85 6.45-2.31l-3.07-2.43c-.82.56-1.92.95-3.38.95a5.86 5.86 0 0 1-5.54-3.97l-.12.01-3.14 2.38-.04.11A9.75 9.75 0 0 0 12 21.5Z"/><path fill="#FBBC05" d="M6.46 13.74A5.72 5.72 0 0 1 6.15 12c0-.61.11-1.2.3-1.74v-.13L3.27 7.71l-.11.05A9.5 9.5 0 0 0 2.5 12c0 1.52.37 2.96.66 4.24l3.3-2.5Z"/><path fill="#EA4335" d="M12 6.29c1.84 0 3.08.78 3.79 1.42l2.76-2.64C16.83 3.5 14.63 2.5 12 2.5a9.75 9.75 0 0 0-8.84 5.26l3.3 2.5A5.86 5.86 0 0 1 12 6.29Z"/></svg>;
+
 function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthForm, handleAuth, loading, message, setMessage }) {
+  const [view, setView] = useState("home");
   const [showPassword, setShowPassword] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState(authForm.email || "");
   const [recoveryLoading, setRecoveryLoading] = useState(false);
   const [recoveryMessage, setRecoveryMessage] = useState("");
-  const isLogin = authMode === "login";
   const [googleAvailable, setGoogleAvailable] = useState(null);
+  let lastMethod = "";
+  try { lastMethod = localStorage.getItem("finanflow_last_method") || ""; } catch { /* sem armazenamento */ }
 
   useEffect(() => { api("/api/auth/providers").then((data) => setGoogleAvailable(Boolean(data.google))).catch(() => setGoogleAvailable(false)); }, []);
 
-  function continueWithGoogle() {
-    if (!isLogin && !authForm.acceptLegal) { setMessage("Aceite os Termos de Uso e a Política de Privacidade para criar sua conta com Google."); return; }
-    if (!googleAvailable) { setMessage("O login com Google está sendo configurado. Use e-mail e senha por enquanto."); return; }
-    const baseUrl = import.meta.env.DEV ? (API_URL || window.location.origin) : "https://finanflow-api.onrender.com";
-    try { if (isLogin && authForm.remember === true) sessionStorage.setItem("finanflow_remember", "1"); else sessionStorage.removeItem("finanflow_remember"); } catch { /* sem armazenamento: segue sem lembrar */ }
-    window.location.assign(baseUrl + "/api/auth/google?intent=" + (isLogin ? "login" : "register"));
-  }
-
-
-  function changeMode() {
+  function go(next) {
     setShowPassword(false);
     setMessage("");
-    setAuthMode(isLogin ? "register" : "login");
+    setView(next);
+    setAuthMode(next === "register" ? "register" : "login");
+    if (next === "register") setAuthForm((form) => ({ ...form, acceptLegal: true }));
+  }
+
+  function continueWithGoogle() {
+    if (!googleAvailable) { setMessage("O login com Google está sendo configurado. Use e-mail e senha por enquanto."); return; }
+    const baseUrl = import.meta.env.DEV ? (API_URL || window.location.origin) : "https://finanflow-api.onrender.com";
+    try { sessionStorage.removeItem("finanflow_remember"); } catch { /* sem armazenamento */ }
+    // Com intent=register o servidor cria a conta na primeira vez e apenas entra nas seguintes.
+    window.location.assign(baseUrl + "/api/auth/google?intent=register");
   }
 
   function forgotPassword() {
@@ -1111,34 +1117,65 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
     }
   }
 
+  const passwordField = (isLogin) => (
+    <div className="password-field">
+      <label htmlFor="auth-password">Senha</label>
+      <span className="password-input">
+        <input id="auth-password" aria-label="Senha" value={authForm.password} onChange={(event) => setAuthForm({ ...authForm, password: event.target.value })} placeholder={isLogin ? "Sua senha" : "Mínimo 12 caracteres"} type={showPassword ? "text" : "password"} autoComplete={isLogin ? "current-password" : "new-password"} required minLength={isLogin ? 1 : 12} maxLength={128} />
+        <button className="password-toggle" type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} title={showPassword ? "Ocultar senha" : "Mostrar senha"}>
+          {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+        </button>
+      </span>
+    </div>
+  );
+
   return (
-    <main className="auth-page">
-      <section className="auth-card">
+    <main className="login-shell">
+      <section className="login-hero">
+        <div className="login-logo">
+          <svg viewBox="0 0 64 44" aria-hidden="true"><path d="M3 14c12 7 20 7 31 0S51 7 61 10" /><path d="M3 24c12 7 20 7 31 0s17-7 27-4" /><path d="M3 34c12 7 20 7 31 0s17-7 27-4" /></svg>
+          <strong>FinanFlow</strong>
+        </div>
+        <ul>
+          <li><Check size={18} aria-hidden="true" />Fale o gasto, ele entra sozinho</li>
+          <li><Check size={18} aria-hidden="true" />Contas do casal no mesmo lugar</li>
+          <li><Check size={18} aria-hidden="true" />Veja pra onde seu dinheiro vai</li>
+        </ul>
+      </section>
+      <section className="login-sheet">
         {pendingInvite && <div className="invite-warning">Você recebeu um convite para o FinanFlow Casal. Entre ou crie sua conta para aceitar.</div>}
-        <span className="eyebrow">FinanFlow</span>
-        <h1>{isLogin ? "Entrar" : "Criar conta"}</h1>
-        <p>{isLogin ? "Acesse seu painel financeiro." : "Crie seu acesso para começar."}</p>
-        <form className="form" onSubmit={handleAuth}>
-          {!isLogin && <label>Nome<input value={authForm.name} onChange={(event) => setAuthForm({ ...authForm, name: event.target.value })} placeholder="Seu nome" autoComplete="name" required maxLength={80} /></label>}
+        {view !== "home" && <button type="button" className="login-back" onClick={() => go("home")}><ArrowLeft size={18} aria-hidden="true" />Voltar</button>}
+        {view === "home" && <>
+          <button type="button" className="login-primary" onClick={continueWithGoogle} disabled={loading || googleAvailable === null}>
+            {GOOGLE_SVG}
+            <span>{googleAvailable === null ? "Aguarde, conectando..." : "Continuar com Google"}</span>
+            {lastMethod === "google" && <em className="login-last">Último usado</em>}
+          </button>
+          <button type="button" className="login-secondary" onClick={() => go("email")}>
+            <Mail size={20} aria-hidden="true" />
+            <span>Continuar com e-mail</span>
+            {lastMethod === "email" && <em className="login-last">Último usado</em>}
+          </button>
+          <p className="login-first">Primeira vez aqui? <button type="button" className="login-link" onClick={() => go("register")}>Criar conta</button></p>
+        </>}
+        {view === "email" && <form className="form login-form" onSubmit={handleAuth}>
+          <h2>Entrar com e-mail</h2>
           <label>E-mail<input value={authForm.email} onChange={(event) => setAuthForm({ ...authForm, email: event.target.value })} placeholder="seuemail@exemplo.com" type="email" autoComplete="email" required maxLength={254} /></label>
-          <div className="password-field">
-            <label htmlFor="auth-password">Senha</label>
-            <span className="password-input">
-              <input id="auth-password" aria-label="Senha" value={authForm.password} onChange={(event) => setAuthForm({ ...authForm, password: event.target.value })} placeholder={isLogin ? "Sua senha" : "Mínimo 12 caracteres"} type={showPassword ? "text" : "password"} autoComplete={isLogin ? "current-password" : "new-password"} required minLength={isLogin ? 1 : 12} maxLength={128} />
-              <button className="password-toggle" type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} title={showPassword ? "Ocultar senha" : "Mostrar senha"}>
-                {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
-              </button>
-            </span>
-          </div>
-          {!isLogin && <label className="legal-consent"><input type="checkbox" checked={Boolean(authForm.acceptLegal)} onChange={(event) => setAuthForm({ ...authForm, acceptLegal: event.target.checked })} required /><span>Li e aceito os <a href="/termos" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>}
-          {isLogin && <label className="remember-me"><input type="checkbox" checked={authForm.remember === true} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim neste dispositivo por 30 dias</span></label>}
-          {isLogin && <button className="auth-forgot" type="button" onClick={forgotPassword}>Esqueci minha senha</button>}
-          <button className="auth-submit" disabled={loading}>{loading ? "Aguarde..." : isLogin ? "Entrar" : "Criar conta"}</button>
-        </form>
-        <><div className="auth-divider"><span>ou</span></div><button type="button" className="google-auth-button" onClick={continueWithGoogle} disabled={loading || googleAvailable === null}><svg className="google-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.22-.2-1.75H12v3.49h5.37c-.11.87-.72 2.18-2.08 3.06l-.02.12 3.02 2.29.21.02c1.93-1.74 3.05-4.31 3.05-7.23Z"/><path fill="#34A853" d="M12 21.5c2.63 0 4.84-.85 6.45-2.31l-3.07-2.43c-.82.56-1.92.95-3.38.95a5.86 5.86 0 0 1-5.54-3.97l-.12.01-3.14 2.38-.04.11A9.75 9.75 0 0 0 12 21.5Z"/><path fill="#FBBC05" d="M6.46 13.74A5.72 5.72 0 0 1 6.15 12c0-.61.11-1.2.3-1.74v-.13L3.27 7.71l-.11.05A9.5 9.5 0 0 0 2.5 12c0 1.52.37 2.96.66 4.24l3.3-2.5Z"/><path fill="#EA4335" d="M12 6.29c1.84 0 3.08.78 3.79 1.42l2.76-2.64C16.83 3.5 14.63 2.5 12 2.5a9.75 9.75 0 0 0-8.84 5.26l3.3 2.5A5.86 5.86 0 0 1 12 6.29Z"/></svg>{googleAvailable === null ? "Aguarde, conectando..." : isLogin ? "Entrar com Google" : "Criar conta com Google"}</button></>
-        <button className="ghost-button auth-switch" onClick={changeMode}>{isLogin ? "Ainda não tenho conta" : "Já tenho conta"}</button>
-        <p className="auth-legal-links"><a href="/termos">Termos</a><span>•</span><a href="/privacidade">Privacidade</a></p>
+          {passwordField(true)}
+          <label className="remember-me"><input type="checkbox" checked={authForm.remember === true} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim neste dispositivo por 30 dias</span></label>
+          <button className="auth-forgot" type="button" onClick={forgotPassword}>Esqueci minha senha</button>
+          <button className="login-primary" disabled={loading}>{loading ? "Aguarde..." : "Entrar"}</button>
+        </form>}
+        {view === "register" && <form className="form login-form" onSubmit={handleAuth}>
+          <h2>Criar conta</h2>
+          <label>Nome<input value={authForm.name} onChange={(event) => setAuthForm({ ...authForm, name: event.target.value })} placeholder="Seu nome" autoComplete="name" required maxLength={80} /></label>
+          <label>E-mail<input value={authForm.email} onChange={(event) => setAuthForm({ ...authForm, email: event.target.value })} placeholder="seuemail@exemplo.com" type="email" autoComplete="email" required maxLength={254} /></label>
+          {passwordField(false)}
+          <button className="login-primary" disabled={loading}>{loading ? "Aguarde..." : "Criar conta e entrar"}</button>
+          <p className="login-first">Já tem conta? <button type="button" className="login-link" onClick={() => go("email")}>Entrar</button></p>
+        </form>}
         {message && <div className="status-box" role="status" aria-live="polite">{message}</div>}
+        <p className="login-legal">Ao continuar, você aceita os <a href="/termos" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer">Política de Privacidade</a>.</p>
       </section>
       {showRecovery && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowRecovery(false); }}>

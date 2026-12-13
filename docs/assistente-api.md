@@ -11,7 +11,9 @@ assistente* e aparece uma única vez.
   token de sessão do app **não** vale como chave.
 - Até 5 chaves ativas por pessoa. Revogar vale na hora (`401 key_revoked`).
 - **Validade de 90 dias.** Vencida: `401 key_expired` ("A validade desta chave terminou…"). O app avisa nos últimos 7 dias e tem o botão **Renovar**, que gera uma chave nova (mesmas permissões) e mantém o registro da antiga.
-- O recurso nasce desligado (Admin → Recursos → "Acesso do assistente", público: administradores).
+- O recurso nasce desligado em banco novo (Admin → Recursos → "Acesso do assistente"). O público agora é **todos os usuários**: uma migração única passa o público de "administradores" para "todos" sem mexer no interruptor (se estiver ligado, vale para todos no deploy; desligar no /admin derruba tudo na hora).
+- Cada usuário gera a **própria** chave (90 dias de validade, aviso "vencendo" nos últimos 7). A chave nunca vale para outra pessoa.
+- Escopo da chave: **"Só os meus dados"** (padrão) ou **"Espaço do casal"** (só leitura dos dois lados, e só do casal do qual a pessoa faz parte). O vínculo é conferido a cada chamada: saiu do casal, a chave de casal responde 403 `space_unavailable`. Lançamentos e edições feitos pela chave vão **sempre** para o espaço individual de quem gerou a chave.
 
 ## Permissões (separadas)
 | Permissão | Pode |

@@ -278,7 +278,7 @@ export function Config({ assistantAccess = false, logoutEverywhere, reserve, set
 
       <PasswordSettings logout={logout} onLogoutAll={() => setConfirmation({ eyebrow: "Segurança da conta", title: "Sair de todos os dispositivos?", description: "Sua conta será desconectada em todos os aparelhos e navegadores, inclusive neste. Você terá de entrar de novo com e-mail e senha.", note: "Isso não apaga nenhum dado. Use se perdeu um aparelho ou entrou em um computador de outra pessoa.", confirmLabel: "Sair de todos", action: logoutEverywhere })} />
 
-      {assistantAccess && <Suspense fallback={null}><AssistantAccess api={api} /></Suspense>}
+      {assistantAccess && <Suspense fallback={null}><AssistantAccess api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>}
 
       <section className="settings-card settings-protection">
         <SettingsTitle number="4" icon={ShieldCheck} title="Proteção financeira" />

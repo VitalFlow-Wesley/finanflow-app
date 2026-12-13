@@ -18,7 +18,7 @@ export const Coupon = model("Coupon", new Schema({
   percentOff:{type:Number,default:0},amountOff:{type:Number,default:0},extraTrialDays:{type:Number,default:0},planCode:String,validUntil:Date,usageLimit:{type:Number,default:0}
 },{timestamps:true}));
 export const CouponUsage = model("CouponUsage",new Schema({couponId:{type:Schema.Types.ObjectId,ref:"Coupon",index:true,required:true},code:{type:String,index:true},userId:{type:Schema.Types.ObjectId,ref:"User",index:true,required:true},userName:String,userEmail:String,benefitType:String,benefitValue:Number,benefitApplied:String,status:{type:String,enum:["SUCCESS","REJECTED"],default:"SUCCESS"},reason:String,usedAt:{type:Date,default:Date.now,index:true}},{timestamps:true}));
-export const FeatureFlag = model("FeatureFlag", new Schema({ key:{type:String,unique:true}, name:String, description:String, audience:{type:String,enum:["ALL","PREMIUM","ADMINS","TEST_GROUP"],default:"ALL"}, active:{type:Boolean,default:true} },{timestamps:true}));
+export const FeatureFlag = model("FeatureFlag", new Schema({ key:{type:String,unique:true}, name:String, description:String, audience:{type:String,enum:["ALL","PREMIUM","ADMINS","TEST_GROUP"],default:"ALL"}, active:{type:Boolean,default:true}, rolloutAllAt:Date },{timestamps:true}));
 export const AdminAudit = model("AdminAudit", new Schema({ adminId:{type:Schema.Types.ObjectId,ref:"User"}, adminName:String, targetUserId:{type:Schema.Types.ObjectId,ref:"User"}, targetName:String, action:String, details:Schema.Types.Mixed },{timestamps:true}));
 export const Announcement = model("Announcement", new Schema({ title:String, message:String, startsAt:Date, endsAt:Date, audience:{type:String,enum:["ALL","FREE","PLUS","PREMIUM","TRIAL","ADMINS"],default:"ALL"}, active:{type:Boolean,default:true}, createdBy:{type:Schema.Types.ObjectId,ref:"User"} },{timestamps:true}));
 export const SupportTicket = model("SupportTicket", new Schema({ userId:{type:Schema.Types.ObjectId,ref:"User",index:true}, subject:String, message:String, category:{type:String,enum:["QUESTION","PROBLEM","SUGGESTION"],default:"QUESTION"}, status:{type:String,enum:["OPEN","IN_PROGRESS","RESOLVED","CLOSED"],default:"OPEN"}, adminReply:String, assignedTo:{type:Schema.Types.ObjectId,ref:"User"} },{timestamps:true}));
@@ -42,7 +42,10 @@ export async function seedAdminDefaults(){
   ];
   for(const plan of plans) await Plan.updateOne({code:plan.code},{$setOnInsert:plan},{upsert:true});
   const flags=["Modo casal","Planejamento","Relatórios","Exportação","Nova tela em teste","Multiconta","Assistente","Lançamento por voz","Acesso do assistente"];
-  for(const name of flags){const key=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g,"_");await FeatureFlag.updateOne({key},{$setOnInsert:{key,name,description:`Controle do recurso ${name}`,active:!["Nova tela em teste","Multiconta","Assistente","Lançamento por voz","Acesso do assistente"].includes(name),audience:["Lançamento por voz","Acesso do assistente"].includes(name)?"ADMINS":"ALL"}},{upsert:true});}
+  for(const name of flags){const key=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g,"_");await FeatureFlag.updateOne({key},{$setOnInsert:{key,name,description:`Controle do recurso ${name}`,active:!["Nova tela em teste","Multiconta","Assistente","Lançamento por voz","Acesso do assistente"].includes(name),audience:name==="Lançamento por voz"?"ADMINS":"ALL"}},{upsert:true});}
+  // Liberação do assistente para todos: migração única e idempotente (ADMINS → ALL). Não mexe em "active" (o interruptor do admin
+  // continua valendo) e, depois de aplicada (rolloutAllAt), uma mudança manual de público no /admin não é desfeita.
+  await FeatureFlag.updateOne({key:"acesso_do_assistente",audience:"ADMINS",rolloutAllAt:{$exists:false}},{$set:{audience:"ALL",rolloutAllAt:new Date()}});
 }
 
 export function registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser,deleteAccount,sendRecovery}){

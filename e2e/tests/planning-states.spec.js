@@ -2,7 +2,11 @@ import { test, expect } from "@playwright/test";
 import { actor, useActor, call, transaction } from "../financial-fixtures.js";
 // Regressão do "Planejamento em branco": a tela é aberta com a API real (Mongo + backend de verdade), no computador e no celular.
 // Cobre dados reais, formato inesperado vindo da API e falha da API: em nenhum caso a página pode ficar em branco.
-const planningTab = page => page.getByRole("button", { name: /^(Planejamento|Planejar)$/ }).first();
+// No celular, Planejamento fica no "Mais" da barra inferior; no computador, no menu lateral.
+const openPlanning = async page => {
+  if (page.viewportSize().width <= 720) await page.getByRole("button", { name: "Mais", exact: true }).click();
+  await page.getByRole("button", { name: /^(Planejamento|Planejar)$/ }).first().click();
+};
 test.beforeEach(async ({ page }) => {
   await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async button => { await button.click(); });
 });
@@ -24,7 +28,7 @@ async function open(page, context, info, setup) {
 test("Planejamento abre com dados reais, com e sem histórico, sem exceção", async ({ page, context }, info) => {
   const seen = watch(page);
   await open(page, context, info);
-  await planningTab(page).click();
+  await openPlanning(page);
   await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /dívidas/i }).first()).toBeVisible();
   expect(seen.errors).toEqual([]);
@@ -38,7 +42,7 @@ test("Planejamento abre com dados reais, com e sem histórico, sem exceção", a
     expect((await call(page.request, `/api/spaces/${space}/transactions`, transaction({ description: "Mercado histórico", amount: 800, date: day, status: "pago", requestId: `plan-out-${info.project.name}-${offset}` }))).status).toBe(201);
   }
   await page.reload();
-  await planningTab(page).click();
+  await openPlanning(page);
   await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
   await expect(page.getByText("Base insuficiente")).toHaveCount(0);
   expect(seen.errors).toEqual([]);
@@ -53,7 +57,7 @@ test("formato inesperado do plano de dívidas mostra aviso com caminho de volta,
     body.summary = { ...body.summary, original: 1000, remaining: 1000 };
     await route.fulfill({ response, json: body });
   }));
-  await planningTab(page).click();
+  await openPlanning(page);
   await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "Não foi possível mostrar o plano de dívidas" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tentar novamente" }).first()).toBeVisible();
@@ -63,7 +67,7 @@ test("formato inesperado do plano de dívidas mostra aviso com caminho de volta,
 });
 test("falha da API do plano de dívidas mostra o erro e mantém o resto do Planejamento", async ({ page, context }, info) => {
   await open(page, context, info, () => context.route("**/api/spaces/*/debt-plan", route => route.fulfill({ status: 500, json: { message: "Erro interno." } })));
-  await planningTab(page).click();
+  await openPlanning(page);
   await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: /Erro interno/ })).toBeVisible();
 });

@@ -1,0 +1,232 @@
+// Fase 2: acesso do assistente (Javis) por chave própria. Duas partes:
+//  1) /api/assistant-keys  → o usuário (logado, no app) gera, lista e revoga as chaves dele.
+//  2) /api/assistant-api/v1 → o assistente usa a chave. Só existe o que está listado aqui: não há
+//     rota para senha, exclusão de conta/usuário, outro usuário, plano ou permissão.
+import mongoose from "mongoose";
+import { InputError } from "./validation.js";
+import { featureEnabledForUser } from "./accounts.js";
+import { executeAssistantTool } from "./assistant-tools.js";
+import { calculateSummary, calculateAccountBalances } from "./finance-core.js";
+import crypto from "node:crypto";
+import { KEY_PERMISSIONS, KEY_VALID_DAYS, MAX_ACTIVE_KEYS, createFailureLimiter, expiryFrom, keyState, MAX_BATCH_ITEMS, EDITABLE_FIELDS, createKeyLimiter, dueItems, generateKey, hasPermission, hashKey, looksLikeKey, normalizePermissions } from "./assistant-key.js";
+
+export const ASSISTANT_ACCESS_FLAG = "acesso_do_assistente";
+const KEY_RATE_PER_MINUTE = Number(process.env.ASSISTANT_KEY_RATE_PER_MINUTE) || 60;
+const FAIL_PER_MINUTE = Number(process.env.ASSISTANT_KEY_FAIL_PER_MINUTE) || 8;
+
+const keySchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  spaceId: { type: mongoose.Schema.Types.ObjectId, ref: "Space", required: true },
+  name: { type: String, required: true, maxlength: 60 },
+  keyHash: { type: String, required: true, unique: true },
+  hint: { type: String, required: true, maxlength: 30 },
+  permissions: [{ type: String, enum: Object.keys(KEY_PERMISSIONS) }],
+  expiresAt: Date,
+  renewedFromId: { type: mongoose.Schema.Types.ObjectId },
+  lastUsedAt: Date,
+  uses: { type: Number, default: 0 },
+  revokedAt: Date
+}, { timestamps: true });
+export const AssistantKey = mongoose.models.AssistantKey || mongoose.model("AssistantKey", keySchema);
+
+const logSchema = new mongoose.Schema({
+  keyId: { type: mongoose.Schema.Types.ObjectId, index: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, index: true },
+  origin: { type: String, default: "assistente" },
+  action: { type: String, maxlength: 60 },
+  status: { type: Number },
+  summary: { type: String, maxlength: 240 },
+  entityIds: [String]
+}, { timestamps: true });
+export const AssistantKeyLog = mongoose.models.AssistantKeyLog || mongoose.model("AssistantKeyLog", logSchema);
+
+const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
+const publicKey = (key) => ({ id: String(key._id), name: key.name, hint: key.hint, permissions: key.permissions, createdAt: key.createdAt, expiresAt: key.expiresAt || null, state: keyState(key), renewedFromId: key.renewedFromId ? String(key.renewedFromId) : null, lastUsedAt: key.lastUsedAt || null, uses: key.uses || 0, revokedAt: key.revokedAt || null });
+const publicTransaction = (item) => ({ id: String(item._id), date: item.date, description: item.description, amount: item.amount, type: item.type, status: item.status, category: item.category, accountId: item.accountId ? String(item.accountId) : null, origin: item.origin || "app" });
+
+export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit }) {
+  const overLimit = createKeyLimiter(undefined, KEY_RATE_PER_MINUTE);
+  const failures = createFailureLimiter(undefined, FAIL_PER_MINUTE);
+  // O IP nunca é guardado em claro: só um resumo curto, suficiente para agrupar tentativas.
+  const ipTag = (req) => crypto.createHash("sha256").update(String(req.ip || "")).digest("hex").slice(0, 12);
+
+  async function enabledFor(user) {
+    const flag = await FeatureFlag.findOne({ key: ASSISTANT_ACCESS_FLAG }).lean();
+    return featureEnabledForUser(flag, user, effectiveRole(user, adminEmails));
+  }
+
+  // ---------- 1) gerenciar chaves (sessão do usuário) ----------
+  app.get("/api/assistant-keys", auth, wrap(async (req, res) => {
+    if (!(await enabledFor(req.user))) return res.json({ available: false, keys: [], permissions: {} });
+    const keys = await AssistantKey.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(20).lean();
+    res.json({ available: true, permissions: KEY_PERMISSIONS, keys: keys.map(publicKey) });
+  }));
+
+  app.post("/api/assistant-keys", auth, wrap(async (req, res) => {
+    if (!(await enabledFor(req.user))) return res.status(404).json({ message: "Recurso indisponível." });
+    const name = typeof req.body?.name === "string" ? req.body.name.trim().slice(0, 60) : "";
+    if (!name) throw new InputError("Dê um nome para a chave.");
+    const permissions = normalizePermissions(req.body?.permissions);
+    if (!permissions) throw new InputError("Escolha ao menos uma permissão válida.");
+    if (req.body?.consent !== true) throw new InputError("Confirme que entende o que o assistente poderá fazer.");
+    if ((await AssistantKey.countDocuments({ userId: req.user._id, revokedAt: { $exists: false }, expiresAt: { $gt: new Date() } })) >= MAX_ACTIVE_KEYS) throw new InputError(`Você já tem ${MAX_ACTIVE_KEYS} chaves ativas. Revogue uma antes de criar outra.`);
+    const space = await Space.findOne({ type: "individual", ownerId: req.user._id }).select("_id").lean();
+    if (!space) throw new InputError("Seu espaço individual não foi encontrado.");
+    const { key, hash, hint } = generateKey();
+    const created = await AssistantKey.create({ userId: req.user._id, spaceId: space._id, name, keyHash: hash, hint, permissions, expiresAt: expiryFrom() });
+    await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.create", status: 201, summary: `Chave criada: ${name} (${permissions.join(", ")}), vale ${KEY_VALID_DAYS} dias` });
+    // A chave completa só aparece nesta resposta. Depois só existe o hash no servidor.
+    res.set("Cache-Control", "no-store").status(201).json({ key, item: publicKey(created) });
+  }));
+
+  // Renovar = gerar uma chave NOVA com o mesmo nome e permissões. O registro antigo continua na lista
+  // (fica vencida ou revogada por você); nada é apagado.
+  app.post("/api/assistant-keys/:id/renew", auth, wrap(async (req, res) => {
+    if (!(await enabledFor(req.user))) return res.status(404).json({ message: "Recurso indisponível." });
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Chave não encontrada." });
+    const old = await AssistantKey.findOne({ _id: req.params.id, userId: req.user._id });
+    if (!old || old.revokedAt) return res.status(404).json({ message: "Chave não encontrada ou já revogada." });
+    if ((await AssistantKey.countDocuments({ userId: req.user._id, revokedAt: { $exists: false }, expiresAt: { $gt: new Date() } })) >= MAX_ACTIVE_KEYS) throw new InputError(`Você já tem ${MAX_ACTIVE_KEYS} chaves ativas. Revogue uma antes de renovar.`);
+    const { key, hash, hint } = generateKey();
+    const created = await AssistantKey.create({ userId: req.user._id, spaceId: old.spaceId, name: old.name, keyHash: hash, hint, permissions: old.permissions, expiresAt: expiryFrom(), renewedFromId: old._id });
+    await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.renew", status: 201, summary: `Chave renovada: ${old.name} (a anterior continua registrada)` });
+    res.set("Cache-Control", "no-store").status(201).json({ key, item: publicKey(created) });
+  }));
+
+  app.delete("/api/assistant-keys/:id", auth, wrap(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Chave não encontrada." });
+    const key = await AssistantKey.findOneAndUpdate({ _id: req.params.id, userId: req.user._id, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } }, { new: true });
+    if (!key) return res.status(404).json({ message: "Chave não encontrada ou já revogada." });
+    await AssistantKeyLog.create({ keyId: key._id, userId: req.user._id, origin: "usuario", action: "key.revoke", status: 200, summary: `Chave revogada: ${key.name}` });
+    res.json({ item: publicKey(key) });
+  }));
+
+  app.get("/api/assistant-keys/log", auth, wrap(async (req, res) => {
+    const rows = await AssistantKeyLog.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50).lean();
+    res.json({ log: rows.map((row) => ({ at: row.createdAt, origin: row.origin, action: row.action, status: row.status, summary: row.summary, entityIds: row.entityIds })) });
+  }));
+
+  // ---------- 2) API do assistente (chave) ----------
+  const keyAuth = (permission) => wrap(async (req, res, next) => {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+    res.set("Cache-Control", "no-store");
+    // Bloqueio por IP: muitas chaves inválidas seguidas. Resposta genérica, sem consultar o banco.
+    if (failures.isBlocked(req.ip)) return res.status(429).set("Retry-After", "60").json({ code: "too_many_attempts", message: "Muitas tentativas. Aguarde um minuto e tente de novo." });
+    const invalid = async () => {
+      const { count, justBlocked } = failures.recordFailure(req.ip);
+      // Registra só a primeira falha e o momento do bloqueio (evita encher o banco). Nunca guarda a chave tentada.
+      if (count === 1 || justBlocked) await AssistantKeyLog.create({ origin: "desconhecido", action: justBlocked ? "key.blocked" : "key.invalid", status: justBlocked ? 429 : 401, summary: justBlocked ? `IP ${ipTag(req)} bloqueado por 1 minuto após ${count} tentativas inválidas` : `Tentativa com chave inválida (origem ${ipTag(req)})` }).catch(() => undefined);
+      return res.status(401).json({ code: "key_invalid", message: "Chave do assistente ausente ou inválida." });
+    };
+    if (!looksLikeKey(token)) return invalid();
+    const key = await AssistantKey.findOne({ keyHash: hashKey(token) });
+    if (!key) return invalid();
+    if (key.revokedAt) return res.status(401).json({ code: "key_revoked", message: "Esta chave foi revogada pelo dono da conta. Gere outra em Configurações → Acesso do assistente." });
+    if (key.expiresAt && key.expiresAt <= new Date()) return res.status(401).json({ code: "key_expired", message: "A validade desta chave terminou. Gere uma nova em Configurações → Acesso do assistente (botão Renovar)." });
+    const user = await User.findById(key.userId).select("-passwordHash");
+    if (!user || user.accessStatus === "blocked" || user.accessStatus === "suspended") return res.status(403).json({ code: "account_unavailable", message: "A conta não está disponível." });
+    if (!(await enabledFor(user))) return res.status(403).json({ code: "feature_off", message: "O acesso do assistente está desligado." });
+    if (!hasPermission(key, permission)) return res.status(403).json({ code: "permission_denied", message: `Esta chave não tem a permissão "${permission}".` });
+    if (overLimit(key._id)) return res.status(429).set("Retry-After", "60").json({ code: "rate_limited", message: "Muitas chamadas seguidas. Aguarde um minuto." });
+    await AssistantKey.updateOne({ _id: key._id }, { $set: { lastUsedAt: new Date() }, $inc: { uses: 1 } });
+    req.key = key; req.keyUser = user;
+    next();
+  });
+  const record = (req, status, summary, entityIds = []) => AssistantKeyLog.create({ keyId: req.key._id, userId: req.key.userId, action: `${req.method} ${req.route?.path || req.path}`.slice(0, 60), status, summary: String(summary).slice(0, 240), entityIds: entityIds.map(String) }).catch(() => undefined);
+
+  async function loadData(key) {
+    const [accounts, transactions, space] = await Promise.all([
+      Account.find({ spaceId: key.spaceId }).select("name balance archived").lean(),
+      Transaction.find({ spaceId: key.spaceId }).select("type description amount date status fundingSource category accountId").lean(),
+      Space.findById(key.spaceId).select("reserve").lean()
+    ]);
+    return { accounts, transactions, reserve: Number(space?.reserve ?? 0), today: today() };
+  }
+  const readEndpoint = (path, produce) => app.get(`/api/assistant-api/v1/${path}`, keyAuth("read"), wrap(async (req, res) => {
+    const data = await loadData(req.key);
+    const body = await produce(req, data);
+    if (body?.error) { await record(req, 400, `Leitura recusada: ${path}`); return res.status(400).json({ code: "bad_request", message: body.error }); }
+    await record(req, 200, `Leitura: ${path}`);
+    res.json(body);
+  }));
+  const tool = (name, input) => (_req, data) => {
+    const result = executeAssistantTool(name, input(_req), data);
+    return result.ok ? result.data : { error: result.error };
+  };
+  const num = (value) => (value === undefined ? undefined : Number(value));
+
+  readEndpoint("accounts", tool("list_accounts", () => ({})));
+  readEndpoint("balances", tool("list_accounts", () => ({})));
+  readEndpoint("summary", tool("get_summary", (req) => (req.query.month ? { month: String(req.query.month) } : {})));
+  readEndpoint("month", tool("get_summary", (req) => (req.query.month ? { month: String(req.query.month) } : {})));
+  readEndpoint("categories", (_req, data) => ({ categorias: [...new Set(data.transactions.map((item) => item.category || "Outro"))].sort(), observacao: "Categorias já usadas nos lançamentos." }));
+  readEndpoint("transactions", tool("list_transactions", (req) => ({ ...(req.query.month ? { month: String(req.query.month) } : {}), ...(req.query.from ? { from: String(req.query.from) } : {}), ...(req.query.to ? { to: String(req.query.to) } : {}), ...(req.query.type ? { type: String(req.query.type) } : {}), ...(req.query.status ? { status: String(req.query.status) } : {}), limit: num(req.query.limit) || 20 })));
+  readEndpoint("recent-transactions", tool("list_transactions", () => ({ limit: 10 })));
+  readEndpoint("spending-by-category", tool("spending_by_category", (req) => (req.query.month ? { month: String(req.query.month) } : {})));
+  readEndpoint("dues", (req, data) => ({ hoje: data.today, vencimentos: dueItems(data.transactions, data.today, Math.min(90, Math.max(1, Number(req.query.days) || 30))) }));
+  readEndpoint("reserve", (_req, data) => {
+    const summary = calculateSummary(data.accounts, data.transactions, data.reserve, data.today.slice(0, 7));
+    return { reservaMinima: data.reserve, saldoAtual: summary.balance, saldoLivreSeguro: summary.free };
+  });
+  readEndpoint("purchase-simulation", tool("can_i_buy", (req) => ({ total: num(req.query.total), installments: num(req.query.installments) || 1 })));
+
+  // Escritas: sempre no espaço da chave, sempre com origem "assistente" e registro.
+  async function createOne(req, body) {
+    const key = req.key, user = req.keyUser;
+    if (body?.requestId) {
+      const duplicate = await Transaction.findOne({ spaceId: key.spaceId, requestId: String(body.requestId).slice(0, 80) });
+      if (duplicate) return { duplicate: true, document: duplicate };
+    }
+    const accountId = await normalizeAccountIdForSpace(body?.accountId, key.spaceId, user.name, { multi: await multiAccountOn(user) });
+    const input = transactionInput(body, accountId, user);
+    const document = await Transaction.create({ ...input, spaceId: key.spaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "assistente", assistantKeyId: key._id, ...(body?.requestId ? { requestId: String(body.requestId).slice(0, 80) } : {}) });
+    await recordAudit({ spaceId: key.spaceId, user, action: "create", entityType: "transaction", entityId: document._id, summary: `Assistente criou: ${input.description}`.slice(0, 180), after: document });
+    return { document };
+  }
+
+  app.post("/api/assistant-api/v1/transactions", keyAuth("create"), wrap(async (req, res) => {
+    const { document, duplicate } = await createOne(req, req.body);
+    await record(req, duplicate ? 200 : 201, `Lançamento ${duplicate ? "já existia" : "criado"}: ${document.description} (${document.amount})`, [document._id]);
+    res.status(duplicate ? 200 : 201).json({ transaction: publicTransaction(document), duplicate: Boolean(duplicate) });
+  }));
+
+  app.patch("/api/assistant-api/v1/transactions/:id", keyAuth("edit_own"), wrap(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
+    const existing = await Transaction.findOne({ _id: req.params.id, spaceId: req.key.spaceId });
+    if (!existing) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
+    if (existing.origin !== "assistente") return res.status(403).json({ code: "not_assistant_created", message: "O assistente só pode editar lançamentos criados por ele." });
+    if (existing.seriesId) return res.status(409).json({ code: "series_locked", message: "Lançamentos parcelados ou recorrentes só podem ser editados no app." });
+    const merged = { type: existing.type, description: existing.description, amount: existing.amount, date: existing.date, status: existing.status, category: existing.category, notes: existing.notes, paymentMethod: existing.paymentMethod, fundingSource: existing.fundingSource };
+    const unknown = Object.keys(req.body || {}).filter((field) => !EDITABLE_FIELDS.includes(field));
+    if (unknown.length) throw new InputError(`Campos não permitidos para o assistente: ${unknown.join(", ")}.`);
+    for (const field of EDITABLE_FIELDS) if (req.body?.[field] !== undefined) merged[field] = req.body[field];
+    const input = transactionInput(merged, existing.accountId, req.keyUser);
+    const before = existing.toObject();
+    for (const field of EDITABLE_FIELDS) existing[field] = input[field];
+    await existing.save();
+    await recordAudit({ spaceId: req.key.spaceId, user: req.keyUser, action: "update", entityType: "transaction", entityId: existing._id, summary: `Assistente editou: ${existing.description}`.slice(0, 180), before, after: existing });
+    await record(req, 200, `Lançamento editado: ${existing.description}`, [existing._id]);
+    res.json({ transaction: publicTransaction(existing) });
+  }));
+
+  // Lote conferido: o assistente só envia depois de mostrar a lista a você (confirmed:true).
+  // Tudo ou nada: se um item for inválido, nada é gravado.
+  app.post("/api/assistant-api/v1/transactions/batch", keyAuth("import_batch"), wrap(async (req, res) => {
+    const items = req.body?.transactions;
+    if (req.body?.confirmed !== true) throw new InputError("Envie confirmed:true somente depois de o usuário conferir a lista.");
+    if (!Array.isArray(items) || !items.length) throw new InputError("Envie a lista em transactions.");
+    if (items.length > MAX_BATCH_ITEMS) throw new InputError(`O lote aceita até ${MAX_BATCH_ITEMS} lançamentos.`);
+    items.forEach((item, index) => {
+      try { transactionInput(item, undefined, req.keyUser); } catch (error) { throw new InputError(`Item ${index + 1}: ${error.message}`); }
+    });
+    const created = [];
+    for (const item of items) created.push((await createOne(req, item)).document);
+    await record(req, 201, `Lote importado: ${created.length} lançamento(s)`, created.map((item) => item._id));
+    res.status(201).json({ created: created.length, transactions: created.map(publicTransaction) });
+  }));
+
+  // Qualquer outra rota sob a API do assistente: não existe (nada de senha, conta, usuário, plano).
+  app.use("/api/assistant-api", (_req, res) => res.status(404).json({ code: "not_available", message: "Esta ação não está disponível para o assistente." }));
+}

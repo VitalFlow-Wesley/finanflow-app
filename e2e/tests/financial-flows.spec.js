@@ -273,3 +273,23 @@ test("voz: sem a chave ligada o botão não aparece (usuário fora do grupo de t
  await nav(page,"Lançamentos");
  await expect(page.getByRole("button",{name:/Falar gasto/})).toHaveCount(0);
 });
+
+// Fase 2: Acesso do assistente nas configurações — gerar (chave aparece uma vez) e revogar.
+test("acesso do assistente: gera chave mostrada uma vez e revoga",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
+ await page.goto("/");
+ await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
+ await page.getByRole("menuitem",{name:"Configurações"}).click();
+ const painel=page.getByRole("region",{name:"Acesso do assistente"});
+ await expect(painel).toBeVisible();
+ await expect(painel.getByRole("button",{name:"Gerar chave"})).toBeDisabled();
+ await painel.getByLabel(/Entendo que quem tiver esta chave/).check();
+ await painel.getByRole("button",{name:"Gerar chave"}).click();
+ await expect(painel.locator("code")).toHaveText(/^ffk_[0-9a-f]{48}$/);
+ await painel.getByRole("button",{name:"Já guardei"}).click();
+ await expect(painel.locator("code")).toHaveCount(0);
+ await expect(painel.getByText(/Ainda não usada/)).toBeVisible();
+ page.once("dialog",dialog=>dialog.accept());
+ await painel.getByRole("button",{name:"Revogar"}).click();
+ await expect(painel.getByText(/Ainda não usada/)).toHaveCount(0);
+});

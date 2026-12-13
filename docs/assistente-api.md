@@ -10,6 +10,7 @@ assistente* e aparece uma única vez.
 - Enviada em `Authorization: Bearer ffk_...`. Uma chave **não** abre as rotas normais do app, e o
   token de sessão do app **não** vale como chave.
 - Até 5 chaves ativas por pessoa. Revogar vale na hora (`401 key_revoked`).
+- **Validade de 90 dias.** Vencida: `401 key_expired` ("A validade desta chave terminou…"). O app avisa nos últimos 7 dias e tem o botão **Renovar**, que gera uma chave nova (mesmas permissões) e mantém o registro da antiga.
 - O recurso nasce desligado (Admin → Recursos → "Acesso do assistente", público: administradores).
 
 ## Permissões (separadas)
@@ -44,7 +45,8 @@ Escrita:
 - Toda chamada gera registro (data, origem `assistente`, ação, o que foi criado/alterado), visível em
   Configurações; lançamentos criados/editados também entram no histórico normal.
 - Limite de 60 chamadas por minuto por chave (`429 rate_limited`, `Retry-After: 60`).
-- Erros: `401 key_invalid` · `401 key_revoked` · `403 permission_denied` · `403 feature_off` ·
+- **Tentativas inválidas:** chaves malformadas ou inexistentes contam por IP (padrão: 8 por minuto). Passou disso, o IP recebe `429 too_many_attempts` por cerca de 1 minuto, sem consulta ao banco. Chave inexistente e malformada respondem igual (`401 key_invalid`). A tentativa é registrada **sem** a chave tentada e sem o IP em claro (só um resumo curto).
+- Erros: `401 key_invalid` · `401 key_expired` · `429 too_many_attempts` · `401 key_revoked` · `403 permission_denied` · `403 feature_off` ·
   `404 not_found` · `400` (dado inválido) · `429 rate_limited`.
 
 ## Privacidade

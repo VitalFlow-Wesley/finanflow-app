@@ -14,3 +14,7 @@ html body #root .assistant-access .aa-revoke{background:#fdf2f2!important;color:
 html body #root .assistant-access .aa-link{background:transparent!important;color:#08734c!important;box-shadow:none!important;border:0!important;text-decoration:underline;min-height:44px}
 html body #root .assistant-access .aa-error{color:#b42318}
 html body #root .assistant-access .aa-log{margin:0;padding-left:18px;display:grid;gap:6px}
+html body #root .assistant-access .aa-warn{background:#fff6e5;border:1px solid #f0c36d;border-radius:12px;padding:10px 12px;color:#7a4b00}
+html body #root .assistant-access .aa-state{color:#b54708;font-weight:700}
+html body #root .assistant-access .aa-actions{display:grid;gap:6px;flex:none}
+html body #root .assistant-access .aa-renew{background:#e8f7f0!important;color:#08734c!important;border:1px solid #08734c!important;min-height:44px;border-radius:12px;padding:8px 12px;box-shadow:none!important}

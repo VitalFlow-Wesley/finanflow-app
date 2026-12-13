@@ -7,10 +7,12 @@ import { InputError } from "./validation.js";
 import { featureEnabledForUser } from "./accounts.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { calculateSummary, calculateAccountBalances } from "./finance-core.js";
-import { KEY_PERMISSIONS, MAX_ACTIVE_KEYS, MAX_BATCH_ITEMS, EDITABLE_FIELDS, createKeyLimiter, dueItems, generateKey, hasPermission, hashKey, looksLikeKey, normalizePermissions } from "./assistant-key.js";
+import crypto from "node:crypto";
+import { KEY_PERMISSIONS, KEY_VALID_DAYS, MAX_ACTIVE_KEYS, createFailureLimiter, expiryFrom, keyState, MAX_BATCH_ITEMS, EDITABLE_FIELDS, createKeyLimiter, dueItems, generateKey, hasPermission, hashKey, looksLikeKey, normalizePermissions } from "./assistant-key.js";
 
 export const ASSISTANT_ACCESS_FLAG = "acesso_do_assistente";
 const KEY_RATE_PER_MINUTE = Number(process.env.ASSISTANT_KEY_RATE_PER_MINUTE) || 60;
+const FAIL_PER_MINUTE = Number(process.env.ASSISTANT_KEY_FAIL_PER_MINUTE) || 8;
 
 const keySchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
@@ -19,6 +21,8 @@ const keySchema = new mongoose.Schema({
   keyHash: { type: String, required: true, unique: true },
   hint: { type: String, required: true, maxlength: 30 },
   permissions: [{ type: String, enum: Object.keys(KEY_PERMISSIONS) }],
+  expiresAt: Date,
+  renewedFromId: { type: mongoose.Schema.Types.ObjectId },
   lastUsedAt: Date,
   uses: { type: Number, default: 0 },
   revokedAt: Date
@@ -38,11 +42,14 @@ export const AssistantKeyLog = mongoose.models.AssistantKeyLog || mongoose.model
 
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
-const publicKey = (key) => ({ id: String(key._id), name: key.name, hint: key.hint, permissions: key.permissions, createdAt: key.createdAt, lastUsedAt: key.lastUsedAt || null, uses: key.uses || 0, revokedAt: key.revokedAt || null });
+const publicKey = (key) => ({ id: String(key._id), name: key.name, hint: key.hint, permissions: key.permissions, createdAt: key.createdAt, expiresAt: key.expiresAt || null, state: keyState(key), renewedFromId: key.renewedFromId ? String(key.renewedFromId) : null, lastUsedAt: key.lastUsedAt || null, uses: key.uses || 0, revokedAt: key.revokedAt || null });
 const publicTransaction = (item) => ({ id: String(item._id), date: item.date, description: item.description, amount: item.amount, type: item.type, status: item.status, category: item.category, accountId: item.accountId ? String(item.accountId) : null, origin: item.origin || "app" });
 
 export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit }) {
   const overLimit = createKeyLimiter(undefined, KEY_RATE_PER_MINUTE);
+  const failures = createFailureLimiter(undefined, FAIL_PER_MINUTE);
+  // O IP nunca é guardado em claro: só um resumo curto, suficiente para agrupar tentativas.
+  const ipTag = (req) => crypto.createHash("sha256").update(String(req.ip || "")).digest("hex").slice(0, 12);
 
   async function enabledFor(user) {
     const flag = await FeatureFlag.findOne({ key: ASSISTANT_ACCESS_FLAG }).lean();
@@ -63,13 +70,27 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Tr
     const permissions = normalizePermissions(req.body?.permissions);
     if (!permissions) throw new InputError("Escolha ao menos uma permissão válida.");
     if (req.body?.consent !== true) throw new InputError("Confirme que entende o que o assistente poderá fazer.");
-    if ((await AssistantKey.countDocuments({ userId: req.user._id, revokedAt: { $exists: false } })) >= MAX_ACTIVE_KEYS) throw new InputError(`Você já tem ${MAX_ACTIVE_KEYS} chaves ativas. Revogue uma antes de criar outra.`);
+    if ((await AssistantKey.countDocuments({ userId: req.user._id, revokedAt: { $exists: false }, expiresAt: { $gt: new Date() } })) >= MAX_ACTIVE_KEYS) throw new InputError(`Você já tem ${MAX_ACTIVE_KEYS} chaves ativas. Revogue uma antes de criar outra.`);
     const space = await Space.findOne({ type: "individual", ownerId: req.user._id }).select("_id").lean();
     if (!space) throw new InputError("Seu espaço individual não foi encontrado.");
     const { key, hash, hint } = generateKey();
-    const created = await AssistantKey.create({ userId: req.user._id, spaceId: space._id, name, keyHash: hash, hint, permissions });
-    await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.create", status: 201, summary: `Chave criada: ${name} (${permissions.join(", ")})` });
+    const created = await AssistantKey.create({ userId: req.user._id, spaceId: space._id, name, keyHash: hash, hint, permissions, expiresAt: expiryFrom() });
+    await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.create", status: 201, summary: `Chave criada: ${name} (${permissions.join(", ")}), vale ${KEY_VALID_DAYS} dias` });
     // A chave completa só aparece nesta resposta. Depois só existe o hash no servidor.
+    res.set("Cache-Control", "no-store").status(201).json({ key, item: publicKey(created) });
+  }));
+
+  // Renovar = gerar uma chave NOVA com o mesmo nome e permissões. O registro antigo continua na lista
+  // (fica vencida ou revogada por você); nada é apagado.
+  app.post("/api/assistant-keys/:id/renew", auth, wrap(async (req, res) => {
+    if (!(await enabledFor(req.user))) return res.status(404).json({ message: "Recurso indisponível." });
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Chave não encontrada." });
+    const old = await AssistantKey.findOne({ _id: req.params.id, userId: req.user._id });
+    if (!old || old.revokedAt) return res.status(404).json({ message: "Chave não encontrada ou já revogada." });
+    if ((await AssistantKey.countDocuments({ userId: req.user._id, revokedAt: { $exists: false }, expiresAt: { $gt: new Date() } })) >= MAX_ACTIVE_KEYS) throw new InputError(`Você já tem ${MAX_ACTIVE_KEYS} chaves ativas. Revogue uma antes de renovar.`);
+    const { key, hash, hint } = generateKey();
+    const created = await AssistantKey.create({ userId: req.user._id, spaceId: old.spaceId, name: old.name, keyHash: hash, hint, permissions: old.permissions, expiresAt: expiryFrom(), renewedFromId: old._id });
+    await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.renew", status: 201, summary: `Chave renovada: ${old.name} (a anterior continua registrada)` });
     res.set("Cache-Control", "no-store").status(201).json({ key, item: publicKey(created) });
   }));
 
@@ -91,10 +112,19 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Tr
     const header = req.headers.authorization || "";
     const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
     res.set("Cache-Control", "no-store");
-    if (!looksLikeKey(token)) return res.status(401).json({ code: "key_invalid", message: "Chave do assistente ausente ou inválida." });
+    // Bloqueio por IP: muitas chaves inválidas seguidas. Resposta genérica, sem consultar o banco.
+    if (failures.isBlocked(req.ip)) return res.status(429).set("Retry-After", "60").json({ code: "too_many_attempts", message: "Muitas tentativas. Aguarde um minuto e tente de novo." });
+    const invalid = async () => {
+      const { count, justBlocked } = failures.recordFailure(req.ip);
+      // Registra só a primeira falha e o momento do bloqueio (evita encher o banco). Nunca guarda a chave tentada.
+      if (count === 1 || justBlocked) await AssistantKeyLog.create({ origin: "desconhecido", action: justBlocked ? "key.blocked" : "key.invalid", status: justBlocked ? 429 : 401, summary: justBlocked ? `IP ${ipTag(req)} bloqueado por 1 minuto após ${count} tentativas inválidas` : `Tentativa com chave inválida (origem ${ipTag(req)})` }).catch(() => undefined);
+      return res.status(401).json({ code: "key_invalid", message: "Chave do assistente ausente ou inválida." });
+    };
+    if (!looksLikeKey(token)) return invalid();
     const key = await AssistantKey.findOne({ keyHash: hashKey(token) });
-    if (!key) return res.status(401).json({ code: "key_invalid", message: "Chave do assistente ausente ou inválida." });
+    if (!key) return invalid();
     if (key.revokedAt) return res.status(401).json({ code: "key_revoked", message: "Esta chave foi revogada pelo dono da conta. Gere outra em Configurações → Acesso do assistente." });
+    if (key.expiresAt && key.expiresAt <= new Date()) return res.status(401).json({ code: "key_expired", message: "A validade desta chave terminou. Gere uma nova em Configurações → Acesso do assistente (botão Renovar)." });
     const user = await User.findById(key.userId).select("-passwordHash");
     if (!user || user.accessStatus === "blocked" || user.accessStatus === "suspended") return res.status(403).json({ code: "account_unavailable", message: "A conta não está disponível." });
     if (!(await enabledFor(user))) return res.status(403).json({ code: "feature_off", message: "O acesso do assistente está desligado." });

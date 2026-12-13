@@ -66,3 +66,42 @@ export function dueItems(transactions, today, days = 30) {
       valor: Math.round(Number(item.amount || 0) * 100) / 100, categoria: item.category || "Outro", atrasado: String(item.date) < today
     }));
 }
+
+// ---------- validade ----------
+export const KEY_VALID_DAYS = 90;
+export const KEY_WARN_DAYS = 7;
+export const expiryFrom = (now = new Date(), days = KEY_VALID_DAYS) => new Date(new Date(now).getTime() + days * 86_400_000);
+// "ativa" | "vencendo" (faltam <= 7 dias) | "vencida" | "revogada"
+export function keyState(key, now = new Date()) {
+  if (key?.revokedAt) return "revogada";
+  const expires = key?.expiresAt ? new Date(key.expiresAt).getTime() : Infinity;
+  const time = new Date(now).getTime();
+  if (expires <= time) return "vencida";
+  return expires - time <= KEY_WARN_DAYS * 86_400_000 ? "vencendo" : "ativa";
+}
+
+// ---------- tentativas com chave inválida, por IP ----------
+// Conta só as FALHAS (chave malformada ou inexistente). Passou do teto no minuto, o IP fica
+// bloqueado até a janela esvaziar, sem consultar o banco (não revela se a chave existe).
+export function createFailureLimiter(now = () => Date.now(), maxPerMinute = 8) {
+  const failures = new Map();
+  const recent = (ip, time) => (failures.get(ip) || []).filter((stamp) => time - stamp < 60_000);
+  return {
+    isBlocked(ip) {
+      const time = now();
+      const stamps = recent(ip, time);
+      failures.set(ip, stamps);
+      if (!stamps.length) failures.delete(ip);
+      return stamps.length >= maxPerMinute;
+    },
+    // Devolve { count, justBlocked } para registrar só o primeiro erro e o instante do bloqueio.
+    recordFailure(ip) {
+      const time = now();
+      const stamps = recent(ip, time);
+      stamps.push(time);
+      failures.set(ip, stamps);
+      if (failures.size > 5000) for (const [other, list] of failures) if (!list.some((stamp) => time - stamp < 60_000)) failures.delete(other);
+      return { count: stamps.length, justBlocked: stamps.length === maxPerMinute };
+    }
+  };
+}

@@ -22,10 +22,20 @@ export default function AssistantAccess({ api }) {
     setError("");
     try { await api(`/api/assistant-keys/${item.id}`, { method: "DELETE" }); await load(); } catch (e) { setError(e.message); }
   }
+  async function renew(item) {
+    setError("");
+    try {
+      const result = await api(`/api/assistant-keys/${item.id}/renew`, { method: "POST", body: JSON.stringify({}) });
+      setFresh(result.key); setCopied(false); await load();
+    } catch (e) { setError(e.message); }
+  }
   async function copy() {
     try { await navigator.clipboard.writeText(fresh); setCopied(true); } catch { setError("Não consegui copiar. Selecione a chave e copie manualmente."); }
   }
   const active = data.keys.filter((item) => !item.revokedAt);
+  const daysLeft = (item) => Math.max(0, Math.ceil((new Date(item.expiresAt) - Date.now()) / 86_400_000));
+  const soon = active.filter((item) => item.state === "vencendo");
+  const expired = active.filter((item) => item.state === "vencida");
   return (
     <section className="settings-card assistant-access" aria-label="Acesso do assistente">
       <h2>Acesso do assistente</h2>
@@ -35,8 +45,13 @@ export default function AssistantAccess({ api }) {
         <code>{fresh}</code>
         <div><button type="button" onClick={copy}>{copied ? "✓ Copiada" : "Copiar chave"}</button><button type="button" onClick={() => setFresh(null)}>Já guardei</button></div>
       </div>}
+      {(soon.length > 0 || expired.length > 0) && <p className="aa-warn" role="alert">
+        {expired.length > 0 && <>A validade de {expired.length === 1 ? "uma chave terminou" : `${expired.length} chaves terminou`}: o assistente já não consegue usá-la. </>}
+        {soon.length > 0 && <>{soon.length === 1 ? `A chave "${soon[0].name}" vence` : `${soon.length} chaves vencem`} em até 7 dias. </>}
+        Toque em Renovar para gerar uma nova; a antiga continua no registro.
+      </p>}
       {active.length > 0 && <ul className="aa-list">{active.map((item) => (
-        <li key={item.id}><div><strong>{item.name}</strong><small>{item.hint} · {item.permissions.map((p) => data.permissions[p]).join("; ")}</small><small>{item.lastUsedAt ? `Último uso: ${new Date(item.lastUsedAt).toLocaleString("pt-BR")} (${item.uses} chamadas)` : "Ainda não usada"}</small></div><button type="button" className="aa-revoke" onClick={() => revoke(item)}>Revogar</button></li>
+        <li key={item.id}><div><strong>{item.name}</strong><small>{item.hint} · {item.permissions.map((p) => data.permissions[p]).join("; ")}</small><small className={item.state === "ativa" ? undefined : "aa-state"}>{item.state === "vencida" ? "Validade encerrada" : `Vence em ${daysLeft(item)} dia(s)`}{item.state === "vencendo" ? " — renove" : ""}</small><small>{item.lastUsedAt ? `Último uso: ${new Date(item.lastUsedAt).toLocaleString("pt-BR")} (${item.uses} chamadas)` : "Ainda não usada"}</small></div><div className="aa-actions"><button type="button" className="aa-renew" onClick={() => renew(item)}>Renovar</button><button type="button" className="aa-revoke" onClick={() => revoke(item)}>Revogar</button></div></li>
       ))}</ul>}
       <form onSubmit={create}>
         <label>Nome da chave<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>

@@ -335,7 +335,7 @@ test("aviso configurável por lançamento: só 'No dia' não avisa na véspera",
  await page.goto("/");
  await lancarConta(page,"Seguro só no dia",{diasAteVencer:1,avisos:["No dia"]});
  await nav(page,"Início");
- await expect(page.getByText("Seguro só no dia")).toHaveCount(0);
+ await expect(aviso(page).getByText("Seguro só no dia")).toHaveCount(0);
 });
 test("aviso do aparelho: no máximo um por dia; se bloqueado, o aviso no app segue",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"reminders");await useActor(context,fixture);

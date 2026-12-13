@@ -1,7 +1,7 @@
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { ArrowLeft, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
 import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransaction, suggestFromHistory, templateToForm } from "./quick-entry.js";
@@ -18,6 +18,7 @@ const AdminApp = lazy(() => import("./AdminApp.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
+const VoiceEntry = lazy(() => import("./VoiceEntry.jsx"));
 const LazyDebtPlanPage = lazy(() => import("./DebtPlan.jsx"));
 const LazyPlanningGuard = lazy(() => import("./DebtPlan.jsx").then(module => ({ default: module.PlanningGuard })));
 const LazyDebtPlanReport = lazy(() => import("./DebtPlan.jsx").then(module => ({ default: module.DebtPlanReport })));
@@ -255,6 +256,7 @@ export default function App() {
   const [duplicateWarning, setDuplicateWarning] = useState(null);
   const duplicateAcknowledged = useRef(false);
   const savingTransaction = useRef(false);
+  const voiceDraft = useRef(null);
   const closeFormTimer = useRef(0);
   const [undoEntry, setUndoEntry] = useState(null);
   const [goalForm, setGoalForm] = useState({ description: "", amount: "" });
@@ -530,6 +532,12 @@ export default function App() {
         api("/api/merchant-category-map", { method: "POST", body: JSON.stringify({ displayName: txForm.ocrMerchant, category: txForm.category }) }).catch(() => {});
       }
       if (!optimistic) { flashSaved("transaction"); finishForm(); }
+      const voice = voiceDraft.current;
+      voiceDraft.current = null;
+      // Voz: se a pessoa corrigiu categoria ou conta, lembra dessa palavra (só neste aparelho) para as próximas vezes.
+      if (voice && txForm.description === voice.description && String(txForm.amount) === voice.amount && (txForm.category !== voice.category || String(txForm.accountId || "") !== String(voice.accountId || ""))) {
+        import("./voice-parse.js").then((module) => module.rememberPreference(voice.keyword, txForm.category, txForm.accountId)).catch(() => undefined);
+      }
       await loadSpaceData(activeSpaceId);
       const createdId = !editingTransactionId ? (saved?.transaction?._id || saved?.transactions?.[0]?._id) : null;
       if (createdId) setUndoEntry({ id: createdId, label: payload.description });
@@ -1041,7 +1049,7 @@ export default function App() {
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} />
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
-        {activeMenu === "Lançamentos" && <Lancamentos dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
+        {activeMenu === "Lançamentos" && <Lancamentos voiceOn={platformFeatures.lancamento_por_voz === true} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}
@@ -1420,30 +1428,34 @@ function ReceiptPhotoFlow({ onReady, onBack }) {
   return <section className="panel receipt-source"><div className="panel-head receipt-source-head"><h2>Enviar comprovante</h2><button type="button" className="icon-close" aria-label="Fechar envio de comprovante" onClick={onBack}><X size={20}/></button></div><div className="receipt-source-grid"><button type="button" onClick={()=>cameraRef.current?.click()}><Camera size={27}/><span><strong>Tirar foto</strong><small>Abra a câmera do celular</small></span></button><button type="button" onClick={()=>galleryRef.current?.click()}><FileText size={27}/><span><strong>Escolher imagem</strong><small>Abra a galeria do celular</small></span></button><button type="button" onClick={()=>pdfRef.current?.click()}><FileDown size={27}/><span><strong>Escolher PDF</strong><small>Abra os arquivos do celular</small></span></button></div>{error&&<div className="status-box">{error}</div>}<input ref={cameraRef} hidden type="file" accept="image/*" capture="environment" onChange={e=>readFile(e.target.files?.[0])}/><input ref={galleryRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>readFile(e.target.files?.[0])}/><input ref={pdfRef} hidden type="file" accept="application/pdf,.pdf" onChange={e=>readFile(e.target.files?.[0])}/></section>;
 }
 
-function QuickEntry({ transactions, onPick }) {
+function QuickEntry({ transactions, onPick, onVoice }) {
   const favorites = useMemo(() => frequentTemplates(transactions), [transactions]);
   const last = useMemo(() => lastTransaction(transactions), [transactions]);
-  if (!favorites.length && !last) return null;
+  if (!favorites.length && !last && !onVoice) return null;
   return (
     <section className="panel quick-entry" aria-label="Lançamento rápido">
       <div><span className="eyebrow">Lançamento rápido</span><p>Toque, digite só o valor e salve. Nada é salvo sem o seu toque em Salvar.</p></div>
       <div className="quick-chips">
         {favorites.map((template) => <button type="button" key={`${template.type}-${template.description}`} onClick={() => onPick(templateToForm(template, today))}>{template.description}</button>)}
         {last && <button type="button" className="quick-repeat" onClick={() => onPick(duplicateToForm(last, today))}>Repetir último: {last.description}</button>}
+        {onVoice && <button type="button" className="quick-voice" onClick={onVoice}><Mic size={15} aria-hidden="true" /> Falar gasto</button>}
       </div>
     </section>
   );
 }
 
-function Lancamentos({ dataReady = true, txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
+function Lancamentos({ voiceOn = false, voiceDraft, dataReady = true, txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
   const savedTransaction = useSaved("transaction");
+  const [voiceNote, setVoiceNote] = useState("");
   const [entryMode, setEntryMode] = useState("choice");
   const [receiptPreview, setReceiptPreview] = useState("");
   const [receiptNotice, setReceiptNotice] = useState("");
   useEffect(()=>{ if(editingTransactionId) setEntryMode("manual"); },[editingTransactionId]);
+  useEffect(() => { if (!formOpen) setVoiceNote(""); }, [formOpen]);
+  const voiceCategories = useMemo(() => Object.fromEntries(["despesa", "receita"].map((kind) => [kind, Array.from(new Set([...(transactionCategories[kind] || []), ...transactions.filter((item) => item.type === kind).map((item) => item.category).filter(Boolean)]))])), [transactions]);
   const resetForm = () => {
     if (receiptPreview) URL.revokeObjectURL(receiptPreview);
-    setReceiptPreview(""); setReceiptNotice(""); setEntryMode("choice");
+    setReceiptPreview(""); setReceiptNotice(""); setEntryMode("choice"); setVoiceNote("");
     setEditingTransactionId("");
     setTxForm(createTransactionForm());
     setFormOpen(false);
@@ -1466,10 +1478,12 @@ function Lancamentos({ dataReady = true, txForm, setTxForm, addTransaction, tran
         <div className="transactions-period"><span className="eyebrow">Movimentações</span><DashboardSelect compact label="Mês do extrato" icon={CalendarDays} value={selectedMonthKey} onChange={setSelectedMonthKey} options={monthOptions().map((item) => ({ value: item.key, label: item.label }))} /></div>
         {!formOpen && <button type="button" onClick={() => { setTxForm(createTransactionForm()); setEditingTransactionId(""); setEntryMode("choice"); setFormOpen(true); }}>Novo lançamento</button>}
       </div>
-      {!formOpen && <QuickEntry transactions={transactions} onPick={(form) => { setEditingTransactionId(""); setTxForm(form); setEntryMode("manual"); setFormOpen(true); window.setTimeout(() => document.querySelector(".transaction-form-panel input[inputmode='decimal']")?.focus(), 60); }} />}
-      {formOpen && !editingTransactionId && entryMode === "choice" && <section className="panel launch-choice"><div className="panel-head"><div><span className="eyebrow">Lançar movimentação</span><h2>Como você quer registrar?</h2></div><button type="button" className="icon-close" aria-label="Fechar lançamento" onClick={resetForm}><X size={18}/></button></div><div className="launch-choice-grid"><button type="button" className="featured" onClick={()=>setEntryMode("photo")}><Camera size={27}/><span><strong>Enviar comprovante</strong><small>Tire uma foto ou escolha uma imagem ou PDF</small></span><b>›</b></button><button type="button" onClick={()=>setEntryMode("manual")}><FileText size={27}/><span><strong>Lançamento manual</strong><small>Preencha os dados manualmente</small></span><b>›</b></button></div></section>}
+      {!formOpen && <QuickEntry transactions={transactions} onVoice={voiceOn ? () => { setTxForm(createTransactionForm()); setEditingTransactionId(""); setEntryMode("voice"); setFormOpen(true); } : undefined} onPick={(form) => { setEditingTransactionId(""); setTxForm(form); setEntryMode("manual"); setFormOpen(true); window.setTimeout(() => document.querySelector(".transaction-form-panel input[inputmode='decimal']")?.focus(), 60); }} />}
+      {formOpen && !editingTransactionId && entryMode === "choice" && <section className="panel launch-choice"><div className="panel-head"><div><span className="eyebrow">Lançar movimentação</span><h2>Como você quer registrar?</h2></div><button type="button" className="icon-close" aria-label="Fechar lançamento" onClick={resetForm}><X size={18}/></button></div><div className="launch-choice-grid"><button type="button" className="featured" onClick={()=>setEntryMode("photo")}><Camera size={27}/><span><strong>Enviar comprovante</strong><small>Tire uma foto ou escolha uma imagem ou PDF</small></span><b>›</b></button><button type="button" onClick={()=>setEntryMode("manual")}><FileText size={27}/><span><strong>Lançamento manual</strong><small>Preencha os dados manualmente</small></span><b>›</b></button>{voiceOn && <button type="button" onClick={()=>setEntryMode("voice")}><Mic size={27}/><span><strong>Falar gasto</strong><small>Diga o lançamento e confira antes de salvar</small></span><b>›</b></button>}</div></section>}
       {formOpen && !editingTransactionId && entryMode === "photo" && <ReceiptPhotoFlow onBack={()=>setEntryMode("choice")} onReady={(data, preview, notice="")=>{setReceiptPreview(preview);setReceiptNotice(notice);setTxForm({...createTransactionForm("despesa",data.date||today),type:data.type||"despesa",description:data.description||"",amount:data.amount?String(data.amount):"",date:data.date||today,time:data.time||"",category:data.category||"",paymentMethod:data.paymentMethod||"Não informado",notes:"",status:"pago",origin:"photo",ocrMerchant:data.description||"",ocrConfidence:data.confidence});setEntryMode("manual");}}/>}
+      {formOpen && !editingTransactionId && entryMode === "voice" && <Suspense fallback={<p role="status">Carregando voz...</p>}><VoiceEntry categories={voiceCategories} defaultAccountId={lastTransaction(transactions)?.accountId || defaultAccountId(accounts)} today={today} onClose={resetForm} onReady={(form, note, draft) => { voiceDraft.current = draft; setVoiceNote(note); setEditingTransactionId(""); setTxForm(form); setEntryMode("manual"); }} /></Suspense>}
       {formOpen && entryMode === "manual" && <form className="panel transaction-form-panel" onSubmit={addTransaction}>
+        {voiceNote && <p className="voice-from" role="note">{voiceNote}</p>}
         <div className="panel-head">
           <div>
             <span className="eyebrow">{editingTransactionId ? "Editar lançamento" : "Novo lançamento"}</span>

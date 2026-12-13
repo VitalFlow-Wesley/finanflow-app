@@ -27,7 +27,7 @@ before(async () => {
   db = mongoose.connection;
   const portProbe = createServer().listen(0, "127.0.0.1"); await once(portProbe, "listening");
   const port = portProbe.address().port; await new Promise((resolve) => portProbe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), ASSISTANT_KEY_RATE_PER_MINUTE: "12", MONGODB_URI: mongo.getUri("chaveassistente"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ASSISTANT_DAILY_REQUESTS_PER_USER: "6", ASSISTANT_REQUESTS_PER_MINUTE: "100", ASSISTANT_MONTHLY_BUDGET_USD: "10" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("chaveassistente"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ASSISTANT_DAILY_REQUESTS_PER_USER: "6", ASSISTANT_REQUESTS_PER_MINUTE: "100", ASSISTANT_MONTHLY_BUDGET_USD: "10" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (chunk) => { logs += chunk; }); server.stderr.on("data", (chunk) => { logs += chunk; });
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* ainda subindo */ } await new Promise((resolve) => setTimeout(resolve, 100)); }
@@ -177,7 +177,7 @@ test("revogar: a chave para de funcionar na hora, com mensagem clara; outro usuÃ
 test("limite por minuto: depois do teto vem 429 claro", async () => {
   const key = (await newKey(bob, ["read"], "Limite")).body.key;
   let last;
-  for (let i = 0; i < 14; i += 1) last = await api(key, "reserve");
+  for (let i = 0; i < 65; i += 1) last = await api(key, "reserve");
   assert.equal(last.status, 429);
   assert.equal(last.body.code, "rate_limited");
 });

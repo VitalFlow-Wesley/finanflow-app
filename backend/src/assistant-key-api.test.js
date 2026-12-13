@@ -256,6 +256,7 @@ test("IP com chaves inválidas seguidas é bloqueado, sem revelar nada; outro IP
 test("todos os usuários: chave de casal lê só o casal; chave individual não vê o parceiro; saiu do casal, perde o acesso", async () => {
   await setFlag(true, "ALL");
   const oid = (value) => new mongoose.Types.ObjectId(value);
+  await db.collection("assistantkeys").updateMany({ userId: oid(alice.id || alice._id), revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } }); // abre espaço no limite de chaves ativas
   const coupleId = new mongoose.Types.ObjectId();
   await db.collection("spaces").insertOne({ _id: coupleId, name: "Alice & Bob", type: "couple", ownerId: oid(alice.id || alice._id), reserve: 0, createdAt: new Date(), updatedAt: new Date() });
   const memberRows = [alice, bob].map((user) => ({ spaceId: coupleId, userId: oid(user.id || user._id), role: "member", createdAt: new Date(), updatedAt: new Date() }));

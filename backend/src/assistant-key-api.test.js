@@ -252,3 +252,69 @@ test("IP com chaves inválidas seguidas é bloqueado, sem revelar nada; outro IP
   assert.equal(dump.includes("10.9.9.9"), false, "o IP não é guardado em claro");
   assert.ok(rows.length <= 4, "não enche o banco: só a primeira falha e o bloqueio por IP");
 });
+
+test("todos os usuários: chave de casal lê só o casal; chave individual não vê o parceiro; saiu do casal, perde o acesso", async () => {
+  await setFlag(true, "ALL");
+  const oid = (value) => new mongoose.Types.ObjectId(value);
+  const coupleId = new mongoose.Types.ObjectId();
+  await db.collection("spaces").insertOne({ _id: coupleId, name: "Alice & Bob", type: "couple", ownerId: oid(alice.id || alice._id), reserve: 0, createdAt: new Date(), updatedAt: new Date() });
+  const memberRows = [alice, bob].map((user) => ({ spaceId: coupleId, userId: oid(user.id || user._id), role: "member", createdAt: new Date(), updatedAt: new Date() }));
+  await db.collection("members").insertMany(memberRows);
+
+  // Chave individual (padrão): nada do parceiro.
+  const own = await request("/api/assistant-keys", alice.cookie, { name: "Só minha", permissions: ["read", "create"], consent: true });
+  assert.equal(own.status, 201, JSON.stringify(own.body));
+  assert.equal(own.body.item.scope, "individual");
+  assert.equal(JSON.stringify((await api(own.body.key, "transactions?limit=50")).body).includes("SEGREDO DO BOB"), false);
+
+  // Chave do casal: lê os dois lados, mas só nesse casal.
+  const couple = await request("/api/assistant-keys", alice.cookie, { name: "Casal", permissions: ["read", "create"], scope: "couple", consent: true });
+  assert.equal(couple.status, 201, JSON.stringify(couple.body));
+  assert.equal(couple.body.item.scope, "couple");
+  const seen = JSON.stringify((await api(couple.body.key, "transactions?limit=50")).body);
+  assert.ok(seen.includes("Salário de teste") && seen.includes("SEGREDO DO BOB"), "o casal enxerga os dois lados");
+
+  // Escrita da chave do casal sempre vai para o espaço individual de quem gerou a chave.
+  const created = await api(couple.body.key, "transactions", { type: "despesa", description: "Mercado do casal", amount: 12, date: today, category: "Outro", status: "pago", requestId: "casal-1" });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const stored = await db.collection("transactions").findOne({ description: "Mercado do casal" });
+  assert.equal(String(stored.spaceId), String(aliceSpace), "escrita só no espaço individual do dono da chave");
+
+  // Quem não está no casal não consegue gerar chave de casal; e nunca usa a de outra pessoa.
+  const carolReg = await request("/api/auth/register", null, { name: "carol", email: "carol@example.test", password, acceptLegal: true });
+  assert.equal(carolReg.status, 201, JSON.stringify(carolReg.body));
+  const carol = { ...carolReg.body.user, cookie: carolReg.cookie };
+  assert.equal((await request("/api/assistant-keys", carol.cookie, { name: "Carol", permissions: ["read"], scope: "couple", consent: true })).status, 400);
+  const carolKey = await request("/api/assistant-keys", carol.cookie, { name: "Carol", permissions: ["read"], consent: true });
+  assert.equal(carolKey.status, 201, "usuário comum gera a própria chave");
+  const carolSees = JSON.stringify((await api(carolKey.body.key, "transactions?limit=50")).body);
+  assert.equal(carolSees.includes("SEGREDO DO BOB") || carolSees.includes("Salário de teste"), false, "outro usuário não vê nada do casal");
+  assert.equal((await request("/api/assistant-keys", alice.cookie, { name: "Inválida", permissions: ["read"], scope: "todos", consent: true })).status, 400);
+
+  // Renovar mantém o escopo enquanto ainda for do casal.
+  const renewed = await request(`/api/assistant-keys/${couple.body.item.id}/renew`, alice.cookie, {}, "POST");
+  assert.equal(renewed.status, 201, JSON.stringify(renewed.body));
+  assert.equal(renewed.body.item.scope, "couple");
+
+  // Saiu do casal: a chave de casal para na hora; a individual continua.
+  await db.collection("members").deleteOne({ spaceId: coupleId, userId: oid(alice.id || alice._id) });
+  const after = await api(renewed.body.key, "summary");
+  assert.equal(after.status, 403);
+  assert.equal(after.body.code, "space_unavailable");
+  assert.equal((await api(own.body.key, "summary")).status, 200);
+  assert.equal((await request(`/api/assistant-keys/${couple.body.item.id}/renew`, alice.cookie, {}, "POST")).status, 400, "não renova chave de casal depois de sair");
+});
+
+test("liberação para todos: a migração troca ADMINS por ALL uma única vez e respeita o interruptor", async () => {
+  await db.collection("featureflags").updateOne({ key: "acesso_do_assistente" }, { $set: { audience: "ADMINS", active: true }, $unset: { rolloutAllAt: "" } });
+  const { seedAdminDefaults } = await import("./admin.js");
+  await seedAdminDefaults();
+  let flag = await db.collection("featureflags").findOne({ key: "acesso_do_assistente" });
+  assert.equal(flag.audience, "ALL");
+  assert.equal(flag.active, true, "o interruptor do admin não é mexido");
+  assert.ok(flag.rolloutAllAt);
+  await db.collection("featureflags").updateOne({ key: "acesso_do_assistente" }, { $set: { audience: "ADMINS" } });
+  await seedAdminDefaults();
+  flag = await db.collection("featureflags").findOne({ key: "acesso_do_assistente" });
+  assert.equal(flag.audience, "ADMINS", "mudança manual posterior não é desfeita");
+});

@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import "./assistant-access.css";
 
 // Configurações → Acesso do assistente. A chave aparece UMA vez, na criação; depois só a dica.
-export default function AssistantAccess({ api }) {
+export default function AssistantAccess({ api, hasCouple = false }) {
   const [data, setData] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false);
+  const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false), [scope, setScope] = useState("individual");
   const [fresh, setFresh] = useState(null), [copied, setCopied] = useState(false), [log, setLog] = useState(null);
   const load = () => api("/api/assistant-keys").then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
@@ -13,7 +13,7 @@ export default function AssistantAccess({ api }) {
   async function create(event) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const result = await api("/api/assistant-keys", { method: "POST", body: JSON.stringify({ name, permissions: picked, consent }) });
+      const result = await api("/api/assistant-keys", { method: "POST", body: JSON.stringify({ name, permissions: picked, consent, scope: hasCouple ? scope : "individual" }) });
       setFresh(result.key); setConsent(false); setCopied(false); await load();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
@@ -51,10 +51,14 @@ export default function AssistantAccess({ api }) {
         Toque em Renovar para gerar uma nova; a antiga continua no registro.
       </p>}
       {active.length > 0 && <ul className="aa-list">{active.map((item) => (
-        <li key={item.id}><div><strong>{item.name}</strong><small>{item.hint} · {item.permissions.map((p) => data.permissions[p]).join("; ")}</small><small className={item.state === "ativa" ? undefined : "aa-state"}>{item.state === "vencida" ? "Validade encerrada" : `Vence em ${daysLeft(item)} dia(s)`}{item.state === "vencendo" ? " — renove" : ""}</small><small>{item.lastUsedAt ? `Último uso: ${new Date(item.lastUsedAt).toLocaleString("pt-BR")} (${item.uses} chamadas)` : "Ainda não usada"}</small></div><div className="aa-actions"><button type="button" className="aa-renew" onClick={() => renew(item)}>Renovar</button><button type="button" className="aa-revoke" onClick={() => revoke(item)}>Revogar</button></div></li>
+        <li key={item.id}><div><strong>{item.name}</strong><small>{item.hint} · {item.scope === "couple" ? "Espaço do casal" : "Só os meus dados"} · {item.permissions.map((p) => data.permissions[p]).join("; ")}</small><small className={item.state === "ativa" ? undefined : "aa-state"}>{item.state === "vencida" ? "Validade encerrada" : `Vence em ${daysLeft(item)} dia(s)`}{item.state === "vencendo" ? " — renove" : ""}</small><small>{item.lastUsedAt ? `Último uso: ${new Date(item.lastUsedAt).toLocaleString("pt-BR")} (${item.uses} chamadas)` : "Ainda não usada"}</small></div><div className="aa-actions"><button type="button" className="aa-renew" onClick={() => renew(item)}>Renovar</button><button type="button" className="aa-revoke" onClick={() => revoke(item)}>Revogar</button></div></li>
       ))}</ul>}
       <form onSubmit={create}>
         <label>Nome da chave<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
+        {hasCouple && <fieldset><legend>Quais dados o assistente enxerga</legend>
+          <label className="aa-check"><input type="radio" name="aa-scope" checked={scope === "individual"} onChange={() => setScope("individual")} />Só os meus dados</label>
+          <label className="aa-check"><input type="radio" name="aa-scope" checked={scope === "couple"} onChange={() => setScope("couple")} />Espaço do casal (leitura dos dois lados; o que o assistente lançar vai só para o meu espaço)</label>
+        </fieldset>}
         <fieldset><legend>O que o assistente poderá fazer</legend>
           {Object.entries(data.permissions).map(([key, label]) => <label key={key} className="aa-check"><input type="checkbox" checked={picked.includes(key)} onChange={() => toggle(key)} />{label}</label>)}
         </fieldset>

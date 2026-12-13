@@ -17,6 +17,9 @@ const FAIL_PER_MINUTE = Number(process.env.ASSISTANT_KEY_FAIL_PER_MINUTE) || 8;
 const keySchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   spaceId: { type: mongoose.Schema.Types.ObjectId, ref: "Space", required: true },
+  // Escopo "casal": só LEITURA do espaço do casal do qual o dono da chave faz parte (conferido a cada chamada).
+  // Escritas e edições continuam sempre no espaço individual do dono (spaceId), nunca na parte do parceiro.
+  coupleSpaceId: { type: mongoose.Schema.Types.ObjectId, ref: "Space" },
   name: { type: String, required: true, maxlength: 60 },
   keyHash: { type: String, required: true, unique: true },
   hint: { type: String, required: true, maxlength: 30 },
@@ -42,10 +45,10 @@ export const AssistantKeyLog = mongoose.models.AssistantKeyLog || mongoose.model
 
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
-const publicKey = (key) => ({ id: String(key._id), name: key.name, hint: key.hint, permissions: key.permissions, createdAt: key.createdAt, expiresAt: key.expiresAt || null, state: keyState(key), renewedFromId: key.renewedFromId ? String(key.renewedFromId) : null, lastUsedAt: key.lastUsedAt || null, uses: key.uses || 0, revokedAt: key.revokedAt || null });
+const publicKey = (key) => ({ id: String(key._id), name: key.name, hint: key.hint, permissions: key.permissions, createdAt: key.createdAt, expiresAt: key.expiresAt || null, state: keyState(key), renewedFromId: key.renewedFromId ? String(key.renewedFromId) : null, lastUsedAt: key.lastUsedAt || null, uses: key.uses || 0, revokedAt: key.revokedAt || null , scope: key.coupleSpaceId ? "couple" : "individual" });
 const publicTransaction = (item) => ({ id: String(item._id), date: item.date, description: item.description, amount: item.amount, type: item.type, status: item.status, category: item.category, accountId: item.accountId ? String(item.accountId) : null, origin: item.origin || "app" });
 
-export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit }) {
+export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit }) {
   const overLimit = createKeyLimiter(undefined, KEY_RATE_PER_MINUTE);
   const failures = createFailureLimiter(undefined, FAIL_PER_MINUTE);
   // O IP nunca é guardado em claro: só um resumo curto, suficiente para agrupar tentativas.
@@ -54,6 +57,14 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Tr
   async function enabledFor(user) {
     const flag = await FeatureFlag.findOne({ key: ASSISTANT_ACCESS_FLAG }).lean();
     return featureEnabledForUser(flag, user, effectiveRole(user, adminEmails));
+  }
+
+  // Espaço do casal do qual o usuário faz parte AGORA (vínculo conferido no banco, nunca vindo do cliente).
+  async function userCoupleSpaceId(userId) {
+    const memberships = await Member.find({ userId }).select("spaceId").lean();
+    if (!memberships.length) return null;
+    const couple = await Space.findOne({ _id: { $in: memberships.map((item) => item.spaceId) }, type: "couple" }).select("_id").lean();
+    return couple?._id || null;
   }
 
   // ---------- 1) gerenciar chaves (sessão do usuário) ----------
@@ -73,9 +84,13 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Tr
     if ((await AssistantKey.countDocuments({ userId: req.user._id, revokedAt: { $exists: false }, expiresAt: { $gt: new Date() } })) >= MAX_ACTIVE_KEYS) throw new InputError(`Você já tem ${MAX_ACTIVE_KEYS} chaves ativas. Revogue uma antes de criar outra.`);
     const space = await Space.findOne({ type: "individual", ownerId: req.user._id }).select("_id").lean();
     if (!space) throw new InputError("Seu espaço individual não foi encontrado.");
+    const scope = req.body?.scope === undefined ? "individual" : req.body.scope;
+    if (scope !== "individual" && scope !== "couple") throw new InputError("Escolha se o assistente vê só os seus dados ou o espaço do casal.");
+    const coupleSpaceId = scope === "couple" ? await userCoupleSpaceId(req.user._id) : undefined;
+    if (scope === "couple" && !coupleSpaceId) throw new InputError("Você não faz parte de um espaço do casal.");
     const { key, hash, hint } = generateKey();
-    const created = await AssistantKey.create({ userId: req.user._id, spaceId: space._id, name, keyHash: hash, hint, permissions, expiresAt: expiryFrom() });
-    await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.create", status: 201, summary: `Chave criada: ${name} (${permissions.join(", ")}), vale ${KEY_VALID_DAYS} dias` });
+    const created = await AssistantKey.create({ userId: req.user._id, spaceId: space._id, ...(coupleSpaceId ? { coupleSpaceId } : {}), name, keyHash: hash, hint, permissions, expiresAt: expiryFrom() });
+    await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.create", status: 201, summary: `Chave criada: ${name} (${permissions.join(", ")}), ${coupleSpaceId ? "vê o espaço do casal" : "vê só os seus dados"}, vale ${KEY_VALID_DAYS} dias` });
     // A chave completa só aparece nesta resposta. Depois só existe o hash no servidor.
     res.set("Cache-Control", "no-store").status(201).json({ key, item: publicKey(created) });
   }));
@@ -88,8 +103,10 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Tr
     const old = await AssistantKey.findOne({ _id: req.params.id, userId: req.user._id });
     if (!old || old.revokedAt) return res.status(404).json({ message: "Chave não encontrada ou já revogada." });
     if ((await AssistantKey.countDocuments({ userId: req.user._id, revokedAt: { $exists: false }, expiresAt: { $gt: new Date() } })) >= MAX_ACTIVE_KEYS) throw new InputError(`Você já tem ${MAX_ACTIVE_KEYS} chaves ativas. Revogue uma antes de renovar.`);
+    // Chave de casal só renova se a pessoa ainda faz parte desse espaço; senão, gere uma chave individual.
+    if (old.coupleSpaceId && String((await userCoupleSpaceId(req.user._id)) || "") !== String(old.coupleSpaceId)) throw new InputError("Você não faz mais parte do espaço do casal desta chave. Gere uma chave nova só com os seus dados.");
     const { key, hash, hint } = generateKey();
-    const created = await AssistantKey.create({ userId: req.user._id, spaceId: old.spaceId, name: old.name, keyHash: hash, hint, permissions: old.permissions, expiresAt: expiryFrom(), renewedFromId: old._id });
+    const created = await AssistantKey.create({ userId: req.user._id, spaceId: old.spaceId, ...(old.coupleSpaceId ? { coupleSpaceId: old.coupleSpaceId } : {}), name: old.name, keyHash: hash, hint, permissions: old.permissions, expiresAt: expiryFrom(), renewedFromId: old._id });
     await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.renew", status: 201, summary: `Chave renovada: ${old.name} (a anterior continua registrada)` });
     res.set("Cache-Control", "no-store").status(201).json({ key, item: publicKey(created) });
   }));
@@ -128,6 +145,8 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Tr
     const user = await User.findById(key.userId).select("-passwordHash");
     if (!user || user.accessStatus === "blocked" || user.accessStatus === "suspended") return res.status(403).json({ code: "account_unavailable", message: "A conta não está disponível." });
     if (!(await enabledFor(user))) return res.status(403).json({ code: "feature_off", message: "O acesso do assistente está desligado." });
+    // Chave de casal: o vínculo com o espaço do casal é conferido a CADA chamada. Saiu do casal = sem acesso, na hora.
+    if (key.coupleSpaceId && !(await Member.exists({ userId: key.userId, spaceId: key.coupleSpaceId }))) return res.status(403).json({ code: "space_unavailable", message: "O dono desta chave não faz mais parte do espaço do casal. Revogue-a e gere outra em Configurações → Acesso do assistente." });
     if (!hasPermission(key, permission)) return res.status(403).json({ code: "permission_denied", message: `Esta chave não tem a permissão "${permission}".` });
     if (overLimit(key._id)) return res.status(429).set("Retry-After", "60").json({ code: "rate_limited", message: "Muitas chamadas seguidas. Aguarde um minuto." });
     await AssistantKey.updateOne({ _id: key._id }, { $set: { lastUsedAt: new Date() }, $inc: { uses: 1 } });
@@ -137,6 +156,16 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Account, Tr
   const record = (req, status, summary, entityIds = []) => AssistantKeyLog.create({ keyId: req.key._id, userId: req.key.userId, action: `${req.method} ${req.route?.path || req.path}`.slice(0, 60), status, summary: String(summary).slice(0, 240), entityIds: entityIds.map(String) }).catch(() => undefined);
 
   async function loadData(key) {
+    if (key.coupleSpaceId) {
+      // Mesma visão do app no modo casal: o conjunto dos espaços individuais dos membros. Nada além disso.
+      const viewIds = await spaceViewIds(key.coupleSpaceId);
+      const [accounts, transactions, spaces] = await Promise.all([
+        Account.find({ spaceId: { $in: viewIds } }).select("name balance archived").lean(),
+        Transaction.find({ spaceId: { $in: viewIds } }).select("type description amount date status fundingSource category accountId").lean(),
+        Space.find({ _id: { $in: viewIds } }).select("reserve").lean()
+      ]);
+      return { accounts, transactions, reserve: spaces.reduce((total, item) => total + Number(item.reserve || 0), 0), today: today() };
+    }
     const [accounts, transactions, space] = await Promise.all([
       Account.find({ spaceId: key.spaceId }).select("name balance archived").lean(),
       Transaction.find({ spaceId: key.spaceId }).select("type description amount date status fundingSource category accountId").lean(),

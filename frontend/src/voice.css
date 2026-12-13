@@ -1,0 +1,13 @@
+/* Lançamento por voz: carregado só junto com a tela de voz (fora do bundle inicial). */
+.voice-entry { display: grid; gap: 12px; max-width: 760px; margin-inline: auto; }
+.voice-privacy { margin: 0; color: #4d6a5e; font-size: .92rem; line-height: 1.45; }
+html body #root .voice-entry button.voice-mic { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border: 0 !important; border-radius: 16px; background: #0a5a40 !important; color: #fff !important; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+html body #root .voice-entry button.voice-mic.is-listening { background: #b3261e !important; }
+.voice-status { margin: 0; color: #0a5a40; font-weight: 700; }
+.voice-notice { margin: 0; padding: 12px 14px; border-radius: 14px; background: #fff4e5; color: #7a4a00; line-height: 1.45; }
+.voice-field { display: grid; gap: 6px; font-weight: 700; color: #173a31; }
+.voice-field textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #cfe5d8; border-radius: 14px; font: inherit; resize: vertical; }
+html body #root .voice-entry button.voice-build { min-height: 52px; border: 0 !important; border-radius: 14px; background: #34d27b !important; color: #04180f !important; font-weight: 800; font-size: 1rem; cursor: pointer; }
+html body #root .voice-entry button.voice-build:disabled { opacity: .5; }
+.voice-from { margin: 0 0 4px; padding: 12px 14px; border-radius: 14px; background: #e8f7ef; color: #173a31; line-height: 1.45; }
+.voice-from{margin-bottom:14px!important}

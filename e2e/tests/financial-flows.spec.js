@@ -360,3 +360,29 @@ test("aparelho bloqueou notificações: mostra o aviso no app mesmo assim",async
  await expect(aviso(page)).toContainText("Luz bloqueada");
  await expect(aviso(page)).toContainText("bloqueou notificações");
 });
+
+// Fase 4: "Posso comprar?" (regras locais, sem IA e sem rede).
+test("posso comprar: analisa no aparelho, explica o impacto e não envia nem bloqueia nada",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"finance");await useActor(context,fixture);
+ await page.goto("/");
+ await nav(page,"Planejamento");
+ const painel=page.locator("section.purchase-check");
+ await expect(painel.getByRole("heading",{name:"Posso comprar?"})).toBeVisible();
+ const escritas=[];
+ page.on("request",request=>{if(new URL(request.url()).pathname.startsWith("/api/")&&request.method()!=="GET")escritas.push(request.method()+" "+request.url());});
+ await painel.getByLabel("O que você quer comprar").fill("Geladeira");
+ await painel.getByLabel("Valor total").fill("600");
+ await painel.getByLabel("Em quantas parcelas").fill("3");
+ await painel.getByRole("button",{name:"Analisar compra"}).click();
+ const resultado=painel.getByRole("region",{name:"Resultado da análise de compra"});
+ await expect(resultado).toContainText("3x de");
+ await expect(resultado).toContainText(/Cabe no mês|Não cabe no mês/);
+ await expect(resultado).toContainText("não impede a compra");
+ await painel.getByLabel("Valor total").fill("9000000");
+ await painel.getByLabel("Em quantas parcelas").fill("1");
+ await painel.getByRole("button",{name:"Analisar compra"}).click();
+ await expect(resultado).toContainText("Pesa demais agora");
+ await expect(resultado).toContainText("a decisão é sua");
+ await expect(painel.getByRole("button",{name:"Analisar compra"})).toBeEnabled();
+ expect(escritas).toEqual([]);
+});

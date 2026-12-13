@@ -8,6 +8,8 @@ import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alread
 import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransaction, suggestFromHistory, templateToForm } from "./quick-entry.js";
 import { getCoupleMenuState } from "./space-menu.js";
 import OrionBrand from "./OrionBrand.jsx";
+import PurchaseCheck from "./PurchaseCheck.jsx";
+import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage, DebtPlanReport } from "./app-parts.jsx";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, money, moneyOrWaiting, monthDate, monthLabel, api, today } from "./app-shared.js";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
@@ -483,6 +485,7 @@ export function Planejamento({ openDebtPlan, api, spaceId, summary, hasData, buy
           return <article key={goal._id}><span className="goal-icon"><ShieldCheck size={19} aria-hidden="true" /></span><div><strong>{goal.description || "Objetivo"}</strong><small>{activeMode === "couple" ? `${responsible} · ` : ""}Objetivo protegido</small></div><em>{money(goal.amount)}</em>{isOwner && <span className="goal-actions"><button type="button" className="ghost-button" disabled={loading} onClick={() => editGoal(goal)}>Editar</button><button type="button" className="danger-button" disabled={loading} onClick={() => deleteGoal(goal)}>Excluir</button></span>}</article>;
         })}</div> : <div className="planning-empty"><ShieldCheck size={26} aria-hidden="true" /><span><strong>Nenhum valor separado ainda</strong><small>Crie uma reserva, um sonho ou outro objetivo.</small></span></div>}
       </section>
+      <PurchaseCheck transactions={transactions} balance={summary.balance} reserve={reserve} hasData={hasData} onPlan={(plan) => { setBuyForm({ ...buyForm, ...plan }); document.getElementById("planejar-compra")?.scrollIntoView?.({ block: "start" }); }} />
       <section className="grid-two">
         <div id="planejar-compra"><Decision buyForm={buyForm} setBuyForm={setBuyForm} ready={hasData} free={summary.free} transactions={transactions} plans={purchasePlans} savePlan={savePurchasePlan} deletePlan={deletePurchasePlan} loading={loading} activeMode={activeMode} currentUserId={currentUserId} reserve={reserve} /></div>
         <section className="panel">
@@ -597,3 +600,18 @@ function resizeProfilePhoto(file) {
     reader.readAsDataURL(file);
   });
 }
+
+function DataRow({ label, description, value, className = "" }) {
+  return (
+    <div className={`data-row ${className}`}>
+      <span className="data-row-copy"><span className="data-row-icon"><ReceiptText size={17} aria-hidden="true" /></span><span>{label}{description && <small>{description}</small>}</span></span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+function SettingsTitle({ icon: Icon, title, danger = false }) {
+  return <div className={`settings-title ${danger ? "danger" : ""}`}><span><Icon size={20} /></span><h2>{title}</h2></div>;
+}
+
+const AssistantAccess = lazy(() => import("./AssistantAccess.jsx"));

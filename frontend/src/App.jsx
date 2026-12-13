@@ -9,6 +9,7 @@ import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransactio
 import { getCoupleMenuState } from "./space-menu.js";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, getApiUrl, money, moneyOrWaiting, monthDate, monthLabel, readStoredUser, api, today } from "./app-shared.js";
 import OrionBrand from "./OrionBrand.jsx";
+import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
@@ -27,16 +28,8 @@ const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
 const DueReminder = lazy(() => import("./DueReminder.jsx"));
-const AssistantAccess = lazy(() => import("./AssistantAccess.jsx"));
 const VoiceEntry = lazy(() => import("./VoiceEntry.jsx"));
-const LazyDebtPlanPage = lazy(() => import("./DebtPlan.jsx"));
-const LazyPlanningGuard = lazy(() => import("./DebtPlan.jsx").then(module => ({ default: module.PlanningGuard })));
-const LazyDebtPlanReport = lazy(() => import("./DebtPlan.jsx").then(module => ({ default: module.DebtPlanReport })));
 const MfaPanel = lazy(() => import("./MfaPanel.jsx"));
-function DebtPlanPage(props) { return <Suspense fallback={<p role="status">Carregando planejamento...</p>}><LazyDebtPlanPage {...props} /></Suspense>; }
-function PlanningGuard(props) { return <Suspense fallback={<p role="status">Carregando planejamento...</p>}><LazyPlanningGuard {...props} /></Suspense>; }
-function DebtPlanReport(props) { return <Suspense fallback={<p role="status">Carregando relatório...</p>}><LazyDebtPlanReport {...props} /></Suspense>; }
-
 const ACTIVE_MODE_KEY = "finanflow_active_mode";
 const HIDE_VALUES_KEY = "finanflow_hide_values";
 const transactionCategories = {
@@ -120,37 +113,6 @@ function monthOptions() {
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     return { key, label: compactMonthLabel(key) };
   });
-}
-
-function DashboardSelect({ value, onChange, options, label, icon: Icon, compact = false }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef(null);
-  const selected = options.find((option) => option.value === value) || options[0];
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const closeOutside = (event) => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
-    const closeOnEscape = (event) => { if (event.key === "Escape") setOpen(false); };
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
-
-  return (
-    <div className={`dashboard-select ${compact ? "compact" : ""} ${open ? "is-open" : ""}`} ref={rootRef}>
-      <button type="button" className="dashboard-select-trigger" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
-        {Icon && <Icon size={compact ? 15 : 18} aria-hidden="true" />}
-        <span>{selected?.label}</span>
-        <ChevronDown size={14} aria-hidden="true" />
-      </button>
-      {open && <div className="dashboard-select-menu" role="listbox" aria-label={label}>
-        {options.map((option) => <button type="button" role="option" aria-selected={option.value === value} className={option.value === value ? "selected" : ""} key={option.value} onClick={() => { onChange(option.value); setOpen(false); }}><span>{option.label}</span>{option.value === value && <Check size={15} aria-hidden="true" />}</button>)}
-      </div>}
-    </div>
-  );
 }
 
 let leftAt = 0;
@@ -1243,18 +1205,6 @@ function ResetPasswordScreen({ token, onComplete }) {
   );
 }
 
-function PasswordInput({ id, label, value, onChange, visible, toggle, autoComplete }) {
-  return (
-    <div className="password-field">
-      <label htmlFor={id}>{label}</label>
-      <span className="password-input">
-        <input id={id} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} type={visible ? "text" : "password"} required minLength={autoComplete === "current-password" ? 1 : 12} maxLength={128} autoComplete={autoComplete} />
-        <button className="password-toggle" type="button" onClick={toggle} aria-label={visible ? "Ocultar senha" : "Mostrar senha"} title={visible ? "Ocultar senha" : "Mostrar senha"}>{visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}</button>
-      </span>
-    </div>
-  );
-}
-
 function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hideValues, toggleValuePrivacy }) {
   const isCouple = Boolean(coupleSpace);
   const hasNegativeFreeBalance = hasData && summary.free < 0;
@@ -1585,28 +1535,6 @@ function AdminPanel() {
   </section>;
 }
 
-function SettingsTitle({ icon: Icon, title, danger = false }) {
-  return <div className={`settings-title ${danger ? "danger" : ""}`}><span><Icon size={20} /></span><h2>{title}</h2></div>;
-}
-
-function ConfirmationModal({ confirmation, loading, close, confirm }) {
-  // Ações destrutivas pedem para digitar uma palavra: confirmação em duas etapas (ler + digitar).
-  const [typed, setTyped] = useState("");
-  const required = confirmation.typeToConfirm || "";
-  const locked = Boolean(required) && typed.trim().toUpperCase() !== required.toUpperCase();
-  return (
-    <div className="modal-backdrop confirmation-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !loading) close(); }}>
-      <section className="modal-card confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" aria-describedby="confirmation-description">
-        <button className="modal-close" type="button" disabled={loading} onClick={close} aria-label="Fechar confirmação" title="Fechar"><X size={20} aria-hidden="true" /></button>
-        <span className="confirmation-icon" aria-hidden="true"><ReceiptText size={25} /></span><span className="eyebrow">{confirmation.eyebrow}</span><h2 id="confirmation-title">{confirmation.title}</h2><p id="confirmation-description">{confirmation.description}</p>
-        <div className="confirmation-note"><ShieldCheck size={18} aria-hidden="true" /><span>{confirmation.note}</span></div>
-        {required && <label className="confirmation-type">Para continuar, digite <strong>{required}</strong><input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="characters" disabled={loading} /></label>}
-        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className="confirmation-danger" disabled={loading || locked} onClick={confirm}>{loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
-      </section>
-    </div>
-  );
-}
-
 function MonthlyOverview({ transactions, selectedMonthKey }) {
   const [period, setPeriod] = useState("6");
   const periodCount = Number(period);
@@ -1786,26 +1714,4 @@ function StatCard({ title, value, text, tone }) {
       </div>
     </article>
   );
-}
-
-function Avatar({ name, photo = "", size = "small" }) {
-  const initials = String(name || "F").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-  return (
-    <span className={`user-avatar ${size}`} aria-hidden="true">
-      {photo ? <img src={photo} alt="" /> : initials || "F"}
-    </span>
-  );
-}
-
-function DataRow({ label, description, value, className = "" }) {
-  return (
-    <div className={`data-row ${className}`}>
-      <span className="data-row-copy"><span className="data-row-icon"><ReceiptText size={17} aria-hidden="true" /></span><span>{label}{description && <small>{description}</small>}</span></span>
-      <strong>{value}</strong>
-    </div>
-  );
-}
-
-function Empty({ title, text }) {
-  return <div className="empty-state"><strong>{title}</strong><p>{text}</p></div>;
 }

@@ -318,7 +318,7 @@ test("conta que vence amanhã: aviso na tela inicial, marcar como pago com confi
  const fixture=await actor(info.project.name,"reminders");await useActor(context,fixture);
  await page.goto("/");
  await lancarConta(page,"Internet do aviso",{diasAteVencer:1});
- await nav(page,"Resumo");
+ await nav(page,"Início");
  await expect(aviso(page)).toContainText("Internet do aviso");
  await expect(aviso(page)).toContainText("Vence amanhã");
  await aviso(page).locator("article",{hasText:"Internet do aviso"}).getByRole("button",{name:"Marcar pago"}).click();
@@ -332,7 +332,7 @@ test("aviso configurável por lançamento: só 'No dia' não avisa na véspera",
  const fixture=await actor(info.project.name,"reminders");await useActor(context,fixture);
  await page.goto("/");
  await lancarConta(page,"Seguro só no dia",{diasAteVencer:1,avisos:["No dia"]});
- await nav(page,"Resumo");
+ await nav(page,"Início");
  await expect(page.getByText("Seguro só no dia")).toHaveCount(0);
 });
 test("aviso do aparelho: no máximo um por dia; se bloqueado, o aviso no app segue",async({page,context},info)=>{
@@ -340,7 +340,7 @@ test("aviso do aparelho: no máximo um por dia; se bloqueado, o aviso no app seg
  await page.addInitScript(()=>{class N{constructor(title,options){const list=JSON.parse(localStorage.getItem("__notes")||"[]");list.push({title,body:options?.body});localStorage.setItem("__notes",JSON.stringify(list));}static requestPermission(){return Promise.resolve("granted");}}N.permission="granted";window.Notification=N;try{navigator.serviceWorker.getRegistration=async()=>undefined;}catch{}});
  await page.goto("/");
  await lancarConta(page,"Água do aparelho",{diasAteVencer:0});
- await nav(page,"Resumo");
+ await nav(page,"Início");
  await expect(aviso(page)).toContainText("Água do aparelho");
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("__notes")||"[]").length),{timeout:8000}).toBe(1);
  await page.reload();
@@ -354,7 +354,7 @@ test("aparelho bloqueou notificações: mostra o aviso no app mesmo assim",async
  await page.addInitScript(()=>{class N{static requestPermission(){return Promise.resolve("denied");}}N.permission="denied";window.Notification=N;});
  await page.goto("/");
  await lancarConta(page,"Luz bloqueada",{diasAteVencer:0});
- await nav(page,"Resumo");
+ await nav(page,"Início");
  await expect(aviso(page)).toContainText("Luz bloqueada");
  await expect(aviso(page)).toContainText("bloqueou notificações");
 });

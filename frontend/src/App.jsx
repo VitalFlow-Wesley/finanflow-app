@@ -18,6 +18,7 @@ const AdminApp = lazy(() => import("./AdminApp.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
+const AssistantAccess = lazy(() => import("./AssistantAccess.jsx"));
 const VoiceEntry = lazy(() => import("./VoiceEntry.jsx"));
 const LazyDebtPlanPage = lazy(() => import("./DebtPlan.jsx"));
 const LazyPlanningGuard = lazy(() => import("./DebtPlan.jsx").then(module => ({ default: module.PlanningGuard })));
@@ -1057,7 +1058,7 @@ export default function App() {
         {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
         {activeMenu === "Assistente" && platformFeatures.assistente === true && <Suspense fallback={<p role="status">Carregando assistente...</p>}><Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} /></Suspense>}
-        {activeMenu === "Configurações" && <Config logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} />}
+        {activeMenu === "Configurações" && <Config logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} />}
         {activeMenu === "Casal" && <Casal coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {dueTransactions.length > 0 && !transactionFormOpen && <DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={markTransactionPaid} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} />}
         {transactionToDelete && <ConfirmationModal confirmation={{ eyebrow: "Excluir lançamento", title: `Excluir “${transactionToDelete.description}”?`, description: `${transactionToDelete.type === "receita" ? "A receita de" : "O valor de"} ${money(transactionToDelete.amount)} será removido do seu histórico.`, note: transactionToDelete.seriesId && transactionToDelete.recurrence === "monthly" ? "Esta é uma conta fixa. Todas as repetições, inclusive as dos próximos meses, também serão excluídas." : transactionToDelete.seriesId && Number(transactionToDelete.installmentCount || 1) > 1 ? `Este lançamento faz parte de um parcelamento. Todas as ${transactionToDelete.installmentCount} parcelas serão excluídas.` : "Somente este lançamento será excluído. Essa ação ficará registrada no histórico de segurança.", confirmLabel: "Excluir lançamento" }} loading={loading} close={() => setTransactionToDelete(null)} confirm={confirmDeleteTransaction} />}
@@ -1839,7 +1840,7 @@ function AdminPanel() {
   </section>;
 }
 
-function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour }) {
+function Config({ assistantAccess = false, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour }) {
   const savedReserve = useSaved("reserve");
   const savedProfile = useSaved("profile");
   const [confirmation, setConfirmation] = useState(null);
@@ -1960,6 +1961,8 @@ function Config({ logoutEverywhere, reserve, setReserve, saveReserve, user, setU
       </section>
 
       <PasswordSettings logout={logout} onLogoutAll={() => setConfirmation({ eyebrow: "Segurança da conta", title: "Sair de todos os dispositivos?", description: "Sua conta será desconectada em todos os aparelhos e navegadores, inclusive neste. Você terá de entrar de novo com e-mail e senha.", note: "Isso não apaga nenhum dado. Use se perdeu um aparelho ou entrou em um computador de outra pessoa.", confirmLabel: "Sair de todos", action: logoutEverywhere })} />
+
+      {assistantAccess && <Suspense fallback={null}><AssistantAccess api={api} /></Suspense>}
 
       <section className="settings-card settings-protection">
         <SettingsTitle number="4" icon={ShieldCheck} title="Proteção financeira" />

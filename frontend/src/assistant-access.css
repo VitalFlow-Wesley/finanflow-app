@@ -1,0 +1,16 @@
+html body #root .assistant-access{display:grid;gap:12px}
+html body #root .assistant-access p,html body #root .assistant-access small{color:#5b6472;line-height:1.45}
+html body #root .assistant-access small{display:block;font-size:.8rem;overflow-wrap:anywhere}
+html body #root .assistant-access form{display:grid;gap:10px}
+html body #root .assistant-access fieldset{border:1px solid #d7e4de;border-radius:14px;padding:10px 12px;display:grid;gap:8px}
+html body #root .assistant-access label.aa-check{display:flex!important;flex-direction:row!important;gap:10px!important;align-items:flex-start!important;font-weight:500}
+html body #root .assistant-access label.aa-check input{width:20px!important;height:20px;min-height:0!important;margin:2px 0 0!important;flex:none}
+html body #root .assistant-access .aa-fresh{border:2px solid #08734c;background:#e8f7f0;border-radius:14px;padding:12px;display:grid;gap:8px}
+html body #root .assistant-access .aa-fresh code{display:block;overflow-wrap:anywhere;user-select:all;font-size:.85rem}
+html body #root .assistant-access .aa-fresh div{display:flex;gap:8px;flex-wrap:wrap}
+html body #root .assistant-access .aa-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+html body #root .assistant-access .aa-list li{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid #d7e4de;border-radius:14px;padding:10px 12px}
+html body #root .assistant-access .aa-revoke{background:#fdf2f2!important;color:#b42318!important;border:1px solid #f1b5b0!important;min-height:44px;border-radius:12px;padding:8px 12px}
+html body #root .assistant-access .aa-link{background:transparent!important;color:#08734c!important;box-shadow:none!important;border:0!important;text-decoration:underline;min-height:44px}
+html body #root .assistant-access .aa-error{color:#b42318}
+html body #root .assistant-access .aa-log{margin:0;padding-left:18px;display:grid;gap:6px}

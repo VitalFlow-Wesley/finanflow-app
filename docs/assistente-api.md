@@ -1,0 +1,51 @@
+# API de acesso do assistente (Javis) — Fase 2
+
+Permite que um assistente (por exemplo o Javis) leia dados e lance por você **usando uma chave
+sua**, com permissões pequenas e revogáveis. Não usa senha, não usa IA paga no servidor e **não há
+nenhum segredo neste repositório**: cada chave é gerada por você em *Configurações → Acesso do
+assistente* e aparece uma única vez.
+
+## Chave
+- Formato `ffk_` + 48 caracteres hexadecimais. No servidor fica **só o hash SHA-256**.
+- Enviada em `Authorization: Bearer ffk_...`. Uma chave **não** abre as rotas normais do app, e o
+  token de sessão do app **não** vale como chave.
+- Até 5 chaves ativas por pessoa. Revogar vale na hora (`401 key_revoked`).
+- O recurso nasce desligado (Admin → Recursos → "Acesso do assistente", público: administradores).
+
+## Permissões (separadas)
+| Permissão | Pode |
+|---|---|
+| `read` | ler contas, categorias, lançamentos e resumos |
+| `create` | criar lançamento |
+| `edit_own` | editar lançamento **criado pelo assistente** |
+| `import_batch` | importar lote já conferido (`confirmed: true`) |
+
+**Nunca possível com a chave** (as rotas não existem): trocar senha, apagar conta ou usuário, acessar
+outro usuário, alterar plano ou permissões, criar/revogar chaves. Fora da lista abaixo, qualquer
+rota de `/api/assistant-api` responde `404 not_available`.
+
+## Endpoints — base `/api/assistant-api/v1`
+Leitura (`read`), sempre só do espaço individual do dono da chave:
+- `GET /accounts`, `GET /balances` — saldo por conta e total
+- `GET /summary?month=AAAA-MM`, `GET /month` — receitas/despesas do mês, compromissos, saldo livre seguro
+- `GET /categories` — categorias já usadas
+- `GET /transactions?month|from|to&type&status&limit` (limite 1–50) e `GET /recent-transactions`
+- `GET /spending-by-category?month=`
+- `GET /dues?days=30` — contas e dívidas pendentes com vencimento (atrasadas marcadas)
+- `GET /reserve` — reserva mínima, saldo atual e saldo livre seguro
+- `GET /purchase-simulation?total=&installments=` — resumo para simulação de compra
+
+Escrita:
+- `POST /transactions` (`create`) — `{type, description, amount, date, category?, status?, accountId?, requestId?}`. `requestId` evita duplicar.
+- `PATCH /transactions/:id` (`edit_own`) — só campos `description, amount, date, category, status, notes, paymentMethod`, e só em lançamento com origem `assistente` e fora de série/parcelamento.
+- `POST /transactions/batch` (`import_batch`) — `{confirmed: true, transactions: [...]}`, até 50, **tudo ou nada**.
+
+## Auditoria, limites e erros
+- Toda chamada gera registro (data, origem `assistente`, ação, o que foi criado/alterado), visível em
+  Configurações; lançamentos criados/editados também entram no histórico normal.
+- Limite de 60 chamadas por minuto por chave (`429 rate_limited`, `Retry-After: 60`).
+- Erros: `401 key_invalid` · `401 key_revoked` · `403 permission_denied` · `403 feature_off` ·
+  `404 not_found` · `400` (dado inválido) · `429 rate_limited`.
+
+## Privacidade
+Nenhum áudio, nenhuma senha compartilhada. Dados financeiros só da conta dona da chave.

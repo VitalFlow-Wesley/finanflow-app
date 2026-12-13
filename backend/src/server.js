@@ -19,6 +19,7 @@ import { FeatureFlag, AdminAudit, AdminNote, AppConfig, CouponUsage, Subscriptio
 import { accessDenied as policyAccessDenied, canManageUser, canAccessAdmin, canAccessSuperAdmin, effectiveRole } from "./admin-policy.js";
 import { DebtPlan, registerDebtPlanRoutes } from "./debt-plan.js";
 import { registerAssistantRoutes } from "./assistant-routes.js";
+import { registerAssistantKeyRoutes } from "./assistant-key-routes.js";
 import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
 import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
 
@@ -190,6 +191,8 @@ const transactionSchema = new mongoose.Schema(
     responsibleName: { type: String, default: "Individual", maxlength: 80 },
     requestId: { type: String, maxlength: 80 },
     reminderDate: { type: String },
+    origin: { type: String, enum: ["app", "assistente"], default: "app" },
+    assistantKeyId: { type: mongoose.Schema.Types.ObjectId },
   },
   { timestamps: true }
 );
@@ -1449,6 +1452,7 @@ app.patch("/api/admin/users/:userId/access", auth, adminOnly, asyncHandler(async
 registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser:(actor,target)=>canManageUser(actor,target,ADMIN_EMAILS),deleteAccount,sendRecovery:sendRecoveryForUser});
 registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction });
 // Assistente financeiro: atrás da chave "assistente" (desligada) e da variável ANTHROPIC_API_KEY.
+registerAssistantKeyRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
 registerAssistantRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, userCanAccessSpace, spaceViewIds });
 
 app.use((_req, res) => res.status(404).json({ message: "Rota não encontrada." }));

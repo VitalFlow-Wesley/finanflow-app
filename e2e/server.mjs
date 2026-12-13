@@ -49,6 +49,7 @@ try {
  await mongoose.connection.collection("featureflags").insertOne({key:"multiconta",name:"Multiconta",description:"e2e",audience:"TEST_GROUP",active:true,createdAt:new Date(),updatedAt:new Date()});
  // Lançamento por voz: só o grupo de teste (usuário descartável "voice").
  await mongoose.connection.collection("featureflags").insertOne({key:"lancamento_por_voz",name:"Lançamento por voz",description:"e2e",audience:"TEST_GROUP",active:true,createdAt:new Date(),updatedAt:new Date()});
+ await mongoose.connection.collection("featureflags").insertOne({key:"acesso_do_assistente",name:"Acesso do assistente",description:"e2e",audience:"TEST_GROUP",active:true,createdAt:new Date(),updatedAt:new Date()});
  await writeFile(fixtureFile,JSON.stringify(financialFixtures),{mode:0o600});
  await mongoose.disconnect();
  const admins=["desktop.owner","desktop.mfa","mobile.owner","mobile.mfa"].map(x=>x+"@example.test").join(",");

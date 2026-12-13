@@ -33,3 +33,10 @@ html body #root label.reminder-check input{width:20px!important;height:20px;min-
 html body #root .due-reminder .due-paid{background:#e8f7f0}
 html body #root .due-reminder .due-paid em{color:#08734c;font-weight:800;font-style:normal}
 html body #root .due-reminder .due-device{background:#e8f7f0!important;color:#08734c!important;border:1px solid #08734c!important;box-shadow:none!important;min-height:44px;border-radius:12px}
+
+/* Conferência de sessão na abertura: carregamento neutro, sem piscar a tela de login. */
+html body #root .boot-loading{min-height:100vh;display:grid;place-items:center;background:var(--bg,#02070d)}
+html body #root .boot-spinner{width:28px;height:28px;border-radius:50%;border:3px solid rgba(148,163,184,.25);border-top-color:rgba(148,163,184,.9);animation:boot-spin .8s linear infinite}
+html body #root .boot-loading .boot-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes boot-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){html body #root .boot-spinner{animation-duration:2.4s}}

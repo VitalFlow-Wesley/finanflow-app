@@ -197,6 +197,18 @@ test("cadastro por e-mail abre sem caixa de aceite: o texto 'Ao continuar' vale 
  await page.getByRole("button",{name:"Criar conta e entrar",exact:true}).click();
  expect((await envio).postDataJSON().acceptLegal).toBe(true);
 });
+test("reabrir o app logado: carregamento neutro enquanto a sessão é conferida, sem piscar o login",async({page},info)=>{
+ await login(page,email(info.project.name,"user"),"/");
+ let liberar;const segura=new Promise(r=>{liberar=r;});
+ await page.route(/\/api\/me$/,async route=>{await segura;await route.continue();});
+ await page.reload();
+ await expect(page.getByRole("status").filter({hasText:"Carregando"})).toBeAttached();
+ await expect(page.getByRole("button",{name:"Continuar com Google"})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Continuar com e-mail"})).toHaveCount(0);
+ liberar();
+ await expect(page.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible({timeout:20000});
+ await expect(page.getByRole("button",{name:"Continuar com Google"})).toHaveCount(0);
+});
 test("sem cookie de sessão: volta ao login sem dizer que a sessão expirou",async({page})=>{
  // Usuário guardado no aparelho, mas nenhum cookie: a API responde 401 "Token não informado." (nunca havia sessão ativa).
  await page.addInitScript(()=>{localStorage.setItem("finanflow_user",JSON.stringify({id:"000000000000000000000001",name:"Teste Sem Sessao",email:"sem.sessao@example.test",role:"USER",emailVerified:true}));});

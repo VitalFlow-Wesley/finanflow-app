@@ -236,6 +236,9 @@ function retryableError(message) {
 export default function App() {
   const [googleAuthResult] = useState(() => consumeGoogleAuthResult());
   const [user, setUser] = useState(null);
+  // Enquanto a sessão (cookie) é conferida, mostra um carregamento neutro: a tela de login só aparece sem sessão válida.
+  const [meChecked, setMeChecked] = useState(false);
+  const [googleChecked, setGoogleChecked] = useState(() => !googleAuthResult.token);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [tourDone, setTourDone] = useState(false);
   const [dataReady, setDataReady] = useState(false);
@@ -353,7 +356,7 @@ export default function App() {
   useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => { setDataReady(true); setMessage(error.message); }); }, [user, routeKey]);
   useEffect(() => {
     if (!googleAuthResult.token) { if (googleAuthResult.error) setMessage(googleAuthResult.error); return; }
-    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: takeGoogleRemember() }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); try { localStorage.setItem("finanflow_last_method", "google"); } catch { /* sem armazenamento */ } setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); });
+    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: takeGoogleRemember() }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); try { localStorage.setItem("finanflow_last_method", "google"); } catch { /* sem armazenamento */ } setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); }).finally(() => setGoogleChecked(true));
   }, [googleAuthResult]);
 
 
@@ -365,7 +368,7 @@ export default function App() {
     api("/api/me").then((data) => {
       localStorage.setItem("finanflow_user", JSON.stringify(data.user));
       setUser(data.user);
-    }).catch(() => undefined);
+    }).catch(() => undefined).finally(() => setMeChecked(true));
   }, []);
 
   useEffect(() => {
@@ -979,6 +982,10 @@ export default function App() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (!user && !(meChecked && googleChecked)) {
+    return <div className="boot-loading" role="status" aria-live="polite"><span className="boot-spinner" aria-hidden="true" /><span className="boot-sr">Carregando…</span></div>;
   }
 
   if (!user) {

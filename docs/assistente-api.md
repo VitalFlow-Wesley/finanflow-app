@@ -51,3 +51,6 @@ Escrita:
 
 ## Privacidade
 Nenhum áudio, nenhuma senha compartilhada. Dados financeiros só da conta dona da chave.
+
+## Instruções prontas para o assistente
+Depois de gerar (ou renovar) a chave, a tela mostra o botão **"Copiar instruções para o assistente"**. O texto traz o endereço base da API, o cabeçalho `Authorization: Bearer` (apontando para a chave guardada no cofre seguro do Muse, com o nome `MINHA_CHAVE_FINANFLOW`), os endpoints de leitura e escrita conforme as permissões da chave, as regras (nunca apagar, nunca trocar senha, nunca acessar outro usuário) e exemplos de pedir resumo e lançar gasto falando. **A chave nunca entra nesse texto**; ela é copiada à parte, pelo botão "Copiar chave". Código: `frontend/src/assistant-instructions.js` (com teste).

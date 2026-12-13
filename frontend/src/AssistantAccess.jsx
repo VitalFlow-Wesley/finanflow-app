@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import "./assistant-access.css";
+import { API_URL } from "./app-shared.js";
+import { buildAssistantInstructions } from "./assistant-instructions.js";
 
 // Configurações → Acesso do assistente. A chave aparece UMA vez, na criação; depois só a dica.
 export default function AssistantAccess({ api }) {
   const [data, setData] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false);
-  const [fresh, setFresh] = useState(null), [copied, setCopied] = useState(false), [log, setLog] = useState(null);
+  const [fresh, setFresh] = useState(null), [copied, setCopied] = useState(false), [freshInfo, setFreshInfo] = useState(null), [copiedGuide, setCopiedGuide] = useState(false), [log, setLog] = useState(null);
   const load = () => api("/api/assistant-keys").then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   if (!data?.available) return null;
@@ -14,7 +16,7 @@ export default function AssistantAccess({ api }) {
     event.preventDefault(); setBusy(true); setError("");
     try {
       const result = await api("/api/assistant-keys", { method: "POST", body: JSON.stringify({ name, permissions: picked, consent }) });
-      setFresh(result.key); setConsent(false); setCopied(false); await load();
+      setFresh(result.key); setFreshInfo({ permissions: result.item?.permissions || picked, scope: result.item?.scope || "individual" }); setConsent(false); setCopied(false); setCopiedGuide(false); await load();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   async function revoke(item) {
@@ -26,11 +28,15 @@ export default function AssistantAccess({ api }) {
     setError("");
     try {
       const result = await api(`/api/assistant-keys/${item.id}/renew`, { method: "POST", body: JSON.stringify({}) });
-      setFresh(result.key); setCopied(false); await load();
+      setFresh(result.key); setFreshInfo({ permissions: result.item?.permissions || ["read"], scope: result.item?.scope || "individual" }); setCopied(false); setCopiedGuide(false); await load();
     } catch (e) { setError(e.message); }
   }
   async function copy() {
     try { await navigator.clipboard.writeText(fresh); setCopied(true); } catch { setError("Não consegui copiar. Selecione a chave e copie manualmente."); }
+  }
+  async function copyGuide() {
+    // O texto é montado SEM a chave: ela fica no cofre seguro do assistente.
+    try { await navigator.clipboard.writeText(buildAssistantInstructions({ baseUrl: API_URL || window.location.origin, ...freshInfo })); setCopiedGuide(true); } catch { setError("Não consegui copiar as instruções."); }
   }
   const active = data.keys.filter((item) => !item.revokedAt);
   const daysLeft = (item) => Math.max(0, Math.ceil((new Date(item.expiresAt) - Date.now()) / 86_400_000));
@@ -43,7 +49,8 @@ export default function AssistantAccess({ api }) {
       {fresh && <div className="aa-fresh" role="alert">
         <strong>Copie agora: esta chave não será mostrada de novo.</strong>
         <code>{fresh}</code>
-        <div><button type="button" onClick={copy}>{copied ? "✓ Copiada" : "Copiar chave"}</button><button type="button" onClick={() => setFresh(null)}>Já guardei</button></div>
+        <small>As instruções não incluem a chave: cadastre a chave no cofre seguro do Muse com o nome MINHA_CHAVE_FINANFLOW e cole o texto das instruções no assistente.</small>
+        <div><button type="button" onClick={copy}>{copied ? "✓ Copiada" : "Copiar chave"}</button><button type="button" onClick={copyGuide}>{copiedGuide ? "✓ Instruções copiadas" : "Copiar instruções para o assistente"}</button><button type="button" onClick={() => setFresh(null)}>Já guardei</button></div>
       </div>}
       {(soon.length > 0 || expired.length > 0) && <p className="aa-warn" role="alert">
         {expired.length > 0 && <>A validade de {expired.length === 1 ? "uma chave terminou" : `${expired.length} chaves terminou`}: o assistente já não consegue usá-la. </>}

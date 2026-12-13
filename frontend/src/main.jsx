@@ -10,6 +10,7 @@ import "./accounts.css";
 import "./assistant.css";
 import "./orion-theme.css";
 import "./login.css";
+import "./feedback.css";
 import { resolveBrand } from "./orion-tokens.js";
 
 // ORION fica desligado por padrão. Prévia: abrir /?brand=orion (volta ao normal com /?brand=finanflow).

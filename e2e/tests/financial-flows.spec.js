@@ -5,7 +5,9 @@ async function nav(page,name){if(page.viewportSize().width<=720&&!["Planejamento
 // O lembrete de vencimentos abre sozinho depois que os lançamentos carregam (a fixture de série tem parcela atrasada) e, no celular,
 // cobre botões do extrato. Um isVisible() pontual corre contra esse carregamento; o handler fecha o aviso sempre que ele aparecer
 // e bloquear uma ação, independente de quando renderizar.
-test.beforeEach(async({page})=>{
+// Os testes de avisos (Fase 3) precisam ver o lembrete aberto, então ficam fora desse fechamento automático.
+test.beforeEach(async({page},info)=>{
+ if(/aviso/i.test(info.title))return;
  await page.addLocatorHandler(page.getByRole("button",{name:"Fechar lembrete",exact:true}),async button=>{await button.click();});
 });
 async function manual(page,{type,description,amount,status="pago",count="1"}){

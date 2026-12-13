@@ -46,3 +46,14 @@ export function isoDate(value) {
   if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) throw new InputError("Informe uma data válida.");
   return normalized;
 }
+
+// Avisos de vencimento por lançamento: quantos dias antes avisar (0 = no dia, 1, 3). Ausente = não mexe.
+export const REMINDER_DAY_CHOICES = [3, 1, 0];
+export function reminderDaysList(value) {
+  if (value === undefined || value === null) return undefined;
+  if (!Array.isArray(value)) throw new InputError("Escolha os avisos de vencimento em uma lista.");
+  if (value.some((day) => !(typeof day === "number" || (typeof day === "string" && day.trim() !== "")))) throw new InputError("Os avisos podem ser 3 dias antes, 1 dia antes ou no dia.");
+  const days = [...new Set(value.map(Number))];
+  if (days.some((day) => !REMINDER_DAY_CHOICES.includes(day))) throw new InputError("Os avisos podem ser 3 dias antes, 1 dia antes ou no dia.");
+  return REMINDER_DAY_CHOICES.filter((day) => days.includes(day));
+}

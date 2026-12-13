@@ -24,3 +24,12 @@ html body #root .bottom-bar button:hover, html body #root .more-sheet button:hov
 @media (prefers-reduced-motion: reduce) {
   html body #root button.saved-pulse, .skeleton-row { animation: none !important; }
 }
+
+/* Fase 3: avisos de vencimento */
+html body #root .reminder-days{border:1px solid #d7e4de;border-radius:14px;padding:10px 12px;display:grid;gap:8px;margin:0}
+html body #root .reminder-days legend{font-weight:700;color:#0a4d36;padding:0 6px}
+html body #root label.reminder-check{display:flex!important;flex-direction:row!important;gap:10px!important;align-items:center!important;font-weight:500}
+html body #root label.reminder-check input{width:20px!important;height:20px;min-height:0!important;margin:0!important;flex:none}
+html body #root .due-reminder .due-paid{background:#e8f7f0}
+html body #root .due-reminder .due-paid em{color:#08734c;font-weight:800;font-style:normal}
+html body #root .due-reminder .due-device{background:#e8f7f0!important;color:#08734c!important;border:1px solid #08734c!important;box-shadow:none!important;min-height:44px;border-radius:12px}

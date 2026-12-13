@@ -19,3 +19,12 @@ test("valida enumerações e datas ISO", () => {
   assert.throws(() => isoDate("20/06/2026"), /data válida/i);
   assert.throws(() => isoDate("2026-02-31"), /data válida/i);
 });
+
+import { reminderDaysList } from "./validation.js";
+test("avisos de vencimento: aceita 3, 1 e 0, ordena, remove repetidos e recusa o resto", () => {
+  assert.equal(reminderDaysList(undefined), undefined, "ausente não mexe no que já existe");
+  assert.deepEqual(reminderDaysList([0, 3, 1, 1]), [3, 1, 0]);
+  assert.deepEqual(reminderDaysList([]), [], "vazio = sem avisos antecipados");
+  assert.deepEqual(reminderDaysList(["1"]), [1]);
+  for (const bad of ["3", 3, [2], [-1], [7], [null, 1], [{}]]) assert.throws(() => reminderDaysList(bad), /avisos|lista/);
+});

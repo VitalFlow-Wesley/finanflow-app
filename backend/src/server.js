@@ -12,7 +12,7 @@ import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import helmet from "helmet";
 import { OAuth2Client } from "google-auth-library";
-import { emailAddress, InputError, isoDate, moneyValue, oneOf, optionalText, requiredText } from "./validation.js";
+import { emailAddress, InputError, isoDate, moneyValue, oneOf, optionalText, reminderDaysList, requiredText } from "./validation.js";
 import { addMonthsToIsoDate, repeatInstallmentAmount } from "./recurrence.js";
 import { ensureTransactionRequestIndex, requestIndexKey, requestIndexOptions } from "./transaction-index.js";
 import { FeatureFlag, AdminAudit, AdminNote, AppConfig, CouponUsage, Subscription, SupportTicket, registerAdminRoutes, seedAdminDefaults } from "./admin.js";
@@ -191,6 +191,7 @@ const transactionSchema = new mongoose.Schema(
     responsibleName: { type: String, default: "Individual", maxlength: 80 },
     requestId: { type: String, maxlength: 80 },
     reminderDate: { type: String },
+    reminderDays: { type: [Number], default: undefined },
     origin: { type: String, enum: ["app", "assistente"], default: "app" },
     assistantKeyId: { type: mongoose.Schema.Types.ObjectId },
   },
@@ -591,6 +592,7 @@ function transactionInput(body, accountId, user) {
     category: optionalText(body?.category, "Outro", 50),
     paymentMethod: optionalText(body?.paymentMethod, "Não informado", 50),
     notes: optionalText(body?.notes, "", 300),
+    reminderDays: reminderDaysList(body?.reminderDays),
     createdBy: user._id,
     responsibleName: optionalText(body?.responsibleName, user.name, 80),
   };

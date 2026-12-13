@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from
 import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
+import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
 import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransaction, suggestFromHistory, templateToForm } from "./quick-entry.js";
 import { getCoupleMenuState } from "./space-menu.js";
 import OrionBrand from "./OrionBrand.jsx";
@@ -18,6 +19,7 @@ const AdminApp = lazy(() => import("./AdminApp.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
+const DueReminder = lazy(() => import("./DueReminder.jsx"));
 const AssistantAccess = lazy(() => import("./AssistantAccess.jsx"));
 const VoiceEntry = lazy(() => import("./VoiceEntry.jsx"));
 const LazyDebtPlanPage = lazy(() => import("./DebtPlan.jsx"));
@@ -278,6 +280,8 @@ export default function App() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [selectedMonthKey, setSelectedMonthKey] = useState(currentMonthKey);
   const [dueReminderOpen, setDueReminderOpen] = useState(true);
+  const [payConfirm, setPayConfirm] = useState(null);
+  const [justPaid, setJustPaid] = useState([]);
   const [hideValues, setHideValues] = useState(() => localStorage.getItem(HIDE_VALUES_KEY) === "true");
   const [platformConfig,setPlatformConfig]=useState(null);
   const [platformFeatures,setPlatformFeatures]=useState({});
@@ -293,10 +297,20 @@ export default function App() {
   const activeCoupleSpace = activeMode === "couple" && coupleReady ? coupleSpace : null;
 
   const summary = useMemo(() => calculateSummary(accounts, transactions, reserve, selectedMonthKey), [accounts, transactions, reserve, selectedMonthKey]);
-  const dueTransactions = useMemo(() => transactions
-    .filter((item) => item.type !== "meta" && item.status === "pendente" && String(item.reminderDate || item.date) <= today)
-    .filter((item) => activeMode === "couple" || String(item.createdBy || "") === String(user?.id || user?._id || ""))
-    .sort((left, right) => String(left.reminderDate || left.date).localeCompare(String(right.reminderDate || right.date))), [transactions, user, activeMode]);
+  const dueEntries = useMemo(() => dueNotices(transactions, today)
+    .filter(({ item }) => activeMode === "couple" || String(item.createdBy || "") === String(user?.id || user?._id || "")), [transactions, user, activeMode]);
+  const dueTransactions = useMemo(() => dueEntries.map((entry) => entry.item), [dueEntries]);
+  const weekText = useMemo(() => weekSummaryText(weekSummary(transactions.filter((item) => activeMode === "couple" || String(item.createdBy || "") === String(user?.id || user?._id || "")), today), money), [transactions, user, activeMode]);
+  // Notificação do aparelho: no máximo uma por dia, agrupada, e só se a pessoa já permitiu.
+  useEffect(() => {
+    if (!dueEntries.length || alreadyNotifiedToday(localStorage, today)) return;
+    let live = true;
+    import("./device-notice.js").then(async (module) => {
+      if (!live || module.deviceNoticeState() !== "granted") return;
+      if (await module.showDigest(digestText(dueEntries))) markNotified(localStorage, today);
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [dueEntries]);
 
   // Multiconta: chave do painel admin (padrão desligada); no modo casal a tela antiga continua valendo.
   const multiAccount = platformFeatures.multiconta === true && activeMode !== "couple";
@@ -508,7 +522,7 @@ export default function App() {
     setDuplicateWarning(null);
     const requestId = txForm.requestId || crypto.randomUUID();
     if (!editingTransactionId && !txForm.requestId) setTxForm((current) => ({ ...current, requestId }));
-    const payload = { ...txForm, requestId: editingTransactionId ? undefined : requestId, description: txForm.description.trim(), category: txForm.category.trim() || "Outro", amount, installmentCount: Number(txForm.installmentCount || 1), accountId: txForm.accountId || null, responsibleName: firstName };
+    const payload = { ...txForm, reminderDays: ["despesa", "divida"].includes(txForm.type) ? (txForm.reminderDays ?? [...DEFAULT_REMINDER_DAYS]) : undefined, requestId: editingTransactionId ? undefined : requestId, description: txForm.description.trim(), category: txForm.category.trim() || "Outro", amount, installmentCount: Number(txForm.installmentCount || 1), accountId: txForm.accountId || null, responsibleName: firstName };
     const path = editingTransactionId ? `/api/spaces/${activeSpaceId}/transactions/${editingTransactionId}${txForm.editScope ? "/pending-series" : ""}` : `/api/spaces/${activeSpaceId}/transactions`;
     if (savingTransaction.current) return;
     // Lançamento simples novo aparece na lista na hora e é confirmado com o servidor depois; os demais (edição, parcelas, recorrência) esperam a resposta.
@@ -599,6 +613,7 @@ export default function App() {
       time: transaction.time || "",
       paymentMethod: transaction.paymentMethod || "Não informado",
       notes: transaction.notes || "",
+      reminderDays: Array.isArray(transaction.reminderDays) ? transaction.reminderDays : [0],
       origin: "manual",
     });
     setTransactionFormOpen(true);
@@ -694,6 +709,10 @@ export default function App() {
     try {
       await api(`/api/spaces/${activeSpaceId}/transactions/${transaction._id}/status`, { method: "PATCH", body: JSON.stringify({ status: "pago" }) });
       await loadSpaceData(activeSpaceId);
+      if (dueTransactions.some((item) => item._id === transaction._id)) {
+        setJustPaid((list) => [...list, transaction]);
+        setTimeout(() => setJustPaid((list) => list.filter((item) => item._id !== transaction._id)), 1600);
+      }
       setMessage(transaction.type === "receita" ? "Recebimento confirmado." : "Pagamento confirmado.");
     } catch (error) {
       setMessage(error.message);
@@ -1060,7 +1079,8 @@ export default function App() {
         {activeMenu === "Assistente" && platformFeatures.assistente === true && <Suspense fallback={<p role="status">Carregando assistente...</p>}><Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} /></Suspense>}
         {activeMenu === "Configurações" && <Config logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} />}
         {activeMenu === "Casal" && <Casal coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
-        {dueTransactions.length > 0 && !transactionFormOpen && <DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={markTransactionPaid} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} />}
+        {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
+        {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago" }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { const item = payConfirm; setPayConfirm(null); await markTransactionPaid(item); }} />}
         {transactionToDelete && <ConfirmationModal confirmation={{ eyebrow: "Excluir lançamento", title: `Excluir “${transactionToDelete.description}”?`, description: `${transactionToDelete.type === "receita" ? "A receita de" : "O valor de"} ${money(transactionToDelete.amount)} será removido do seu histórico.`, note: transactionToDelete.seriesId && transactionToDelete.recurrence === "monthly" ? "Esta é uma conta fixa. Todas as repetições, inclusive as dos próximos meses, também serão excluídas." : transactionToDelete.seriesId && Number(transactionToDelete.installmentCount || 1) > 1 ? `Este lançamento faz parte de um parcelamento. Todas as ${transactionToDelete.installmentCount} parcelas serão excluídas.` : "Somente este lançamento será excluído. Essa ação ficará registrada no histórico de segurança.", confirmLabel: "Excluir lançamento" }} loading={loading} close={() => setTransactionToDelete(null)} confirm={confirmDeleteTransaction} />}
         {goalToDelete && <ConfirmationModal confirmation={{ eyebrow: "Dinheiro separado", title: `Excluir “${goalToDelete.description}”?`, description: `${money(goalToDelete.amount)} serão retirados desta meta e voltarão ao seu saldo disponível.`, note: "Os demais objetivos e lançamentos não serão alterados.", confirmLabel: "Excluir meta" }} loading={loading} close={() => setGoalToDelete(null)} confirm={confirmDeleteGoal} />}
         {undoEntry && <div className="undo-bar" role="status"><span>Lançamento criado: {undoEntry.label}</span><button type="button" onClick={undoLastEntry} disabled={loading}>Desfazer</button></div>}
@@ -1251,29 +1271,6 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
         </div>
       )}
     </main>
-  );
-}
-
-function DueReminder({ transactions, open, setOpen, markPaid, snooze, loading, currentUserId, activeMode }) {
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-  const [snoozeItem, setSnoozeItem] = useState(null);
-  const [snoozeDate, setSnoozeDate] = useState(tomorrow);
-  const overdue = transactions.filter((item) => item.date < today).length;
-  if (!open) return <button type="button" className="due-reminder-fab" onClick={() => setOpen(true)} aria-label={`Ver ${transactions.length} pagamentos pendentes`}><CalendarClock size={21} /><strong>{transactions.length}</strong></button>;
-  return (
-    <aside className="due-reminder" aria-label="Lembretes de vencimento">
-      <div className="due-reminder-head"><span><CalendarClock size={21} /><span><strong>{overdue ? `${overdue} ${overdue === 1 ? "conta atrasada" : "contas atrasadas"}` : "Vencimentos de hoje"}</strong><small>Confirme o que já foi pago ou recebido.</small></span></span><button type="button" onClick={() => setOpen(false)} aria-label="Lembrar depois"><X size={17} /></button></div>
-      <div className="due-reminder-list">
-        {transactions.slice(0, 5).map((item) => {
-          const isOwner = String(item.createdBy || "") === String(currentUserId || "");
-          const responsible = String(item.responsibleName || "Responsável").trim().split(/\s+/)[0];
-          return <article key={item._id}><span><strong>{item.description}</strong><small>{activeMode === "couple" && <b>{responsible} · </b>}{item.date < today ? `Venceu em ${new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}` : "Vence hoje"}</small></span><em className={item.type === "receita" ? "income" : ""}>{item.type === "receita" ? "+" : "−"}{money(item.amount)}</em>{isOwner ? <div className="due-reminder-actions"><button type="button" disabled={loading} onClick={() => markPaid(item)}>{item.type === "receita" ? "Marcar recebido" : "Marcar pago"}</button><button type="button" className="pending-action" disabled={loading} onClick={() => { setSnoozeItem(item); setSnoozeDate(tomorrow); }}>Continuar pendente</button></div> : <button type="button" className="waiting-owner" disabled>Aguardando confirmação de {responsible}</button>}</article>;
-        })}
-      </div>
-      {transactions.length > 5 && <small className="due-reminder-more">Mais {transactions.length - 5} pendências no extrato.</small>}
-      <button type="button" className="due-reminder-later" onClick={() => setOpen(false)}>Fechar lembrete</button>
-      {snoozeItem && <div className="reminder-date-backdrop"><form className="reminder-date-modal" onSubmit={async (event) => { event.preventDefault(); await snooze(snoozeItem, snoozeDate); setSnoozeItem(null); }}><CalendarClock size={25} /><span className="eyebrow">Continuar pendente</span><h3>Quando deseja receber o lembrete novamente?</h3><p>{snoozeItem.description} continuará pendente.</p><label>Nova data do lembrete<input type="date" min={tomorrow} value={snoozeDate} onChange={(event) => setSnoozeDate(event.target.value)} required /></label><div><button type="button" className="ghost-button" onClick={() => setSnoozeItem(null)}>Cancelar</button><button disabled={loading}>{loading ? "Salvando..." : "Agendar lembrete"}</button></div></form></div>}
-    </aside>
   );
 }
 
@@ -1498,6 +1495,7 @@ function Lancamentos({ voiceOn = false, voiceDraft, dataReady = true, txForm, se
           <label className={txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"?"ocr-low":""}>Descrição<input value={txForm.description} onChange={(e) => { const description = e.target.value; const hint = !editingTransactionId && !txForm.category && !txForm.accountId ? suggestFromHistory(transactions, description, txForm.type) : null; setTxForm({ ...txForm, description, ...(hint ? { category: hint.category || txForm.category, accountId: hint.accountId || txForm.accountId } : {}) }); }} placeholder="Ex: mercado, salário" required maxLength={160} />{txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"&&<small>Confira este dado</small>}</label>
           <label className={txForm.origin==="photo"&&txForm.ocrConfidence?.amount==="low"?"ocr-low":""}>{txForm.editScope ? "Valor por parcela pendente" : isInstallment ? "Valor de cada parcela" : "Valor"}<input type="number" value={txForm.amount} onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })} placeholder="0,00" required min="0.01" max={MAX_MONEY} step="0.01" inputMode="decimal" />{txForm.origin==="photo"&&txForm.ocrConfidence?.amount==="low"&&<small>Confira este dado</small>}</label>
           <label className={txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"?"ocr-low":""}>Data / vencimento<input type="date" value={txForm.date} onChange={(e) => setTxForm({ ...txForm, date: e.target.value })} required />{txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"&&<small>Confira este dado</small>}</label>
+          {["despesa", "divida"].includes(txForm.type) && txForm.status === "pendente" && <fieldset className="reminder-days"><legend>Avisar antes do vencimento</legend>{REMINDER_OPTIONS.map((option) => { const chosen = txForm.reminderDays ?? DEFAULT_REMINDER_DAYS; return <label key={option.days} className="reminder-check"><input type="checkbox" checked={chosen.includes(option.days)} onChange={(e) => setTxForm({ ...txForm, reminderDays: e.target.checked ? [...chosen, option.days] : chosen.filter((day) => day !== option.days) })} />{option.label}</label>; })}</fieldset>}
           <label>Hora<input type="time" value={txForm.time||""} onChange={(e) => setTxForm({ ...txForm, time: e.target.value })} /></label>
           <label className={txForm.origin==="photo"&&txForm.ocrConfidence?.category==="low"?"ocr-low":""}>Categoria<select value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} required><option value="" disabled>Selecione uma categoria</option>{categories.map((category) => <option value={category} key={category}>{category}</option>)}</select>{txForm.origin==="photo"&&txForm.ocrConfidence?.category==="low"&&<small>Confira este dado</small>}</label>
           <label>Status<select value={txForm.status} onChange={(e) => setTxForm({ ...txForm, status: e.target.value })}><option value="pendente">Pendente</option><option value="pago">{txForm.type === "receita" ? "Recebido" : txForm.type === "meta" ? "Separado" : "Pago"}</option></select></label>

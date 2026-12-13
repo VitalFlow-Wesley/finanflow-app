@@ -293,3 +293,68 @@ test("acesso do assistente: gera chave mostrada uma vez e revoga",async({page,co
  await painel.getByRole("button",{name:"Revogar"}).click();
  await expect(painel.getByText(/Ainda não usada/)).toHaveCount(0);
 });
+
+// Fase 3: avisos de vencimento.
+async function lancarConta(page,description,{diasAteVencer=1,avisos}={}){
+ await nav(page,"Lançamentos");
+ const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
+ await page.getByRole("button",{name:/Lançamento manual/}).click();
+ const form=page.locator("form.transaction-form-panel");
+ await form.getByRole("combobox",{name:"Tipo",exact:true}).selectOption("despesa");
+ await form.getByLabel("Descrição",{exact:true}).fill(description);
+ await form.getByLabel("Valor",{exact:true}).fill("80");
+ const data=await page.evaluate(dias=>{const d=new Date();d.setDate(d.getDate()+dias);return d.toLocaleDateString("en-CA");},diasAteVencer);
+ await form.getByLabel("Data / vencimento",{exact:true}).fill(data);
+ await form.getByRole("combobox",{name:"Categoria",exact:true}).selectOption("Moradia");
+ await form.getByRole("combobox",{name:"Status",exact:true}).selectOption("pendente");
+ const grupo=form.getByRole("group",{name:"Avisar antes do vencimento"});
+ await expect(grupo).toBeVisible();
+ if(avisos){for(const rotulo of ["3 dias antes","1 dia antes","No dia"]){const caixa=grupo.getByLabel(rotulo);if((await caixa.isChecked())!==avisos.includes(rotulo))await caixa.setChecked(avisos.includes(rotulo));}}
+ await form.getByRole("button",{name:"Salvar lançamento",exact:true}).click();
+ await expect(form).not.toBeVisible({timeout:10000});
+}
+const aviso=page=>page.getByRole("complementary",{name:"Lembretes de vencimento"});
+test("conta que vence amanhã: aviso na tela inicial, marcar como pago com confirmação e '✓ Salvo'",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"reminders");await useActor(context,fixture);
+ await page.goto("/");
+ await lancarConta(page,"Internet do aviso",{diasAteVencer:1});
+ await nav(page,"Resumo");
+ await expect(aviso(page)).toContainText("Internet do aviso");
+ await expect(aviso(page)).toContainText("Vence amanhã");
+ await aviso(page).locator("article",{hasText:"Internet do aviso"}).getByRole("button",{name:"Marcar pago"}).click();
+ const dialogo=page.getByRole("alertdialog");
+ await expect(dialogo).toContainText("Marcar “Internet do aviso” como pago?");
+ await dialogo.getByRole("button",{name:"Marcar pago"}).click();
+ await expect(aviso(page).getByText("✓ Salvo")).toBeVisible({timeout:5000});
+ await expect(aviso(page).getByText("Internet do aviso")).toHaveCount(0,{timeout:8000});
+});
+test("aviso configurável por lançamento: só 'No dia' não avisa na véspera",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"reminders");await useActor(context,fixture);
+ await page.goto("/");
+ await lancarConta(page,"Seguro só no dia",{diasAteVencer:1,avisos:["No dia"]});
+ await nav(page,"Resumo");
+ await expect(page.getByText("Seguro só no dia")).toHaveCount(0);
+});
+test("aviso do aparelho: no máximo um por dia; se bloqueado, o aviso no app segue",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"reminders");await useActor(context,fixture);
+ await page.addInitScript(()=>{class N{constructor(title,options){const list=JSON.parse(localStorage.getItem("__notes")||"[]");list.push({title,body:options?.body});localStorage.setItem("__notes",JSON.stringify(list));}static requestPermission(){return Promise.resolve("granted");}}N.permission="granted";window.Notification=N;try{navigator.serviceWorker.getRegistration=async()=>undefined;}catch{}});
+ await page.goto("/");
+ await lancarConta(page,"Água do aparelho",{diasAteVencer:0});
+ await nav(page,"Resumo");
+ await expect(aviso(page)).toContainText("Água do aparelho");
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("__notes")||"[]").length),{timeout:8000}).toBe(1);
+ await page.reload();
+ await expect(aviso(page)).toContainText("Água do aparelho");
+ await page.waitForTimeout(800);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("__notes")||"[]").length)).toBe(1);
+ await expect(aviso(page)).toContainText("não é push");
+});
+test("aparelho bloqueou notificações: mostra o aviso no app mesmo assim",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"reminders");await useActor(context,fixture);
+ await page.addInitScript(()=>{class N{static requestPermission(){return Promise.resolve("denied");}}N.permission="denied";window.Notification=N;});
+ await page.goto("/");
+ await lancarConta(page,"Luz bloqueada",{diasAteVencer:0});
+ await nav(page,"Resumo");
+ await expect(aviso(page)).toContainText("Luz bloqueada");
+ await expect(aviso(page)).toContainText("bloqueou notificações");
+});

@@ -1,7 +1,7 @@
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, Target, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
@@ -39,7 +39,7 @@ const transactionCategories = {
 };
 const menu = [
   { label: "Início", shortLabel: "Início", icon: House },
-  { label: "Lançamentos", shortLabel: "Lançar", icon: ArrowLeftRight },
+  { label: "Lançamentos", shortLabel: "Lançar", icon: ListChecks },
   { label: "Contas", shortLabel: "Contas", icon: CreditCard },
   { label: "Planejamento", shortLabel: "Planejar", icon: TrendingUp },
   { label: "Relatórios", shortLabel: "Relatórios", icon: ChartPie },
@@ -50,8 +50,12 @@ function BottomBar({ activeMenu, go, openNew, features, isAdmin, goAdmin }) {
   const [more, setMore] = useState(false);
   const on = (label) => activeMenu === label ? " active" : "";
   const pick = (fn) => () => { setMore(false); fn(); };
-  const extra = [["Lançamentos", ArrowLeftRight], ["Contas", CreditCard], ["Casal", HeartHandshake, "Espaço do casal"], ["Configurações", Settings]];
-  if (features.assistente === true) extra.splice(2, 0, ["Assistente", Sparkles]);
+  // Resumo, Lançamentos, Contas e Mais. O restante mora no "Mais".
+  const extra = [];
+  if (features.planejamento !== false) extra.push(["Planejamento", TrendingUp]);
+  if (features.relatorios !== false) extra.push(["Relatórios", ChartPie]);
+  if (features.assistente === true) extra.push(["Assistente", Sparkles]);
+  extra.push(["Casal", HeartHandshake, "Espaço do casal"], ["Configurações", Settings]);
   return <>
     {more && <div className="more-sheet" role="dialog" aria-label="Mais opções" onClick={() => setMore(false)}><div onClick={(e) => e.stopPropagation()}>
       {extra.map(([label, Icon, text]) => <button key={label} type="button" className={activeMenu === label ? "active" : ""} onClick={pick(() => go(label))}><Icon size={20} aria-hidden="true" />{text || label}</button>)}
@@ -59,10 +63,10 @@ function BottomBar({ activeMenu, go, openNew, features, isAdmin, goAdmin }) {
     </div></div>}
     <nav className="bottom-bar" aria-label="Navegação principal">
       <button type="button" className={"bb" + on("Início")} onClick={pick(() => go("Início"))}><House size={22} aria-hidden="true" /><span>Resumo</span></button>
-      {features.planejamento !== false ? <button type="button" className={"bb" + on("Planejamento")} onClick={pick(() => go("Planejamento"))}><TrendingUp size={22} aria-hidden="true" /><span>Planejamento</span></button> : <i />}
+      <button type="button" className={"bb" + on("Lançamentos")} onClick={pick(() => go("Lançamentos"))}><ListChecks size={22} aria-hidden="true" /><span>Lançamentos</span></button>
       <button type="button" className="bb bb-new" aria-label="Adicionar novo lançamento" onClick={pick(openNew)}><span><Plus size={28} strokeWidth={3} aria-hidden="true" /></span><small>Novo</small></button>
-      {features.relatorios !== false ? <button type="button" className={"bb" + on("Relatórios")} onClick={pick(() => go("Relatórios"))}><ChartPie size={22} aria-hidden="true" /><span>Relatórios</span></button> : <i />}
-      <button type="button" className={"bb" + (["Lançamentos", "Contas", "Assistente", "Casal", "Configurações"].includes(activeMenu) ? " active" : "")} aria-expanded={more} onClick={() => setMore(!more)}><Ellipsis size={22} aria-hidden="true" /><span>Mais</span></button>
+      <button type="button" className={"bb" + on("Contas")} onClick={pick(() => go("Contas"))}><Wallet size={22} aria-hidden="true" /><span>Contas</span></button>
+      <button type="button" className={"bb" + (["Planejamento", "Relatórios", "Assistente", "Casal", "Configurações"].includes(activeMenu) ? " active" : "")} aria-expanded={more} onClick={() => setMore(!more)}><Ellipsis size={22} aria-hidden="true" /><span>Mais</span></button>
     </nav>
   </>;
 }
@@ -149,6 +153,7 @@ export default function App() {
   const duplicateAcknowledged = useRef(false);
   const savingTransaction = useRef(false);
   const voiceDraft = useRef(null);
+  const autoVoice = useRef(false);
   const closeFormTimer = useRef(0);
   const [undoEntry, setUndoEntry] = useState(null);
   const [goalForm, setGoalForm] = useState({ description: "", amount: "" });
@@ -961,8 +966,8 @@ export default function App() {
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} />
-        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
-        {activeMenu === "Lançamentos" && <Lancamentos voiceOn={platformFeatures.lancamento_por_voz === true} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
+        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} onNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} onVoice={platformFeatures.lancamento_por_voz === true ? () => { autoVoice.current = true; setActiveMenu("Lançamentos"); } : undefined} />}
+        {activeMenu === "Lançamentos" && <Lancamentos voiceOn={platformFeatures.lancamento_por_voz === true} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}
@@ -1237,10 +1242,55 @@ function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hide
   );
 }
 
-function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode }) {
+function dueSoon(transactions) {
+  const base = new Date(`${today}T12:00:00`);
+  const tomorrow = new Date(base.getTime() + 86_400_000).toLocaleDateString("en-CA");
+  return transactions
+    .filter((item) => (item.type === "despesa" || item.type === "divida") && item.status === "pendente" && (item.date === today || item.date === tomorrow))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .map((item) => ({ ...item, when: item.date === today ? "Hoje" : "Amanhã" }));
+}
+
+function HomeHero({ transactions, onNew, onVoice }) {
+  const dues = dueSoon(transactions);
+  return (
+    <section className="home-hero" aria-label="Resumo do dia">
+      <div className="hero-quick" aria-label="Lançamento rápido">
+        <button type="button" className="hero-btn primary" onClick={onNew}><Plus size={18} aria-hidden="true" />Novo lançamento</button>
+        {onVoice && <button type="button" className="hero-btn" onClick={onVoice}><Mic size={18} aria-hidden="true" />Falar gasto</button>}
+      </div>
+      <div className="hero-dues">
+        <h2><CalendarClock size={18} aria-hidden="true" />Vencimentos de hoje e amanhã</h2>
+        {dues.length ? <ul>{dues.map((item) => <li key={item._id}><span className="due-when">{item.when}</span><strong>{item.description}</strong><b>{money(item.amount)}</b></li>)}</ul> : <p>Nada vence hoje nem amanhã.</p>}
+      </div>
+    </section>
+  );
+}
+
+function HomeGoalsCouple({ transactions, setActiveMenu, activeMode, coupleSpace, coupleReady }) {
+  const goals = transactions.filter((item) => item.type === "meta").slice(0, 3);
+  return (
+    <section className="home-split">
+      <article className="panel home-goals">
+        <div className="panel-head"><div><span className="eyebrow">Dinheiro separado</span><h2>Metas</h2></div><button type="button" className="text-action" onClick={() => setActiveMenu("Planejamento")}>Ver metas</button></div>
+        {goals.length ? <ul>{goals.map((item) => <li key={item._id}><Target size={18} aria-hidden="true" /><span>{item.description}</span><strong>{money(item.amount)}</strong></li>)}</ul> : <p className="home-empty">Nenhuma meta ainda. Crie uma no Planejamento.</p>}
+      </article>
+      <article className="panel home-couple">
+        <div className="panel-head"><div><span className="eyebrow">Espaço do casal</span><h2>{coupleReady ? "Casal ativo" : coupleSpace ? "Convite pendente" : "Modo casal"}</h2></div></div>
+        <p className="home-empty">{coupleReady ? (activeMode === "couple" ? "Você está vendo o espaço compartilhado." : "O espaço compartilhado está pronto para usar.") : coupleSpace ? "Aguardando a outra pessoa aceitar o convite." : "Organize as contas a dois, cada um com a sua parte."}</p>
+        <button type="button" className="text-action" onClick={() => setActiveMenu("Casal")}><HeartHandshake size={16} aria-hidden="true" />{coupleReady ? "Abrir espaço do casal" : coupleSpace ? "Ver convite" : "Conhecer o modo casal"}</button>
+      </article>
+    </section>
+  );
+}
+
+function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode, coupleSpace, coupleReady, onNew, onVoice }) {
   const hasNegativeFreeBalance = hasData && summary.free < 0;
   return (
     <>
+      <HomeHero transactions={transactions} onNew={onNew} onVoice={onVoice} />
+      <RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />
+      <HomeGoalsCouple transactions={transactions} setActiveMenu={setActiveMenu} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} />
       <section className="stats-grid">
         <StatCard title="Saldo atual" value={hasData ? money(summary.balance) : "Aguardando dados"} text="Contas cadastradas no espaço atual" tone="cyan" />
         <StatCard title="Vale-refeição" value={hasData ? money(summary.mealBalance) : "Aguardando dados"} text="Uso exclusivo em alimentação" tone="green" />
@@ -1254,7 +1304,6 @@ function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, select
 
       <section className="dashboard-grid">
         <MonthlyOverview transactions={transactions} selectedMonthKey={selectedMonthKey} />
-        <RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />
       </section>
 
       <section className="quick-start panel">
@@ -1323,10 +1372,11 @@ function QuickEntry({ transactions, onPick, onVoice }) {
   );
 }
 
-function Lancamentos({ voiceOn = false, voiceDraft, dataReady = true, txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
+function Lancamentos({ voiceOn = false, autoVoice, voiceDraft, dataReady = true, txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
   const savedTransaction = useSaved("transaction");
   const [voiceNote, setVoiceNote] = useState("");
   const [entryMode, setEntryMode] = useState("choice");
+  useEffect(() => { if (autoVoice?.current && voiceOn) { autoVoice.current = false; setTxForm(createTransactionForm()); setEditingTransactionId(""); setEntryMode("voice"); setFormOpen(true); } }, []); // atalho "Falar gasto" da tela inicial
   const [receiptPreview, setReceiptPreview] = useState("");
   const [receiptNotice, setReceiptNotice] = useState("");
   useEffect(()=>{ if(editingTransactionId) setEntryMode("manual"); },[editingTransactionId]);
@@ -1648,7 +1698,7 @@ function RecentTransactions({ transactions, setActiveMenu, selectedMonthKey, act
     .filter((item) => item.type !== "meta" && String(item.date || "").slice(0, 7) === selectedMonthKey)
     .sort((left, right) => String(right.createdAt || "").localeCompare(String(left.createdAt || "")) || String(right.date || "").localeCompare(String(left.date || "")))
     .slice(0, 5);
-  const icons = { receita: ArrowDownLeft, despesa: ArrowUpRight, divida: ReceiptText, meta: TrendingUp };
+  const icons = { receita: TrendingUp, despesa: TrendingDown, divida: ReceiptText, meta: Target };
   const categoryIcons = { renda: Banknote, alimentação: ShoppingCart, alimentacao: ShoppingCart, transporte: Fuel, assinaturas: Music2, lazer: Music2, restaurante: Utensils };
   return (
     <section className={`panel recent-panel ${recent.length <= 1 ? "is-sparse" : ""}`}>
@@ -1703,10 +1753,11 @@ function InviteAccept({ invite, loading, message, acceptInvite }) {
 }
 
 function StatCard({ title, value, text, tone }) {
-  const icons = { cyan: balanceWalletIcon, green: incomeWalletIcon, yellow: commitmentsCalendarIcon, spent: commitmentsCalendarIcon, blue: safeShieldIcon, red: safeShieldIcon };
+  const icons = { cyan: Wallet, green: TrendingUp, yellow: CalendarClock, spent: Check, blue: ShieldCheck, red: ShieldCheck };
+  const Icon = icons[tone] || Wallet;
   return (
     <article className={`stat-card ${tone}`}>
-      <span className="stat-icon"><img src={icons[tone] || balanceWalletIcon} alt="" aria-hidden="true" /></span>
+      <span className="stat-icon"><Icon size={22} aria-hidden="true" /></span>
       <div className="stat-card-copy">
         <span className="stat-card-label">{title}</span>
         <strong>{value}</strong>

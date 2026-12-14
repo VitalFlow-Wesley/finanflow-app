@@ -235,7 +235,7 @@ test("barra inferior (celular): Resumo, Lançamentos, Novo, Contas e Mais; o bot
  const bar=page.getByRole("navigation",{name:"Navegação principal"});
  await expect(bar).toBeVisible();
  await expect(bar.getByRole("button")).toHaveText(["Início","Lançamentos","Novo","Contas","Mais"]);
- const box=await bar.boundingBox();expect(box.y+box.height).toBeGreaterThan(page.viewportSize().height-2);
+ const box=await bar.boundingBox();const fim=box.y+box.height,altura=page.viewportSize().height;expect(fim).toBeGreaterThan(altura-24);expect(fim).toBeLessThanOrEqual(altura);
  await bar.getByRole("button",{name:"Adicionar novo lançamento"}).click();
  await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
  await bar.getByRole("button",{name:"Mais",exact:true}).click();

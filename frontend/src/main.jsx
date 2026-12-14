@@ -16,6 +16,7 @@ import "./repaginacao.css";
 import "./identidade.css";
 import "./vidro.css";
 import "./contraste.css";
+import "./escuro.css";
 import { resolveBrand } from "./orion-tokens.js";
 
 // ORION fica desligado por padrão. Prévia: abrir /?brand=orion (volta ao normal com /?brand=finanflow).

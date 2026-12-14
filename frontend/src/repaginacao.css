@@ -205,3 +205,6 @@ html body #root .hero .balance-focus.negative .privacy-toggle { background: rgba
 html body #root .hero .balance-focus .balance-label { justify-content: flex-start !important; text-align: left !important; }
 html body #root .hero .balance-focus .balance-label span { text-align: left !important; }
 html body #root .hero .balance-focus .privacy-toggle { border: 1px solid rgba(255, 255, 255, .25) !important; }
+
+/* ===== Respiro entre o cartão de boas-vindas/saldo e a barra "Novo lançamento" ===== */
+html body #root .home-hero { margin-top: 16px !important; }

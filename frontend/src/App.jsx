@@ -11,6 +11,7 @@ import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransactio
 import { getCoupleMenuState } from "./space-menu.js";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, getApiUrl, money, moneyOrWaiting, monthDate, monthLabel, readStoredUser, api, today } from "./app-shared.js";
 import FinanFlowMark from "./FinanFlowMark.jsx";
+import { signalAppReady } from "./Splash.jsx";
 import OrionBrand from "./OrionBrand.jsx";
 import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
@@ -880,6 +881,9 @@ export default function App() {
       setLoading(false);
     }
   }
+
+  const sessionReady = Boolean(user) || (meChecked && googleChecked);
+  useEffect(() => { if (sessionReady) signalAppReady(); }, [sessionReady]);
 
   if (!user && !(meChecked && googleChecked)) {
     return <div className="boot-loading" role="status" aria-live="polite"><span className="boot-spinner" aria-hidden="true" /><span className="boot-sr">Carregando…</span></div>;

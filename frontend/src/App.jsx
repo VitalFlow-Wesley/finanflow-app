@@ -1243,7 +1243,7 @@ function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hide
       </div>
       <div className={`balance-focus ${hasNegativeFreeBalance ? "negative" : ""}`}>
         <div className="balance-label"><span>Saldo livre seguro</span></div>
-        <div className="balance-value"><button type="button" className="privacy-toggle" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={17} /> : <Eye size={17} />}</button><strong className={hasData ? undefined : "no-data"}>{hasData ? money(summary.free) : "Aguardando dados"}</strong></div>
+        <div className="balance-value"><button type="button" className="privacy-toggle" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={17} /> : <Eye size={17} />}</button><strong className={hasData ? undefined : "no-data"}>{!hasData ? "Aguardando dados" : summary.free < 0 ? <><span className="balance-sign" aria-hidden="true">−</span>{money(Math.abs(summary.free))}</> : money(summary.free)}</strong></div>
         <small>{hasNegativeFreeBalance ? "Atenção: compromissos acima do saldo disponível." : "Protegido pela sua reserva financeira."}</small>
       </div>
       {activeMenu === "Início" && onIndividual && <div className="scope-pills" role="group" aria-label="Espaço financeiro">

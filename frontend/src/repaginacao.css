@@ -187,3 +187,21 @@ html body #root .admin-more-menu button,
 html body #root .admin-shell .admin-more-menu button { background: var(--ff-surface) !important; color: var(--ff-green) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; font-weight: 600 !important; justify-content: flex-start !important; white-space: nowrap !important; }
 html body #root .admin-more-menu button svg { color: var(--ff-green) !important; stroke: var(--ff-green) !important; }
 html body #root .admin-more-menu button:hover, html body #root .admin-more-menu button:focus-visible { background: var(--ff-green-soft) !important; }
+
+/* ===== Cartão de saldo: caixa organizada (PR separada) ===== */
+html body #root .hero .balance-focus { display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; gap: 6px !important; height: auto !important; min-height: 0 !important; padding: 16px 18px !important; text-align: left !important; }
+html body #root .hero .balance-focus .balance-label { max-width: 100% !important; position: static !important; width: 100% !important; margin: 0 !important; }
+html body #root .hero .balance-focus .balance-label span { display: block !important; white-space: nowrap !important; line-height: 1.2 !important; }
+html body #root .hero .balance-focus .balance-value { grid-column: auto !important; grid-row: auto !important; justify-content: flex-start !important; display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 10px !important; width: 100% !important; min-width: 0 !important; margin: 0 !important; }
+html body #root .hero .balance-focus .balance-value strong { max-width: none !important; position: static !important; flex: 1 1 auto !important; min-width: 0 !important; margin: 0 !important; font-size: clamp(1.8rem, 7.5vw, 2.5rem) !important; line-height: 1.1 !important; }
+html body #root .hero .balance-focus .privacy-toggle { flex: 0 0 36px !important; width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; padding: 0 !important; margin: 0 !important; display: inline-grid !important; place-items: center !important; align-self: center !important; }
+html body #root .hero .balance-focus small { max-width: 100% !important; position: static !important; display: block !important; width: 100% !important; margin: 0 !important; font-size: .72rem !important; line-height: 1.3 !important; grid-area: auto !important; }
+/* Saldo negativo: vermelho de alerta, sem exagero */
+html body #root .hero .balance-focus.negative { background: linear-gradient(145deg, #8c2a24 0%, #6a1f1a 100%) !important; border-bottom: 4px solid #d9645a !important; }
+html body #root .hero .balance-focus.negative .balance-label span { color: #f6d9d5 !important; }
+html body #root .hero .balance-focus.negative small { color: #f6d9d5 !important; font-weight: 600 !important; }
+html body #root .hero .balance-focus.negative .privacy-toggle { background: rgba(255, 255, 255, .14) !important; color: #fff !important; }
+@media (min-width: 721px) { html body #root .hero .balance-focus { width: 330px !important; min-width: 300px !important; } html body #root .hero .balance-focus .balance-value strong { font-size: clamp(1.7rem, 2.2vw, 2.2rem) !important; } }
+html body #root .hero .balance-focus .balance-label { justify-content: flex-start !important; text-align: left !important; }
+html body #root .hero .balance-focus .balance-label span { text-align: left !important; }
+html body #root .hero .balance-focus .privacy-toggle { border: 1px solid rgba(255, 255, 255, .25) !important; }

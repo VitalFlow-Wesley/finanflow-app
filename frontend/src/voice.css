@@ -11,3 +11,20 @@ html body #root .voice-entry button.voice-build { min-height: 52px; border: 0 !i
 html body #root .voice-entry button.voice-build:disabled { opacity: .5; }
 .voice-from { margin: 0 0 4px; padding: 12px 14px; border-radius: 14px; background: #e8f7ef; color: #173a31; line-height: 1.45; }
 .voice-from{margin-bottom:14px!important}
+
+/* Ajuda do microfone negado */
+html body #root .voice-entry button.voice-notice-button { display: grid; gap: 6px; width: 100%; text-align: left; border: 1px solid #f0cf9a !important; background: #fff4e5 !important; color: #7a4a00 !important; cursor: pointer; font: inherit; font-weight: 400; box-shadow: none; }
+html body #root .voice-entry button.voice-notice-button span { color: #7a4a00 !important; }
+html body #root .voice-entry button.voice-notice-button strong { display: inline-flex; align-items: center; gap: 6px; color: #0a5a40 !important; font-size: .92rem; text-decoration: underline; }
+html body #root .voice-entry button.voice-mic.is-ready { box-shadow: 0 0 0 4px rgba(52, 210, 123, .35); }
+html body .voice-help-backdrop { position: fixed; inset: 0; z-index: 3000; display: grid; align-items: end; justify-items: center; background: rgba(4, 24, 15, .55); }
+html body .voice-help { width: min(100%, 520px); max-height: 92vh; overflow-y: auto; box-sizing: border-box; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #fff; color: #173a31; display: grid; gap: 12px; }
+html body .voice-help-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html body .voice-help-head h3 { margin: 0; font-size: 1.2rem; color: #0a5a40; }
+html body .voice-help-lead, html body .voice-help-note { margin: 0; line-height: 1.45; color: #4d6a5e; font-size: .95rem; }
+html body .voice-help-warn { margin: 0; padding: 12px 14px; border-radius: 14px; background: #fde8e6; color: #7a1c15; line-height: 1.45; font-weight: 700; }
+html body .voice-help-tabs { display: flex; gap: 8px; }
+html body .voice-help .voice-help-tabs button { flex: 1; min-height: 44px; border: 1px solid #cfe5d8 !important; border-radius: 12px; background: #f4faf6 !important; color: #173a31 !important; font-weight: 700; cursor: pointer; box-shadow: none; }
+html body .voice-help .voice-help-tabs button.is-active { background: #0a5a40 !important; color: #fff !important; border-color: #0a5a40 !important; }
+html body .voice-help-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; line-height: 1.45; font-size: 1rem; color: #173a31; }
+html body .voice-help button.voice-help-retry { min-height: 52px; border: 0 !important; border-radius: 14px; background: #34d27b !important; color: #04180f !important; font-weight: 800; font-size: 1rem; cursor: pointer; }

@@ -89,8 +89,11 @@ const couponStatusLabel = {
   EXPIRED: "Expirado",
   DISABLED: "Desativado",
 };
-const date = (v) =>
-  v ? new Intl.DateTimeFormat("pt-BR").format(new Date(v)) : "—";
+const date = (v) => {
+  if (!v) return "—";
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("pt-BR").format(d);
+};
 const localDateTime = (value) =>
   value ? new Date(value).toISOString().slice(0, 16) : "";
 const download = (name, data, type = "json") => {
@@ -2686,7 +2689,7 @@ function GenericTable({ items, columns }) {
         <div key={x._id}>
           {columns.map((c) => (
             <span key={c}>
-              {c.toLowerCase().includes("at")
+              {/At$/.test(c)
                 ? date(x[c])
                 : String(x[c] ?? "—")}
             </span>

@@ -225,3 +225,23 @@ html body #root .admin-shell, html body #root .admin-workspace { padding-bottom:
 /* 4. Botão central "Novo": nome inteiro visível, acima do círculo */
 html body #root .bottom-bar .bb.bb-new { overflow: visible !important; }
 html body #root .bottom-bar .bb.bb-new > small { display: block !important; position: relative !important; z-index: 2 !important; margin-top: 8px !important; line-height: 1.1 !important; font-size: .68rem !important; font-weight: 700 !important; color: var(--ff-green) !important; overflow: visible !important; }
+
+/* ---- Valores à direita, como extrato bancário (só visual) ----
+   Números alinhados pela borda direita e com algarismos de largura fixa, para os centavos
+   ficarem um embaixo do outro. Cartões de resumo (KPIs) não são listas e ficam como estão. */
+html body #root .recent-item .recent-value,
+html body #root .largest-expense-list > div > em,
+html body #root .data-row > strong, html body #root .data-row > em,
+html body #root .due-list li b, html body #root .home-goals li strong,
+html body #root .multi-statement li em, html body #root .recent-summary strong,
+html body #root .transaction-row .transaction-value em {
+  text-align: right !important; font-variant-numeric: tabular-nums;
+}
+html body #root .recent-item { grid-template-columns: 40px minmax(0, 1fr) minmax(96px, auto) !important; }
+html body #root .recent-item .recent-value { justify-self: end; }
+/* Lançamentos: caixa do valor com largura única, conteúdo encostado à direita */
+html body #root .transaction-row .transaction-value { min-width: 132px !important; align-items: flex-end !important; justify-content: center !important; text-align: right !important; justify-self: end; }
+html body #root .transaction-row .transaction-value .transaction-status { align-self: flex-end; }
+html body #root .transaction-row .transaction-value em { display: block; width: 100%; }
+html body #root .transaction-row .transaction-value small { align-self: flex-end; text-align: right; }
+@media (max-width: 720px) { html body #root .transaction-row .transaction-value { min-width: 124px !important; } }

@@ -10,6 +10,7 @@ import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alread
 import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransaction, suggestFromHistory, templateToForm } from "./quick-entry.js";
 import { getCoupleMenuState } from "./space-menu.js";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, getApiUrl, money, moneyOrWaiting, monthDate, monthLabel, readStoredUser, api, today } from "./app-shared.js";
+import FinanFlowMark from "./FinanFlowMark.jsx";
 import OrionBrand from "./OrionBrand.jsx";
 import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
@@ -905,9 +906,7 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand">
           {document.documentElement.dataset.brand === "orion" ? <OrionBrand /> : (<>
-          <div className="brand-icon" aria-hidden="true">
-            <svg viewBox="0 0 64 44" role="presentation"><path d="M3 14c12 7 20 7 31 0S51 7 61 10" /><path d="M3 24c12 7 20 7 31 0s17-7 27-4" /><path d="M3 34c12 7 20 7 31 0s17-7 27-4" /></svg>
-          </div>
+          <div className="brand-icon" aria-hidden="true"><FinanFlowMark size={40} /></div>
           <div>
             <strong>FinanFlow</strong>
             <span>Sua vida financeira em fluxo.</span>
@@ -1114,7 +1113,7 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
     <main className="login-shell">
       <section className="login-hero">
         <div className="login-logo">
-          <svg viewBox="0 0 64 44" aria-hidden="true"><path d="M3 14c12 7 20 7 31 0S51 7 61 10" /><path d="M3 24c12 7 20 7 31 0s17-7 27-4" /><path d="M3 34c12 7 20 7 31 0s17-7 27-4" /></svg>
+          <FinanFlowMark size={52} />
           <strong>FinanFlow</strong>
         </div>
         <ul>
@@ -1514,7 +1513,7 @@ function Contas({ accounts, setAccounts, updateAccount, summary, activeMode, loa
           <div><span className="eyebrow">Conta automática</span><h2>{activeMode === "couple" ? "Conta conjunta" : "Conta principal"}</h2></div>
           <span className="automatic-badge"><span />Atualização automática</span>
         </div>
-        <div className="primary-balance">
+        <div className={`primary-balance ${summary.balance < 0 ? "negative" : ""}`}>
           <span>Saldo disponível agora</span>
           <strong>{money(summary.balance)}</strong>
           <small>Receitas recebidas entram; despesas, dívidas e valores separados saem automaticamente.</small>

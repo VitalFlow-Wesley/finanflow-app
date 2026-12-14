@@ -1,0 +1,33 @@
+/* ===== Barra inferior "liquid glass" dourada ===== */
+@media (max-width: 720px) {
+  html body #root .bottom-bar {
+    left: 10px !important; right: 10px !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    padding: 6px 4px !important;
+    border: 1px solid rgba(219, 182, 115, .85) !important;
+    border-radius: 28px !important;
+    background: linear-gradient(180deg, rgba(255, 248, 236, .78), rgba(249, 234, 216, .66)) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow: 0 10px 30px rgba(3, 48, 38, .16), inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 0 0 1px rgba(219, 182, 115, .18) !important;
+  }
+  html body #root .bottom-bar .bb { color: #3E5148 !important; border-radius: 18px !important; }
+  html body #root .bottom-bar .bb.active { color: #033026 !important; font-weight: 800 !important; background: rgba(219, 182, 115, .32) !important; box-shadow: inset 0 0 0 1px rgba(219, 182, 115, .75) !important; }
+  html body #root .bottom-bar .bb.active::before { display: none !important; }
+  html body #root .bottom-bar .bb.bb-new { background: transparent !important; box-shadow: none !important; }
+  html body #root .more-sheet > div { bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
+  html body #root .main-content { padding-bottom: calc(220px + env(safe-area-inset-bottom)) !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html body #root .bottom-bar { background: rgba(249, 234, 216, .96) !important; }
+}
+
+/* ===== Abertura animada ===== */
+.ff-splash { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; background: #F9EAD8; pointer-events: none; opacity: 1; transition: opacity .2s ease; }
+.ff-splash.out { opacity: 0; }
+.ff-splash-mark { animation: ff-splash-in .55s cubic-bezier(.2, .8, .2, 1) both; filter: drop-shadow(0 10px 22px rgba(3, 48, 38, .25)); }
+.ff-splash-mark::after { content: ""; position: absolute; inset: -18px; border-radius: 50%; border: 2px solid rgba(219, 182, 115, .7); animation: ff-splash-ring .9s ease-out .15s both; }
+.ff-splash-mark { position: relative; }
+@keyframes ff-splash-in { from { opacity: 0; transform: scale(.78); } to { opacity: 1; transform: scale(1); } }
+@keyframes ff-splash-ring { from { opacity: .9; transform: scale(.7); } to { opacity: 0; transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .ff-splash { display: none; } }

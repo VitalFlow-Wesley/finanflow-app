@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
+import Splash from "./Splash.jsx";
 import "./styles.css";
 import "./layout-fix.css";
 import "./product-fix.css";
@@ -13,6 +14,8 @@ import "./login.css";
 import "./feedback.css";
 import "./repaginacao.css";
 import "./identidade.css";
+import "./vidro.css";
+import "./contraste.css";
 import { resolveBrand } from "./orion-tokens.js";
 
 // ORION fica desligado por padrão. Prévia: abrir /?brand=orion (volta ao normal com /?brand=finanflow).
@@ -35,6 +38,7 @@ if (brand === "orion") {
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <App />
+    <Splash />
   </React.StrictMode>
 );
 

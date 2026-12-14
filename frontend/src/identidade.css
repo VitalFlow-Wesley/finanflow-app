@@ -5,13 +5,13 @@
   --ff-bg: #F9EAD8;
   --ff-surface: #FCF1E2;      /* cartões: creme um pouco mais claro, nunca branco */
   --ff-surface-2: #F3E2CB;    /* campos e faixas */
-  --ff-line: #E6CFA6;         /* linhas douradas suaves */
+  --ff-line: #C9A25A;         /* linhas douradas suaves */
   --ff-ink: #033026;
-  --ff-muted: #5F6F62;
+  --ff-muted: #364A40;
   --ff-green: #033026;
   --ff-green-deep: #021F18;
   --ff-green-soft: #EBDDBF;
-  --ff-gold: #A87F32;         /* dourado de texto (contraste) */
+  --ff-gold: #7D5A17;         /* dourado de texto (contraste) */
   --ff-gold-soft: #F1DEB7;
   --ff-red: #A33A2E;          /* vermelho contido */
   --ff-red-soft: #F6DDD6;
@@ -23,7 +23,7 @@
 html body, html body #root, html body .finanflow-app { background: #F9EAD8 !important; color: #033026; }
 
 /* Cabeçalho (topo no celular): creme, logo novo, sem faixa verde */
-html body #root .sidebar { background: #F9EAD8 !important; color: #033026 !important; box-shadow: none !important; border-bottom: 1px solid #E6CFA6 !important; border-radius: 0 !important; }
+html body #root .sidebar { background: #F9EAD8 !important; color: #033026 !important; box-shadow: none !important; border-bottom: 1px solid #C9A25A !important; border-radius: 0 !important; }
 html body #root .sidebar .brand strong, html body #root .sidebar .brand span { color: #033026 !important; }
 html body #root .brand-icon { background: transparent !important; box-shadow: none !important; border: 0 !important; width: auto !important; height: auto !important; display: grid; place-items: center; }
 html body #root .avatar, html body #root .profile-trigger .avatar { border-color: #DBB673 !important; background: #033026 !important; color: #DBB673 !important; }
@@ -59,21 +59,21 @@ html body #root .hero-btn svg { color: currentColor !important; }
 html body #root button.login-primary, html body #root .form button[type="submit"], html body #root .transaction-form-panel button[type="submit"], html body #root .initial-balance-form button { background: #033026 !important; color: #DBB673 !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
 
 /* Cartões, listas e campos: creme com fio dourado, sem branco puro */
-html body #root .panel, html body #root .hero-dues, html body #root .home-hero .hero-dues { background: #FCF1E2 !important; border: 1px solid #E6CFA6 !important; box-shadow: 0 1px 2px rgba(3, 48, 38, .05) !important; border-radius: 22px !important; }
+html body #root .panel, html body #root .hero-dues, html body #root .home-hero .hero-dues { background: #FCF1E2 !important; border: 1px solid #C9A25A !important; box-shadow: 0 1px 2px rgba(3, 48, 38, .05) !important; border-radius: 22px !important; }
 html body #root .recent-item .recent-icon { background: #F1DEB7 !important; color: #033026 !important; border-radius: 14px !important; }
 html body #root .recent-item.receita .recent-icon { background: #E3E8C9 !important; color: #033026 !important; }
 html body #root .recent-item .recent-value { color: #033026 !important; }
 html body #root .recent-item.despesa .recent-value, html body #root .recent-item.divida .recent-value { color: #A33A2E !important; }
 html body #root .recent-item.receita .recent-value { color: #033026 !important; }
 html body #root .panel-head .eyebrow, html body #root .eyebrow { color: #A87F32 !important; }
-html body #root input, html body #root select, html body #root textarea { background: #FBF3E6 !important; border: 1.5px solid #E6CFA6 !important; border-radius: 14px !important; color: #033026 !important; }
+html body #root input, html body #root select, html body #root textarea { background: #FBF3E6 !important; border: 1.5px solid #C9A25A !important; border-radius: 14px !important; color: #033026 !important; }
 html body #root input:focus, html body #root select:focus, html body #root textarea:focus { border-color: #DBB673 !important; box-shadow: 0 0 0 3px rgba(219, 182, 115, .35) !important; outline: 0 !important; }
 html body #root .primary-balance:not(.negative) { background: #033026 !important; }
 html body #root .primary-balance:not(.negative) span, html body #root .primary-balance:not(.negative) small { color: #E9D3A8 !important; }
 html body #root .primary-balance:not(.negative) strong { color: #DBB673 !important; }
 
 /* Barra inferior simples */
-html body #root .bottom-bar { background: #F9EAD8 !important; border-top: 1px solid #E6CFA6 !important; box-shadow: none !important; }
+html body #root .bottom-bar { background: #F9EAD8 !important; border-top: 1px solid #C9A25A !important; box-shadow: none !important; }
 html body #root .bottom-bar .bb { color: #5F6F62 !important; }
 html body #root .bottom-bar .bb.active { color: #033026 !important; }
 html body #root .bottom-bar .bb.active::before { background: #DBB673 !important; }
@@ -84,7 +84,7 @@ html body #root .login-shell { background: #F9EAD8 !important; }
 html body #root .login-hero { background: #F9EAD8 !important; color: #033026 !important; }
 html body #root .login-logo strong, html body #root .login-hero li { color: #033026 !important; }
 html body #root .login-hero li svg { background: #DBB673 !important; color: #033026 !important; }
-html body #root .login-sheet { background: #FCF1E2 !important; border-top: 1px solid #E6CFA6; }
+html body #root .login-sheet { background: #FCF1E2 !important; border-top: 1px solid #C9A25A; }
 html body #root button.login-secondary { background: #F9EAD8 !important; border: 1.5px solid #DBB673 !important; color: #033026 !important; border-radius: 999px !important; }
 html body #root .login-link, html body #root .login-sheet a { color: #A87F32 !important; }
 

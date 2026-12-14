@@ -208,3 +208,20 @@ html body #root .hero .balance-focus .privacy-toggle { border: 1px solid rgba(25
 
 /* ===== Respiro entre o cartão de boas-vindas/saldo e a barra "Novo lançamento" ===== */
 html body #root .home-hero { margin-top: 16px !important; }
+
+/* ===== Ajustes visuais (rodada 2) ===== */
+/* 1. Administração: foto do topo redonda, sem aro oval (o botão esticava na altura do cabeçalho) */
+html body #root .admin-mobile-header .admin-mobile-profile { align-self: center !important; flex: 0 0 46px !important; width: 46px !important; height: 46px !important; min-width: 46px !important; min-height: 46px !important; max-width: 46px !important; max-height: 46px !important; aspect-ratio: 1 / 1 !important; border-radius: 50% !important; padding: 2px !important; background: transparent !important; box-shadow: none !important; display: grid !important; place-items: center !important; }
+html body #root .admin-mobile-header .admin-mobile-profile .avatar { width: 42px !important; height: 42px !important; min-width: 42px !important; border-radius: 50% !important; overflow: hidden !important; }
+html body #root .admin-mobile-header .admin-mobile-profile .avatar img { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 50% !important; }
+html body #root .admin-mobile-header .admin-mobile-profile[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(255, 255, 255, .35) !important; }
+/* 2. Barra inferior da Administração: fundo sólido */
+html body #root .admin-mobile-nav { background: #fff !important; background-color: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; opacity: 1 !important; }
+/* 3. Respiro no fim da página para rolar até o último item inteiro */
+html { scroll-padding-bottom: 200px; }
+html body #root .main-content { padding-bottom: calc(210px + env(safe-area-inset-bottom)) !important; }
+html body #root .admin-shell, html body #root .admin-workspace { padding-bottom: calc(120px + env(safe-area-inset-bottom)) !important; }
+@media (min-width: 721px) { html body #root .main-content { padding-bottom: 40px !important; } html body #root .admin-shell, html body #root .admin-workspace { padding-bottom: 24px !important; } }
+/* 4. Botão central "Novo": nome inteiro visível, acima do círculo */
+html body #root .bottom-bar .bb.bb-new { overflow: visible !important; }
+html body #root .bottom-bar .bb.bb-new > small { display: block !important; position: relative !important; z-index: 2 !important; margin-top: 8px !important; line-height: 1.1 !important; font-size: .68rem !important; font-weight: 700 !important; color: var(--ff-green) !important; overflow: visible !important; }

@@ -5,7 +5,7 @@ import { actor, useActor, call, transaction, month, base } from "../financial-fi
 const cents=(valor)=>String(Math.round(Number(valor)*100));
 // Campo "de banco": clica, apaga dígito a dígito (sem depender de seleção) e digita os centavos tecla a tecla (o cursor fica sempre no fim; fill() não serve aqui).
 async function fillMoney(campo,valor){await campo.click();for(let i=0;i<20;i++)await campo.press("Backspace");await expect(campo).toHaveValue("");await campo.pressSequentially(cents(valor));}
-async function nav(page,name){if(page.viewportSize().width<=720&&name==="Início"){await page.getByRole("button",{name:"Resumo",exact:true}).click();return;}if(page.viewportSize().width<=720&&!["Lançamentos","Contas"].includes(name))await page.getByRole("button",{name:"Mais",exact:true}).click();await page.getByRole("button",{name,exact:true}).click();}
+async function nav(page,name){if(page.viewportSize().width<=720&&name==="Início"){await page.getByRole("button",{name:"Início",exact:true}).click();return;}if(page.viewportSize().width<=720&&!["Lançamentos","Contas"].includes(name))await page.getByRole("button",{name:"Mais",exact:true}).click();await page.getByRole("button",{name,exact:true}).click();}
 // O lembrete de vencimentos abre sozinho depois que os lançamentos carregam (a fixture de série tem parcela atrasada) e, no celular,
 // cobre botões do extrato. Um isVisible() pontual corre contra esse carregamento; o handler fecha o aviso sempre que ele aparecer
 // e bloquear uma ação, independente de quando renderizar.

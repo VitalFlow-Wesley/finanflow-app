@@ -1,0 +1,126 @@
+/* Nova identidade visual do FinanFlow. Só aparência (CSS + logo): nada de regra, dado ou API.
+   Camada final, importada depois de repaginacao.css. Para reverter, reverta a PR.
+   Cores da marca: fundo creme #F9EAD8, verde escuro #033026, dourado #DBB673. Nada todo branco, sem Pix/transferência. */
+:root {
+  --ff-bg: #F9EAD8;
+  --ff-surface: #FCF1E2;      /* cartões: creme um pouco mais claro, nunca branco */
+  --ff-surface-2: #F3E2CB;    /* campos e faixas */
+  --ff-line: #E6CFA6;         /* linhas douradas suaves */
+  --ff-ink: #033026;
+  --ff-muted: #5F6F62;
+  --ff-green: #033026;
+  --ff-green-deep: #021F18;
+  --ff-green-soft: #EBDDBF;
+  --ff-gold: #A87F32;         /* dourado de texto (contraste) */
+  --ff-gold-soft: #F1DEB7;
+  --ff-red: #A33A2E;          /* vermelho contido */
+  --ff-red-soft: #F6DDD6;
+  --ff-brand-gold: #DBB673;
+  --ff-radius: 22px;
+  --ff-radius-sm: 16px;
+  --ff-shadow: 0 1px 2px rgba(3, 48, 38, .06), 0 8px 22px rgba(3, 48, 38, .08);
+}
+html body, html body #root, html body .finanflow-app { background: #F9EAD8 !important; color: #033026; }
+
+/* Cabeçalho (topo no celular): creme, logo novo, sem faixa verde */
+html body #root .sidebar { background: #F9EAD8 !important; color: #033026 !important; box-shadow: none !important; border-bottom: 1px solid #E6CFA6 !important; border-radius: 0 !important; }
+html body #root .sidebar .brand strong, html body #root .sidebar .brand span { color: #033026 !important; }
+html body #root .brand-icon { background: transparent !important; box-shadow: none !important; border: 0 !important; width: auto !important; height: auto !important; display: grid; place-items: center; }
+html body #root .avatar, html body #root .profile-trigger .avatar { border-color: #DBB673 !important; background: #033026 !important; color: #DBB673 !important; }
+
+/* Início: saldo bem grande, direto sobre o creme (sem faixa verde nem caixa) */
+html body #root .hero { background: transparent !important; box-shadow: none !important; border: 0 !important; color: #033026 !important; padding-top: 8px !important; border-radius: 0 !important; }
+html body #root .hero::before, html body #root .hero::after { display: none !important; }
+html body #root .hero h1 { color: #033026 !important; font-size: 1.25rem !important; font-weight: 700 !important; margin: 0 !important; }
+html body #root .hero .eyebrow, html body #root .hero-copy p { display: none !important; }
+html body #root .hero-copy { gap: 10px !important; }
+html body #root .balance-focus { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 0 0 !important; min-height: 0 !important; color: #033026 !important; }
+html body #root .balance-focus::before, html body #root .balance-focus::after { display: none !important; }
+html body #root .balance-focus .balance-label span { display: inline-block !important; padding: 4px 12px !important; border-radius: 999px !important; background: #F1DEB7 !important; color: #033026 !important; border: 1px solid #DBB673; font-size: .74rem !important; letter-spacing: .04em !important; }
+html body #root .hero .balance-focus .balance-value { justify-content: flex-end !important; gap: 12px !important; margin: 6px 0 !important; }
+html body #root .hero .balance-focus .balance-value strong, html body #root .balance-focus .balance-value strong { color: #033026 !important; font-size: clamp(2.6rem, 13vw, 3.6rem) !important; letter-spacing: -.02em; line-height: 1; }
+html body #root .balance-focus small { color: #5F6F62 !important; font-size: .8rem !important; }
+html body #root .balance-focus .privacy-toggle { border: 1.5px solid #DBB673 !important; background: #FCF1E2 !important; color: #033026 !important; }
+/* Saldo negativo: vermelho contido, nunca verde */
+html body #root .balance-focus.negative { background: transparent !important; }
+html body #root .balance-focus.negative .balance-value strong { color: #A33A2E !important; }
+html body #root .balance-focus.negative small { color: #A33A2E !important; }
+html body #root .balance-focus.negative .balance-label span { background: #F6DDD6 !important; border-color: #D9A89E; color: #7C2A20 !important; }
+html body #root .primary-balance.negative { background: #F6DDD6 !important; border: 1px solid #D9A89E !important; box-shadow: none !important; }
+html body #root .primary-balance.negative span, html body #root .primary-balance.negative small { color: #7C2A20 !important; }
+html body #root .primary-balance.negative strong { color: #A33A2E !important; }
+html body #root .report-kpi.negative strong, html body #root .report-kpi.negative { color: #A33A2E !important; }
+
+/* Botões redondos */
+html body #root .hero-quick { gap: 12px !important; }
+html body #root .hero-btn { border-radius: 999px !important; min-height: 52px !important; border: 1.5px solid #DBB673 !important; background: #FCF1E2 !important; color: #033026 !important; box-shadow: none !important; font-weight: 700 !important; }
+html body #root .hero-btn.primary { background: #033026 !important; color: #DBB673 !important; border-color: #033026 !important; }
+html body #root .hero-btn svg { color: currentColor !important; }
+html body #root button.login-primary, html body #root .form button[type="submit"], html body #root .transaction-form-panel button[type="submit"], html body #root .initial-balance-form button { background: #033026 !important; color: #DBB673 !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
+
+/* Cartões, listas e campos: creme com fio dourado, sem branco puro */
+html body #root .panel, html body #root .hero-dues, html body #root .home-hero .hero-dues { background: #FCF1E2 !important; border: 1px solid #E6CFA6 !important; box-shadow: 0 1px 2px rgba(3, 48, 38, .05) !important; border-radius: 22px !important; }
+html body #root .recent-item .recent-icon { background: #F1DEB7 !important; color: #033026 !important; border-radius: 14px !important; }
+html body #root .recent-item.receita .recent-icon { background: #E3E8C9 !important; color: #033026 !important; }
+html body #root .recent-item .recent-value { color: #033026 !important; }
+html body #root .recent-item.despesa .recent-value, html body #root .recent-item.divida .recent-value { color: #A33A2E !important; }
+html body #root .recent-item.receita .recent-value { color: #033026 !important; }
+html body #root .panel-head .eyebrow, html body #root .eyebrow { color: #A87F32 !important; }
+html body #root input, html body #root select, html body #root textarea { background: #FBF3E6 !important; border: 1.5px solid #E6CFA6 !important; border-radius: 14px !important; color: #033026 !important; }
+html body #root input:focus, html body #root select:focus, html body #root textarea:focus { border-color: #DBB673 !important; box-shadow: 0 0 0 3px rgba(219, 182, 115, .35) !important; outline: 0 !important; }
+html body #root .primary-balance:not(.negative) { background: #033026 !important; }
+html body #root .primary-balance:not(.negative) span, html body #root .primary-balance:not(.negative) small { color: #E9D3A8 !important; }
+html body #root .primary-balance:not(.negative) strong { color: #DBB673 !important; }
+
+/* Barra inferior simples */
+html body #root .bottom-bar { background: #F9EAD8 !important; border-top: 1px solid #E6CFA6 !important; box-shadow: none !important; }
+html body #root .bottom-bar .bb { color: #5F6F62 !important; }
+html body #root .bottom-bar .bb.active { color: #033026 !important; }
+html body #root .bottom-bar .bb.active::before { background: #DBB673 !important; }
+html body #root .bottom-bar .bb.bb-new > span { background: #033026 !important; color: #DBB673 !important; box-shadow: 0 0 0 4px #DBB673, 0 8px 18px rgba(3, 48, 38, .25) !important; }
+
+/* Login */
+html body #root .login-shell { background: #F9EAD8 !important; }
+html body #root .login-hero { background: #F9EAD8 !important; color: #033026 !important; }
+html body #root .login-logo strong, html body #root .login-hero li { color: #033026 !important; }
+html body #root .login-hero li svg { background: #DBB673 !important; color: #033026 !important; }
+html body #root .login-sheet { background: #FCF1E2 !important; border-top: 1px solid #E6CFA6; }
+html body #root button.login-secondary { background: #F9EAD8 !important; border: 1.5px solid #DBB673 !important; color: #033026 !important; border-radius: 999px !important; }
+html body #root .login-link, html body #root .login-sheet a { color: #A87F32 !important; }
+
+/* logo: tamanho fixo, sem herdar estilos de svg antigos */
+html body #root .brand-icon svg.ff-mark { display: block; width: 40px; height: 45px; }
+html body #root .login-logo svg.ff-mark { display: block; width: 52px; height: 58px; }
+
+/* Início (celular): regras mais específicas que a camada anterior */
+html body #root section.hero h1, html body #root .hero .hero-copy h1 { color: #033026 !important; }
+html body #root .hero .balance-focus, html body #root .hero .balance-focus.negative { background: transparent !important; border: 0 !important; border-bottom: 0 !important; box-shadow: none !important; }
+html body #root .hero .balance-focus .balance-label span { color: #033026 !important; }
+html body #root .hero .balance-focus small { color: #5F6F62 !important; }
+html body #root .hero .balance-focus.negative .balance-value strong { color: #A33A2E !important; }
+html body #root .hero .balance-focus.negative small { color: #A33A2E !important; }
+html body #root .hero .balance-focus.negative .balance-label span { background: #F6DDD6 !important; color: #7C2A20 !important; border-color: #D9A89E !important; }
+html body #root .hero .balance-focus .privacy-toggle, html body #root .hero .balance-focus.negative .privacy-toggle { background: #FCF1E2 !important; color: #033026 !important; border: 1.5px solid #DBB673 !important; }
+html body #root .hero .balance-focus .balance-value strong { white-space: nowrap !important; font-size: clamp(2.2rem, 11vw, 3.4rem) !important; }
+html body #root .user-avatar, html body #root .profile-button .avatar, html body #root .avatar { background: #033026 !important; color: #DBB673 !important; border: 2px solid #DBB673 !important; box-shadow: none !important; }
+
+/* Login: botões na cor da marca */
+html body #root .login-shell .login-sheet button.login-primary { background: #033026 !important; color: #DBB673 !important; border-radius: 999px !important; }
+html body #root .login-shell .login-sheet button.login-secondary { background: #F9EAD8 !important; border: 1.5px solid #DBB673 !important; color: #033026 !important; border-radius: 999px !important; }
+html body #root .login-shell .login-sheet .login-link, html body #root .login-shell .login-sheet a { color: #A87F32 !important; }
+
+html body #root .hero .balance-focus { padding: 4px 0 0 !important; }
+html body #root .hero .balance-focus .balance-label { padding: 0 !important; }
+html body #root button.text-action { background: #033026 !important; color: #DBB673 !important; border-color: #033026 !important; border-radius: 999px !important; }
+html body #root .login-shell .login-sheet button.login-link { color: #A87F32 !important; }
+html body #root .hero .balance-focus small { padding-left: 2px !important; overflow: visible !important; }
+
+/* ===== Home: pílulas Pessoal/Casal e 4 botões redondos ===== */
+html body #root .scope-pills { display: flex !important; gap: 8px !important; margin: 4px 0 0 !important; padding: 0 !important; }
+html body #root .scope-pills .scope-pill { min-height: 38px !important; padding: 6px 22px !important; border-radius: 999px !important; border: 1.5px solid var(--ff-brand-gold) !important; background: transparent !important; color: var(--ff-green) !important; font-weight: 800 !important; box-shadow: none !important; width: auto !important; flex: 0 0 auto !important; }
+html body #root .scope-pills .scope-pill.on { background: var(--ff-green) !important; color: var(--ff-brand-gold) !important; border-color: var(--ff-green) !important; }
+html body #root .hero-quick { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
+html body #root .hero-quick .round-action { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 8px !important; min-height: 0 !important; padding: 4px 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--ff-green) !important; width: auto !important; border-radius: 0 !important; }
+html body #root .hero-quick .round-action .round-icon { display: grid !important; place-items: center !important; width: 60px !important; height: 60px !important; border-radius: 50% !important; background: var(--ff-surface) !important; border: 1.5px solid var(--ff-brand-gold) !important; color: var(--ff-green) !important; box-shadow: var(--ff-shadow) !important; }
+html body #root .hero-quick .round-action.primary .round-icon { background: var(--ff-green) !important; color: var(--ff-brand-gold) !important; border-color: var(--ff-green) !important; }
+html body #root .hero-quick .round-action .round-label { font-size: .78rem !important; font-weight: 700 !important; line-height: 1.15 !important; text-align: center !important; color: var(--ff-green) !important; }

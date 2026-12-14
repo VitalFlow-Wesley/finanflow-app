@@ -234,7 +234,7 @@ test("barra inferior (celular): Resumo, Lançamentos, Novo, Contas e Mais; o bot
  await login(page,email(info.project.name,"user"),"/");
  const bar=page.getByRole("navigation",{name:"Navegação principal"});
  await expect(bar).toBeVisible();
- await expect(bar.getByRole("button")).toHaveText(["Resumo","Lançamentos","Novo","Contas","Mais"]);
+ await expect(bar.getByRole("button")).toHaveText(["Início","Lançamentos","Novo","Contas","Mais"]);
  const box=await bar.boundingBox();expect(box.y+box.height).toBeGreaterThan(page.viewportSize().height-2);
  await bar.getByRole("button",{name:"Adicionar novo lançamento"}).click();
  await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
@@ -242,8 +242,8 @@ test("barra inferior (celular): Resumo, Lançamentos, Novo, Contas e Mais; o bot
  for(const item of ["Planejamento","Relatórios","Espaço do casal","Configurações"])await expect(page.getByRole("dialog",{name:"Mais opções"}).getByRole("button",{name:item,exact:true})).toBeVisible();
  await page.getByRole("dialog",{name:"Mais opções"}).getByRole("button",{name:"Planejamento",exact:true}).click();
  await expect(bar.getByRole("button",{name:"Mais",exact:true})).toHaveClass(/active/);
- await bar.getByRole("button",{name:"Resumo",exact:true}).click();
- await expect(bar.getByRole("button",{name:"Resumo",exact:true})).toHaveClass(/active/);
+ await bar.getByRole("button",{name:"Início",exact:true}).click();
+ await expect(bar.getByRole("button",{name:"Início",exact:true})).toHaveClass(/active/);
 });
 
 // Tour do primeiro acesso: aparece uma vez, a marca fica na conta (vale em outro aparelho) e pode ser revisto nas Configurações.

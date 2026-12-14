@@ -1,4 +1,5 @@
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
+import MoneyInput from "./MoneyInput.jsx";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
@@ -288,7 +289,7 @@ export function Config({ assistantAccess = false, logoutEverywhere, reserve, set
         </> : <>
           <h3>Limite mínimo protegido</h3>
           <p>Defina um valor mínimo que deve ficar livre para garantir sua segurança financeira.</p>
-          <label>Valor mínimo que deve ficar livre<input type="number" min="0" step="0.01" value={reserve} onChange={(e) => setReserve(Number(e.target.value || 0))} /></label>
+          <label>Valor mínimo que deve ficar livre<MoneyInput value={reserve} onValue={(v) => setReserve(Number(v || 0))} /></label>
           <button type="button" disabled={loading} className={savedReserve ? "saved-pulse" : undefined} onClick={saveReserve}>{savedReserve ? "✓ Salvo" : loading ? "Salvando..." : "Salvar proteção"}</button>
         </>}
       </section>
@@ -474,7 +475,7 @@ export function Planejamento({ openDebtPlan, api, spaceId, summary, hasData, buy
         </div>
         <form className="goal-form" onSubmit={saveGoal}>
           <label>Nome da meta<input value={goalForm.description} onChange={(event) => setGoalForm({ ...goalForm, description: event.target.value })} placeholder="Ex: reserva, viagem, casa" maxLength={160} required /></label>
-          <label>Valor a separar<input type="number" value={goalForm.amount} onChange={(event) => setGoalForm({ ...goalForm, amount: event.target.value })} placeholder="0,00" min="0.01" max={MAX_MONEY} step="0.01" required /></label>
+          <label>Valor a separar<MoneyInput value={goalForm.amount} onValue={(amount) => setGoalForm({ ...goalForm, amount })} required /></label>
           <button disabled={loading}>{loading ? "Salvando..." : editingGoalId ? "Salvar alteração" : "Separar dinheiro"}</button>
           {editingGoalId && <button type="button" className="ghost-button goal-cancel-edit" onClick={cancelGoalEdit}>Cancelar edição</button>}
         </form>
@@ -541,8 +542,8 @@ function Decision({ buyForm, setBuyForm, ready, free, transactions, plans, saveP
       </div>
       <form className="buy-grid purchase-plan-form" onSubmit={savePlan}>
         <label>Compra<input value={buyForm.item} onChange={(e) => setBuyForm({ ...buyForm, item: e.target.value })} placeholder="Ex: geladeira" /></label>
-        <label>Valor total<input type="number" value={buyForm.total} onChange={(e) => setBuyForm({ ...buyForm, total: e.target.value })} placeholder="0,00" min="0" max={MAX_MONEY} step="0.01" inputMode="decimal" /></label>
-        <label>Quanto posso guardar por mês<input type="number" value={buyForm.monthlyLimit} onChange={(e) => setBuyForm({ ...buyForm, monthlyLimit: e.target.value })} placeholder="0,00" min="0.01" max={MAX_MONEY} step="0.01" inputMode="decimal" /></label>
+        <label>Valor total<MoneyInput value={buyForm.total} onValue={(total) => setBuyForm({ ...buyForm, total })} /></label>
+        <label>Quanto posso guardar por mês<MoneyInput value={buyForm.monthlyLimit} onValue={(monthlyLimit) => setBuyForm({ ...buyForm, monthlyLimit })} /></label>
         <button disabled={loading}>{loading ? "Salvando..." : "Adicionar ao planejamento"}</button>
       </form>
       <div className="purchase-capacity">

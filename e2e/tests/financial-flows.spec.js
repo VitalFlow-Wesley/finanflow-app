@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { actor, useActor, call, transaction, month, base } from "../financial-fixtures.js";
+// Os campos de dinheiro são "de banco" (digitam-se os centavos): 60.03 vira 6003.
+const cents=(valor)=>String(Math.round(Number(valor)*100));
 async function nav(page,name){if(page.viewportSize().width<=720&&name==="Início"){await page.getByRole("button",{name:"Resumo",exact:true}).click();return;}if(page.viewportSize().width<=720&&!["Lançamentos","Contas"].includes(name))await page.getByRole("button",{name:"Mais",exact:true}).click();await page.getByRole("button",{name,exact:true}).click();}
 // O lembrete de vencimentos abre sozinho depois que os lançamentos carregam (a fixture de série tem parcela atrasada) e, no celular,
 // cobre botões do extrato. Um isVisible() pontual corre contra esse carregamento; o handler fecha o aviso sempre que ele aparecer
@@ -18,7 +20,7 @@ async function manual(page,{type,description,amount,status="pago",count="1"}){
  await form.getByRole("combobox",{name:"Tipo",exact:true}).selectOption(type);
  await form.getByLabel("Descrição",{exact:true}).fill(description);
  await form.getByRole("combobox",{name:"Parcelamento",exact:true}).selectOption(count);
- await form.getByLabel(count==="1"?"Valor":"Valor de cada parcela",{exact:true}).fill(String(amount));
+ await form.getByLabel(count==="1"?"Valor":"Valor de cada parcela",{exact:true}).fill(cents(amount));
  await form.getByLabel("Data / vencimento",{exact:true}).fill(month()+"-10");
  await form.getByRole("combobox",{name:"Categoria",exact:true}).selectOption(type==="receita"?"Salário":"Moradia");
  await form.getByRole("combobox",{name:"Status",exact:true}).selectOption(status);
@@ -31,7 +33,7 @@ test("lançamentos, parcelas, recorrência, saldo e exportações conferem com v
  test.setTimeout(90000);
  const fixture=await actor(info.project.name,"finance");await useActor(context,fixture);await page.goto("/");
  await balance(page,/1\.000,00/);
- await page.getByLabel("Saldo inicial",{exact:true}).fill("1000.01");
+ await page.getByLabel("Saldo inicial",{exact:true}).fill(cents("1000.01"));
  const update=page.waitForResponse(r=>r.request().method()==="PUT"&&r.url().includes("/accounts/"));
  await page.getByRole("button",{name:"Salvar saldo inicial",exact:true}).click();expect((await update).status()).toBe(200);
  await manual(page,{type:"receita",description:"Salary fixture",amount:500.02});
@@ -47,7 +49,7 @@ test("lançamentos, parcelas, recorrência, saldo e exportações conferem com v
  // Persisted base balance must not be changed as paid transactions are accumulated in the UI.
  const accounts=await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`);expect(accounts.body.accounts[0].balance).toBe(1000.01);
  await nav(page,"Lançamentos");const row=page.locator(".transaction-row").filter({hasText:"Market fixture"});await row.getByRole("button",{name:"Editar",exact:true}).click();
- await page.getByLabel("Valor",{exact:true}).fill("60.03");
+ await page.getByLabel("Valor",{exact:true}).fill(cents("60.03"));
  const edited=page.waitForResponse(r=>r.request().method()==="PUT"&&r.url().includes("/transactions/"));await page.getByRole("button",{name:"Salvar edição",exact:true}).click();expect((await edited).status()).toBe(200);
  await balance(page,/1\.440,00/);
  await nav(page,"Relatórios");
@@ -153,7 +155,7 @@ async function preencherLancamento(page,description){
  const form=page.locator("form.transaction-form-panel");
  await form.getByRole("combobox",{name:"Tipo",exact:true}).selectOption("despesa");
  await form.getByLabel("Descrição",{exact:true}).fill(description);
- await form.getByLabel("Valor",{exact:true}).fill("12.34");
+ await form.getByLabel("Valor",{exact:true}).fill(cents("12.34"));
  await form.getByLabel("Data / vencimento",{exact:true}).fill(month()+"-10");
  await form.getByRole("combobox",{name:"Categoria",exact:true}).selectOption("Moradia");
  await form.getByRole("combobox",{name:"Status",exact:true}).selectOption("pago");
@@ -186,7 +188,7 @@ test("servidor recusa o lançamento: o item some, o erro aparece e o formulário
  const volta=page.locator("form.transaction-form-panel");
  await expect(volta).toBeVisible();
  await expect(volta.getByLabel("Descrição",{exact:true})).toHaveValue("Lançamento recusado");
- await expect(volta.getByLabel("Valor",{exact:true})).toHaveValue("12.34");
+ await expect(volta.getByLabel("Valor",{exact:true})).toHaveValue("R$ 12,34");
 });
 test("configurações: salvar proteção vira '✓ Salvo' por cerca de 1 segundo e volta ao normal",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
@@ -233,7 +235,7 @@ test("voz: fala, mostra a frase editável, monta o lançamento conferido e só s
  await frase.fill("gastei 45,90 reais na farmácia");
  await painel.getByRole("button",{name:"Montar lançamento"}).click();
  const form=page.locator("form.transaction-form-panel");
- await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("45.9");
+ await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("R$ 45,90");
  await expect(form.getByLabel("Descrição",{exact:true})).toHaveValue("Farmácia");
  await expect(form.getByRole("combobox",{name:"Categoria",exact:true})).toHaveValue("Saúde");
  await expect(form.getByRole("combobox",{name:"Tipo",exact:true})).toHaveValue("despesa");
@@ -254,7 +256,7 @@ test("voz: navegador sem reconhecimento de voz cai na digitação e interpreta a
  await painel.getByRole("button",{name:"Montar lançamento"}).click();
  const form=page.locator("form.transaction-form-panel");
  await expect(form.getByRole("combobox",{name:"Tipo",exact:true})).toHaveValue("receita");
- await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("1200");
+ await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("R$ 1.200,00");
  await expect(form.getByRole("combobox",{name:"Categoria",exact:true})).toHaveValue("Salário");
 });
 test("voz: microfone negado mostra aviso e mantém o campo de texto; lançamento manual segue livre",async({page,context},info)=>{
@@ -267,7 +269,7 @@ test("voz: microfone negado mostra aviso e mantém o campo de texto; lançamento
  await expect(painel.getByLabel("Frase (pode corrigir)")).toBeVisible();
  await painel.getByLabel("Frase (pode corrigir)").fill("paguei 80 de luz");
  await painel.getByRole("button",{name:"Montar lançamento"}).click();
- await expect(page.locator("form.transaction-form-panel").getByLabel("Valor",{exact:true})).toHaveValue("80");
+ await expect(page.locator("form.transaction-form-panel").getByLabel("Valor",{exact:true})).toHaveValue("R$ 80,00");
 });
 test("voz: sem a chave ligada o botão não aparece (usuário fora do grupo de teste)",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
@@ -304,7 +306,7 @@ async function lancarConta(page,description,{diasAteVencer=1,avisos}={}){
  const form=page.locator("form.transaction-form-panel");
  await form.getByRole("combobox",{name:"Tipo",exact:true}).selectOption("despesa");
  await form.getByLabel("Descrição",{exact:true}).fill(description);
- await form.getByLabel("Valor",{exact:true}).fill("80");
+ await form.getByLabel("Valor",{exact:true}).fill(cents("80"));
  const data=await page.evaluate(dias=>{const d=new Date();d.setDate(d.getDate()+dias);return d.toLocaleDateString("en-CA");},diasAteVencer);
  await form.getByLabel("Data / vencimento",{exact:true}).fill(data);
  await form.getByRole("combobox",{name:"Categoria",exact:true}).selectOption("Moradia");
@@ -371,14 +373,14 @@ test("posso comprar: analisa no aparelho, explica o impacto e não envia nem blo
  const escritas=[];
  page.on("request",request=>{if(new URL(request.url()).pathname.startsWith("/api/")&&request.method()!=="GET")escritas.push(request.method()+" "+request.url());});
  await painel.getByLabel("O que você quer comprar").fill("Geladeira");
- await painel.getByLabel("Valor total").fill("600");
+ await painel.getByLabel("Valor total").fill(cents("600"));
  await painel.getByLabel("Em quantas parcelas").fill("3");
  await painel.getByRole("button",{name:"Analisar compra"}).click();
  const resultado=painel.getByRole("region",{name:"Resultado da análise de compra"});
  await expect(resultado).toContainText("3x de");
  await expect(resultado).toContainText(/Cabe no mês|Não cabe no mês/);
  await expect(resultado).toContainText("não impede a compra");
- await painel.getByLabel("Valor total").fill("9000000");
+ await painel.getByLabel("Valor total").fill(cents("9000000"));
  await painel.getByLabel("Em quantas parcelas").fill("1");
  await painel.getByRole("button",{name:"Analisar compra"}).click();
  await expect(resultado).toContainText("Pesa demais agora");

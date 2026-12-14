@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import MoneyInput from "./MoneyInput.jsx";
 import { Archive, ArchiveRestore, ChevronRight, ChevronUp, History, Landmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { calculateAccountBalances } from "./account-balances.js";
 import { isMealTransaction } from "./finance.js";
@@ -190,7 +191,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         {editing?.id === account._id && (
           <form className="panel multi-account-form" onSubmit={submitEdit}>
             <label>Nome da conta<input value={editing.name} maxLength={80} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></label>
-            <label>Saldo inicial<input type="number" step="0.01" inputMode="decimal" value={editing.balance} onChange={(event) => setEditing({ ...editing, balance: event.target.value })} /></label>
+            <label>Saldo inicial<MoneyInput value={editing.balance} onValue={(balance) => setEditing({ ...editing, balance })} allowNegative /></label>
             <div className="multi-account-form-actions">
               <button disabled={busy} className={savedEdit ? "saved-pulse" : undefined}>{savedEdit ? "✓ Salvo" : busy ? "Salvando..." : "Salvar"}</button>
               <button type="button" className="ghost-button" onClick={() => setEditing(null)}>Cancelar</button>
@@ -226,7 +227,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         {creating && (
           <form className="multi-account-form" onSubmit={submitCreate}>
             <label>Nome da conta<input value={form.name} maxLength={80} placeholder="Ex.: Nubank" onChange={(event) => setForm({ ...form, name: event.target.value })} required autoFocus /></label>
-            <label>Saldo inicial<input type="number" step="0.01" inputMode="decimal" value={form.balance} placeholder="0,00" onChange={(event) => setForm({ ...form, balance: event.target.value })} /></label>
+            <label>Saldo inicial<MoneyInput value={form.balance} onValue={(balance) => setForm({ ...form, balance })} allowNegative /></label>
             <div className="multi-account-form-actions">
               <button disabled={busy} className={savedCreate ? "saved-pulse" : undefined}>{savedCreate ? "✓ Salvo" : busy ? "Salvando..." : "Criar conta"}</button>
               <button type="button" className="ghost-button" onClick={() => setCreating(false)}>Cancelar</button>

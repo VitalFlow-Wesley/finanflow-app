@@ -1,3 +1,4 @@
+import { assistantCanAdd } from "./voice-access.js";
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -179,6 +180,7 @@ export default function App() {
   const [hideValues, setHideValues] = useState(() => localStorage.getItem(HIDE_VALUES_KEY) === "true");
   const [platformConfig,setPlatformConfig]=useState(null);
   const [platformFeatures,setPlatformFeatures]=useState({});
+  const [assistantAdds,setAssistantAdds]=useState(false);
   const [announcements,setAnnouncements]=useState([]);
   const spaceRequestId = useRef(0);
   const profileMenuRef = useRef(null);
@@ -251,6 +253,8 @@ export default function App() {
   }, [googleAuthResult]);
 
 
+  useEffect(()=>{if(!user||platformFeatures.acesso_do_assistente!==true){setAssistantAdds(false);return;}api("/api/assistant-keys").then((data)=>setAssistantAdds(data?.available===true&&assistantCanAdd(data.keys))).catch(()=>setAssistantAdds(false));},[user?.id,platformFeatures.acesso_do_assistente,routeKey]);
+  const voiceAllowed = platformFeatures.lancamento_por_voz === true || assistantAdds;
   useEffect(()=>{api("/api/platform/config").then(setPlatformConfig).catch(()=>undefined);},[]);
   useEffect(()=>{if(user && !user.mfaRequired && window.location.pathname !== "/admin")Promise.all([api("/api/platform/features"),api("/api/announcements/current")]).then(([features,notices])=>{setPlatformFeatures(features.features||{});setAnnouncements(notices.announcements||[]);}).catch(()=>undefined);},[user?.id,user?.mfaRequired,routeKey]);
 
@@ -966,8 +970,8 @@ export default function App() {
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} />
-        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} onNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} onVoice={platformFeatures.lancamento_por_voz === true ? () => { autoVoice.current = true; setActiveMenu("Lançamentos"); } : undefined} />}
-        {activeMenu === "Lançamentos" && <Lancamentos voiceOn={platformFeatures.lancamento_por_voz === true} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
+        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} onNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} onVoice={voiceAllowed ? () => { autoVoice.current = true; setActiveMenu("Lançamentos"); } : undefined} />}
+        {activeMenu === "Lançamentos" && <Lancamentos voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}

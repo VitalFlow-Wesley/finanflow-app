@@ -1,8 +1,8 @@
 // Logo FinanFlow: escudo verde com monograma de dois F dourados (um espelhado), com a barra de cima em comum.
 // Só as duas setas de dentro (as pontas das hastes dos F, apontando para baixo); as setas de fora do desenho anterior foram removidas.
-// Cores da marca: verde #033026, dourado #DBB673. Estilos inline para não sofrerem com regras globais de svg.
+// Cores: dourado #DBB673 sobre azul-marinho #151C45 (sem verde). Estilos inline para não sofrerem com regras globais de svg.
 const GOLD = "#DBB673";
-const GREEN = "#033026";
+const GREEN = "#151C45";
 export default function FinanFlowMark({ size = 44, className = "" }) {
   const line = { fill: "none", stroke: GOLD, strokeWidth: 3.2, strokeLinecap: "butt", strokeLinejoin: "miter" };
   return (

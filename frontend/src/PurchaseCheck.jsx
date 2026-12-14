@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import MoneyInput from "./MoneyInput.jsx";
 import { CircleCheck, CircleAlert, ShieldAlert, ShoppingCart } from "lucide-react";
 import { analyzePurchase, MAX_INSTALLMENTS } from "./purchase-check.js";
 import { MAX_MONEY, money, today } from "./app-shared.js";
@@ -19,7 +20,7 @@ export default function PurchaseCheck({ transactions, balance, reserve, hasData,
       <div className="panel-head"><div><span className="eyebrow">Antes de comprar</span><h2 id="purchase-check-title">Posso comprar?</h2><p>Veja o impacto no mês, na reserva e nas contas antes do salário. É só uma estimativa e não impede a compra.</p></div></div>
       <form className="pc-form" onSubmit={submit}>
         <label>O que você quer comprar<input value={form.item} onChange={(event) => change({ item: event.target.value })} placeholder="Ex: geladeira" maxLength={80} /></label>
-        <label>Valor total<input type="number" value={form.total} onChange={(event) => change({ total: event.target.value })} placeholder="0,00" min="0.01" max={MAX_MONEY} step="0.01" inputMode="decimal" required /></label>
+        <label>Valor total<MoneyInput value={form.total} onValue={(total) => change({ total })} required /></label>
         <label>Em quantas parcelas<input type="number" value={form.installments} onChange={(event) => change({ installments: event.target.value })} min="1" max={MAX_INSTALLMENTS} step="1" inputMode="numeric" required /></label>
         <button type="submit" disabled={!hasData}>{hasData ? "Analisar compra" : "Aguardando dados"}</button>
       </form>

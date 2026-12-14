@@ -120,7 +120,7 @@ html body #root .balance-focus { background: linear-gradient(145deg, var(--ff-gr
 html body #root .balance-focus .balance-label span { color: #e9d49b !important; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .78rem; }
 html body #root .balance-focus .balance-value strong { font-size: clamp(2rem, 8vw, 3rem) !important; line-height: 1.05; color: #fff !important; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 html body #root .balance-focus small { color: rgba(255, 255, 255, .85) !important; }
-html body #root .balance-focus.negative { background: linear-gradient(145deg, #7a1f19 0%, #5b1511 100%) !important; border-bottom-color: var(--ff-red) !important; }
+html body #root .balance-focus.negative { background: linear-gradient(145deg, var(--ff-green) 0%, var(--ff-green-deep) 100%) !important; border-bottom-color: var(--ff-gold) !important; }
 html body #root .privacy-toggle { min-height: 40px; min-width: 40px; }
 
 /* Cabeçalho escuro: títulos claros */
@@ -165,3 +165,25 @@ html body #root .transaction-row .transaction-value, html body #root .transactio
 html body #root .transaction-row.receita .transaction-value { color: var(--ff-green) !important; background: var(--ff-green-soft) !important; }
 html body #root .transaction-row .transaction-value strong { color: inherit !important; }
 html body #root .transaction-row .danger-button { color: var(--ff-red) !important; }
+
+/* ===== Ajustes visuais (PR separada) ===== */
+/* 1. Botão de fechar discreto: círculo claro, X verde escuro, no canto do cartão */
+html body #root .icon-close,
+html body #root .panel-head .icon-close,
+html body #root .receipt-source-head .icon-close { display: inline-grid !important; place-items: center !important; flex: 0 0 36px !important; width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; padding: 0 !important; margin: 0 !important; align-self: flex-start !important; border-radius: 50% !important; border: 1px solid var(--ff-line) !important; background: var(--ff-surface-2) !important; color: var(--ff-green) !important; box-shadow: none !important; }
+html body #root .icon-close svg { color: var(--ff-green) !important; stroke: var(--ff-green) !important; }
+html body #root .icon-close:hover, html body #root .icon-close:focus-visible, html body #root .receipt-source-head .icon-close:hover, html body #root .receipt-source-head .icon-close:focus-visible { background: var(--ff-green-soft) !important; border-color: var(--ff-green) !important; color: var(--ff-green) !important; box-shadow: 0 0 0 3px rgba(15, 77, 58, .12) !important; }
+/* 3. Aro dourado no botão central da barra inferior */
+html body #root .bottom-bar .bb.bb-new > span { box-shadow: 0 0 0 4px #DBB673, 0 8px 18px rgba(15, 77, 58, .3) !important; }
+/* 4. Saldo negativo: cartão verde, valor em destaque, aviso em texto pequeno */
+html body #root .balance-focus.negative small { font-size: .72rem !important; color: #f3e3b6 !important; font-weight: 600; }
+/* 5. Foto do usuário só uma vez na home (fica a do topo/menu) */
+html body #root .hero-copy > .user-avatar, html body #root .hero-copy > .couple-avatars { display: none !important; }
+html body #root .balance-focus.negative { grid-template-columns: minmax(0, 1fr) auto !important; height: auto !important; min-height: 0 !important; }
+html body #root .balance-focus.negative small { grid-column: 1 / -1 !important; grid-row: 2 !important; margin-top: 8px !important; text-align: left !important; line-height: 1.3 !important; }
+/* 6. Menu "Mais" da Administração: fundo claro, texto verde escuro */
+html body #root .admin-more-menu { background: var(--ff-surface) !important; border: 1px solid var(--ff-line) !important; box-shadow: 0 10px 30px rgba(15, 77, 58, .18) !important; }
+html body #root .admin-more-menu button,
+html body #root .admin-shell .admin-more-menu button { background: var(--ff-surface) !important; color: var(--ff-green) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; font-weight: 600 !important; justify-content: flex-start !important; white-space: nowrap !important; }
+html body #root .admin-more-menu button svg { color: var(--ff-green) !important; stroke: var(--ff-green) !important; }
+html body #root .admin-more-menu button:hover, html body #root .admin-more-menu button:focus-visible { background: var(--ff-green-soft) !important; }

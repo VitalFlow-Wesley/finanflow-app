@@ -214,7 +214,7 @@ test("fundo escurecido nas folhas e sem animação na barra inferior (celular)",
 async function abrirVoz(page){
  await nav(page,"Lançamentos");
  const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
- await page.getByRole("button",{name:/Falar gasto/}).first().click();
+ await page.getByRole("button",{name:/Falar gasto|Adicionar falando/}).first().click();
  const painel=page.getByRole("region",{name:"Lançamento por voz"});
  await expect(painel).toBeVisible();
  return painel;
@@ -273,7 +273,7 @@ test("voz: sem a chave ligada o botão não aparece (usuário fora do grupo de t
  const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
  await page.goto("/");
  await nav(page,"Lançamentos");
- await expect(page.getByRole("button",{name:/Falar gasto/})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:/Falar gasto|Adicionar falando/})).toHaveCount(0);
 });
 
 // Fase 2: Acesso do assistente nas configurações — gerar (chave aparece uma vez) e revogar.

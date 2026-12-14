@@ -140,3 +140,7 @@ html body #root .recent-empty, html body #root .empty-state, html body #root .sk
 html body #root .recent-empty strong, html body #root .empty-state strong { color: #F6EAD6 !important; }
 html body #root .recent-empty p, html body #root .recent-empty small, html body #root .empty-state p { color: #CBBFA4 !important; }
 html body #root .recent-empty .empty-icon, html body #root .recent-empty > span:first-child { background: #222C60 !important; color: #A8E6BE !important; }
+
+/* saldo da home: espaço entre o olho, o sinal de negativo e o valor */
+html body #root .hero .balance-focus .balance-value { gap: 20px !important; }
+html body #root .hero .balance-focus .balance-value strong .balance-sign { display: inline-block !important; margin-right: .2em !important; font-size: 1em !important; font-weight: 700 !important; line-height: 1 !important; color: inherit !important; background: none !important; border: 0 !important; padding: 0 !important; letter-spacing: 0 !important; }

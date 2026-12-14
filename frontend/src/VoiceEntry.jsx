@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Mic, Square, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { CircleHelp, Mic, Square, X } from "lucide-react";
+import { DEVICES, HELP_STEPS, IN_APP_WARNING, defaultGuide, detectDevice, readMicPermission } from "./voice-help.js";
 import { loadPreferences, parseSpoken } from "./voice-parse.js";
 import { createTransactionForm } from "./form-state.js";
 import "./voice.css";
@@ -21,20 +23,41 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
   const [text, setText] = useState("");
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState(Recognition ? "" : "Seu navegador não suporta reconhecimento de voz. Digite a frase abaixo que eu monto o lançamento do mesmo jeito.");
+  const [denied, setDenied] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [ready, setReady] = useState(false);
+  const device = useMemo(() => detectDevice(typeof navigator === "undefined" ? "" : navigator.userAgent), []);
+  const [guide, setGuide] = useState(() => defaultGuide(device));
   const recognition = useRef(null);
+
+  // Depois de negado, reconhece a liberação sozinho: quando a pessoa volta das configurações (foco/visibilidade) ou o navegador avisa a mudança.
+  useEffect(() => {
+    if (!denied) return undefined;
+    let status = null;
+    let alive = true;
+    const liberar = () => { if (!alive) return; setDenied(false); setHelpOpen(false); setReady(true); setNotice(""); };
+    const check = async () => { if ((await readMicPermission()) === "granted") liberar(); };
+    const onVisible = () => { if (document.visibilityState === "visible") check(); };
+    try { navigator.permissions?.query({ name: "microphone" }).then((result) => { status = result; if (!alive) return; result.onchange = check; }).catch(() => {}); } catch { /* sem suporte: só o botão "tentar de novo" */ }
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { alive = false; if (status) status.onchange = null; window.removeEventListener("focus", check); document.removeEventListener("visibilitychange", onVisible); };
+  }, [denied]);
 
   useEffect(() => () => { try { recognition.current?.abort(); } catch { /* já parou */ } }, []);
 
   function listen() {
     if (!Recognition) return;
     setNotice("");
+    setDenied(false);
+    setReady(false);
     try {
       const instance = new Recognition();
       instance.lang = "pt-BR";
       instance.interimResults = true;
       instance.continuous = false;
       instance.onresult = (event) => setText(Array.from(event.results).map((result) => result[0]?.transcript || "").join(" ").trim());
-      instance.onerror = (event) => { setListening(false); setNotice(ERRORS[event.error] || "Não consegui transcrever a voz. Digite a frase abaixo."); };
+      instance.onerror = (event) => { setListening(false); setDenied(event.error === "not-allowed" || event.error === "service-not-allowed"); setNotice(ERRORS[event.error] || "Não consegui transcrever a voz. Digite a frase abaixo."); };
       instance.onend = () => setListening(false);
       recognition.current = instance;
       setListening(true);
@@ -43,6 +66,13 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
       setListening(false);
       setNotice("Não consegui usar o microfone. Digite a frase abaixo.");
     }
+  }
+
+  // "Já liberei, tentar de novo": se o navegador já mostra o microfone liberado, só destrava o botão; senão tenta ouvir de novo.
+  async function retry() {
+    if ((await readMicPermission()) === "granted") { setDenied(false); setHelpOpen(false); setReady(true); setNotice(""); return; }
+    setHelpOpen(false);
+    listen();
   }
 
   function stop() {
@@ -78,13 +108,32 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
       <p className="voice-privacy">A voz é transcrita pelo seu navegador e nenhum áudio é gravado ou enviado. Nada é salvo sem o seu toque em Salvar.</p>
       {Recognition && (listening
         ? <button type="button" className="voice-mic is-listening" onClick={stop}><Square size={20} aria-hidden="true" /> Parar</button>
-        : <button type="button" className="voice-mic" onClick={listen}><Mic size={20} aria-hidden="true" /> Falar gasto</button>)}
+        : <button type="button" className={`voice-mic${ready ? " is-ready" : ""}`} onClick={listen}><Mic size={20} aria-hidden="true" /> Falar gasto</button>)}
       {listening && <p className="voice-status" role="status">Ouvindo… diga, por exemplo: “gastei 45 reais na farmácia”.</p>}
-      {notice && <p className="voice-notice" role="alert">{notice}</p>}
+      {ready && <p className="voice-status" role="status">Microfone liberado! Toque em Falar gasto e diga o lançamento.</p>}
+      {notice && (denied
+        ? <button type="button" className="voice-notice voice-notice-button" onClick={() => setHelpOpen(true)}><span>{notice}</span><strong><CircleHelp size={16} aria-hidden="true" /> Toque aqui para ver como liberar o microfone</strong></button>
+        : <p className="voice-notice" role="alert">{notice}</p>)}
       <label className="voice-field">Frase (pode corrigir)
         <textarea value={text} rows={2} placeholder="Ex.: gastei 45 reais na farmácia" onChange={(event) => setText(event.target.value)} />
       </label>
       <button type="button" className="voice-build" disabled={!text.trim()} onClick={build}>Montar lançamento</button>
+      {helpOpen && createPortal(
+        <div className="voice-help-backdrop" onClick={() => setHelpOpen(false)}>
+          <div className="voice-help" role="dialog" aria-modal="true" aria-labelledby="voice-help-title" onClick={(event) => event.stopPropagation()}>
+            <div className="voice-help-head"><h3 id="voice-help-title">Como liberar o microfone</h3><button type="button" className="icon-close ghost-button" aria-label="Fechar ajuda" onClick={() => setHelpOpen(false)}><X size={18} /></button></div>
+            <p className="voice-help-lead">O FinanFlow não consegue abrir as configurações do seu navegador. Siga estes passos e volte aqui.</p>
+            {device === "inapp" && <p className="voice-help-warn" role="note">{IN_APP_WARNING}</p>}
+            <div className="voice-help-tabs" role="tablist" aria-label="Seu aparelho">
+              {DEVICES.map((item) => <button key={item.id} type="button" role="tab" aria-selected={guide === item.id} className={`ghost-button${guide === item.id ? " is-active" : ""}`} onClick={() => setGuide(item.id)}>{item.label}</button>)}
+            </div>
+            <ol className="voice-help-steps">{HELP_STEPS[guide].map((step) => <li key={step}>{step}</li>)}</ol>
+            <p className="voice-help-note">Se preferir, feche esta ajuda e digite a frase: o lançamento é montado do mesmo jeito.</p>
+            <button type="button" className="voice-help-retry ghost-button" onClick={retry}>Já liberei, tentar de novo</button>
+          </div>
+        </div>,
+        document.body,
+      )}
     </section>
   );
 }

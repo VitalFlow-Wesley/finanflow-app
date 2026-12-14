@@ -245,3 +245,10 @@ html body #root .transaction-row .transaction-value .transaction-status { align-
 html body #root .transaction-row .transaction-value em { display: block; width: 100%; }
 html body #root .transaction-row .transaction-value small { align-self: flex-end; text-align: right; }
 @media (max-width: 720px) { html body #root .transaction-row .transaction-value { min-width: 124px !important; } }
+
+/* Valores encostados na borda direita (como extrato/app de banco): cartão "Saldo livre seguro" e campos de dinheiro. */
+html body #root .hero .balance-focus .balance-value { justify-content: flex-end !important; }
+html body #root .hero .balance-focus .balance-value strong { flex: 0 1 auto !important; text-align: right !important; font-variant-numeric: tabular-nums; }
+html body #root .balance-focus .balance-value { justify-content: flex-end !important; }
+html body #root input[data-money-input] { text-align: right !important; font-variant-numeric: tabular-nums; }
+html body #root input[data-money-input]::placeholder { text-align: right; }

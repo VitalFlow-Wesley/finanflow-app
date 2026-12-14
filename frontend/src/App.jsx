@@ -65,7 +65,7 @@ function BottomBar({ activeMenu, go, openNew, features, isAdmin, goAdmin }) {
       {isAdmin && <button type="button" onClick={pick(goAdmin)}><Server size={20} aria-hidden="true" />Administração</button>}
     </div></div>}
     <nav className="bottom-bar" aria-label="Navegação principal">
-      <button type="button" className={"bb" + on("Início")} onClick={pick(() => go("Início"))}><House size={22} aria-hidden="true" /><span>Resumo</span></button>
+      <button type="button" className={"bb" + on("Início")} onClick={pick(() => go("Início"))}><House size={22} aria-hidden="true" /><span>Início</span></button>
       <button type="button" className={"bb" + on("Lançamentos")} onClick={pick(() => go("Lançamentos"))}><ListChecks size={22} aria-hidden="true" /><span>Lançamentos</span></button>
       <button type="button" className="bb bb-new" aria-label="Adicionar novo lançamento" onClick={pick(openNew)}><span><Plus size={28} strokeWidth={3} aria-hidden="true" /></span><small>Novo</small></button>
       <button type="button" className={"bb" + on("Contas")} onClick={pick(() => go("Contas"))}><Wallet size={22} aria-hidden="true" /><span>Contas</span></button>
@@ -969,7 +969,7 @@ export default function App() {
       <section className="main-content">
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} />
+        <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} onIndividual={goToIndividual} onCouple={goToCouple} />
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} onNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} onVoice={voiceAllowed ? () => { autoVoice.current = true; setActiveMenu("Lançamentos"); } : undefined} />}
         {activeMenu === "Lançamentos" && <Lancamentos voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
@@ -1214,7 +1214,7 @@ function ResetPasswordScreen({ token, onComplete }) {
   );
 }
 
-function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hideValues, toggleValuePrivacy }) {
+function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hideValues, toggleValuePrivacy, onIndividual, onCouple }) {
   const isCouple = Boolean(coupleSpace);
   const hasNegativeFreeBalance = hasData && summary.free < 0;
   const coupleMembers = (coupleSpace?.members?.slice(0, 2) || []).map((member) => String(member.id) === String(user?.id || user?._id) ? { ...member, profilePhoto: user?.profilePhoto || member.profilePhoto } : member);
@@ -1242,6 +1242,10 @@ function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hide
         <div className="balance-value"><button type="button" className="privacy-toggle" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={17} /> : <Eye size={17} />}</button><strong>{hasData ? money(summary.free) : "Aguardando dados"}</strong></div>
         <small>{hasNegativeFreeBalance ? "Atenção: compromissos acima do saldo disponível." : "Protegido pela sua reserva financeira."}</small>
       </div>
+      {activeMenu === "Início" && onIndividual && <div className="scope-pills" role="group" aria-label="Espaço financeiro">
+        <button type="button" className={`ghost-button scope-pill${isCouple ? "" : " on"}`} aria-pressed={!isCouple} onClick={onIndividual}>Pessoal</button>
+        <button type="button" className={`ghost-button scope-pill${isCouple ? " on" : ""}`} aria-pressed={isCouple} onClick={onCouple}>Casal</button>
+      </div>}
     </section>
   );
 }
@@ -1255,13 +1259,15 @@ function dueSoon(transactions) {
     .map((item) => ({ ...item, when: item.date === today ? "Hoje" : "Amanhã" }));
 }
 
-function HomeHero({ transactions, onNew, onVoice }) {
+function HomeHero({ transactions, onNew, onVoice, onAccounts, onMore }) {
   const dues = dueSoon(transactions);
   return (
     <section className="home-hero" aria-label="Resumo do dia">
       <div className="hero-quick" aria-label="Lançamento rápido">
-        <button type="button" className="hero-btn primary" onClick={onNew}><Plus size={18} aria-hidden="true" />Novo lançamento</button>
-        {onVoice && <button type="button" className="hero-btn" onClick={onVoice}><Mic size={18} aria-hidden="true" />Falar gasto</button>}
+        <button type="button" className="ghost-button round-action primary" onClick={onNew}><span className="round-icon"><Plus size={22} aria-hidden="true" /></span><span className="round-label">Novo lançamento</span></button>
+        {onVoice && <button type="button" className="ghost-button round-action" onClick={onVoice}><span className="round-icon"><Mic size={22} aria-hidden="true" /></span><span className="round-label">Falar gasto</span></button>}
+        <button type="button" className="ghost-button round-action" aria-label="Abrir contas" onClick={onAccounts}><span className="round-icon"><Wallet size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Contas</span></button>
+        <button type="button" className="ghost-button round-action" aria-label="Abrir mais opções" onClick={onMore}><span className="round-icon"><Ellipsis size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Mais</span></button>
       </div>
       <div className="hero-dues">
         <h2><CalendarClock size={18} aria-hidden="true" />Vencimentos de hoje e amanhã</h2>
@@ -1292,7 +1298,7 @@ function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, select
   const hasNegativeFreeBalance = hasData && summary.free < 0;
   return (
     <>
-      <HomeHero transactions={transactions} onNew={onNew} onVoice={onVoice} />
+      <HomeHero transactions={transactions} onNew={onNew} onVoice={onVoice} onAccounts={() => setActiveMenu("Contas")} onMore={() => setActiveMenu("Configurações")} />
       <RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />
       <HomeGoalsCouple transactions={transactions} setActiveMenu={setActiveMenu} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} />
       <section className="stats-grid">

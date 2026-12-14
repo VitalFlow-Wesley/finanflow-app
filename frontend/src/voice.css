@@ -28,3 +28,4 @@ html body .voice-help .voice-help-tabs button { flex: 1; min-height: 44px; borde
 html body .voice-help .voice-help-tabs button.is-active { background: #0a5a40 !important; color: #fff !important; border-color: #0a5a40 !important; }
 html body .voice-help-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; line-height: 1.45; font-size: 1rem; color: #173a31; }
 html body .voice-help button.voice-help-retry { min-height: 52px; border: 0 !important; border-radius: 14px; background: #34d27b !important; color: #04180f !important; font-weight: 800; font-size: 1rem; cursor: pointer; }
+html body .voice-help .voice-help-tabs-small button { min-height: 38px; font-size: .9rem; font-weight: 600; }

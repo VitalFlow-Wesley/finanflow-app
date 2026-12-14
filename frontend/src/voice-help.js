@@ -32,6 +32,35 @@ export const HELP_STEPS = {
   ],
 };
 
+// "No aplicativo": FinanFlow instalado na tela inicial (sem barra de endereço, logo sem cadeado). Passos pelos Ajustes do celular.
+export const APP_STEPS = [
+  "Abra os Ajustes do celular.",
+  "Toque em Aplicativos.",
+  "Toque em Chrome (ou em FinanFlow, se ele aparecer na lista).",
+  "Toque em Permissões.",
+  "Toque em Microfone.",
+  "Escolha Permitir.",
+  "Volte para o FinanFlow e toque em “Já liberei, tentar de novo”.",
+];
+
+export const MODES = [
+  { id: "browser", label: "No navegador" },
+  { id: "app", label: "No aplicativo" },
+];
+
+// Aberto como app instalado (tela inicial)? Então abre direto na aba "No aplicativo".
+export function isInstalledApp(win = typeof window === "undefined" ? null : window) {
+  try {
+    if (!win) return false;
+    if (win.navigator?.standalone === true) return true;
+    return Boolean(win.matchMedia?.("(display-mode: standalone)")?.matches || win.matchMedia?.("(display-mode: fullscreen)")?.matches);
+  } catch { return false; }
+}
+
+export function defaultMode(win) {
+  return isInstalledApp(win) ? "app" : "browser";
+}
+
 export const IN_APP_WARNING = "Você parece estar dentro de outro app (como WhatsApp ou Instagram). Esses apps bloqueiam o microfone. Abra o FinanFlow no Chrome (Android) ou no Safari (iPhone) e tente de novo lá.";
 
 // Qual guia mostrar primeiro: o do aparelho; em outro app ou desconhecido, Android por padrão.

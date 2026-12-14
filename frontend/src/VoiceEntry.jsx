@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CircleHelp, Mic, Square, X } from "lucide-react";
-import { DEVICES, HELP_STEPS, IN_APP_WARNING, defaultGuide, detectDevice, readMicPermission } from "./voice-help.js";
+import { APP_STEPS, DEVICES, HELP_STEPS, IN_APP_WARNING, MODES, defaultGuide, defaultMode, detectDevice, readMicPermission } from "./voice-help.js";
 import { loadPreferences, parseSpoken } from "./voice-parse.js";
 import { createTransactionForm } from "./form-state.js";
 import "./voice.css";
@@ -28,6 +28,7 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
   const [ready, setReady] = useState(false);
   const device = useMemo(() => detectDevice(typeof navigator === "undefined" ? "" : navigator.userAgent), []);
   const [guide, setGuide] = useState(() => defaultGuide(device));
+  const [mode, setMode] = useState(() => defaultMode());
   const recognition = useRef(null);
 
   // Depois de negado, reconhece a liberação sozinho: quando a pessoa volta das configurações (foco/visibilidade) ou o navegador avisa a mudança.
@@ -122,12 +123,22 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
         <div className="voice-help-backdrop" onClick={() => setHelpOpen(false)}>
           <div className="voice-help" role="dialog" aria-modal="true" aria-labelledby="voice-help-title" onClick={(event) => event.stopPropagation()}>
             <div className="voice-help-head"><h3 id="voice-help-title">Como liberar o microfone</h3><button type="button" className="icon-close ghost-button" aria-label="Fechar ajuda" onClick={() => setHelpOpen(false)}><X size={18} /></button></div>
-            <p className="voice-help-lead">O FinanFlow não consegue abrir as configurações do seu navegador. Siga estes passos e volte aqui.</p>
+            <p className="voice-help-lead">O FinanFlow não consegue abrir as configurações do seu navegador nem do celular. Siga estes passos e volte aqui.</p>
             {device === "inapp" && <p className="voice-help-warn" role="note">{IN_APP_WARNING}</p>}
-            <div className="voice-help-tabs" role="tablist" aria-label="Seu aparelho">
-              {DEVICES.map((item) => <button key={item.id} type="button" role="tab" aria-selected={guide === item.id} className={`ghost-button${guide === item.id ? " is-active" : ""}`} onClick={() => setGuide(item.id)}>{item.label}</button>)}
+            <div className="voice-help-tabs" role="tablist" aria-label="Como você usa o FinanFlow">
+              {MODES.map((item) => <button key={item.id} type="button" role="tab" aria-selected={mode === item.id} className={`ghost-button${mode === item.id ? " is-active" : ""}`} onClick={() => setMode(item.id)}>{item.label}</button>)}
             </div>
-            <ol className="voice-help-steps">{HELP_STEPS[guide].map((step) => <li key={step}>{step}</li>)}</ol>
+            {mode === "browser"
+              ? <>
+                <div className="voice-help-tabs voice-help-tabs-small" role="tablist" aria-label="Seu aparelho">
+                  {DEVICES.map((item) => <button key={item.id} type="button" role="tab" aria-selected={guide === item.id} className={`ghost-button${guide === item.id ? " is-active" : ""}`} onClick={() => setGuide(item.id)}>{item.label}</button>)}
+                </div>
+                <ol className="voice-help-steps">{HELP_STEPS[guide].map((step) => <li key={step}>{step}</li>)}</ol>
+              </>
+              : <>
+                <p className="voice-help-lead">Se você abre o FinanFlow pelo ícone na tela inicial, não existe cadeado. Libere pelos ajustes do celular:</p>
+                <ol className="voice-help-steps">{APP_STEPS.map((step) => <li key={step}>{step}</li>)}</ol>
+              </>}
             <p className="voice-help-note">Se preferir, feche esta ajuda e digite a frase: o lançamento é montado do mesmo jeito.</p>
             <button type="button" className="voice-help-retry ghost-button" onClick={retry}>Já liberei, tentar de novo</button>
           </div>

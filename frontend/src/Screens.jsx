@@ -10,6 +10,7 @@ import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransactio
 import { getCoupleMenuState } from "./space-menu.js";
 import OrionBrand from "./OrionBrand.jsx";
 import PurchaseCheck from "./PurchaseCheck.jsx";
+import "./telas-escuras.css";
 import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage, DebtPlanReport } from "./app-parts.jsx";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, money, moneyOrWaiting, monthDate, monthLabel, api, today } from "./app-shared.js";
 import { accountOptions, defaultAccountId } from "./account-balances.js";

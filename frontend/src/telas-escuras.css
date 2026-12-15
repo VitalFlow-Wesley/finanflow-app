@@ -1,0 +1,22 @@
+/* Contraste: cartões que ficaram claros dentro do tema marinho (Planejar uma compra, Relatórios, Configurações).
+   Passam para o marinho do tema, com letra clara e números em dourado. Carrega junto das telas (fora da abertura). */
+@media screen {
+  html body #root .purchase-capacity { background: #131A40 !important; border: 1px solid rgba(219,182,115,.4) !important; }
+  html body #root :is(.purchase-capacity > span, .purchase-plan-card, .report-period, .report-kpi, .email-verification, .couple-settings-box) { background: #1D2660 !important; border: 1px solid rgba(219,182,115,.32) !important; box-shadow: none !important; }
+  html body #root :is(.purchase-capacity small, .purchase-plan-copy > small, .purchase-plan-result small, .report-kpi small, .report-period span, .report-kpi span, .email-verification small, .couple-settings-box p, .couple-settings-box small, .purchase-capacity p) { color: #D5CDB8 !important; }
+  html body #root :is(.purchase-plan-copy > strong, .report-period strong, .report-kpi:not(.negative) strong, .email-verification strong, .couple-settings-box h3) { color: #F6EAD6 !important; }
+  html body #root :is(.purchase-capacity strong, .purchase-plan-result strong) { color: #F2D9A3 !important; }
+  html body #root .purchase-plan-icon { color: #F2D9A3 !important; background: rgba(219,182,115,.16) !important; }
+  html body #root .purchase-plan-progress { background: rgba(255,255,255,.14) !important; }
+  html body #root .purchase-plan-progress i { background: linear-gradient(90deg, #DBB673, #F2D9A3) !important; }
+  html body #root .expense-rank { color: #0F1535 !important; background: #DBB673 !important; }
+  html body #root .settings-card button.data-action small { color: #3A2A08 !important; }
+  html body #root .settings-card button.data-action strong { color: #7A1212 !important; }
+  html body #root :is(.settings-title:not(.danger) > span, .data-row-icon, .couple-settings-icon) { color: #F2D9A3 !important; background: rgba(219,182,115,.16) !important; }
+  html body #root .settings-title.danger > span { color: #FF9F92 !important; background: rgba(255,159,146,.14) !important; }
+  html body #root .settings-card button.data-action svg { color: #3A2A08 !important; }
+  html body #root .settings-card button.data-action.danger svg { color: #7A1212 !important; }
+  html body #root .report-donut::before { background: #131A40 !important; }
+  html body #root .report-donut small { color: #D5CDB8 !important; }
+  html body #root .report-donut strong { color: #F2D9A3 !important; }
+}

@@ -166,12 +166,11 @@
   html body #root .multi-account-amount { white-space: nowrap !important; font-variant-numeric: tabular-nums; }
 }
 
-/* contraste: cartões claros (fundo branco/verde-claro) com texto marinho; nada de bege sobre branco */
+/* contraste (desktop): cartões do dp-kpi ainda claros; os demais passaram para o marinho em telas-escuras.css */
 @media (min-width: 1024px) {
-  html body #root .main-content :is(.purchase-capacity > span, .report-period, .report-kpi, .email-verification, .couple-settings-box, .dp-kpi) :is(small, strong, span, h3, p, b, em):not(.dp-kpi-icon):not(.couple-settings-icon) { color: #14214F !important; }
-  html body #root .main-content .couple-settings-box p, html body #root .main-content .couple-settings-box small { color: #33425F !important; }
-  html body #root .main-content .purchase-capacity small, html body #root .main-content .report-kpi small, html body #root .main-content .dp-kpi small { color: #4A5878 !important; }
-  html body #root .main-content .planning-cta span, html body #root .main-content .planning-cta { color: #0F1535 !important; }
+  html body #root .main-content .dp-kpi :is(small, strong, span, h3, p, b, em):not(.dp-kpi-icon) { color: #14214F !important; }
+  html body #root .main-content .dp-kpi small { color: #4A5878 !important; }
+html body #root .main-content .planning-cta span, html body #root .main-content .planning-cta { color: #0F1535 !important; }
   html body #root .main-content .settings-card button small { color: #3A2A08 !important; }
   html body #root .main-content .settings-card button strong { color: #7A1212 !important; }
 }

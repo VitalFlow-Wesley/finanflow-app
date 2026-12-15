@@ -813,7 +813,8 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
     if (!user) return res.status(401).json({ message: "E-mail ou senha inválidos." });
     if (!user.passwordHash) return res.status(401).json({ message: "E-mail ou senha inválidos." });
     if (user.loginLockedUntil && user.loginLockedUntil > new Date()) return res.status(429).json({ message: "Acesso temporariamente bloqueado. Tente novamente em 15 minutos." });
-    const valid = await bcrypt.compare(password || "", user.passwordHash);
+    // Senha só vale como texto: objeto/lista no lugar dela é tentativa inválida (401), nunca erro 500.
+    const valid = typeof password === "string" && password.length <= 128 && await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       user.failedLoginAttempts = Number(user.failedLoginAttempts || 0) + 1;
       if (user.failedLoginAttempts >= 5) {

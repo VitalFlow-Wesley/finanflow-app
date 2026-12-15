@@ -164,3 +164,12 @@ html body #root .profile-menu-invite { color: #DBB673 !important; }
 
 /* foto do perfil no topo da home: maior */
 @media (max-width: 720px) { html body #root .sidebar .profile-menu-trigger > .user-avatar, html body #root .profile-menu-trigger > .user-avatar { width: 54px !important; height: 54px !important; font-size: 1.1rem !important; } }
+
+/* login no computador: tudo agrupado e centralizado na tela (celular continua com a folha embaixo) */
+@media (min-width: 721px) {
+  html body #root .login-shell { justify-content: center !important; align-items: center !important; padding: 32px 24px !important; background: radial-gradient(circle at 50% 38%, #1B2457 0%, #0F1535 62%) !important; }
+  html body #root .login-shell .login-hero { flex: 0 0 auto !important; align-items: center !important; justify-content: flex-start !important; max-width: 480px !important; padding: 0 0 26px !important; background: transparent !important; }
+  html body #root .login-shell .login-logo { margin-bottom: 20px !important; }
+  html body #root .login-shell .login-hero ul { justify-items: start !important; }
+  html body #root .login-shell .login-sheet { flex: 0 0 auto !important; margin: 0 auto !important; max-width: 480px !important; padding: 28px !important; border: 1.5px solid #DBB673 !important; border-radius: 28px !important; box-shadow: 0 24px 60px rgba(4, 8, 30, .55) !important; }
+}

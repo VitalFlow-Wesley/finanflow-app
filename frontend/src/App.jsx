@@ -1273,10 +1273,10 @@ function HomeHero({ transactions, onNew, onVoice, onAccounts, onMore }) {
         <button type="button" className="ghost-button round-action" aria-label="Abrir contas" onClick={onAccounts}><span className="round-icon"><Wallet size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Contas</span></button>
         <button type="button" className="ghost-button round-action" aria-label="Abrir mais opções" onClick={onMore}><span className="round-icon"><Ellipsis size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Mais</span></button>
       </div>
-      <div className="hero-dues">
+      {dues.length > 0 && <div className="hero-dues">
         <h2><CalendarClock size={18} aria-hidden="true" />Vencimentos de hoje e amanhã</h2>
-        {dues.length ? <ul>{dues.map((item) => <li key={item._id}><span className="due-when">{item.when}</span><strong>{item.description}</strong><b>{money(item.amount)}</b></li>)}</ul> : <p>Nada vence hoje nem amanhã.</p>}
-      </div>
+        <ul>{dues.map((item) => <li key={item._id}><span className="due-when">{item.when}</span><strong>{item.description}</strong><b>{money(item.amount)}</b></li>)}</ul>
+      </div>}
     </section>
   );
 }

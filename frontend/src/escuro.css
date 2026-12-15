@@ -64,9 +64,9 @@ html body #root .icon-close, html body #root button.icon-close { background: #1D
 
 /* Barra inferior: vidro escuro com borda dourada */
 @media (max-width: 720px) {
-  html body #root .bottom-bar { border: 1.5px solid #DBB673 !important; background: linear-gradient(180deg, rgba(21, 28, 69, .82), rgba(15, 21, 53, .76)) !important; -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08) !important; }
-  html body #root .bottom-bar .bb { color: #E6DCC4 !important; }
-  html body #root .bottom-bar .bb.active { color: #F6EAD6 !important; background: rgba(219, 182, 115, .28) !important; box-shadow: inset 0 0 0 1.5px #DBB673 !important; }
+  html body #root .bottom-bar { border: 1px solid rgba(219, 182, 115, .75) !important; background: linear-gradient(180deg, rgba(21, 28, 69, .96), rgba(15, 21, 53, .94)) !important; -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 12px 32px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .07) !important; }
+  html body #root .bottom-bar .bb { color: #BDB7A6 !important; transition: color .2s, background-color .2s, box-shadow .2s; }
+  html body #root .bottom-bar .bb.active { color: #F2D9A3 !important; background: rgba(219, 182, 115, .14) !important; box-shadow: inset 0 0 0 1px rgba(219, 182, 115, .7), 0 0 14px rgba(219, 182, 115, .14) !important; }
   html body #root .bottom-bar .bb.bb-new > span { background: #DBB673 !important; color: #0F1535 !important; box-shadow: 0 0 0 4px #0F1535, 0 0 0 6px #DBB673, 0 8px 18px rgba(0, 0, 0, .4) !important; }
   html body #root .bottom-bar .bb.bb-new > small { color: #F6EAD6 !important; }
 }
@@ -88,7 +88,7 @@ html body #root .multi-accounts-total span, html body #root .multi-accounts-tota
 html body #root .multi-accounts-total strong { color: #F6EAD6 !important; }
 
 /* Abertura animada e folhas */
-.ff-splash { background: #0F1535; }
+.ff-splash { background: radial-gradient(circle at 50% 44%, #1C2660 0, #0F1535 62%); }
 html body .voice-help, html body .voice-help * { background-color: transparent; }
 html body .voice-help { background: #151C45 !important; color: #F6EAD6 !important; }
 
@@ -179,3 +179,14 @@ html body #root .settings-premium-grid > .assistant-access { grid-column: 1 / -1
 
 /* elementos da estrutura do computador: escondidos fora dele (as regras de ≥1024px ficam em desktop.css, carregado só no computador) */
 html body #root .sidebar-accounts, html body #root .home-side, html body #root .desk-kpis, html body #root .transaction-table-head, html body #root .transaction-row .transaction-account { display: none !important; }
+
+/* Polimento (abertura, entrada e barra inferior): marinho e dourado, sem mudar a lógica */
+html body #root .login-shell .login-sheet button.login-primary { background: linear-gradient(180deg, #E9CE98, #DBB673) !important; box-shadow: 0 8px 22px rgba(219, 182, 115, .26), inset 0 1px 0 rgba(255, 255, 255, .4); transition: transform .15s, box-shadow .15s; }
+html body #root .login-shell .login-sheet button.login-primary:active, html body #root .login-shell .login-sheet button.login-secondary:active { transform: scale(.985); }
+html body #root .login-sheet input:not([type="checkbox"]):focus { outline: 0 !important; border-color: #F2D9A3 !important; box-shadow: 0 0 0 3px rgba(219, 182, 115, .3) !important; }
+html body #root .login-sheet .password-toggle { background: transparent !important; color: #DBB673 !important; }
+html body #root .login-sheet .password-toggle:hover { background: rgba(219, 182, 115, .14) !important; }
+.ff-splash-word { position: absolute; left: 50%; top: calc(100% + 22px); transform: translateX(-50%); color: #F6EAD6; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; animation: ff-word .5s ease .25s both; }
+@keyframes ff-word { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+html body #root .login-sheet .remember-me input { -webkit-appearance: none; appearance: none; border: 1.5px solid #DBB673 !important; border-radius: 6px; background: #1E2860; }
+html body #root .login-sheet .remember-me input:checked { background: #DBB673; box-shadow: inset 0 0 0 4px #1E2860; }

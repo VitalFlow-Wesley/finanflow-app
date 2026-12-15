@@ -65,10 +65,11 @@ app.use((_req, res, next) => {
 });
 
 const requestBuckets = new Map();
-function rateLimit({ windowMs, max }) {
+// "scope" junta rotas com parte variável no caminho (ex.: /api/invites/:code) no mesmo contador; sem ele vale o caminho exato.
+function rateLimit({ windowMs, max, scope }) {
   return (req, res, next) => {
     const now = Date.now();
-    const key = `${req.ip}:${req.path}`;
+    const key = `${req.ip}:${scope || req.path}`;
     const bucket = requestBuckets.get(key);
     if (!bucket || bucket.resetAt <= now) requestBuckets.set(key, { count: 1, resetAt: now + windowMs });
     else {
@@ -85,6 +86,7 @@ function rateLimit({ windowMs, max }) {
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 10 });
 const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 5 });
+const inviteLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.INVITE_RATE_LIMIT_MAX) || 30, scope: "invites" });
 
 app.use(cors({
   origin(origin, callback) {
@@ -514,7 +516,9 @@ async function createSpaceSnapshot(spaceId, user, reason) {
 
 async function createInviteForSpace(spaceId, userId) {
   await Invite.updateMany({ spaceId, usedAt: { $exists: false } }, { $set: { usedAt: new Date() } });
-  const code = `FF-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+  // Código imprevisível (80 bits de aleatoriedade criptográfica): não dá para adivinhar nem listar convites.
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const code = `FF-${Array.from(crypto.randomBytes(16), (byte) => alphabet[byte % alphabet.length]).join("")}`;
   return Invite.create({ spaceId, code, createdBy: userId, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) });
 }
 
@@ -970,7 +974,7 @@ app.post("/api/spaces/couple", auth, featureAvailable("modo_casal"), async (req,
   }
 });
 
-app.get("/api/invites/:code", async (req, res) => {
+app.get("/api/invites/:code", inviteLimiter, async (req, res) => {
   try {
     const invite = await Invite.findOne({ code: req.params.code }).populate("spaceId").populate("createdBy", "name");
     if (!invite) return res.status(404).json({ message: "Convite não encontrado." });
@@ -991,7 +995,7 @@ app.get("/api/invites/:code", async (req, res) => {
   }
 });
 
-app.post("/api/invites/:code/accept", auth, async (req, res) => {
+app.post("/api/invites/:code/accept", inviteLimiter, auth, async (req, res) => {
   try {
     const invite = await Invite.findOne({ code: req.params.code }).populate("spaceId");
     if (!invite) return res.status(404).json({ message: "Convite não encontrado." });

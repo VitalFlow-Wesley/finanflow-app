@@ -144,3 +144,23 @@ html body #root .recent-empty .empty-icon, html body #root .recent-empty > span:
 /* saldo da home: espaço entre o olho, o sinal de negativo e o valor */
 html body #root .hero .balance-focus .balance-value { gap: 20px !important; }
 html body #root .hero .balance-focus .balance-value strong .balance-sign { display: inline-block !important; margin-right: .2em !important; font-size: 1em !important; font-weight: 700 !important; line-height: 1 !important; color: inherit !important; background: none !important; border: 0 !important; padding: 0 !important; letter-spacing: 0 !important; }
+
+/* olho do saldo no lado esquerdo da tela; valor continua à direita */
+html body #root .hero .balance-focus .balance-value { justify-content: space-between !important; width: 100% !important; }
+
+/* menu da foto: fundo marinho, letras claras e legíveis */
+html body #root .profile-space-menu { background: #151D4A !important; border: 1.5px solid #B98A36 !important; box-shadow: 0 18px 40px rgba(4, 8, 30, .6) !important; }
+html body #root .profile-space-menu:after { background: #151D4A !important; border-top-color: #B98A36 !important; border-left-color: #B98A36 !important; }
+html body #root .profile-space-menu, html body #root .profile-space-menu strong, html body #root .profile-space-menu button, html body #root .profile-menu-action { color: #F6EAD6 !important; }
+html body #root .profile-space-menu small, html body #root .profile-menu-head small, html body #root .profile-space-option small { color: #CBBFA4 !important; }
+html body #root .profile-menu-label { color: #DBB673 !important; }
+html body #root .profile-menu-divider { background: rgba(219, 182, 115, .35) !important; }
+html body #root .profile-space-option.active { background: rgba(219, 182, 115, .16) !important; }
+html body #root .profile-space-option.active > svg { color: #A8E6BE !important; }
+html body #root .profile-space-option > svg, html body #root .profile-menu-action svg { color: #DBB673 !important; }
+html body #root .profile-menu-action:hover { background: rgba(219, 182, 115, .14) !important; }
+html body #root .profile-menu-action.logout, html body #root .profile-menu-action.logout svg { color: #FF9F92 !important; }
+html body #root .profile-menu-invite { color: #DBB673 !important; }
+
+/* foto do perfil no topo da home: maior */
+@media (max-width: 720px) { html body #root .sidebar .profile-menu-trigger > .user-avatar, html body #root .profile-menu-trigger > .user-avatar { width: 54px !important; height: 54px !important; font-size: 1.1rem !important; } }

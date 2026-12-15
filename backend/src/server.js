@@ -12,7 +12,7 @@ import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import helmet from "helmet";
 import { OAuth2Client } from "google-auth-library";
-import { emailAddress, InputError, isoDate, moneyValue, oneOf, optionalText, reminderDaysList, requiredText } from "./validation.js";
+import { emailAddress, InputError, isProfilePhoto, isoDate, moneyValue, oneOf, optionalText, reminderDaysList, requiredText } from "./validation.js";
 import { addMonthsToIsoDate, repeatInstallmentAmount } from "./recurrence.js";
 import { ensureTransactionRequestIndex, requestIndexKey, requestIndexOptions } from "./transaction-index.js";
 import { FeatureFlag, AdminAudit, AdminNote, AppConfig, CouponUsage, Subscription, SupportTicket, registerAdminRoutes, seedAdminDefaults } from "./admin.js";
@@ -868,7 +868,7 @@ app.patch("/api/me/profile", auth, async (req, res) => {
   try {
     const name = requiredText(req.body?.name ?? req.user.name, "Nome", 80);
     const profilePhoto = String(req.body?.profilePhoto || "");
-    if (profilePhoto && (!/^data:image\/(?:jpeg|png|webp);base64,/i.test(profilePhoto) || profilePhoto.length > 120000)) {
+    if (profilePhoto && !isProfilePhoto(profilePhoto)) {
       return res.status(400).json({ message: "A foto de perfil não é válida ou ficou muito grande." });
     }
     const user = await User.findByIdAndUpdate(req.user._id, { name, profilePhoto }, { new: true, runValidators: true }).select("name email profilePhoto");

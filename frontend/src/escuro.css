@@ -213,3 +213,6 @@ html body #root .profile-menu-invite { color: #DBB673 !important; }
   html body #root .hero:not(.settings-hero) .balance-focus { padding-inline: 8px !important; box-sizing: border-box !important; }
   html body #root .hero:not(.settings-hero) .balance-focus small { padding-left: 4px !important; white-space: normal !important; }
 }
+
+/* Configurações: o cartão "Acesso do assistente" ocupa a linha inteira da grade (sem isso ficava numa coluna estreita e cobria o cartão de proteção) */
+html body #root .settings-premium-grid > .assistant-access { grid-column: 1 / -1 !important; }

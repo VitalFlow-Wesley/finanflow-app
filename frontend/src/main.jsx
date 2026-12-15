@@ -36,12 +36,25 @@ if (brand === "orion") {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#0B1F3A");
 }
 
-createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <App />
-    <Splash />
-  </React.StrictMode>
-);
+function startApp() {
+  createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <App />
+      <Splash />
+    </React.StrictMode>
+  );
+}
+
+// O CSS do computador (≥1024px) vem num arquivo à parte: no celular ele nem é baixado e o orçamento de carga inicial não cresce.
+// No computador ele carrega antes de desenhar a tela, para não piscar o layout antigo.
+const desktopQuery = window.matchMedia("(min-width: 1024px)");
+const loadDesktopStyle = () => import("./desktop-style.js").catch(() => undefined);
+if (desktopQuery.matches) {
+  loadDesktopStyle().then(startApp);
+} else {
+  startApp();
+  desktopQuery.addEventListener("change", (event) => { if (event.matches) loadDesktopStyle(); });
+}
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {

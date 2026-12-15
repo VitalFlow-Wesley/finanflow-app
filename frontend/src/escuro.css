@@ -161,3 +161,6 @@ html body #root .profile-space-option > svg, html body #root .profile-menu-actio
 html body #root .profile-menu-action:hover { background: rgba(219, 182, 115, .14) !important; }
 html body #root .profile-menu-action.logout, html body #root .profile-menu-action.logout svg { color: #FF9F92 !important; }
 html body #root .profile-menu-invite { color: #DBB673 !important; }
+
+/* foto do perfil no topo da home: maior */
+@media (max-width: 720px) { html body #root .sidebar .profile-menu-trigger > .user-avatar, html body #root .profile-menu-trigger > .user-avatar { width: 54px !important; height: 54px !important; font-size: 1.1rem !important; } }

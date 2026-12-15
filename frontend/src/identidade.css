@@ -73,24 +73,14 @@ html body #root .primary-balance:not(.negative) span, html body #root .primary-b
 html body #root .primary-balance:not(.negative) strong { color: #DBB673 !important; }
 
 /* Barra inferior simples */
-html body #root .bottom-bar { background: #F9EAD8 !important; border-top: 1px solid #C9A25A !important; box-shadow: none !important; }
-html body #root .bottom-bar .bb { color: #5F6F62 !important; }
-html body #root .bottom-bar .bb.active { color: #033026 !important; }
-html body #root .bottom-bar .bb.active::before { background: #DBB673 !important; }
-html body #root .bottom-bar .bb.bb-new > span { background: #033026 !important; color: #DBB673 !important; box-shadow: 0 0 0 4px #DBB673, 0 8px 18px rgba(3, 48, 38, .25) !important; }
 
 /* Login */
-html body #root .login-shell { background: #F9EAD8 !important; }
-html body #root .login-hero { background: #F9EAD8 !important; color: #033026 !important; }
-html body #root .login-logo strong, html body #root .login-hero li { color: #033026 !important; }
-html body #root .login-hero li svg { background: #DBB673 !important; color: #033026 !important; }
-html body #root .login-sheet { background: #FCF1E2 !important; border-top: 1px solid #C9A25A; }
-html body #root button.login-secondary { background: #F9EAD8 !important; border: 1.5px solid #DBB673 !important; color: #033026 !important; border-radius: 999px !important; }
-html body #root .login-link, html body #root .login-sheet a { color: #A87F32 !important; }
+
+html body #root button.login-secondary { border-radius: 999px !important; }
 
 /* logo: tamanho fixo, sem herdar estilos de svg antigos */
 html body #root .brand-icon svg.ff-mark { display: block; width: 40px; height: 45px; }
-html body #root .login-logo svg.ff-mark { display: block; width: 52px; height: 58px; }
+html body #root .login-logo svg.ff-mark { display: block; width: 68px; height: 77px; }
 
 /* Início (celular): regras mais específicas que a camada anterior */
 html body #root section.hero h1, html body #root .hero .hero-copy h1 { color: #033026 !important; }
@@ -105,14 +95,10 @@ html body #root .hero .balance-focus .balance-value strong { white-space: nowrap
 html body #root .user-avatar, html body #root .profile-button .avatar, html body #root .avatar { background: #033026 !important; color: #DBB673 !important; border: 2px solid #DBB673 !important; box-shadow: none !important; }
 
 /* Login: botões na cor da marca */
-html body #root .login-shell .login-sheet button.login-primary { background: #033026 !important; color: #DBB673 !important; border-radius: 999px !important; }
-html body #root .login-shell .login-sheet button.login-secondary { background: #F9EAD8 !important; border: 1.5px solid #DBB673 !important; color: #033026 !important; border-radius: 999px !important; }
-html body #root .login-shell .login-sheet .login-link, html body #root .login-shell .login-sheet a { color: #A87F32 !important; }
 
 html body #root .hero .balance-focus { padding: 4px 0 0 !important; }
 html body #root .hero .balance-focus .balance-label { padding: 0 !important; }
 html body #root button.text-action { background: #033026 !important; color: #DBB673 !important; border-color: #033026 !important; border-radius: 999px !important; }
-html body #root .login-shell .login-sheet button.login-link { color: #A87F32 !important; }
 html body #root .hero .balance-focus small { padding-left: 2px !important; overflow: visible !important; }
 
 /* ===== Home: pílulas Pessoal/Casal e 4 botões redondos ===== */

@@ -20,13 +20,6 @@ html body #root .tag-pill, html body #root .status-pill, html body #root .hero .
 html body #root .hero .balance-focus.negative .balance-label span { color: #7E2A20 !important; border-color: #A33A2E !important; }
 html body #root .transaction-icon, html body #root .recent-icon, html body #root .recent-row .icon { border: 1.5px solid #B98A36 !important; }
 html body #root hr, html body #root .recent-row, html body #root .transaction-item { border-color: #D9BE86 !important; }
-/* barra inferior */
-@media (max-width: 720px) {
-  html body #root .bottom-bar { border: 1.5px solid #B98A36 !important; background: linear-gradient(180deg, rgba(255, 248, 236, .88), rgba(249, 234, 216, .8)) !important; }
-  html body #root .bottom-bar .bb { color: #1F3329 !important; }
-  html body #root .bottom-bar .bb.active { color: #033026 !important; background: rgba(219, 182, 115, .5) !important; box-shadow: inset 0 0 0 1.5px #B98A36 !important; }
-  html body #root .bottom-bar .bb.bb-new > small { color: #033026 !important; }
-}
 html body #root .hero .balance-focus small, html body #root .main-content .stat-card .stat-card-label, html body #root .main-content .stat-card span, html body #root .main-content .panel p, html body #root .main-content .panel small, html body #root .main-content article p, html body #root .main-content section > p, html body #root .main-content .recent-copy small { color: #2E4137 !important; }
 html body #root .hero .balance-focus.negative small { color: #8C2F24 !important; }
 html body #root .primary-balance:not(.negative) small, html body #root .primary-balance:not(.negative) p { color: #E9D3A4 !important; }

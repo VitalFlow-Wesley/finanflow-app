@@ -173,3 +173,13 @@ html body #root .profile-menu-invite { color: #DBB673 !important; }
   html body #root .login-shell .login-hero ul { justify-items: start !important; }
   html body #root .login-shell .login-sheet { flex: 0 0 auto !important; margin: 0 auto !important; max-width: 480px !important; padding: 28px !important; border: 1.5px solid #DBB673 !important; border-radius: 28px !important; box-shadow: 0 24px 60px rgba(4, 8, 30, .55) !important; }
 }
+
+/* computador: home compacta e centralizada, sem espalhar pela tela escura */
+@media (min-width: 1101px) {
+  html body #root .main-content { width: min(100%, 1120px) !important; margin-inline: auto !important; padding-inline: 32px !important; }
+  html body #root .hero { grid-template-columns: minmax(0, 1fr) minmax(380px, auto) !important; align-items: center !important; gap: 24px !important; }
+  html body #root .hero .balance-focus { width: 100% !important; min-width: 380px !important; max-width: 460px !important; justify-self: end !important; }
+  html body #root .hero .balance-focus .balance-value { justify-content: space-between !important; }
+  html body #root .hero .balance-focus .balance-value strong { font-size: clamp(1.9rem, 2.4vw, 2.5rem) !important; }
+  html body #root .hero-quick { display: grid !important; grid-template-columns: repeat(4, 110px) !important; justify-content: start !important; gap: 28px !important; }
+}

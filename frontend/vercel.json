@@ -50,7 +50,7 @@
       "destination": "https://finanflow-api.onrender.com/api/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!(?:.*/)?\\.(?!well-known(?:/|$))).*)",
       "destination": "/index.html"
     }
   ],

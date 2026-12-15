@@ -84,6 +84,22 @@ function rateLimit({ windowMs, max }) {
 }
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 10 });
+// Tentativas de login para e-mails sem conta: contadas na memória com a mesma regra das contas reais (5 erros = 15 min).
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync("senha-descartavel-so-para-igualar-o-tempo", 10);
+const unknownLoginFailures = new Map();
+function unknownLoginLocked(email) {
+  const entry = unknownLoginFailures.get(email);
+  return Boolean(entry?.lockedUntil && entry.lockedUntil > Date.now());
+}
+function registerUnknownLoginFailure(email) {
+  const now = Date.now();
+  if (unknownLoginFailures.size > 5000) for (const [key, value] of unknownLoginFailures) if ((value.lockedUntil || value.expiresAt) <= now) unknownLoginFailures.delete(key);
+  if (unknownLoginFailures.size > 20000) return; // proteção de memória: sem espaço, só deixa de contar
+  const entry = unknownLoginFailures.get(email);
+  const count = (entry && entry.expiresAt > now ? entry.count : 0) + 1;
+  if (count >= 5) unknownLoginFailures.set(email, { count: 0, lockedUntil: now + 15 * 60 * 1000, expiresAt: now + 15 * 60 * 1000 });
+  else unknownLoginFailures.set(email, { count, expiresAt: now + 15 * 60 * 1000 });
+}
 const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 5 });
 
 app.use(cors({
@@ -810,8 +826,14 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
     const { email: rawEmail, password } = req.body || {};
     const email = emailAddress(rawEmail);
     const user = await User.findOne({ email }).select("+failedLoginAttempts +loginLockedUntil");
-    if (!user) return res.status(401).json({ message: "E-mail ou senha inválidos." });
-    if (!user.passwordHash) return res.status(401).json({ message: "E-mail ou senha inválidos." });
+    if (!user || !user.passwordHash) {
+      // E-mail sem conta (ou conta só do Google): mesma resposta, mesmo bloqueio após 5 erros e mesmo tempo de uma conta real,
+      // para ninguém descobrir pelo 429 nem pela demora quais e-mails têm conta.
+      if (unknownLoginLocked(email)) return res.status(429).json({ message: "Acesso temporariamente bloqueado. Tente novamente em 15 minutos." });
+      await bcrypt.compare(typeof password === "string" ? password.slice(0, 128) : "", DUMMY_PASSWORD_HASH);
+      registerUnknownLoginFailure(email);
+      return res.status(401).json({ message: "E-mail ou senha inválidos." });
+    }
     if (user.loginLockedUntil && user.loginLockedUntil > new Date()) return res.status(429).json({ message: "Acesso temporariamente bloqueado. Tente novamente em 15 minutos." });
     const valid = await bcrypt.compare(password || "", user.passwordHash);
     if (!valid) {

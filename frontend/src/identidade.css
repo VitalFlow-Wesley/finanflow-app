@@ -26,7 +26,7 @@ html body, html body #root, html body .finanflow-app { background: #F9EAD8 !impo
 html body #root .sidebar { background: #F9EAD8 !important; color: #033026 !important; box-shadow: none !important; border-bottom: 1px solid #C9A25A !important; border-radius: 0 !important; }
 html body #root .sidebar .brand strong, html body #root .sidebar .brand span { color: #033026 !important; }
 html body #root .brand-icon { background: transparent !important; box-shadow: none !important; border: 0 !important; width: auto !important; height: auto !important; display: grid; place-items: center; }
-html body #root .avatar, html body #root .profile-trigger .avatar { border-color: #DBB673 !important; background: #033026 !important; color: #DBB673 !important; }
+html body #root .avatar { border-color: #DBB673 !important; background: #033026 !important; color: #DBB673 !important; }
 
 /* Início: saldo bem grande, direto sobre o creme (sem faixa verde nem caixa) */
 html body #root .hero { background: transparent !important; box-shadow: none !important; border: 0 !important; color: #033026 !important; padding-top: 8px !important; border-radius: 0 !important; }
@@ -52,10 +52,6 @@ html body #root .primary-balance.negative strong { color: #A33A2E !important; }
 html body #root .report-kpi.negative strong, html body #root .report-kpi.negative { color: #A33A2E !important; }
 
 /* Botões redondos */
-html body #root .hero-quick { gap: 12px !important; }
-html body #root .hero-btn { border-radius: 999px !important; min-height: 52px !important; border: 1.5px solid #DBB673 !important; background: #FCF1E2 !important; color: #033026 !important; box-shadow: none !important; font-weight: 700 !important; }
-html body #root .hero-btn.primary { background: #033026 !important; color: #DBB673 !important; border-color: #033026 !important; }
-html body #root .hero-btn svg { color: currentColor !important; }
 html body #root button.login-primary, html body #root .form button[type="submit"], html body #root .transaction-form-panel button[type="submit"], html body #root .initial-balance-form button { background: #033026 !important; color: #DBB673 !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
 
 /* Cartões, listas e campos: creme com fio dourado, sem branco puro */
@@ -92,7 +88,7 @@ html body #root .hero .balance-focus.negative small { color: #A33A2E !important;
 html body #root .hero .balance-focus.negative .balance-label span { background: #F6DDD6 !important; color: #7C2A20 !important; border-color: #D9A89E !important; }
 html body #root .hero .balance-focus .privacy-toggle, html body #root .hero .balance-focus.negative .privacy-toggle { background: #FCF1E2 !important; color: #033026 !important; border: 1.5px solid #DBB673 !important; }
 html body #root .hero .balance-focus .balance-value strong { white-space: nowrap !important; font-size: clamp(2.2rem, 11vw, 3.4rem) !important; }
-html body #root .user-avatar, html body #root .profile-button .avatar, html body #root .avatar { background: #033026 !important; color: #DBB673 !important; border: 2px solid #DBB673 !important; box-shadow: none !important; }
+html body #root .user-avatar, html body #root .avatar { background: #033026 !important; color: #DBB673 !important; border: 2px solid #DBB673 !important; box-shadow: none !important; }
 
 /* Login: botões na cor da marca */
 
@@ -105,8 +101,5 @@ html body #root .hero .balance-focus small { padding-left: 2px !important; overf
 html body #root .scope-pills { display: flex !important; gap: 8px !important; margin: 4px 0 0 !important; padding: 0 !important; }
 html body #root .scope-pills .scope-pill { min-height: 38px !important; padding: 6px 22px !important; border-radius: 999px !important; border: 1.5px solid var(--ff-brand-gold) !important; background: transparent !important; color: var(--ff-green) !important; font-weight: 800 !important; box-shadow: none !important; width: auto !important; flex: 0 0 auto !important; }
 html body #root .scope-pills .scope-pill.on { background: var(--ff-green) !important; color: var(--ff-brand-gold) !important; border-color: var(--ff-green) !important; }
-html body #root .hero-quick { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
 html body #root .hero-quick .round-action { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 8px !important; min-height: 0 !important; padding: 4px 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--ff-green) !important; width: auto !important; border-radius: 0 !important; }
 html body #root .hero-quick .round-action .round-icon { display: grid !important; place-items: center !important; width: 60px !important; height: 60px !important; border-radius: 50% !important; background: var(--ff-surface) !important; border: 1.5px solid var(--ff-brand-gold) !important; color: var(--ff-green) !important; box-shadow: var(--ff-shadow) !important; }
-html body #root .hero-quick .round-action.primary .round-icon { background: var(--ff-green) !important; color: var(--ff-brand-gold) !important; border-color: var(--ff-green) !important; }
-html body #root .hero-quick .round-action .round-label { font-size: .78rem !important; font-weight: 700 !important; line-height: 1.15 !important; text-align: center !important; color: var(--ff-green) !important; }

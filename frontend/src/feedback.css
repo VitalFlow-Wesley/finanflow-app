@@ -18,7 +18,7 @@ html body #root .modal-backdrop, html body #root .confirmation-backdrop, html bo
 .multi-account-list > li.is-open > .multi-account-detail { display: grid; gap: 14px; padding: 0 14px; }
 
 /* 5. Uso frequente responde na hora: sem transição nem animação de entrada */
-html body #root .bottom-bar, html body #root .bottom-bar *, html body #root .more-sheet, html body #root .more-sheet *, html body #root .sidebar-nav button, html body #root .profile-menu, html body #root .profile-menu *, html body #root [role="tab"], html body #root .tabs button { transition: none !important; animation: none !important; }
+html body #root .bottom-bar, html body #root .bottom-bar *, html body #root .more-sheet, html body #root .more-sheet *, html body #root .sidebar-nav button, html body #root [role="tab"] { transition: none !important; animation: none !important; }
 html body #root .bottom-bar button:hover, html body #root .more-sheet button:hover, html body #root .sidebar-nav button:hover { transform: none !important; }
 
 @media (prefers-reduced-motion: reduce) {

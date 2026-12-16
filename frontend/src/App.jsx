@@ -976,7 +976,7 @@ export default function App() {
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} onIndividual={goToIndividual} onCouple={goToCouple} transactions={transactions} selectedMonthKey={selectedMonthKey} />
-        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} onNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} onVoice={voiceAllowed ? () => { autoVoice.current = true; setActiveMenu("Lançamentos"); } : undefined} />}
+        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onVoice={voiceAllowed ? () => { autoVoice.current = true; setActiveMenu("Lançamentos"); } : undefined} reportsOn={platformFeatures.relatorios !== false} />}
         {activeMenu === "Lançamentos" && <Lancamentos voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
@@ -1251,7 +1251,7 @@ function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hide
     ? coupleMembers.map((member) => member.firstName || String(member.name || "Pessoa").split(/\s+/)[0]).join(" e ")
     : String(coupleSpace?.name || "Casal").split("&").map((name) => name.trim().split(/\s+/)[0]).join(" e ");
   return (
-    <section className={`hero ${activeMenu === "Configurações" ? "settings-hero" : ""}`}>
+    <section className={`hero ${activeMenu === "Configurações" ? "settings-hero" : ""}${activeMenu === "Início" ? " hero-home" : ""}`}>
       <div className="hero-copy">
         {isCouple && coupleMembers.length ? <span className="couple-avatars" aria-label={`Participantes: ${coupleName}`}>{coupleMembers.map((member) => <Avatar key={member.id || member.name} name={member.firstName || member.name} photo={member.profilePhoto} size="large" />)}</span> : <Avatar name={firstName} photo={user?.profilePhoto} size="large" />}
         <div>
@@ -1262,7 +1262,7 @@ function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hide
             ? <><span>Gerencie suas configurações e mantenha tudo</span><span>sob controle com segurança e tranquilidade.</span></>
             : isCouple
             ? <><span>Você está no espaço do casal.</span><span>Organize as finanças compartilhadas com tranquilidade.</span></>
-            : <><span>Você está no modo individual.</span><span>Gerencie suas finanças com foco e tranquilidade.</span></>}
+            : activeMenu === "Início" ? <span>Vamos cuidar do seu dinheiro hoje?</span> : <><span>Você está no modo individual.</span><span>Gerencie suas finanças com foco e tranquilidade.</span></>}
         </p>
         </div>
       </div>
@@ -1270,12 +1270,15 @@ function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hide
         <div className="balance-label"><span>Saldo livre seguro</span></div>
         <div className="balance-value"><button type="button" className="privacy-toggle" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={17} /> : <Eye size={17} />}</button><strong className={hasData ? undefined : "no-data"}>{!hasData ? "Aguardando dados" : summary.free < 0 ? <><span className="balance-sign" aria-hidden="true">−</span>{money(Math.abs(summary.free))}</> : money(summary.free)}</strong></div>
         <small>{hasNegativeFreeBalance ? "Atenção: compromissos acima do saldo disponível." : "Protegido pela sua reserva financeira."}</small>
+        {activeMenu === "Início" && <>
+          <span className={`balance-chip${monthForecast < 0 ? " neg" : ""}`} data-money>Previsto do mês {hasData ? money(monthForecast) : "—"}</span>
+          <div className="balance-split">
+            <div className="bs-item income"><span className="bs-icon"><ArrowUpRight size={16} aria-hidden="true" /></span><span>Receitas<strong data-money>{hasData ? money(monthIncome) : "—"}</strong></span></div>
+            <div className="bs-item expense"><span className="bs-icon"><ArrowDownLeft size={16} aria-hidden="true" /></span><span>Despesas<strong data-money>{hasData ? money(monthExpense) : "—"}</strong></span></div>
+          </div>
+        </>}
       </div>
-      {activeMenu === "Início" && <div className="desk-kpis" aria-label="Resumo do mês">
-        <article className="desk-kpi income"><span>Receitas do mês</span><strong data-money>{hasData ? money(monthIncome) : "—"}</strong><small>Recebidas e a receber</small></article>
-        <article className="desk-kpi expense"><span>Despesas do mês</span><strong data-money>{hasData ? money(monthExpense) : "—"}</strong><small>Pagas e a pagar</small></article>
-        <article className={`desk-kpi forecast ${monthForecast < 0 ? "neg" : ""}`}><span>Previsto do mês</span><strong data-money>{hasData ? money(monthForecast) : "—"}</strong><small>Receitas menos despesas</small></article>
-      </div>}
+      {activeMenu === "Início" && <div className="desk-kpis" hidden />}
       {activeMenu === "Início" && onIndividual && <div className="scope-pills" role="group" aria-label="Espaço financeiro">
         <button type="button" className={`ghost-button scope-pill${isCouple ? "" : " on"}`} aria-pressed={!isCouple} onClick={onIndividual}>Pessoal</button>
         <button type="button" className={`ghost-button scope-pill${isCouple ? " on" : ""}`} aria-pressed={isCouple} onClick={onCouple}>Casal</button>
@@ -1293,15 +1296,17 @@ function dueSoon(transactions) {
     .map((item) => ({ ...item, when: item.date === today ? "Hoje" : "Amanhã" }));
 }
 
-function HomeHero({ transactions, onNew, onVoice, onAccounts, onMore }) {
+function HomeHero({ transactions, onNew, onVoice, onTransfer, onReports }) {
   const dues = dueSoon(transactions);
   return (
     <section className="home-hero" aria-label="Resumo do dia">
       <div className="hero-quick" aria-label="Lançamento rápido">
-        <button type="button" className="ghost-button round-action primary" onClick={onNew}><span className="round-icon"><Plus size={22} aria-hidden="true" /></span><span className="round-label">Novo lançamento</span></button>
+        <button type="button" className="ghost-button round-action primary" onClick={() => onNew()}><span className="round-icon"><Plus size={22} aria-hidden="true" /></span><span className="round-label">Nova transação</span></button>
+        <button type="button" className="ghost-button round-action" onClick={() => onNew("receita")}><span className="round-icon"><ArrowUpRight size={22} aria-hidden="true" /></span><span className="round-label">Receita</span></button>
+        <button type="button" className="ghost-button round-action" onClick={() => onNew("despesa")}><span className="round-icon"><ArrowDownLeft size={22} aria-hidden="true" /></span><span className="round-label">Despesa</span></button>
+        <button type="button" className="ghost-button round-action" aria-label="Transferir: abrir contas (só controle, não move dinheiro)" onClick={onTransfer}><span className="round-icon"><ArrowLeftRight size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Transferir</span></button>
+        {onReports && <button type="button" className="ghost-button round-action" onClick={onReports}><span className="round-icon"><BarChart3 size={22} aria-hidden="true" /></span><span className="round-label">Relatórios</span></button>}
         {onVoice && <button type="button" className="ghost-button round-action" onClick={onVoice}><span className="round-icon"><Mic size={22} aria-hidden="true" /></span><span className="round-label">Falar gasto</span></button>}
-        <button type="button" className="ghost-button round-action" aria-label="Abrir contas" onClick={onAccounts}><span className="round-icon"><Wallet size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Contas</span></button>
-        <button type="button" className="ghost-button round-action" aria-label="Abrir mais opções" onClick={onMore}><span className="round-icon"><Ellipsis size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Mais</span></button>
       </div>
       {dues.length > 0 && <div className="hero-dues">
         <h2><CalendarClock size={18} aria-hidden="true" />Vencimentos de hoje e amanhã</h2>
@@ -1338,10 +1343,20 @@ function HomeSide({ transactions, selectedMonthKey, setActiveMenu }) {
   );
 }
 
-function HomeGoalsCouple({ transactions, setActiveMenu, activeMode, coupleSpace, coupleReady }) {
-  const goals = transactions.filter((item) => item.type === "meta").slice(0, 3);
+function HomeGoalsCouple({ transactions, selectedMonthKey, setActiveMenu, activeMode, coupleSpace, coupleReady }) {
+  const allGoals = transactions.filter((item) => item.type === "meta");
+  const goals = allGoals.slice(0, 3);
+  const monthGoals = allGoals.filter((item) => String(item.date || "").slice(0, 7) === selectedMonthKey);
+  const goalTotal = monthGoals.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const goalDone = monthGoals.filter((item) => item.status === "pago").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const goalPct = goalTotal > 0 ? Math.min(100, Math.round((goalDone / goalTotal) * 100)) : 0;
   return (
     <section className="home-split">
+      {goalTotal > 0 && <article className="panel month-goal">
+        <div className="mg-head"><span className="mg-icon"><Target size={20} aria-hidden="true" /></span><div><span className="eyebrow">Meta do mês</span><h2>Economizar <span data-money>{money(goalTotal)}</span></h2></div><strong className="mg-pct">{goalPct}%</strong></div>
+        <div className="mg-bar" role="progressbar" aria-valuenow={goalPct} aria-label="Progresso da meta do mês"><i style={{ width: `${goalPct}%` }} /></div>
+        <p><span data-money>{money(goalDone)}</span> de <span data-money>{money(goalTotal)}</span></p>
+      </article>}
       <article className="panel home-goals">
         <div className="panel-head"><div><span className="eyebrow">Dinheiro separado</span><h2>Metas</h2></div><button type="button" className="text-action" onClick={() => setActiveMenu("Planejamento")}>Ver metas</button></div>
         {goals.length ? <ul>{goals.map((item) => <li key={item._id}><Target size={18} aria-hidden="true" /><span>{item.description}</span><strong>{money(item.amount)}</strong></li>)}</ul> : <p className="home-empty">Nenhuma meta ainda. Crie uma no Planejamento.</p>}
@@ -1355,14 +1370,14 @@ function HomeGoalsCouple({ transactions, setActiveMenu, activeMode, coupleSpace,
   );
 }
 
-function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode, coupleSpace, coupleReady, onNew, onVoice }) {
+function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode, coupleSpace, coupleReady, onNew, onVoice, reportsOn }) {
   const hasNegativeFreeBalance = hasData && summary.free < 0;
   return (
     <>
-      <HomeHero transactions={transactions} onNew={onNew} onVoice={onVoice} onAccounts={() => setActiveMenu("Contas")} onMore={() => setActiveMenu("Configurações")} />
+      <HomeHero transactions={transactions} onNew={onNew} onVoice={onVoice} onTransfer={() => setActiveMenu("Contas")} onReports={reportsOn ? () => setActiveMenu("Relatórios") : undefined} />
       <RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />
       <HomeSide transactions={transactions} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
-      <HomeGoalsCouple transactions={transactions} setActiveMenu={setActiveMenu} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} />
+      <HomeGoalsCouple selectedMonthKey={selectedMonthKey} transactions={transactions} setActiveMenu={setActiveMenu} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} />
       <section className="stats-grid">
         <StatCard title="Saldo atual" value={hasData ? money(summary.balance) : "Aguardando dados"} text="Contas cadastradas no espaço atual" tone="cyan" />
         <StatCard title="Vale-refeição" value={hasData ? money(summary.mealBalance) : "Aguardando dados"} text="Uso exclusivo em alimentação" tone="green" />
@@ -1775,7 +1790,7 @@ function RecentTransactions({ transactions, setActiveMenu, selectedMonthKey, act
     .sort((left, right) => String(right.createdAt || "").localeCompare(String(left.createdAt || "")) || String(right.date || "").localeCompare(String(left.date || "")))
     .slice(0, 5);
   const icons = { receita: TrendingUp, despesa: TrendingDown, divida: ReceiptText, meta: Target };
-  const categoryIcons = { renda: Banknote, alimentação: ShoppingCart, alimentacao: ShoppingCart, transporte: Fuel, assinaturas: Music2, lazer: Music2, restaurante: Utensils };
+  const categoryIcons = { moradia: House, aluguel: House, salário: Banknote, salario: Banknote, compras: ShoppingCart, contas: ReceiptText, renda: Banknote, alimentação: ShoppingCart, alimentacao: ShoppingCart, transporte: Fuel, assinaturas: Music2, lazer: Music2, restaurante: Utensils };
   return (
     <section className={`panel recent-panel ${recent.length <= 1 ? "is-sparse" : ""}`}>
       <div className="panel-head dashboard-panel-head">

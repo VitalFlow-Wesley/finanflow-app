@@ -1,0 +1,38 @@
+/* Início no formato do modelo aprovado (PR separada). Só aparência (CSS) + marcação nova em Início.
+   Camada final: para voltar ao Início anterior, remova o import de inicio-modelo.css em main.jsx. */
+html body #root .main-content .hero.hero-home { display: grid !important; gap: 14px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html body #root .main-content .hero.hero-home .hero-copy .eyebrow, html body #root .main-content .hero.hero-home .desk-kpis { display: none !important; }
+html body #root .main-content .hero.hero-home .hero-copy h1 { font-size: 1.5rem !important; margin: 0 !important; }
+html body #root .main-content .hero.hero-home .hero-copy p { display: block !important; margin: 2px 0 0 !important; font-size: .95rem !important; color: #CBBFA4 !important; }
+html body #root .main-content .hero.hero-home .balance-focus { position: relative !important; overflow: hidden !important; display: block !important; text-align: left !important; width: auto !important; max-width: none !important; min-width: 0 !important; padding: 22px 20px 18px !important; border: 1px solid rgba(219, 182, 115, .55) !important; border-radius: 26px !important; background: radial-gradient(120% 90% at 100% 0%, rgba(219, 182, 115, .22), transparent 55%), linear-gradient(145deg, #27338A, #121A4B 72%) !important; }
+html body #root .main-content .hero.hero-home .balance-focus::after { content: "" !important; display: block !important; position: absolute; pointer-events: none; width: 300px; height: 300px; right: -110px; top: -140px; border: 1.5px solid rgba(219, 182, 115, .3); border-radius: 50%; }
+html body #root .main-content .hero.hero-home .balance-focus > * { position: relative !important; z-index: 1 !important; }
+html body #root .main-content .hero.hero-home .balance-label { justify-content: flex-start !important; margin: 0 !important; }
+html body #root .main-content .hero.hero-home .balance-label span { padding: 0 !important; border: 0 !important; background: none !important; color: #D5CDB8 !important; font-size: .78rem !important; letter-spacing: .08em !important; }
+html body #root .main-content .hero.hero-home .balance-value { flex-direction: row-reverse !important; justify-content: space-between !important; margin: 6px 0 4px !important; }
+html body #root .main-content .hero.hero-home .balance-value strong { font-size: clamp(2rem, 9.5vw, 2.7rem) !important; line-height: 1.1 !important; text-align: left !important; white-space: nowrap !important; }
+html body #root .main-content .hero.hero-home .balance-focus small { padding: 0 !important; margin: 0 !important; text-align: left !important; }
+.hero-home .balance-chip { display: inline-block; margin-top: 12px; padding: 4px 12px; border-radius: 999px; background: rgba(127, 227, 180, .14); border: 1px solid currentColor; color: #7FE3B4; font-size: .78rem; font-weight: 800; }
+.hero-home .balance-chip.neg { background: rgba(255, 159, 146, .14); color: #FF9F92; }
+.hero-home .balance-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.hero-home .bs-item { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 16px; background: rgba(6, 10, 38, .5); color: #CBBFA4; font-size: .78rem; font-weight: 700; }
+.hero-home .bs-item > span:last-child { display: grid; min-width: 0; }
+html body #root .main-content .hero.hero-home .balance-focus .bs-item strong { color: #F6EAD6 !important; font-size: clamp(.85rem, 3.9vw, 1.05rem) !important; line-height: 1.2 !important; white-space: nowrap; text-align: left !important; }
+html body #root .hero-home .bs-item > span:last-child { font-size: .78rem !important; color: #CBBFA4 !important; text-align: left !important; }
+.hero-home .bs-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; }
+.hero-home .income .bs-icon { background: rgba(127, 227, 180, .18); color: #7FE3B4; }
+.hero-home .expense .bs-icon { background: rgba(255, 159, 146, .18); color: #FF9F92; }
+.values-hidden .hero-home [data-money], html body #root .home-hero .hero-quick { display: flex !important; flex-wrap: nowrap !important; justify-content: space-between !important; gap: 4px !important; }
+html body #root .home-hero .hero-quick .round-action { flex: 1 1 0 !important; min-width: 0 !important; display: grid !important; justify-items: center !important; align-content: start !important; gap: 8px !important; padding: 0 !important; }
+html body #root .home-hero .hero-quick .round-icon { width: 54px !important; height: 54px !important; border-radius: 50% !important; }
+html body #root .home-hero .hero-quick .round-label { font-size: .7rem !important; font-weight: 700 !important; line-height: 1.2 !important; text-align: center !important; white-space: normal !important; }
+html body #root .recent-icon { border-radius: 50% !important; }
+html body #root .month-goal { display: grid; gap: 12px; border: 1px solid rgba(219, 182, 115, .5) !important; border-radius: 22px !important; background: linear-gradient(145deg, #27338A, #121A4B) !important; }
+.month-goal .mg-head { display: flex; align-items: center; gap: 12px; }
+.month-goal .mg-head > div { flex: 1; min-width: 0; }
+.month-goal h2 { margin: 0 !important; font-size: 1.15rem !important; }
+.month-goal .mg-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(219, 182, 115, .18); color: #F2D9A3; }
+.month-goal .mg-pct { color: #F2D9A3; }
+.month-goal .mg-bar { height: 10px; border-radius: 999px; background: rgba(246, 234, 214, .16); overflow: hidden; }
+.month-goal .mg-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #C9A25A, #F2D9A3); }
+.month-goal p { margin: 0; color: #D5CDB8; }

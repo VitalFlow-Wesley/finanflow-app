@@ -184,3 +184,20 @@ html body #root .main-content .planning-cta span, html body #root .main-content 
   html body #root .hero .desk-kpi { grid-row: 3 !important; }
   html body #root .main-content { padding-inline: 24px !important; }
 }
+
+/* Início no formato do modelo (ver inicio-modelo.css) */
+@media (min-width: 1024px) {
+  html body #root .main-content .hero.hero-home { grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; }
+  html body #root .main-content .hero.hero-home .hero-copy { grid-column: 1 !important; grid-row: 1 !important; }
+  html body #root .main-content .hero.hero-home .hero-copy .user-avatar, html body #root .main-content .hero.hero-home .hero-copy .couple-avatars { display: none !important; }
+  html body #root .main-content .hero.hero-home .scope-pills { grid-column: 2 !important; grid-row: 1 !important; }
+  html body #root .main-content .hero.hero-home .balance-focus { grid-column: 1 / -1 !important; grid-row: 2 !important; display: grid !important; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important; column-gap: 32px !important; align-items: center !important; padding: 26px 30px !important; }
+  html body #root .main-content .hero.hero-home .balance-focus > * { grid-column: 1; }
+  html body #root .main-content .hero.hero-home .balance-focus .balance-chip { justify-self: start; }
+  html body #root .main-content .hero.hero-home .balance-focus .balance-split { grid-column: 2; grid-row: 1 / span 4; margin: 0; }
+  html body #root .main-content .hero.hero-home .balance-focus .bs-item strong { font-size: 1.25rem !important; }
+  html body #root .home-hero .hero-quick { justify-content: flex-start !important; gap: 8px 26px !important; }
+  html body #root .home-hero .hero-quick .round-action { flex: 0 0 auto !important; min-width: 84px !important; }
+  html body #root .home-hero .hero-quick .round-icon { width: 50px !important; height: 50px !important; }
+  html body #root .home-hero .hero-quick .round-label { white-space: nowrap !important; font-size: .76rem !important; }
+}

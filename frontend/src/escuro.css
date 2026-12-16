@@ -15,7 +15,7 @@ html body #root h1, html body #root h2, html body #root h3, html body #root stro
 /* Cabeçalho */
 html body #root .sidebar { background: #0F1535 !important; color: #F6EAD6 !important; border-bottom: 1.5px solid #A07A33 !important; }
 html body #root .sidebar .brand strong, html body #root .sidebar .brand span { color: #F6EAD6 !important; }
-html body #root .avatar, html body #root .profile-trigger .avatar, html body #root .user-avatar, html body #root .profile-button .avatar { background: #DBB673 !important; color: #0F1535 !important; border: 2px solid #F6EAD6 !important; }
+html body #root .avatar, html body #root .user-avatar { background: #DBB673 !important; color: #0F1535 !important; border: 2px solid #F6EAD6 !important; }
 
 /* Início */
 html body #root .hero, html body #root section.hero h1, html body #root .hero .hero-copy h1, html body #root .hero h1 { color: #F6EAD6 !important; }
@@ -42,15 +42,15 @@ html body #root .hero-quick .round-action .round-label { color: #F6EAD6 !importa
 html body #root button.login-primary, html body #root .form button[type="submit"], html body #root .transaction-form-panel button[type="submit"], html body #root .initial-balance-form button, html body #root button.text-action, html body #root .login-shell .login-sheet button.login-primary { background: #DBB673 !important; color: #0F1535 !important; border-color: #DBB673 !important; }
 
 /* Cartões, listas, campos */
-html body #root .panel, html body #root .hero-dues, html body #root .home-hero .hero-dues, html body #root .recent-panel, html body #root .quick-start, html body #root .stat-card, html body #root .account-card, html body #root .profile-menu { background: #151C45 !important; border: 1.5px solid #A07A33 !important; box-shadow: none !important; color: #F6EAD6 !important; }
+html body #root .panel, html body #root .hero-dues, html body #root .home-hero .hero-dues, html body #root .recent-panel, html body #root .quick-start, html body #root .stat-card { background: #151C45 !important; border: 1.5px solid #A07A33 !important; box-shadow: none !important; color: #F6EAD6 !important; }
 html body #root .hero-dues h2, html body #root .panel h2, html body #root .recent-copy strong, html body #root .hero-dues p { color: #F6EAD6 !important; }
-html body #root .recent-copy small, html body #root .transaction-main span, html body #root .transaction-date, html body #root .home-empty, html body #root .stat-card small, html body #root .stat-card p, html body #root .account-card small, html body #root .main-content .panel p, html body #root .main-content .panel small, html body #root .main-content article p, html body #root .main-content section > p, html body #root .main-content .recent-copy small, html body #root .main-content .stat-card .stat-card-label, html body #root .main-content .stat-card span { color: #CBBFA4 !important; }
+html body #root .recent-copy small, html body #root .transaction-main span, html body #root .transaction-date, html body #root .home-empty, html body #root .stat-card small, html body #root .stat-card p, html body #root .main-content .panel p, html body #root .main-content .panel small, html body #root .main-content article p, html body #root .main-content section > p, html body #root .main-content .recent-copy small, html body #root .main-content .stat-card .stat-card-label, html body #root .main-content .stat-card span { color: #CBBFA4 !important; }
 html body #root .recent-item .recent-icon { background: #1D2656 !important; color: #F2D9A3 !important; border: 1.5px solid #A07A33 !important; }
 html body #root .recent-item.receita .recent-icon { background: #222C60 !important; color: #A8E6BE !important; }
 html body #root .recent-item .recent-value, html body #root .recent-item.receita .recent-value { color: #F6EAD6 !important; }
 html body #root .recent-item.despesa .recent-value, html body #root .recent-item.divida .recent-value { color: #FF9F92 !important; }
-html body #root hr, html body #root .recent-row, html body #root .transaction-item, html body #root .recent-item { border-color: #2A3570 !important; }
-html body #root input:not([type="checkbox"]):not([type="radio"]), html body #root select, html body #root textarea, html body #root .money-input, html body #root .field-shell { background: #1D2656 !important; border: 1.5px solid #B98A36 !important; color: #F6EAD6 !important; }
+html body #root hr, html body #root .recent-item { border-color: #2A3570 !important; }
+html body #root input:not([type="checkbox"]):not([type="radio"]), html body #root select, html body #root textarea { background: #1D2656 !important; border: 1.5px solid #B98A36 !important; color: #F6EAD6 !important; }
 html body #root input::placeholder, html body #root textarea::placeholder { color: #B9B097 !important; opacity: 1 !important; }
 html body #root input:focus, html body #root select:focus, html body #root textarea:focus { border-color: #DBB673 !important; box-shadow: 0 0 0 3px rgba(219, 182, 115, .3) !important; }
 html body #root .main-content label, html body #root .main-content label > span, html body #root .main-content .field > span, html body #root .main-content legend { color: #F6EAD6 !important; }
@@ -100,22 +100,21 @@ html body #root .login-shell .login-sheet a, html body #root .login-shell .login
 html body #root .login-shell .login-sheet button.login-secondary, html body #root .login-shell .login-sheet button.login-secondary span { color: #F6EAD6 !important; background: transparent !important; }
 
 /* painéis claros restantes (Lançamentos, Planejamento, Contas) */
-html body #root .recent-summary, html body #root .flow-total, html body #root .planning-empty, html body #root .data-row, html body #root .decision-box, html body #root .planning-cta, html body #root .multi-account-row, html body #root .multi-accounts-total { background: #1D2656 !important; color: #F6EAD6 !important; border-color: #A07A33 !important; }
+html body #root .recent-summary, html body #root .flow-total, html body #root .planning-empty, html body #root .data-row, html body #root .decision-box, html body #root .planning-cta, html body #root .multi-accounts-total { background: #1D2656 !important; color: #F6EAD6 !important; border-color: #A07A33 !important; }
 html body #root .data-row.highlight-row, html body #root .decision-box.ok { background: #222C60 !important; color: #D5F3E0 !important; border-color: #5FB88A !important; }
 html body #root .recent-summary strong, html body #root .flow-total strong, html body #root .data-row strong, html body #root .planning-cta { color: #F6EAD6 !important; }
 html body #root .planning-cta { border: 1.5px solid #DBB673 !important; }
 html body #root .dp-notice.danger, html body #root button.inline-danger, html body #root .danger-button { background: #3A1D1A !important; color: #FFB4A8 !important; border: 1.5px solid #FF9F92 !important; }
 html body #root .transaction-status.paid, html body #root .transaction-status.received { background: #222C60 !important; color: #A8E6BE !important; border: 1px solid #5FB88A !important; }
 html body #root .transaction-status.pending { background: #3A3216 !important; color: #F2D9A3 !important; }
-html body #root .transaction-item em, html body #root .transaction-amount.despesa, html body #root em.expense { color: #FF9F92 !important; }
-html body #root .transaction-item button.ghost-button, html body #root .transaction-actions button { background: #1D2656 !important; color: #F2D9A3 !important; border: 1.5px solid #B98A36 !important; }
+html body #root em.expense { color: #FF9F92 !important; }
 html body #root .data-row span, html body #root .decision-box { color: #F6EAD6 !important; }
 html body #root .stat-card strong, html body #root .recent-summary b { color: #F6EAD6 !important; }
 
 /* botões primários antigos (verde vivo) -> dourado com texto escuro */
 html body #root .main-content button:not(.ghost-button):not(.icon-close):not(.hero-btn):not(.round-action):not(.scope-pill):not(.privacy-toggle):not(.text-action):not(.bb):not(.dashboard-select-trigger):not(.inline-danger):not(.danger-button):not(.multi-account-card):not(.multi-link):not([class*="tab"]):not([role="tab"]) { background: #DBB673 !important; color: #0F1535 !important; border: 0 !important; box-shadow: none !important; }
 html body #root .main-content button:not(.ghost-button):not(.bb) svg { color: currentColor; }
-html body #root .main-content .transaction-item em, html body #root .main-content em { color: #FF9F92 !important; }
+html body #root .main-content em { color: #FF9F92 !important; }
 html body #root .main-content button.ghost-button:not(.round-action):not(.scope-pill) { background: #1D2656 !important; color: #F2D9A3 !important; border: 1.5px solid #B98A36 !important; }
 html body #root .main-content .panel-head span:not(.eyebrow) { color: #F2D9A3 !important; }
 
@@ -136,10 +135,9 @@ html body #root li > button.multi-account-card .multi-account-title small { colo
 html body #root li > button.multi-account-card .multi-account-amount { color: #F2D9A3 !important; }
 
 /* estados vazios */
-html body #root .recent-empty, html body #root .empty-state, html body #root .skeleton-row, html body #root .planning-empty { background: #1D2656 !important; border: 1.5px dashed #A07A33 !important; color: #F6EAD6 !important; }
-html body #root .recent-empty strong, html body #root .empty-state strong { color: #F6EAD6 !important; }
-html body #root .recent-empty p, html body #root .recent-empty small, html body #root .empty-state p { color: #CBBFA4 !important; }
-html body #root .recent-empty .empty-icon, html body #root .recent-empty > span:first-child { background: #222C60 !important; color: #A8E6BE !important; }
+html body #root .empty-state, html body #root .skeleton-row, html body #root .planning-empty { background: #1D2656 !important; border: 1.5px dashed #A07A33 !important; color: #F6EAD6 !important; }
+html body #root .empty-state strong { color: #F6EAD6 !important; }
+html body #root .empty-state p { color: #CBBFA4 !important; }
 
 /* saldo da home: espaço entre o olho, o sinal de negativo e o valor */
 html body #root .hero .balance-focus .balance-value { gap: 20px !important; }

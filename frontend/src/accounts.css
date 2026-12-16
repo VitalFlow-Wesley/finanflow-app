@@ -23,9 +23,6 @@ html body #root .multi-account-amount { color: #087d55 !important; }
 .multi-account-amount { font-size: 1.05rem; white-space: nowrap; }
 
 html body #root .multi-account-detail h2, html body #root .multi-account-detail h3 { margin: 0; color: #173a31 !important; }
-.multi-account-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-html body #root .multi-accounts .multi-account-chips button { flex: 0 0 auto; min-height: 40px; padding: 0 16px; border: 1px solid var(--line, #cfe5d8); border-radius: 999px; background: #fff !important; color: #173a31 !important; font-weight: 700; box-shadow: none !important; }
-html body #root .multi-accounts .multi-account-chips button.active { background: #d9f4e6 !important; border-color: #087d55 !important; color: #05503a !important; }
 .multi-account-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .multi-account-hero > div { display: grid; gap: 2px; }
 .multi-account-hero small, .multi-analysis small { color: var(--muted, #64746b); }

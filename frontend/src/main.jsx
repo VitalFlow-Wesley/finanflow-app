@@ -9,7 +9,6 @@ import "./green-wallet-theme.css";
 import "./premium-redesign.css";
 import "./accounts.css";
 import "./assistant.css";
-import "./orion-theme.css";
 import "./login.css";
 import "./feedback.css";
 import "./repaginacao.css";
@@ -17,6 +16,7 @@ import "./identidade.css";
 import "./vidro.css";
 import "./contraste.css";
 import "./escuro.css";
+import "./inicio-modelo.css";
 import { resolveBrand } from "./orion-tokens.js";
 
 // ORION fica desligado por padrão. Prévia: abrir /?brand=orion (volta ao normal com /?brand=finanflow).
@@ -32,6 +32,7 @@ try {
 } catch { /* armazenamento indisponível: a prévia vale só para esta página */ }
 document.documentElement.dataset.brand = brand;
 if (brand === "orion") {
+  import("./orion-theme.css"); // só a prévia ORION carrega esta camada (tira peso do início)
   document.title = "ORION - Seu Assistente Pessoal";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#0B1F3A");
 }

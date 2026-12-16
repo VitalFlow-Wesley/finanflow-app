@@ -30,7 +30,6 @@
   html body #root .sidebar .brand .brand-icon { width: auto !important; height: auto !important; }
   html body #root .sidebar .brand .brand-icon svg.ff-mark { width: 60px !important; height: 68px !important; }
   html body #root .sidebar .brand > div:last-child { display: block !important; min-width: 0 !important; }
-  html body #root .sidebar .brand > div:last-child > span { display: none !important; }
   html body #root .sidebar .brand strong { font-size: 27px !important; line-height: 1.05 !important; font-weight: 800 !important; letter-spacing: -.02em !important; color: #F6EAD6 !important; white-space: nowrap !important; }
 
   /* perfil: foto e nome */

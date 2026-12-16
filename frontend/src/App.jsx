@@ -912,8 +912,8 @@ export default function App() {
           {document.documentElement.dataset.brand === "orion" ? <OrionBrand /> : (<>
           <div className="brand-icon" aria-hidden="true"><FinanFlowMark size={40} /></div>
           <div>
-            <strong>FinanFlow</strong>
-            <span>Sua vida financeira em fluxo.</span>
+            <strong>Finan<b>Flow</b></strong>
+            <span>Suas finanças em fluxo</span>
           </div>
           </>)}
         </div>
@@ -1120,7 +1120,8 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
       <section className="login-hero">
         <div className="login-logo">
           <FinanFlowMark size={52} />
-          <strong>FinanFlow</strong>
+          <strong>Finan<b>Flow</b></strong>
+          <span>Suas finanças em fluxo</span>
         </div>
         <ul>
           <li><Check size={18} aria-hidden="true" />Fale o gasto, ele entra sozinho</li>

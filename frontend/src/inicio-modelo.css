@@ -22,8 +22,8 @@ html body #root .hero-home .bs-item > span:last-child { font-size: .78rem !impor
 .hero-home .expense .bs-icon { background: rgba(255, 159, 146, .18); color: #FF9F92; }
 .values-hidden .hero-home [data-money], html body #root .home-hero .hero-quick { display: flex !important; flex-wrap: nowrap !important; justify-content: space-between !important; gap: 4px !important; }
 html body #root .home-hero .hero-quick .round-action { flex: 1 1 0 !important; min-width: 0 !important; display: grid !important; justify-items: center !important; align-content: start !important; gap: 8px !important; padding: 0 !important; }
-html body #root .home-hero .hero-quick .round-icon { width: 48px !important; height: 48px !important; border-radius: 50% !important; }
-html body #root .home-hero .hero-quick .round-label { font-size: .66rem !important; font-weight: 700 !important; line-height: 1.2 !important; text-align: center !important; white-space: normal !important; }
+html body #root .home-hero .hero-quick .round-icon { width: 46px !important; height: 46px !important; border-radius: 50% !important; }
+html body #root .home-hero .hero-quick .round-label { overflow-wrap: normal !important; word-break: normal !important; font-size: .62rem !important; font-weight: 700 !important; line-height: 1.2 !important; text-align: center !important; white-space: normal !important; }
 html body #root .recent-icon { border-radius: 50% !important; }
 html body #root .month-goal { display: grid; gap: 12px; border: 1px solid rgba(219, 182, 115, .5) !important; border-radius: 22px !important; background: linear-gradient(145deg, #27338A, #121A4B) !important; }
 .month-goal .mg-head { display: flex; align-items: center; gap: 12px; }
@@ -31,3 +31,6 @@ html body #root .month-goal { display: grid; gap: 12px; border: 1px solid rgba(2
 .month-goal .mg-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(219, 182, 115, .18); color: #F2D9A3; }
 .month-goal .mg-bar { height: 10px; border-radius: 999px; background: rgba(246, 234, 214, .16); overflow: hidden; }
 .month-goal .mg-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #C9A25A, #F2D9A3); }
+html body #root .brand strong b, html body #root .login-logo strong b, .ff-splash-word b { color: #D1A64B !important; }
+html body #root .sidebar .brand span, html body #root .login-logo span { display: block !important; color: #CBBFA4 !important; font-size: .8rem !important; font-weight: 500 !important; }
+.ff-splash-word small { display: block; margin-top: 6px; color: #CBBFA4; font-size: .9rem; font-weight: 500; }

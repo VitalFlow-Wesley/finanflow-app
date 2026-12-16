@@ -46,7 +46,10 @@ html body #root:has(.hero-home) .main-content.main-content :is(.scope-pill.on, .
 html body #root:has(.hero-home) .main-content.main-content :is(.ghost-button, button):not(.scope-pill):not(.round-action):not(.text-action):not(.privacy-toggle) span, html body #root:has(.hero-home) .main-content.main-content .home-couple button span { color: #0F1B4D !important; }
 @media (max-width: 1023px) {
   html body #root:has(.hero-home) .sidebar { background: #F7F5EE !important; border-bottom: 0 !important; }
-  html body #root:has(.hero-home) .sidebar :is(.brand strong, .brand span) { color: #0F1B4D !important; }
+  html body #root:has(.hero-home) .sidebar .brand-icon img.ff-mark { width: 50px !important; height: 50px !important; }
+  html body #root:has(.hero-home) .sidebar .brand strong { color: #0F1B4D !important; font-size: 1.5rem !important; line-height: 1.1 !important; }
+  html body #root:has(.hero-home) .sidebar .brand strong b { color: #B98A36 !important; }
+  html body #root:has(.hero-home) .sidebar .brand span { color: #5B6385 !important; }
   html body #root:has(.hero-home) .bottom-bar { background: #fff !important; border: 1px solid #E6DFCC !important; box-shadow: 0 -6px 22px rgba(15, 27, 77, .1) !important; }
   html body #root:has(.hero-home) .bottom-bar .bb, html body #root:has(.hero-home) .bottom-bar .bb span { color: #5B6385 !important; }
   html body #root:has(.hero-home) .bottom-bar .bb.active, html body #root:has(.hero-home) .bottom-bar .bb.active span { color: #F2D9A3 !important; }

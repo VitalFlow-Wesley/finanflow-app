@@ -24,7 +24,6 @@ html body, html body #root, html body .finanflow-app { background: #F9EAD8 !impo
 
 /* Cabeçalho (topo no celular): creme, logo novo, sem faixa verde */
 html body #root .sidebar { background: #F9EAD8 !important; color: #033026 !important; box-shadow: none !important; border-bottom: 1px solid #C9A25A !important; border-radius: 0 !important; }
-html body #root .sidebar .brand strong, html body #root .sidebar .brand span { color: #033026 !important; }
 html body #root .brand-icon { background: transparent !important; box-shadow: none !important; border: 0 !important; width: auto !important; height: auto !important; display: grid; place-items: center; }
 html body #root .avatar { border-color: #DBB673 !important; background: #033026 !important; color: #DBB673 !important; }
 
@@ -75,8 +74,6 @@ html body #root .primary-balance:not(.negative) strong { color: #DBB673 !importa
 html body #root button.login-secondary { border-radius: 999px !important; }
 
 /* logo: tamanho fixo, sem herdar estilos de svg antigos */
-html body #root .brand-icon svg.ff-mark { display: block; width: 40px; height: 45px; }
-html body #root .login-logo svg.ff-mark { display: block; width: 68px; height: 77px; }
 
 /* Início (celular): regras mais específicas que a camada anterior */
 html body #root section.hero h1, html body #root .hero .hero-copy h1 { color: #033026 !important; }

@@ -23,9 +23,9 @@ html body #root:has(.hero-home) .main-content.main-content .recent-panel .text-a
 html body #root:has(.hero-home) .main-content.main-content .hero-home .balance-chip { color: #F2D9A3 !important; background: rgba(242, 217, 163, .14) !important; }
 /* botões redondos */
 html body #root:has(.hero-home) .home-hero { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
-html body #root:has(.hero-home) .home-hero .round-action .round-icon { background: #fff !important; border: 1px solid #E6DFCC !important; color: #0F1B4D !important; box-shadow: 0 6px 14px rgba(15, 27, 77, .1) !important; }
-html body #root:has(.hero-home) .home-hero .round-action.primary .round-icon { background: #0F1B4D !important; border-color: #0F1B4D !important; color: #F2D9A3 !important; }
-html body #root:has(.hero-home) .home-hero .round-action .round-label { color: #0F1B4D !important; }
+html body #root:has(.hero-home) .home-actionrow .round-action .round-icon { background: #fff !important; border: 1px solid #E6DFCC !important; color: #0F1B4D !important; box-shadow: 0 6px 14px rgba(15, 27, 77, .1) !important; }
+html body #root:has(.hero-home) .home-actionrow .round-action.primary .round-icon { background: #0F1B4D !important; border-color: #0F1B4D !important; color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .home-actionrow .round-action .round-label { color: #0F1B4D !important; }
 /* Pessoal / Casal */
 html body #root:has(.hero-home) .main-content.main-content .scope-pill { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #0F1B4D !important; }
 html body #root:has(.hero-home) .main-content.main-content .scope-pill.on { background: #0F1B4D !important; color: #F2D9A3 !important; }

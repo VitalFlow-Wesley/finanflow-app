@@ -50,29 +50,15 @@ const menu = [
   { label: "Assistente", shortLabel: "Assistente", icon: Sparkles },
 ];
 
-function BottomBar({ activeMenu, go, openNew, features, isAdmin, goAdmin }) {
-  const [more, setMore] = useState(false);
+function BottomBar({ activeMenu, go, openNew }) {
   const on = (label) => activeMenu === label ? " active" : "";
-  const pick = (fn) => () => { setMore(false); fn(); };
-  // Resumo, Lançamentos, Contas e Mais. O restante mora no "Mais".
-  const extra = [];
-  if (features.planejamento !== false) extra.push(["Planejamento", TrendingUp]);
-  if (features.relatorios !== false) extra.push(["Relatórios", ChartPie]);
-  if (features.assistente === true) extra.push(["Assistente", Sparkles]);
-  extra.push(["Casal", HeartHandshake, "Espaço do casal"], ["Configurações", Settings]);
-  return <>
-    {more && <div className="more-sheet" role="dialog" aria-label="Mais opções" onClick={() => setMore(false)}><div onClick={(e) => e.stopPropagation()}>
-      {extra.map(([label, Icon, text]) => <button key={label} type="button" className={activeMenu === label ? "active" : ""} onClick={pick(() => go(label))}><Icon size={20} aria-hidden="true" />{text || label}</button>)}
-      {isAdmin && <button type="button" onClick={pick(goAdmin)}><Server size={20} aria-hidden="true" />Administração</button>}
-    </div></div>}
-    <nav className="bottom-bar" aria-label="Navegação principal">
-      <button type="button" className={"bb" + on("Início")} onClick={pick(() => go("Início"))}><House size={22} aria-hidden="true" /><span>Início</span></button>
-      <button type="button" className={"bb" + on("Lançamentos")} onClick={pick(() => go("Lançamentos"))}><ListChecks size={22} aria-hidden="true" /><span>Lançamentos</span></button>
-      <button type="button" className="bb bb-new" aria-label="Adicionar novo lançamento" onClick={pick(openNew)}><span><Plus size={28} strokeWidth={3} aria-hidden="true" /></span><small>Novo</small></button>
-      <button type="button" className={"bb" + on("Contas")} onClick={pick(() => go("Contas"))}><Wallet size={22} aria-hidden="true" /><span>Contas</span></button>
-      <button type="button" className={"bb" + (["Planejamento", "Relatórios", "Assistente", "Casal", "Configurações"].includes(activeMenu) ? " active" : "")} aria-expanded={more} onClick={() => setMore(!more)}><Ellipsis size={22} aria-hidden="true" /><span>Mais</span></button>
-    </nav>
-  </>;
+  return <nav className="bottom-bar" aria-label="Navegação principal">
+    <button type="button" className={"bb" + on("Início")} onClick={() => go("Início")}><House size={22} aria-hidden="true" /><span>Início</span></button>
+    <button type="button" className={"bb" + on("Lançamentos")} onClick={() => go("Lançamentos")}><ListChecks size={22} aria-hidden="true" /><span>Lançamentos</span></button>
+    <button type="button" className="bb bb-new" aria-label="Adicionar novo lançamento" onClick={openNew}><span><Plus size={28} strokeWidth={3} aria-hidden="true" /></span><small>Novo</small></button>
+    <button type="button" className={"bb" + on("Contas")} onClick={() => go("Contas")}><Wallet size={22} aria-hidden="true" /><span>Contas</span></button>
+    <button type="button" className={"bb" + on("Configurações")} onClick={() => go("Configurações")}><Settings size={22} aria-hidden="true" /><span>Configurações</span></button>
+  </nav>;
 }
 
 function CoupleHeartsIcon({ size = 22, ...props }) {
@@ -935,17 +921,18 @@ export default function App() {
           {profileMenuOpen && (
             <section className="profile-space-menu" role="menu" aria-label="Alternar espaço financeiro">
               <div className="profile-menu-head"><Avatar name={user.name} photo={user.profilePhoto} /><span><strong>{firstName}</strong><small>Espaço atual</small></span></div>
-              <span className="profile-menu-label">Meus espaços</span>
-              <button type="button" className={`profile-space-option ${activeMode === "individual" ? "active" : ""}`} role="menuitemradio" aria-checked={activeMode === "individual"} onClick={() => { setProfileMenuOpen(false); goToIndividual(); }}>
-                <UserRound size={19} aria-hidden="true" /><span><strong>Individual</strong><small>Dados somente seus</small></span>{activeMode === "individual" && <Check size={18} aria-hidden="true" />}
-              </button>
-              <button type="button" className={`profile-space-option ${activeMode === "couple" ? "active" : ""}`} role="menuitemradio" aria-checked={activeMode === "couple"} disabled={!coupleMenuState.enabled} onClick={() => { if (!coupleMenuState.enabled) return; setProfileMenuOpen(false); goToCouple(); }}>
-                <HeartHandshake size={19} aria-hidden="true" /><span><strong>Casal</strong><small>{coupleMenuState.subtitle}</small></span>{activeMode === "couple" ? <Check size={18} aria-hidden="true" /> : !coupleMenuState.enabled ? <LockKeyhole size={16} aria-hidden="true" /> : null}
-              </button>
-              {!coupleMenuState.enabled && coupleSpace && <button type="button" className="profile-menu-invite" onClick={() => { setProfileMenuOpen(false); setActiveMenu("Casal"); }}>Ver convite</button>}
+              <button type="button" className="profile-menu-action" role="menuitem" onClick={() => { setProfileMenuOpen(false); setActiveMenu("Configurações"); }}><UserRound size={18} aria-hidden="true" />Perfil</button>
+              {coupleMenuState.enabled && <>
+                <span className="profile-menu-label">Meus espaços</span>
+                <button type="button" className={`profile-space-option ${activeMode === "individual" ? "active" : ""}`} role="menuitemradio" aria-checked={activeMode === "individual"} onClick={() => { setProfileMenuOpen(false); goToIndividual(); }}>
+                  <UserRound size={19} aria-hidden="true" /><span><strong>Individual</strong><small>Dados somente seus</small></span>{activeMode === "individual" && <Check size={18} aria-hidden="true" />}
+                </button>
+                <button type="button" className={`profile-space-option ${activeMode === "couple" ? "active" : ""}`} role="menuitemradio" aria-checked={activeMode === "couple"} onClick={() => { setProfileMenuOpen(false); goToCouple(); }}>
+                  <HeartHandshake size={19} aria-hidden="true" /><span><strong>Casal</strong><small>{coupleMenuState.subtitle}</small></span>{activeMode === "couple" && <Check size={18} aria-hidden="true" />}
+                </button>
+              </>}
               <div className="profile-menu-divider" />
               {user.isAdmin && <button type="button" className="profile-menu-action admin-link" role="menuitem" onClick={() => { window.history.pushState({}, "", "/admin"); bumpRoute(); }}><Server size={18} aria-hidden="true" />Administração</button>}
-              <button type="button" className="profile-menu-action" role="menuitem" onClick={() => { setProfileMenuOpen(false); setActiveMenu("Configurações"); }}><Settings size={18} aria-hidden="true" />Configurações</button>
               <button type="button" className="profile-menu-action logout" role="menuitem" onClick={() => { setProfileMenuOpen(false); logout(); }}><LogOut size={18} aria-hidden="true" />Sair da conta</button>
             </section>
           )}
@@ -963,20 +950,14 @@ export default function App() {
           </button>
         </div>
 
-        <div className="sidebar-footer">
-          <button className="mode-button" aria-label={activeCoupleSpace ? "Ir para individual" : coupleSpace && !coupleReady ? "Ver convite" : "Ir para casal"} onClick={activeCoupleSpace ? goToIndividual : goToCouple}>
-            <CoupleHeartsIcon size={24} />
-            <span>{activeCoupleSpace ? "Ir para individual" : coupleSpace && !coupleReady ? "Ver convite" : "Ir para casal"}</span>
-          </button>
-        </div>
         </div>
       </aside>
 
       <section className="main-content">
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} onIndividual={goToIndividual} onCouple={goToCouple} transactions={transactions} selectedMonthKey={selectedMonthKey} />
-        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} reportsOn={platformFeatures.relatorios !== false} />}
+        <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={() => setActiveMenu("Contas")} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />
+        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady}  />}
         {activeMenu === "Lançamentos" && <Lancamentos voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
@@ -995,7 +976,7 @@ export default function App() {
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
       </section>
       {(tourReplay || (user.tourSeen === false && !tourDone)) && <Suspense fallback={null}><Tour hasAccount={transactions.length > 0 || accounts.some((account) => account.userCreated || Number(account.balance) > 0)} onClose={() => closeTour()} onFinish={closeTour} /></Suspense>}
-      <BottomBar activeMenu={activeMenu} go={setActiveMenu} features={platformFeatures} isAdmin={user.isAdmin} goAdmin={() => { window.history.pushState({}, "", "/admin"); bumpRoute(); }} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
+      <BottomBar activeMenu={activeMenu} go={setActiveMenu} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>
   );
 }
@@ -1240,7 +1221,7 @@ function SidebarAccounts({ accounts, transactions, onOpen }) {
   );
 }
 
-function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hideValues, toggleValuePrivacy, onIndividual, onCouple, transactions = [], selectedMonthKey }) {
+function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hideValues, toggleValuePrivacy, transactions = [], selectedMonthKey, onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
   const monthRows = transactions.filter((item) => item.type !== "meta" && String(item.date || "").slice(0, 7) === selectedMonthKey);
   const monthIncome = monthRows.filter((item) => item.type === "receita").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const monthExpense = monthRows.filter((item) => item.type === "despesa" || item.type === "divida").reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -1280,9 +1261,15 @@ function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hide
         </>}
       </div>
       {activeMenu === "Início" && <div className="desk-kpis" hidden />}
-      {activeMenu === "Início" && onIndividual && <div className="scope-pills" role="group" aria-label="Espaço financeiro">
-        <button type="button" className={`ghost-button scope-pill${isCouple ? "" : " on"}`} aria-pressed={!isCouple} onClick={onIndividual}>Pessoal</button>
-        <button type="button" className={`ghost-button scope-pill${isCouple ? " on" : ""}`} aria-pressed={isCouple} onClick={onCouple}>Casal</button>
+      {activeMenu === "Início" && <div className="home-actionrow">
+        <div className="hero-quick" aria-label="Atalhos">
+          <button type="button" className="ghost-button round-action primary" onClick={() => onNew()}><span className="round-icon"><Plus size={20} aria-hidden="true" /></span><span className="round-label">Nova transação</span></button>
+          <button type="button" className="ghost-button round-action" aria-label="Transferir (só controle)" onClick={onTransfer}><span className="round-icon"><ArrowLeftRight size={20} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Transferir</span></button>
+          {onReports && <button type="button" className="ghost-button round-action" onClick={onReports}><span className="round-icon"><BarChart3 size={20} aria-hidden="true" /></span><span className="round-label">Relatórios</span></button>}
+          {onPlanning && <button type="button" className="ghost-button round-action" onClick={onPlanning}><span className="round-icon"><TrendingUp size={20} aria-hidden="true" /></span><span className="round-label">Planejamento</span></button>}
+          {onAssistant && <button type="button" className="ghost-button round-action" onClick={onAssistant}><span className="round-icon"><Sparkles size={20} aria-hidden="true" /></span><span className="round-label">Assistente</span></button>}
+          <button type="button" className="ghost-button round-action" onClick={onCoupleSpace}><span className="round-icon"><HeartHandshake size={20} aria-hidden="true" /></span><span className="round-label">Espaço do casal</span></button>
+        </div>
       </div>}
     </section>
   );
@@ -1297,15 +1284,11 @@ function dueSoon(transactions) {
     .map((item) => ({ ...item, when: item.date === today ? "Hoje" : "Amanhã" }));
 }
 
-function HomeHero({ transactions, onNew, onTransfer, onReports }) {
+function HomeHero({ transactions }) {
   const dues = dueSoon(transactions);
+  if (!dues.length) return null;
   return (
     <section className="home-hero">
-      <div className="hero-quick" aria-label="Lançamento rápido">
-        <button type="button" className="ghost-button round-action primary" onClick={() => onNew()}><span className="round-icon"><Plus size={22} aria-hidden="true" /></span><span className="round-label">Nova transação</span></button>
-        <button type="button" className="ghost-button round-action" aria-label="Transferir (só controle)" onClick={onTransfer}><span className="round-icon"><ArrowLeftRight size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Transferir</span></button>
-        {onReports && <button type="button" className="ghost-button round-action" onClick={onReports}><span className="round-icon"><BarChart3 size={22} aria-hidden="true" /></span><span className="round-label">Relatórios</span></button>}
-      </div>
       {dues.length > 0 && <div className="hero-dues">
         <h2><CalendarClock size={18} aria-hidden="true" />Vencimentos de hoje e amanhã</h2>
         <ul>{dues.map((item) => <li key={item._id}><span className="due-when">{item.when}</span><strong>{item.description}</strong><b>{money(item.amount)}</b></li>)}</ul>
@@ -1368,11 +1351,11 @@ function HomeGoalsCouple({ transactions, selectedMonthKey, setActiveMenu, active
   );
 }
 
-function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode, coupleSpace, coupleReady, onNew, reportsOn }) {
+function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode, coupleSpace, coupleReady }) {
   const hasNegativeFreeBalance = hasData && summary.free < 0;
   return (
     <>
-      <HomeHero transactions={transactions} onNew={onNew} onTransfer={() => setActiveMenu("Contas")} onReports={reportsOn ? () => setActiveMenu("Relatórios") : undefined} />
+      <HomeHero transactions={transactions} />
       <RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />
       <HomeSide transactions={transactions} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
       <HomeGoalsCouple selectedMonthKey={selectedMonthKey} transactions={transactions} setActiveMenu={setActiveMenu} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} />

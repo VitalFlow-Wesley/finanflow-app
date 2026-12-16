@@ -229,21 +229,22 @@ test("sair da conta por vontade própria não mostra aviso de sessão expirada",
  await expect(page.getByText(/expirou/)).toHaveCount(0);
 });
 
-test("barra inferior (celular): Resumo, Lançamentos, Novo, Contas e Mais; o botão central abre o novo lançamento e Mais leva às demais telas",async({page},info)=>{
+test("barra inferior (celular): Início, Lançamentos, Novo, Contas e Configurações; não existe aba Mais; o botão central abre o novo lançamento",async({page},info)=>{
  test.skip(info.project.name!=="mobile","a barra inferior só existe no celular");
  await login(page,email(info.project.name,"user"),"/");
  const bar=page.getByRole("navigation",{name:"Navegação principal"});
  await expect(bar).toBeVisible();
- await expect(bar.getByRole("button")).toHaveText(["Início","Lançamentos","Novo","Contas","Mais"]);
+ await expect(bar.getByRole("button")).toHaveText(["Início","Lançamentos","Novo","Contas","Configurações"]);
+ await expect(page.getByRole("button",{name:"Mais",exact:true})).toHaveCount(0);
  const box=await bar.boundingBox();const fim=box.y+box.height,altura=page.viewportSize().height;expect(fim).toBeGreaterThan(altura-24);expect(fim).toBeLessThanOrEqual(altura);
  await bar.getByRole("button",{name:"Adicionar novo lançamento"}).click();
  await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
- await bar.getByRole("button",{name:"Mais",exact:true}).click();
- for(const item of ["Planejamento","Relatórios","Espaço do casal","Configurações"])await expect(page.getByRole("dialog",{name:"Mais opções"}).getByRole("button",{name:item,exact:true})).toBeVisible();
- await page.getByRole("dialog",{name:"Mais opções"}).getByRole("button",{name:"Planejamento",exact:true}).click();
- await expect(bar.getByRole("button",{name:"Mais",exact:true})).toHaveClass(/active/);
+ await bar.getByRole("button",{name:"Configurações",exact:true}).click();
+ await expect(bar.getByRole("button",{name:"Configurações",exact:true})).toHaveClass(/active/);
  await bar.getByRole("button",{name:"Início",exact:true}).click();
  await expect(bar.getByRole("button",{name:"Início",exact:true})).toHaveClass(/active/);
+ for(const item of [/^Nova transação$/,/^Transferir/,/^Relatórios$/,/^Planejamento$/,/^Espaço do casal$/])await expect(page.locator(".home-actionrow").getByRole("button",{name:item})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Pessoal",exact:true})).toHaveCount(0);
 });
 
 // Tour do primeiro acesso: aparece uma vez, a marca fica na conta (vale em outro aparelho) e pode ser revisto nas Configurações.
@@ -275,7 +276,7 @@ test("tour do primeiro acesso: 4 passos, final leva a criar conta, não repete e
  await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toHaveCount(0);
  // Revisão pelas Configurações.
  await segunda.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
- await segunda.getByRole("menuitem",{name:"Configurações"}).click();
+ await segunda.getByRole("menuitem",{name:"Perfil"}).click();
  await segunda.getByRole("button",{name:"Ver tour de novo"}).click();
  await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toBeVisible();
  await segunda.getByRole("button",{name:"Fechar tour"}).click();

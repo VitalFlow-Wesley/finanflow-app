@@ -11,15 +11,15 @@ html body #root button.saved-pulse { animation: saved-pulse .35s ease-out 1; bac
 .transaction-row.optimistic-item { opacity: .6; pointer-events: none; }
 
 /* 4. Todo modal e folha inferior escurece o fundo, igual ao tour */
-html body #root .modal-backdrop, html body #root .confirmation-backdrop, html body #root .more-sheet, html body #root .reminder-date-backdrop, html body .admin-modal-bg { background: rgba(2, 14, 10, .78) !important; }
+html body #root .modal-backdrop, html body #root .confirmation-backdrop, html body #root .reminder-date-backdrop, html body .admin-modal-bg { background: rgba(2, 14, 10, .78) !important; }
 
 /* 3. Cartão de conta expandido */
 .multi-account-list > li.is-open { display: grid; gap: 12px; padding: 0 0 14px; border-radius: 18px; background: #fff; border: 1px solid #cfe5d8; }
 .multi-account-list > li.is-open > .multi-account-detail { display: grid; gap: 14px; padding: 0 14px; }
 
 /* 5. Uso frequente responde na hora: sem transição nem animação de entrada */
-html body #root .bottom-bar, html body #root .bottom-bar *, html body #root .more-sheet, html body #root .more-sheet *, html body #root .sidebar-nav button, html body #root [role="tab"] { transition: none !important; animation: none !important; }
-html body #root .bottom-bar button:hover, html body #root .more-sheet button:hover, html body #root .sidebar-nav button:hover { transform: none !important; }
+html body #root .bottom-bar, html body #root .bottom-bar *, html body #root .sidebar-nav button, html body #root [role="tab"] { transition: none !important; animation: none !important; }
+html body #root .bottom-bar button:hover, html body #root .sidebar-nav button:hover { transform: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   html body #root button.saved-pulse, .skeleton-row { animation: none !important; }

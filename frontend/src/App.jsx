@@ -1271,7 +1271,7 @@ function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hide
         <div className="balance-value"><button type="button" className="privacy-toggle" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={17} /> : <Eye size={17} />}</button><strong className={hasData ? undefined : "no-data"}>{!hasData ? "Aguardando dados" : summary.free < 0 ? <><span className="balance-sign" aria-hidden="true">−</span>{money(Math.abs(summary.free))}</> : money(summary.free)}</strong></div>
         <small>{hasNegativeFreeBalance ? "Atenção: compromissos acima do saldo disponível." : "Protegido pela sua reserva financeira."}</small>
         {activeMenu === "Início" && <>
-          <span className={`balance-chip${monthForecast < 0 ? " neg" : ""}`} data-money>Previsto do mês {hasData ? money(monthForecast) : "—"}</span>
+          <span className="balance-chip" data-money>Previsto do mês {hasData ? money(monthForecast) : "—"}</span>
           <div className="balance-split">
             <div className="bs-item income"><span className="bs-icon"><ArrowUpRight size={16} aria-hidden="true" /></span><span>Receitas<strong data-money>{hasData ? money(monthIncome) : "—"}</strong></span></div>
             <div className="bs-item expense"><span className="bs-icon"><ArrowDownLeft size={16} aria-hidden="true" /></span><span>Despesas<strong data-money>{hasData ? money(monthExpense) : "—"}</strong></span></div>
@@ -1299,12 +1299,13 @@ function dueSoon(transactions) {
 function HomeHero({ transactions, onNew, onVoice, onTransfer, onReports }) {
   const dues = dueSoon(transactions);
   return (
-    <section className="home-hero" aria-label="Resumo do dia">
+    <section className="home-hero">
       <div className="hero-quick" aria-label="Lançamento rápido">
         <button type="button" className="ghost-button round-action primary" onClick={() => onNew()}><span className="round-icon"><Plus size={22} aria-hidden="true" /></span><span className="round-label">Nova transação</span></button>
         <button type="button" className="ghost-button round-action" onClick={() => onNew("receita")}><span className="round-icon"><ArrowUpRight size={22} aria-hidden="true" /></span><span className="round-label">Receita</span></button>
         <button type="button" className="ghost-button round-action" onClick={() => onNew("despesa")}><span className="round-icon"><ArrowDownLeft size={22} aria-hidden="true" /></span><span className="round-label">Despesa</span></button>
-        <button type="button" className="ghost-button round-action" aria-label="Transferir: abrir contas (só controle, não move dinheiro)" onClick={onTransfer}><span className="round-icon"><ArrowLeftRight size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Transferir</span></button>
+        <button type="button" className="ghost-button round-action" aria-label="Transferir (só controle)" onClick={onTransfer}><span className="round-icon"><ArrowLeftRight size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Transferir</span></button>
+        <button type="button" className="ghost-button round-action" aria-label="Abrir contas" onClick={onTransfer}><span className="round-icon"><Wallet size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Contas</span></button>
         {onReports && <button type="button" className="ghost-button round-action" onClick={onReports}><span className="round-icon"><BarChart3 size={22} aria-hidden="true" /></span><span className="round-label">Relatórios</span></button>}
         {onVoice && <button type="button" className="ghost-button round-action" onClick={onVoice}><span className="round-icon"><Mic size={22} aria-hidden="true" /></span><span className="round-label">Falar gasto</span></button>}
       </div>

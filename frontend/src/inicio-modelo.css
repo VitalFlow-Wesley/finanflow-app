@@ -22,8 +22,8 @@ html body #root .hero-home .bs-item > span:last-child { font-size: .78rem !impor
 .hero-home .expense .bs-icon { background: rgba(255, 159, 146, .18); color: #FF9F92; }
 .values-hidden .hero-home [data-money], html body #root .home-hero .hero-quick { display: flex !important; flex-wrap: nowrap !important; justify-content: space-between !important; gap: 4px !important; }
 html body #root .home-hero .hero-quick .round-action { flex: 1 1 0 !important; min-width: 0 !important; display: grid !important; justify-items: center !important; align-content: start !important; gap: 8px !important; padding: 0 !important; }
-html body #root .home-hero .hero-quick .round-icon { width: 46px !important; height: 46px !important; border-radius: 50% !important; }
-html body #root .home-hero .hero-quick .round-label { overflow-wrap: normal !important; word-break: normal !important; font-size: .62rem !important; font-weight: 700 !important; line-height: 1.2 !important; text-align: center !important; white-space: normal !important; }
+html body #root .home-hero .hero-quick .round-icon { width: 54px !important; height: 54px !important; border-radius: 50% !important; }
+html body #root .home-hero .hero-quick .round-label { overflow-wrap: normal !important; word-break: normal !important; font-size: .75rem !important; font-weight: 700 !important; line-height: 1.2 !important; text-align: center !important; white-space: normal !important; }
 html body #root .recent-icon { border-radius: 50% !important; }
 html body #root .month-goal { display: grid; gap: 12px; border: 1px solid rgba(219, 182, 115, .5) !important; border-radius: 22px !important; background: linear-gradient(145deg, #27338A, #121A4B) !important; }
 .month-goal .mg-head { display: flex; align-items: center; gap: 12px; }

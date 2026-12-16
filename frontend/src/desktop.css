@@ -186,10 +186,10 @@ html body #root .main-content .planning-cta span, html body #root .main-content 
 
 /* Início no formato do modelo (ver inicio-modelo.css) */
 @media (min-width: 1024px) {
-  html body #root .main-content .hero.hero-home { grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; }
+  html body #root .main-content .hero.hero-home { grid-template-columns: minmax(0, 1fr) !important; }
   html body #root .main-content .hero.hero-home .hero-copy { grid-column: 1 !important; grid-row: 1 !important; }
   html body #root .main-content .hero.hero-home .hero-copy .user-avatar, html body #root .main-content .hero.hero-home .hero-copy .couple-avatars { display: none !important; }
-  html body #root .main-content .hero.hero-home .scope-pills { grid-column: 2 !important; grid-row: 1 !important; }
+  html body #root .main-content .hero.hero-home .scope-pills { grid-column: 1 !important; grid-row: 3 !important; justify-self: start !important; margin: 0 !important; }
   html body #root .main-content .hero.hero-home .balance-focus { grid-column: 1 / -1 !important; grid-row: 2 !important; display: grid !important; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important; column-gap: 32px !important; align-items: center !important; padding: 26px 30px !important; }
   html body #root .main-content .hero.hero-home .balance-focus > * { grid-column: 1; }
   html body #root .main-content .hero.hero-home .balance-focus .balance-chip { justify-self: start; }

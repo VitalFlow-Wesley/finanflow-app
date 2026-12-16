@@ -976,7 +976,7 @@ export default function App() {
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} onIndividual={goToIndividual} onCouple={goToCouple} transactions={transactions} selectedMonthKey={selectedMonthKey} />
-        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onVoice={voiceAllowed ? () => { autoVoice.current = true; setActiveMenu("Lançamentos"); } : undefined} reportsOn={platformFeatures.relatorios !== false} />}
+        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} reportsOn={platformFeatures.relatorios !== false} />}
         {activeMenu === "Lançamentos" && <Lancamentos voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
@@ -1297,18 +1297,14 @@ function dueSoon(transactions) {
     .map((item) => ({ ...item, when: item.date === today ? "Hoje" : "Amanhã" }));
 }
 
-function HomeHero({ transactions, onNew, onVoice, onTransfer, onReports }) {
+function HomeHero({ transactions, onNew, onTransfer, onReports }) {
   const dues = dueSoon(transactions);
   return (
     <section className="home-hero">
       <div className="hero-quick" aria-label="Lançamento rápido">
         <button type="button" className="ghost-button round-action primary" onClick={() => onNew()}><span className="round-icon"><Plus size={22} aria-hidden="true" /></span><span className="round-label">Nova transação</span></button>
-        <button type="button" className="ghost-button round-action" onClick={() => onNew("receita")}><span className="round-icon"><ArrowUpRight size={22} aria-hidden="true" /></span><span className="round-label">Receita</span></button>
-        <button type="button" className="ghost-button round-action" onClick={() => onNew("despesa")}><span className="round-icon"><ArrowDownLeft size={22} aria-hidden="true" /></span><span className="round-label">Despesa</span></button>
         <button type="button" className="ghost-button round-action" aria-label="Transferir (só controle)" onClick={onTransfer}><span className="round-icon"><ArrowLeftRight size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Transferir</span></button>
-        <button type="button" className="ghost-button round-action" aria-label="Abrir contas" onClick={onTransfer}><span className="round-icon"><Wallet size={22} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Contas</span></button>
         {onReports && <button type="button" className="ghost-button round-action" onClick={onReports}><span className="round-icon"><BarChart3 size={22} aria-hidden="true" /></span><span className="round-label">Relatórios</span></button>}
-        {onVoice && <button type="button" className="ghost-button round-action" onClick={onVoice}><span className="round-icon"><Mic size={22} aria-hidden="true" /></span><span className="round-label">Falar gasto</span></button>}
       </div>
       {dues.length > 0 && <div className="hero-dues">
         <h2><CalendarClock size={18} aria-hidden="true" />Vencimentos de hoje e amanhã</h2>
@@ -1372,11 +1368,11 @@ function HomeGoalsCouple({ transactions, selectedMonthKey, setActiveMenu, active
   );
 }
 
-function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode, coupleSpace, coupleReady, onNew, onVoice, reportsOn }) {
+function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode, coupleSpace, coupleReady, onNew, reportsOn }) {
   const hasNegativeFreeBalance = hasData && summary.free < 0;
   return (
     <>
-      <HomeHero transactions={transactions} onNew={onNew} onVoice={onVoice} onTransfer={() => setActiveMenu("Contas")} onReports={reportsOn ? () => setActiveMenu("Relatórios") : undefined} />
+      <HomeHero transactions={transactions} onNew={onNew} onTransfer={() => setActiveMenu("Contas")} onReports={reportsOn ? () => setActiveMenu("Relatórios") : undefined} />
       <RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />
       <HomeSide transactions={transactions} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
       <HomeGoalsCouple selectedMonthKey={selectedMonthKey} transactions={transactions} setActiveMenu={setActiveMenu} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} />

@@ -1,0 +1,32 @@
+/* Animações leves: só opacity/transform (sem mexer em layout), só quando a pessoa não pediu "reduzir movimento".
+   Carrega depois da abertura (arquivo à parte): não entra no orçamento de carga inicial. */
+/* menu preso: overflow-x:hidden no html/body/#root vira contêiner de rolagem e o position:sticky nunca prende.
+   "clip" continua impedindo rolagem lateral, sem criar contêiner (navegadores antigos ignoram e ficam como estavam). */
+html, body, html body #root { overflow-x: clip !important; overflow-y: visible !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* revelar ao rolar: só marca o que está abaixo da dobra; o que já aparece na abertura não pisca */
+  .ff-reveal { opacity: 0; transform: translateY(14px); transition: opacity .42s ease-out, transform .42s ease-out; }
+  .ff-reveal.ff-in { opacity: 1; transform: none; }
+  .ff-reveal[data-ff-d="1"] { transition-delay: .05s; }
+  .ff-reveal[data-ff-d="2"] { transition-delay: .1s; }
+  .ff-reveal[data-ff-d="3"] { transition-delay: .15s; }
+
+  /* toque/clique: resposta imediata nos botões (a barra inferior tem a própria) */
+  html body #root button:not(.bb):not(:disabled) { transition: transform .12s ease-out, filter .15s ease-out; }
+  html body #root button:not(.bb):not(:disabled):active { transform: scale(.97); }
+
+  /* menu preso: a sombra aparece quando a página rola por baixo dele */
+  html body #root .sidebar { transition: box-shadow .2s ease-out; }
+}
+
+/* passar o mouse: só em quem tem mouse; cartões levantam um pouco e botões clareiam */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html body #root :is(.purchase-plan-card, .multi-account-card, .report-kpi, .data-action, .transaction-row) { transition: transform .18s ease-out, box-shadow .18s ease-out, border-color .18s ease-out; }
+  html body #root :is(.purchase-plan-card, .multi-account-card, .report-kpi, .data-action, .transaction-row):hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); border-color: rgba(219, 182, 115, .75); }
+  html body #root button:not(.bb):not(:disabled):hover { filter: brightness(1.07); }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  html.ff-stuck body #root .sidebar { box-shadow: 0 8px 20px rgba(0, 0, 0, .38) !important; }
+}

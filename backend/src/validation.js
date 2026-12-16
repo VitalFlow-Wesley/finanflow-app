@@ -57,3 +57,17 @@ export function reminderDaysList(value) {
   if (days.some((day) => !REMINDER_DAY_CHOICES.includes(day))) throw new InputError("Os avisos podem ser 3 dias antes, 1 dia antes ou no dia.");
   return REMINDER_DAY_CHOICES.filter((day) => days.includes(day));
 }
+
+// Foto de perfil: só data URL de imagem raster (png/jpeg/webp) em base64 válido e com a assinatura real do formato.
+// Impede guardar HTML/script ou lixo disfarçado de imagem; SVG nunca é aceito.
+export const MAX_PROFILE_PHOTO_LENGTH = 120000;
+export function isProfilePhoto(value) {
+  if (typeof value !== "string" || value.length > MAX_PROFILE_PHOTO_LENGTH) return false;
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!match) return false;
+  const bytes = Buffer.from(match[2], "base64");
+  if (match[2].length % 4 !== 0 || bytes.length < 12) return false;
+  if (match[1] === "png") return bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  if (match[1] === "jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  return bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP";
+}

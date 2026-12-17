@@ -1,0 +1,46 @@
+/* Telas individuais de formulário (Contas e Lançamentos). Carrega junto com FormScreen, fora do bundle inicial. */
+html body #root .form-screen:not(#_){position:fixed;inset:0;height:100dvh;z-index:210;overflow-y:auto;overscroll-behavior:contain;background:#F8F5EC;color:#0F1B4D;padding:16px 16px 40px;-webkit-overflow-scrolling:touch}
+html body #root .form-screen:not(#_)>*{max-width:640px;margin-inline:auto}
+html body #root .form-screen-head:not(#_){display:flex;align-items:center;gap:14px;margin-bottom:14px;position:sticky;top:-16px;z-index:2;background:#F8F5EC;padding:8px 0}
+html body #root .form-screen-head h2:not(#_){margin:0;font-size:1.5rem;color:#0F1B4D}
+html body #root .form-screen-head p:not(#_){margin:0;color:#4b5570;font-size:.9rem}
+html body #root .form-screen-back:not(#_){width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #E6DFCC!important;background:#fff!important;color:#0F1B4D!important;display:grid;place-items:center;padding:0}
+html body #root .form-screen-body:not(#_){display:flex;flex-direction:column;gap:12px}
+/* Painéis viram parte da tela, sem cartão aninhado nem botão de fechar duplicado */
+html body #root .form-screen :is(.panel,.launch-choice,.receipt-source,.multi-account-form,.multi-account-delete,.multi-account-merge,.transaction-form-panel):not(#_){width:100%!important;max-width:none!important;margin:0!important;box-shadow:none!important;background:#fff!important;border:1px solid #E6DFCC!important;border-radius:16px!important;padding:16px!important;color:#0F1B4D!important}
+html body #root .form-screen .launch-choice:not(#_){background:transparent!important;border:0!important;padding:0!important}
+html body #root .form-screen :is(.launch-choice,.transaction-form-panel)>.panel-head .icon-close:not(#_),html body .form-screen
+html body #root .form-screen .transaction-form-panel>.panel-head .icon-close:not(#_){display:none!important}
+html body #root .form-screen :is(label,legend,p,small,span,strong,h3):not(#_){color:inherit}
+html body #root .form-screen :is(input,select,textarea):not(#_){background:#fff!important;color:#0F1B4D!important;border:1px solid #D9D2BC!important;border-radius:12px!important;min-height:46px;width:100%;box-sizing:border-box;font-size:16px}
+html body #root .form-screen :is(input[type=checkbox],input[type=radio]):not(#_){width:auto;min-height:0}
+html body #root .form-screen label:not(#_){display:grid;gap:6px;font-weight:600;font-size:.9rem}
+html body #root .form-screen label.multi-check:not(#_),html body .form-screen label.reminder-check:not(#_),html body .form-screen label.repeat-toggle:not(#_){display:flex;align-items:flex-start;gap:8px;font-weight:500}
+html body #root .form-screen .field-grid:not(#_){display:grid;grid-template-columns:1fr;gap:12px}
+html body #root .form-screen .action-row:not(#_),html body .form-screen .multi-account-form-actions:not(#_){display:grid;grid-template-columns:1fr;gap:10px}
+html body #root .form-screen :is(.action-row,.multi-account-form-actions) button:not(#_){min-height:48px;border-radius:12px;font-weight:700}
+html body #root .form-screen :is(.action-row,.multi-account-form-actions) button:not(.ghost-button):not(.danger-button):not(#_){background:#0F1B4D!important;color:#F8F5EC!important;border:0!important}
+html body #root .form-screen :is(.action-row,.multi-account-form-actions) button.ghost-button:not(#_){background:#fff!important;color:#0F1B4D!important;border:1px solid #D9D2BC!important}
+html body #root .form-screen button.danger-button:not(#_){background:#B3261E!important;color:#fff!important;border:0!important}
+/* Escolha do tipo de lançamento: linhas inteiras, texto sempre legível */
+html body #root .form-screen .launch-choice-grid:not(#_){display:grid!important;grid-template-columns:1fr!important;gap:10px!important}
+html body #root .form-screen .launch-choice-grid>button:not(#_){display:grid!important;grid-template-columns:48px minmax(0,1fr) 20px!important;align-items:center;gap:14px;width:100%;min-height:72px;text-align:left;padding:12px 14px!important;border-radius:14px!important;background:#fff!important;border:1px solid #E6DFCC!important;color:#0F1B4D!important}
+html body #root .form-screen .launch-choice-grid>button.featured:not(#_){border:1.5px solid #C9A24A!important}
+html body #root .form-screen .launch-choice-grid>button>svg:not(#_){box-sizing:content-box;width:24px;height:24px;padding:11px;border-radius:13px;background:#F5EFE0;color:#0F1B4D!important}
+html body #root .form-screen .launch-choice-grid>button span:not(#_){display:grid;gap:3px;min-width:0}
+html body #root .form-screen .launch-choice-grid>button strong:not(#_){font-size:1rem;line-height:1.2;color:#0F1B4D!important;white-space:normal;overflow-wrap:normal;word-break:normal}
+html body #root .form-screen .launch-choice-grid>button small:not(#_){font-size:.8rem;line-height:1.3;color:#5b6480!important;white-space:normal}
+html body #root .form-screen .launch-choice-grid>button b:not(#_){font-size:1.5rem;color:#8a6d1f!important}
+/* Abas de modo (comprovante / manual / voz) dentro do formulário */
+html body #root .form-screen .mode-tabs:not(#_){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+html body #root .form-screen .mode-tabs button:not(#_){display:grid!important;justify-items:center;align-content:start;gap:4px;min-width:0;padding:10px 4px!important;font-size:.74rem!important;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:normal;word-break:normal;border-radius:12px;background:#fff!important;border:1px solid #E6DFCC!important;color:#0F1B4D!important}
+html body #root .form-screen .mode-tabs button.on:not(#_){background:#0F1B4D!important;color:#F6EAD6!important;border:2px solid #C9A24A!important}
+@media(min-width:900px){html body .form-screen .field-grid:not(#_){grid-template-columns:1fr 1fr}html body .form-screen .field-grid .field-wide:not(#_){grid-column:1/-1}html body .form-screen:not(#_){padding:32px 24px 56px}}
+html body #root .form-screen :is(.multi-merge-title,.multi-merge-preview,.multi-merge-preview *,.multi-account-merge p,.multi-account-delete p,.multi-check,.panel>p):not(#_){color:#0F1B4D!important;opacity:1!important}
+html body #root .form-screen .multi-merge-title:not(#_){display:block;font-size:1.05rem;margin-bottom:6px}
+html body #root .form-screen .multi-merge-preview:not(#_){background:#FBF6E8!important;border:1px solid #E6DFCC!important;border-radius:12px;padding:10px 12px}
+html body #root .form-screen input:not(#_)::placeholder{color:#8a90a3!important;opacity:1}
+html body #root .form-screen fieldset.reminder-days:not(#_){border:1px solid #E6DFCC!important;border-radius:12px;padding:8px 12px;background:#fff!important}
+html body #root .form-screen fieldset.reminder-days legend:not(#_){color:#0F1B4D!important;font-size:.9rem;font-weight:700;padding:0 6px}
+html body #root .form-screen .multi-merge-preview:not(#_){display:block!important}html body #root .form-screen .multi-merge-preview b:not(#_){display:inline!important}
+html body #root .form-screen .launch-choice>h2:not(#_){margin:0 0 4px;font-size:1.05rem;color:#4b5570!important;font-weight:600}

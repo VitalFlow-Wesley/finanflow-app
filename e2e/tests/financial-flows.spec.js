@@ -150,6 +150,24 @@ test("Multiconta (visual): lista compacta com saldos e detalhes da conta com aç
  await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
 });
 
+test("Contas: nova conta, editar, mesclar e excluir abrem em tela individual que trava o fundo",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`,{name:"Nubank Tela",balance:0});
+ await page.goto("/");await nav(page,"Contas");
+ const travado=()=>page.evaluate(()=>document.body.style.overflow);
+ await page.getByRole("button",{name:/Nova conta/}).click();
+ await expect(page.getByRole("dialog",{name:"Nova conta"})).toBeVisible();expect(await travado()).toBe("hidden");
+ await page.getByRole("button",{name:"Fechar nova conta"}).click();
+ await expect(page.getByRole("dialog",{name:"Nova conta"})).toHaveCount(0);expect(await travado()).not.toBe("hidden");
+ await page.locator(".multi-account-card").first().click();
+ for(const [acao,titulo,fechar] of [[/^Editar /,/^Editar /,"Fechar edição"],[/^Mesclar /,/^Mesclar /,"Fechar mesclagem"],[/^Excluir /,/^Excluir /,"Fechar exclusão"]]){
+  await page.getByRole("button",{name:acao}).first().click();
+  await expect(page.getByRole("dialog",{name:titulo})).toBeVisible();expect(await travado()).toBe("hidden");
+  await page.getByRole("button",{name:fechar}).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+ }
+});
+
 // Detalhes que confirmam: resposta imediata, "✓ Salvo", desfazer com erro claro e fundo escurecido.
 async function preencherLancamento(page,description){
  await nav(page,"Lançamentos");

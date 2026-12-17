@@ -95,8 +95,5 @@ html body #root button.text-action { background: #033026 !important; color: #DBB
 html body #root .hero .balance-focus small { padding-left: 2px !important; overflow: visible !important; }
 
 /* ===== Home: pílulas Pessoal/Casal e 4 botões redondos ===== */
-html body #root .scope-pills { display: flex !important; gap: 8px !important; margin: 4px 0 0 !important; padding: 0 !important; }
-html body #root .scope-pills .scope-pill { min-height: 38px !important; padding: 6px 22px !important; border-radius: 999px !important; border: 1.5px solid var(--ff-brand-gold) !important; background: transparent !important; color: var(--ff-green) !important; font-weight: 800 !important; box-shadow: none !important; width: auto !important; flex: 0 0 auto !important; }
-html body #root .scope-pills .scope-pill.on { background: var(--ff-green) !important; color: var(--ff-brand-gold) !important; border-color: var(--ff-green) !important; }
 html body #root .hero-quick .round-action { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 8px !important; min-height: 0 !important; padding: 4px 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--ff-green) !important; width: auto !important; border-radius: 0 !important; }
 html body #root .hero-quick .round-action .round-icon { display: grid !important; place-items: center !important; width: 60px !important; height: 60px !important; border-radius: 50% !important; background: var(--ff-surface) !important; border: 1.5px solid var(--ff-brand-gold) !important; color: var(--ff-green) !important; box-shadow: var(--ff-shadow) !important; }

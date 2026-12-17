@@ -35,8 +35,8 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
   const startMonth = endMonth - periodMonths + 1;
   const previousStart = startMonth - periodMonths;
   const inRange = (item, start, end) => { const value = monthNumber(String(item.date || "").slice(0, 7)); return value >= start && value <= end; };
-  const realized = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && !isMealTransaction(item) && inRange(item, startMonth, endMonth));
-  const previous = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && !isMealTransaction(item) && inRange(item, previousStart, startMonth - 1));
+  const realized = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && item.type !== "transferencia" && !isMealTransaction(item) && inRange(item, startMonth, endMonth));
+  const previous = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && item.type !== "transferencia" && !isMealTransaction(item) && inRange(item, previousStart, startMonth - 1));
   const pending = transactions.filter((item) => item.status !== "pago" && !isMealTransaction(item) && inRange(item, startMonth, endMonth));
   const totals = (items) => items.reduce((result, item) => {
     const amount = Number(item.amount || 0);
@@ -516,7 +516,7 @@ export function Planejamento({ openDebtPlan, api, spaceId, summary, hasData, buy
 
 function Decision({ buyForm, setBuyForm, ready, free, transactions, plans, savePlan, deletePlan, loading, activeMode, currentUserId, reserve }) {
   const monthlyHistory = Array.from(transactions.reduce((map, item) => {
-    if (item.type === "meta") return map;
+    if (item.type === "meta" || item.type === "transferencia") return map;
     const month = String(item.date || "").slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(month)) return map;
     const row = map.get(month) || { income: 0, commitments: 0 };

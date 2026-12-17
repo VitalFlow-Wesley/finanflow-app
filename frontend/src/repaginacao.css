@@ -54,7 +54,6 @@ html body #root .panel h2, html body #root .settings-card h2, html body #root .a
 
 /* Botões: altura mínima e texto sem corte */
 html body #root button, html body #root .admin-link-btn, html body #root a.button { min-height: var(--ff-btn-h) !important; height: auto !important; white-space: normal !important; overflow-wrap: anywhere !important; word-break: normal !important; line-height: 1.25 !important; text-overflow: clip !important; }
-html body #root button:not(.icon-close):not(.bb):not(.bb-new):not(.hero-btn):not([class*="icon"]) { padding-top: 10px !important; padding-bottom: 10px !important; }
 html body #root button[type="submit"], html body #root .primary, html body #root .planning-cta { background: var(--ff-green) !important; color: #fff !important; border-radius: var(--ff-radius-sm) !important; }
 html body #root button:focus-visible, html body #root input:focus-visible, html body #root select:focus-visible { outline: 3px solid var(--ff-gold) !important; outline-offset: 2px !important; }
 html body #root input, html body #root select, html body #root textarea { min-height: var(--ff-btn-h) !important; border-radius: var(--ff-radius-sm) !important; border-color: var(--ff-line) !important; background: var(--ff-surface) !important; color: var(--ff-ink) !important; }

@@ -17,6 +17,14 @@ export function calculateAccountBalances(accounts = [], transactions = []) {
   for (const transaction of rows) {
     if (transaction.status !== "pago") continue;
     const amount = cents(transaction.amount);
+    if (transaction.type === "transferencia") {
+      // Transferência entre contas próprias: sai da origem, entra no destino; o total não muda.
+      const from = transaction.accountId == null ? undefined : byId.get(String(transaction.accountId));
+      const to = transaction.toAccountId == null ? undefined : byId.get(String(transaction.toAccountId));
+      if (from) from.cents -= amount; else unassigned -= amount;
+      if (to) to.cents += amount; else unassigned += amount;
+      continue;
+    }
     let delta = 0;
     if (transaction.type === "receita") delta = amount;
     else if (transaction.type === "despesa" || transaction.type === "divida") delta = -amount;

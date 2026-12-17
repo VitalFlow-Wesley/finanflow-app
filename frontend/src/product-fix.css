@@ -79,7 +79,6 @@ button:active {
 
 .sidebar-nav button,
 .sidebar nav button,
-.mode-button,
 .ghost-button,
 .danger-button {
   min-width: 0;
@@ -234,13 +233,6 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
   .finanflow-app {
     min-height: 100dvh;
   }
-}
-
-.mode-button {
-  min-height: 42px !important;
-  border-radius: 13px !important;
-  font-size: 13px !important;
-  font-weight: 820 !important;
 }
 
 .main-content {
@@ -543,14 +535,6 @@ label,
     min-height: 40px !important;
   }
 
-  .sidebar-footer {
-    margin-top: 0;
-  }
-
-  .mode-button {
-    justify-content: center;
-  }
-
   .main-content {
     width: 100% !important;
     padding: 20px 16px 52px !important;
@@ -603,10 +587,6 @@ label,
   .brand {
     padding: 0 !important;
     border-bottom: 0 !important;
-  }
-
-  .sidebar-footer {
-    display: none !important;
   }
 
   .main-content {

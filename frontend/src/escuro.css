@@ -34,8 +34,6 @@ html body #root .primary-balance.negative strong { color: #FF9F92 !important; }
 html body #root .report-kpi.negative strong, html body #root .report-kpi.negative { color: #FF9F92 !important; }
 
 /* Pílulas e botões redondos */
-html body #root .scope-pills .scope-pill { border: 2px solid #DBB673 !important; background: transparent !important; color: #F6EAD6 !important; }
-html body #root .scope-pills .scope-pill.on { background: #DBB673 !important; color: #0F1535 !important; border-color: #DBB673 !important; }
 html body #root .hero-quick .round-action .round-icon { background: #151C45 !important; border: 2px solid #DBB673 !important; color: #F2D9A3 !important; box-shadow: none !important; }
 html body #root .hero-quick .round-action.primary .round-icon { background: #DBB673 !important; color: #0F1535 !important; border-color: #DBB673 !important; }
 html body #root .hero-quick .round-action .round-label { color: #F6EAD6 !important; }
@@ -90,8 +88,6 @@ html body .voice-help, html body .voice-help * { background-color: transparent; 
 html body .voice-help { background: #151C45 !important; color: #F6EAD6 !important; }
 
 /* ajustes de especificidade */
-html body #root .hero .scope-pills .scope-pill, html body #root .hero-copy ~ .scope-pills .scope-pill, html body #root section.hero .scope-pills button.scope-pill { color: #F6EAD6 !important; }
-html body #root .hero .scope-pills .scope-pill.on, html body #root section.hero .scope-pills button.scope-pill.on { color: #0F1535 !important; background: #DBB673 !important; }
 html body #root .login-shell .login-sheet button.login-primary, html body #root .login-shell .login-sheet button.login-primary span, html body #root .login-shell .login-sheet button.login-primary strong { color: #0F1535 !important; }
 html body #root .login-shell .login-sheet a, html body #root .login-shell .login-sheet .legal a, html body #root .login-shell .login-sheet p a { color: #F2D9A3 !important; }
 html body #root .login-shell .login-sheet button.login-secondary, html body #root .login-shell .login-sheet button.login-secondary span { color: #F6EAD6 !important; background: transparent !important; }
@@ -109,10 +105,8 @@ html body #root .data-row span, html body #root .decision-box { color: #F6EAD6 !
 html body #root .stat-card strong, html body #root .recent-summary b { color: #F6EAD6 !important; }
 
 /* botões primários antigos (verde vivo) -> dourado com texto escuro */
-html body #root .main-content button:not(.ghost-button):not(.icon-close):not(.hero-btn):not(.round-action):not(.scope-pill):not(.privacy-toggle):not(.text-action):not(.bb):not(.dashboard-select-trigger):not(.inline-danger):not(.danger-button):not(.multi-account-card):not(.multi-link):not([class*="tab"]):not([role="tab"]) { background: #DBB673 !important; color: #0F1535 !important; border: 0 !important; box-shadow: none !important; }
 html body #root .main-content button:not(.ghost-button):not(.bb) svg { color: currentColor; }
 html body #root .main-content em { color: #FF9F92 !important; }
-html body #root .main-content button.ghost-button:not(.round-action):not(.scope-pill) { background: #1D2656 !important; color: #F2D9A3 !important; border: 1.5px solid #B98A36 !important; }
 html body #root .main-content .panel-head span:not(.eyebrow) { color: #F2D9A3 !important; }
 
 /* Contas (multiconta): cartões escuros com borda dourada, "Saldo total" legível */
@@ -155,7 +149,6 @@ html body #root .profile-space-option.active > svg { color: #A8E6BE !important; 
 html body #root .profile-space-option > svg, html body #root .profile-menu-action svg { color: #DBB673 !important; }
 html body #root .profile-menu-action:hover { background: rgba(219, 182, 115, .14) !important; }
 html body #root .profile-menu-action.logout, html body #root .profile-menu-action.logout svg { color: #FF9F92 !important; }
-html body #root .profile-menu-invite { color: #DBB673 !important; }
 
 /* foto do perfil no topo da home: maior */
 @media (max-width: 720px) { html body #root .sidebar .profile-menu-trigger > .user-avatar, html body #root .profile-menu-trigger > .user-avatar { width: 54px !important; height: 54px !important; font-size: 1.1rem !important; } }

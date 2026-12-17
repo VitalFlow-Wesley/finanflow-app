@@ -190,7 +190,8 @@ const transactionSchema = new mongoose.Schema(
   {
     spaceId: { type: mongoose.Schema.Types.ObjectId, ref: "Space", required: true },
     accountId: { type: mongoose.Schema.Types.ObjectId, ref: "Account" },
-    type: { type: String, enum: ["receita", "despesa", "divida", "meta"], required: true },
+    toAccountId: { type: mongoose.Schema.Types.ObjectId, ref: "Account" },
+    type: { type: String, enum: ["receita", "despesa", "divida", "meta", "transferencia"], required: true },
     description: { type: String, required: true, trim: true, maxlength: 160 },
     amount: { type: Number, required: true, min: 0.01, max: 1000000000000 },
     date: { type: String, required: true },
@@ -621,18 +622,30 @@ function transactionInput(body, accountId, user) {
 async function extendRecurringTransactions(spaceId) {
   const recurring = await Transaction.find({ spaceId, recurrence: "monthly", seriesId: { $exists: true } }).sort({ date: 1 });
   const groups = new Map();
-  recurring.forEach((item) => groups.set(item.seriesId, item));
+  const firstBySeries = new Map();
+  const datesBySeries = new Map();
+  recurring.forEach((item) => {
+    groups.set(item.seriesId, item);
+    if (!firstBySeries.has(item.seriesId)) firstBySeries.set(item.seriesId, item);
+    if (!datesBySeries.has(item.seriesId)) datesBySeries.set(item.seriesId, new Set());
+    datesBySeries.get(item.seriesId).add(item.date);
+  });
   const horizon = addMonthsToIsoDate(new Date().toISOString().slice(0, 10), 12);
   for (const last of groups.values()) {
     const additions = [];
-    let nextDate = addMonthsToIsoDate(last.date, 1);
+    // O dia escolhido é o da primeira ocorrência (ex.: dia 31 volta a 31 nos meses longos); nunca repete uma data já existente.
+    const anchor = firstBySeries.get(last.seriesId).date;
+    const existingDates = datesBySeries.get(last.seriesId);
+    let nextDate = addMonthsToIsoDate(last.date.slice(0, 7) + anchor.slice(7), 1);
     while (nextDate <= horizon && additions.length < 24) {
+      if (existingDates.has(nextDate)) { nextDate = addMonthsToIsoDate(nextDate.slice(0, 7) + anchor.slice(7), 1); continue; }
       additions.push({
         spaceId: last.spaceId, accountId: last.accountId, type: last.type, description: last.description, fundingSource: last.fundingSource || "cash",
         amount: last.amount, date: nextDate, status: "pendente", category: last.category,
         createdBy: last.createdBy, responsibleName: last.responsibleName, seriesId: last.seriesId, recurrence: "monthly",
       });
-      nextDate = addMonthsToIsoDate(nextDate, 1);
+      existingDates.add(nextDate);
+      nextDate = addMonthsToIsoDate(nextDate.slice(0, 7) + anchor.slice(7), 1);
     }
     if (additions.length) await Transaction.insertMany(additions);
   }
@@ -1296,6 +1309,54 @@ app.post("/api/spaces/:spaceId/transactions", auth, async (req, res) => {
   }
 });
 
+app.post("/api/spaces/:spaceId/transactions/:transactionId/cancel-recurrence", auth, asyncHandler(async (req, res) => {
+  if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+  const viewIds = await spaceViewIds(req.params.spaceId);
+  const selected = await Transaction.findOne({ _id: req.params.transactionId, spaceId: { $in: viewIds } });
+  if (!selected) return res.status(404).json({ message: "Lançamento não encontrado." });
+  if (String(selected.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou o lançamento pode cancelar a recorrência." });
+  if (selected.recurrence !== "monthly" || !selected.seriesId) return res.status(400).json({ message: "Este lançamento não é uma conta fixa mensal." });
+  // Remove só os meses ainda pendentes a partir deste; meses pagos e anteriores ficam intactos.
+  const rows = await Transaction.find({ spaceId: selected.spaceId, seriesId: selected.seriesId });
+  const toRemove = rows.filter((row) => row.status === "pendente" && row.date >= selected.date);
+  await Transaction.deleteMany({ _id: { $in: toRemove.map((row) => row._id) } });
+  await Transaction.updateMany({ spaceId: selected.spaceId, seriesId: selected.seriesId }, { $set: { recurrence: "none" } });
+  await recordAudit({ spaceId: selected.spaceId, user: req.user, action: "update", entityType: "transaction", entityId: selected._id, summary: `Recorrência cancelada: ${selected.description}`, before: toRemove });
+  res.json({ ok: true, removed: toRemove.length, kept: rows.length - toRemove.length });
+}));
+
+app.post("/api/spaces/:spaceId/transfers", auth, async (req, res) => {
+  try {
+    if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+    if (!(await multiAccountOn(req.user))) return res.status(400).json({ message: "Ative as múltiplas contas para transferir entre contas." });
+    const writeSpaceId = await userWriteSpaceId(req.params.spaceId, req.user._id);
+    const accounts = (await ensureBaseAccounts(writeSpaceId, req.user.name)).filter((account) => !account.archived);
+    const from = accounts.find((account) => String(account._id) === String(req.body?.fromAccountId));
+    const to = accounts.find((account) => String(account._id) === String(req.body?.toAccountId));
+    if (!from || !to) return res.status(400).json({ message: "Escolha duas contas ativas." });
+    if (String(from._id) === String(to._id)) return res.status(400).json({ message: "Origem e destino precisam ser contas diferentes." });
+    const requestId = optionalText(req.body?.requestId, "", 80);
+    if (requestId) {
+      const duplicate = await Transaction.findOne({ spaceId: writeSpaceId, requestId });
+      if (duplicate) return res.json({ transaction: duplicate, duplicate: true });
+    }
+    const amount = moneyValue(req.body?.amount, { label: "Valor", min: 0.01 });
+    const date = isoDate(req.body?.date, "Data");
+    const description = optionalText(req.body?.description, "", 160) || `Transferência: ${from.name} → ${to.name}`;
+    const transaction = await Transaction.create({
+      spaceId: writeSpaceId, accountId: from._id, toAccountId: to._id, type: "transferencia", description, amount, date,
+      status: "pago", category: "Transferência", paymentMethod: "Transferência", notes: optionalText(req.body?.notes, "", 300),
+      recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: amount, createdBy: req.user._id,
+      responsibleName: optionalText(req.body?.responsibleName, req.user.name, 80), ...(requestId ? { requestId } : {}),
+    });
+    await recordAudit({ spaceId: writeSpaceId, user: req.user, action: "create", entityType: "transaction", entityId: transaction._id, summary: `Transferência criada: ${from.name} → ${to.name}`, after: [transaction] });
+    res.status(201).json({ transaction });
+  } catch (error) {
+    const invalidInput = error.status === 400 || error.name === "ValidationError";
+    res.status(invalidInput ? 400 : 500).json({ message: invalidInput ? error.message : "Erro ao criar transferência." });
+  }
+});
+
 app.patch("/api/spaces/:spaceId/transactions/:transactionId/status", auth, asyncHandler(async (req, res) => {
   if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
   const viewIds = await spaceViewIds(req.params.spaceId);
@@ -1342,6 +1403,7 @@ app.put("/api/spaces/:spaceId/transactions/:transactionId", auth, async (req, re
     const viewIds = await spaceViewIds(req.params.spaceId);
     const existing = await Transaction.findOne({ _id: req.params.transactionId, spaceId: { $in: viewIds } });
     if (!existing) return res.status(404).json({ message: "Lançamento não encontrado." });
+    if (existing.type === "transferencia") return res.status(400).json({ message: "Transferências não são editadas: exclua e crie outra." });
     if (String(existing.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou o lançamento pode editá-lo." });
     const accountId = await normalizeAccountIdForSpace(req.body?.accountId ?? existing.accountId, existing.spaceId, req.user.name, { multi: await multiAccountOn(req.user), currentAccountId: existing.accountId });
     const input = transactionInput(req.body, accountId, req.user);
@@ -1392,10 +1454,18 @@ app.delete("/api/spaces/:spaceId/transactions/:transactionId", auth, asyncHandle
   const transaction = await Transaction.findOne({ _id: req.params.transactionId, spaceId: { $in: viewIds } });
   if (!transaction) return res.status(404).json({ message: "Lançamento não encontrado." });
   if (String(transaction.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou o lançamento pode excluí-lo." });
-  const removed = transaction.seriesId
-    ? await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId })
-    : [transaction];
-  if (transaction.seriesId) await Transaction.deleteMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId });
+  // Conta fixa mensal: excluir remove só os meses pendentes (igual cancelar recorrência); os pagos ficam.
+  // Se o item escolhido já está pago, só ele é removido, por pedido explícito.
+  const monthly = transaction.recurrence === "monthly" && transaction.seriesId;
+  const removed = monthly
+    ? (await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId })).filter((row) => row.status === "pendente" || String(row._id) === String(transaction._id))
+    : transaction.seriesId
+      ? await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId })
+      : [transaction];
+  if (monthly) {
+    await Transaction.deleteMany({ _id: { $in: removed.map((row) => row._id) } });
+    await Transaction.updateMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId }, { $set: { recurrence: "none" } });
+  } else if (transaction.seriesId) await Transaction.deleteMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId });
   else await Transaction.deleteOne({ _id: transaction._id });
   await recordAudit({ spaceId: transaction.spaceId, user: req.user, action: "delete", entityType: "transaction", entityId: transaction._id, summary: `Lançamento excluído: ${transaction.description}`, before: removed });
   res.json({ ok: true });

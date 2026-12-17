@@ -1422,7 +1422,7 @@ function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, select
       <HomeSide transactions={transactions} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
       <HomeGoalsCouple selectedMonthKey={selectedMonthKey} transactions={transactions} setActiveMenu={setActiveMenu} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} />
       <section className="stats-grid">
-        <StatCard title="Saldo atual" value={hasData ? money(summary.balance) : "Aguardando dados"} text="Contas cadastradas no espaço atual" tone="cyan" />
+        <StatCard title="Saldo atual" value={hasData ? money(summary.balance) : "Aguardando dados"} text="Contas cadastradas no espaço atual" tone={hasData && summary.balance < 0 ? "red" : "cyan"} />
         <StatCard title="Vale-refeição" value={hasData ? money(summary.mealBalance) : "Aguardando dados"} text="Uso exclusivo em alimentação" tone="green" />
         <StatCard title="Receitas previstas" value={hasData ? money(summary.income) : "Aguardando dados"} text="Entradas pendentes no mês" tone="green" />
         <StatCard title="Compromissos" value={hasData ? money(summary.commitments) : "Aguardando dados"} text="Despesas, dívidas e metas pendentes" tone="yellow" />

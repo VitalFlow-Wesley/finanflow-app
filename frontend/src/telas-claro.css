@@ -176,3 +176,22 @@ html body #root .profile-photo-actions:not(#_) .settings-outline:hover,
 html body #root .public-id-row:not(#_) button:hover{background:#1B2A6B!important}
 html body #root .public-id-row:not(#_) button:disabled{opacity:.55}
 html body #root .public-id-row:not(#_) button svg,html body #root .profile-photo-actions:not(#_) .settings-outline svg{color:#E8C873}
+
+/* Contas: título à esquerda, botões compactos no canto direito, mesma linha */
+html body #root .multi-accounts-head:not(#_) .panel-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px}
+html body #root .multi-accounts-head:not(#_) .panel-head>div:first-child{min-width:0;flex:0 1 auto}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin-left:auto;justify-content:flex-end;flex:0 0 auto}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions button{min-height:36px!important;padding:6px 10px!important;font-size:.8rem!important;white-space:nowrap;gap:4px}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions button svg{width:14px;height:14px}
+
+/* Estado vazio no fundo marinho: texto claro e legível */
+html body #root .empty-state:not(#_) strong{color:#F6EAD6!important}
+html body #root .empty-state:not(#_) p{color:#E3D9C0!important}
+
+/* Sem verde fora da paleta: botões das Configurações, avisos e ícone do estado vazio */
+html body #root .settings-premium-grid:not(#_) button:not(.settings-remove):not(.danger):not(.danger-button):not(.inline-danger):not(.ghost-button){background:#0F1B4D!important;background-image:none!important;color:#F5EFE0!important;border:1.5px solid #C9A24A!important;box-shadow:none!important}
+html body #root .settings-premium-grid:not(#_) button:not(.settings-remove):not(.danger):not(.danger-button):not(.inline-danger):not(.ghost-button) svg{color:#E8C873}
+html body #root .floating-message:not(#_),html body .floating-message:not(#_){background:#0F1B4D!important;background-image:none!important;color:#F5EFE0!important;border:1.5px solid #C9A24A!important}
+html body #root .undo-bar:not(#_){background:#0F1B4D!important;color:#F5EFE0!important;border:1.5px solid #C9A24A!important}
+html body #root .undo-bar:not(#_) button{background:#C9A24A!important;color:#0F1B4D!important;border:0!important}
+html body #root .empty-state:not(#_):before{background:#C9A24A!important;color:#0F1B4D!important}

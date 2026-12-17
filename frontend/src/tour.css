@@ -1,16 +1,16 @@
 /* Tour do primeiro acesso: carregado só com o componente (fora do bundle inicial). */
-html body #root .tour-overlay { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(2, 14, 10, .78); }
-html body #root .tour-card { position: relative; width: min(100%, 380px); box-sizing: border-box; padding: 26px 22px 22px; border-radius: 24px; background: #07271d; border: 1px solid #14503b; color: #fff; display: grid; gap: 10px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
+html body #root .tour-overlay { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(8, 14, 40, .78); }
+html body #root .tour-card { position: relative; width: min(100%, 380px); box-sizing: border-box; padding: 26px 22px 22px; border-radius: 24px; background: #0F1B4D; border: 1px solid rgba(201,162,74,.35); color: #fff; display: grid; gap: 10px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
 html body #root .tour-progress { position: absolute; top: 0; left: 0; right: 0; display: flex; gap: 4px; padding: 12px 56px 0 22px; }
-html body #root .tour-progress i { flex: 1; height: 4px; border-radius: 4px; background: #14503b; }
-html body #root .tour-progress i.on { background: #34d27b; }
-html body #root .tour-card button.tour-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0 !important; border-radius: 50%; background: transparent !important; color: #b9d8c9 !important; box-shadow: none !important; cursor: pointer; }
-html body #root .tour-icon { width: 60px; height: 60px; margin-top: 12px; border-radius: 18px; display: grid; place-items: center; background: #0d3b2b; color: #34d27b; }
+html body #root .tour-progress i { flex: 1; height: 4px; border-radius: 4px; background: rgba(201,162,74,.35); }
+html body #root .tour-progress i.on { background: #C9A24A; }
+html body #root .tour-card button.tour-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0 !important; border-radius: 50%; background: transparent !important; color: #D9D2BE !important; box-shadow: none !important; cursor: pointer; }
+html body #root .tour-icon { width: 60px; height: 60px; margin-top: 12px; border-radius: 18px; display: grid; place-items: center; background: #1B2A6B; color: #C9A24A; }
 html body #root .tour-card h2 { margin: 6px 0 0; font-size: 1.7rem; line-height: 1.15; color: #fff; }
-html body #root .tour-card .tour-sub { color: #34d27b; font-size: 1.02rem; }
-html body #root .tour-card p { margin: 2px 0 8px; color: #d4e6dc; line-height: 1.5; font-size: .98rem; }
+html body #root .tour-card .tour-sub { color: #C9A24A; font-size: 1.02rem; }
+html body #root .tour-card p { margin: 2px 0 8px; color: #E6E1D0; line-height: 1.5; font-size: .98rem; }
 html body #root .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-html body #root .tour-card button.tour-skip { min-height: 44px; padding: 0 6px; border: 0 !important; background: transparent !important; color: #b9d8c9 !important; box-shadow: none !important; font-size: .95rem; cursor: pointer; }
-html body #root .tour-card button.tour-main { min-height: 48px; padding: 0 26px; border: 0 !important; border-radius: 14px; background: #34d27b !important; color: #04180f !important; font-weight: 800; font-size: 1rem; box-shadow: none !important; cursor: pointer; }
+html body #root .tour-card button.tour-skip { min-height: 44px; padding: 0 6px; border: 0 !important; background: transparent !important; color: #D9D2BE !important; box-shadow: none !important; font-size: .95rem; cursor: pointer; }
+html body #root .tour-card button.tour-main { min-height: 48px; padding: 0 26px; border: 0 !important; border-radius: 14px; background: #C9A24A !important; color: #0F1B4D !important; font-weight: 800; font-size: 1rem; box-shadow: none !important; cursor: pointer; }
 html body #root .tour-card button.tour-final { width: 100%; margin-top: 4px; }
 html body #root .tour-card button:focus-visible { outline: 2px solid rgba(255, 255, 255, .55); outline-offset: 2px; }

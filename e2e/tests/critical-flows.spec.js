@@ -251,6 +251,19 @@ test("barra inferior (celular): Início, Lançamentos, Novo, Contas e Configura�
  await expect(page.getByRole("button",{name:"Pessoal",exact:true})).toHaveCount(0);
 });
 
+test("cartão do Início: rótulo Saldo total, Receitas/Despesas, e o nome Saldo livre seguro não aparece em nenhuma aba",async({page},info)=>{
+ await login(page,email(info.project.name,"user"),"/");
+ const card=page.locator(".saldo-card");
+ await expect(card).toBeVisible();await expect(card.getByText("Saldo total")).toBeVisible();
+ await expect(card.getByText("Receitas")).toBeVisible();await expect(card.getByText("Despesas")).toBeVisible();
+ await expect(page.getByRole("button",{name:/Ocultar valores/})).toBeVisible();
+ for(const aba of ["Início","Lançamentos","Contas","Planejamento","Relatórios","Configurações"]){
+  const alvo=page.getByRole("button",{name:aba,exact:true}).first();
+  if(await alvo.count()){await alvo.click();await page.waitForTimeout(250);}
+  await expect(page.getByText(/saldo livre seguro/i)).toHaveCount(0);
+ }
+});
+
 // Tour do primeiro acesso: aparece uma vez, a marca fica na conta (vale em outro aparelho) e pode ser revisto nas Configurações.
 test("tour do primeiro acesso: 4 passos, final leva a criar conta, não repete em outro aparelho e reabre nas Configurações",async({page,browser},info)=>{
  const project=info.project.name;

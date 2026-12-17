@@ -191,9 +191,6 @@ html body #root .main-content .planning-cta span, html body #root .main-content 
   html body #root .main-content .hero.hero-home .hero-copy .user-avatar, html body #root .main-content .hero.hero-home .hero-copy .couple-avatars { display: none !important; }
   html body #root .main-content .hero.hero-home .balance-focus { grid-column: 1 / -1 !important; grid-row: 2 !important; display: grid !important; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important; column-gap: 32px !important; align-items: center !important; padding: 26px 30px !important; }
   html body #root .main-content .hero.hero-home .balance-focus > * { grid-column: 1; }
-  html body #root .main-content .hero.hero-home .balance-focus .balance-chip { justify-self: start; }
-  html body #root .main-content .hero.hero-home .balance-focus .balance-split { grid-column: 2; grid-row: 1 / span 4; margin: 0; }
-  html body #root .main-content .hero.hero-home .balance-focus .bs-item strong { font-size: 1.25rem !important; }
   html body #root .main-content .hero.hero-home .home-actionrow .hero-quick { display: flex !important; justify-content: flex-start !important; gap: 22px !important; }
   html body #root .main-content .hero.hero-home .home-actionrow .round-action { width: 92px !important; }
   html body #root .main-content .hero.hero-home .home-actionrow .round-label { white-space: nowrap !important; font-size: .76rem !important; }

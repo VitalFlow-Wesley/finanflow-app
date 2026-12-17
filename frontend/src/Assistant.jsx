@@ -4,7 +4,7 @@ import { Send, ShieldCheck, Sparkles } from "lucide-react";
 // Chat do assistente financeiro (só aparece com a chave "assistente" ligada). Só consulta dados.
 // O histórico fica apenas nesta tela (memória do navegador) e nunca é gravado.
 const MAX_CHARS = 2000;
-const SUGGESTIONS = ["Qual é o meu saldo livre seguro?", "Quanto gastei por categoria este mês?", "Posso comprar algo de R$ 1.200 em 6 vezes?"];
+const SUGGESTIONS = ["Quanto posso gastar sem apertar o mês?", "Quanto gastei por categoria este mês?", "Posso comprar algo de R$ 1.200 em 6 vezes?"];
 
 export default function Assistant({ api, spaceId }) {
   const [status, setStatus] = useState(null);

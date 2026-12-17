@@ -4,7 +4,7 @@ import DateInput from "./DateInput.jsx";
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, Target, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, Target, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
@@ -1280,9 +1280,11 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
   const monthRows = transactions.filter((item) => item.type !== "meta" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === selectedMonthKey);
   const monthIncome = monthRows.filter((item) => item.type === "receita").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const monthExpense = monthRows.filter((item) => item.type === "despesa" || item.type === "divida").reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  const monthForecast = monthIncome - monthExpense;
   const isCouple = Boolean(coupleSpace);
-  const hasNegativeFreeBalance = hasData && summary.free < 0;
+  const hasNegativeBalance = hasData && summary.balance < 0;
+  const monthNet = hasData ? Number(summary.received || 0) - Number(summary.paidExpenses || 0) - Number(summary.paidDebt || 0) : 0;
+  const monthStart = hasData ? Number(summary.balance || 0) - monthNet : 0;
+  const monthPct = hasData && monthNet !== 0 && monthStart > 0 ? (monthNet / monthStart) * 100 : null; // variação real do mês; sem base positiva, não aparece
   const coupleMembers = (coupleSpace?.members?.slice(0, 2) || []).map((member) => String(member.id) === String(user?.id || user?._id) ? { ...member, profilePhoto: user?.profilePhoto || member.profilePhoto } : member);
   const coupleName = coupleMembers.length
     ? coupleMembers.map((member) => member.firstName || String(member.name || "Pessoa").split(/\s+/)[0]).join(" e ")
@@ -1303,17 +1305,20 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
         </p>
         </div>
       </div>
-      <div className={`balance-focus ${hasNegativeFreeBalance ? "negative" : ""}`}>
-        <div className="balance-label"><span>Saldo livre seguro</span>{balanceView && <button type="button" className="balance-view-toggle" onClick={() => onBalanceView(balanceView === "total" ? "principal" : "total")}>{balanceView === "total" ? "Principal" : "Total"}</button>}</div>
-        <div className="balance-value"><button type="button" className="privacy-toggle" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={17} /> : <Eye size={17} />}</button><strong className={hasData ? undefined : "no-data"}>{!hasData ? "Aguardando dados" : summary.free < 0 ? <><span className="balance-sign" aria-hidden="true">−</span>{money(Math.abs(summary.free))}</> : money(summary.free)}</strong></div>
-        <small>{hasNegativeFreeBalance ? "Atenção: compromissos acima do saldo disponível." : "Protegido pela sua reserva financeira."}</small>
-        {activeMenu === "Início" && <>
-          <span className="balance-chip" data-money>Previsto do mês {hasData ? money(monthForecast) : "—"}</span>
-          <div className="balance-split">
-            <div className="bs-item income"><span className="bs-icon"><ArrowUpRight size={16} aria-hidden="true" /></span><span>Receitas<strong data-money>{hasData ? money(monthIncome) : "—"}</strong></span></div>
-            <div className="bs-item expense"><span className="bs-icon"><ArrowDownLeft size={16} aria-hidden="true" /></span><span>Despesas<strong data-money>{hasData ? money(monthExpense) : "—"}</strong></span></div>
-          </div>
-        </>}
+      <div className={`balance-focus ${hasNegativeBalance ? "negative" : ""}`}>
+        <div className="saldo-card">
+          <div className="saldo-label"><span>Saldo total</span><button type="button" className="saldo-eye" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={14} /> : <Eye size={14} />}</button></div>
+          <strong className={`saldo-value${hasData ? "" : " no-data"}`} data-money>{!hasData ? "Aguardando dados" : summary.balance < 0 ? <><span aria-hidden="true">−</span>{money(Math.abs(summary.balance))}</> : money(summary.balance)}</strong>
+          {hasNegativeBalance && <small className="saldo-warn">Atenção: o saldo está negativo.</small>}
+          {(monthPct !== null || balanceView) && <div className="saldo-trend">
+            {monthPct !== null && <span className="saldo-pct" data-money>{monthPct < 0 ? "−" : "+"} {Math.abs(monthPct).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% este mês <TrendingUp size={14} aria-hidden="true" /></span>}
+            {balanceView && <button type="button" className="balance-view-toggle" onClick={() => onBalanceView(balanceView === "total" ? "principal" : "total")}>{balanceView === "total" ? "Principal" : "Total"}</button>}
+          </div>}
+          {activeMenu === "Início" && <div className="saldo-split">
+            <div className="saldo-item income"><span className="saldo-arrow" aria-hidden="true"><ArrowUp size={22} /></span><span>Receitas<strong data-money>{hasData ? money(monthIncome) : "—"}</strong></span></div>
+            <div className="saldo-item expense"><span className="saldo-arrow" aria-hidden="true"><ArrowDown size={22} /></span><span>Despesas<strong data-money>{hasData ? money(monthExpense) : "—"}</strong></span></div>
+          </div>}
+        </div>
       </div>
       {activeMenu === "Início" && <div className="desk-kpis" hidden />}
       {activeMenu === "Início" && <div className="home-actionrow">
@@ -1420,7 +1425,7 @@ function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, select
         <StatCard title="Receitas previstas" value={hasData ? money(summary.income) : "Aguardando dados"} text="Entradas pendentes no mês" tone="green" />
         <StatCard title="Compromissos" value={hasData ? money(summary.commitments) : "Aguardando dados"} text="Despesas, dívidas e metas pendentes" tone="yellow" />
         <StatCard title="Total já pago" value={hasData ? money(summary.paidExpenses + summary.paidDebt) : "Aguardando dados"} text="Despesas e dívidas quitadas no mês" tone="spent" />
-        <StatCard title="Livre seguro" value={hasData ? money(summary.free) : "Aguardando dados"} text={hasNegativeFreeBalance ? `Faltam ${money(Math.abs(summary.free))} após proteger ${money(reserve)}` : `Limite protegido: ${money(reserve)}`} tone={hasNegativeFreeBalance ? "red" : "blue"} />
+        <StatCard title="Livre após reserva" value={hasData ? money(summary.free) : "Aguardando dados"} text={hasNegativeFreeBalance ? `Faltam ${money(Math.abs(summary.free))} após proteger ${money(reserve)}` : `Limite protegido: ${money(reserve)}`} tone={hasNegativeFreeBalance ? "red" : "blue"} />
       </section>
 
       {activeMode === "couple" && <CoupleContributions transactions={transactions} selectedMonthKey={selectedMonthKey} />}

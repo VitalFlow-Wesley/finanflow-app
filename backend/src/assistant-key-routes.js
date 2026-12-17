@@ -46,7 +46,7 @@ export const AssistantKeyLog = mongoose.models.AssistantKeyLog || mongoose.model
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
 const publicKey = (key) => ({ id: String(key._id), name: key.name, hint: key.hint, permissions: key.permissions, createdAt: key.createdAt, expiresAt: key.expiresAt || null, state: keyState(key), renewedFromId: key.renewedFromId ? String(key.renewedFromId) : null, lastUsedAt: key.lastUsedAt || null, uses: key.uses || 0, revokedAt: key.revokedAt || null , scope: key.coupleSpaceId ? "couple" : "individual" });
-const publicTransaction = (item) => ({ id: String(item._id), date: item.date, description: item.description, amount: item.amount, type: item.type, status: item.status, category: item.category, accountId: item.accountId ? String(item.accountId) : null, origin: item.origin || "app" });
+const publicTransaction = (item) => ({ id: String(item._id), date: item.date, description: item.description, amount: item.amount, type: item.type, status: item.status, category: item.category, accountId: item.accountId ? String(item.accountId) : null, toAccountId: item.toAccountId ? String(item.toAccountId) : null, origin: item.origin || "app" });
 
 export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit }) {
   const overLimit = createKeyLimiter(undefined, KEY_RATE_PER_MINUTE);
@@ -161,14 +161,14 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
       const viewIds = await spaceViewIds(key.coupleSpaceId);
       const [accounts, transactions, spaces] = await Promise.all([
         Account.find({ spaceId: { $in: viewIds } }).select("name balance archived").lean(),
-        Transaction.find({ spaceId: { $in: viewIds } }).select("type description amount date status fundingSource category accountId").lean(),
+        Transaction.find({ spaceId: { $in: viewIds } }).select("type description amount date status fundingSource category accountId toAccountId").lean(),
         Space.find({ _id: { $in: viewIds } }).select("reserve").lean()
       ]);
       return { accounts, transactions, reserve: spaces.reduce((total, item) => total + Number(item.reserve || 0), 0), today: today() };
     }
     const [accounts, transactions, space] = await Promise.all([
       Account.find({ spaceId: key.spaceId }).select("name balance archived").lean(),
-      Transaction.find({ spaceId: key.spaceId }).select("type description amount date status fundingSource category accountId").lean(),
+      Transaction.find({ spaceId: key.spaceId }).select("type description amount date status fundingSource category accountId toAccountId").lean(),
       Space.findById(key.spaceId).select("reserve").lean()
     ]);
     return { accounts, transactions, reserve: Number(space?.reserve ?? 0), today: today() };

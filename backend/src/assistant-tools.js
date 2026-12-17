@@ -72,6 +72,7 @@ function listTransactionsTool(input, data) {
       status: item.status,
       categoria: clip(item.category || "Outro", 50),
       conta: names.get(String(item.accountId)) ?? null,
+      contaDestino: item.toAccountId ? names.get(String(item.toAccountId)) ?? null : undefined,
       valeRefeicao: isMealTransaction(item)
     })),
     observacao: "Os lançamentos mais recentes vêm primeiro. A soma considera todos os lançamentos encontrados, não só os mostrados."

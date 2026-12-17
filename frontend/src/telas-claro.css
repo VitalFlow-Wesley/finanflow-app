@@ -127,3 +127,28 @@ html { scroll-padding-top: 104px; scroll-padding-bottom: 150px; }
   /* barra inferior: rótulos completos, sem corte */
   html body #root .bottom-bar .bb, html body #root .bottom-bar .bb span { font-size: 9.5px !important; letter-spacing: -0.2px !important; overflow: visible !important; text-overflow: clip !important; }
 }
+
+/* Gerenciar contas */
+.multi-primary-badge{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px;border-radius:999px;background:#C9A24A;color:#0F1B4D;font-size:.72rem;font-weight:700}
+.multi-color-picker{display:flex;flex-wrap:wrap;gap:8px}
+.multi-color-picker button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;padding:0}
+.multi-color-picker button[aria-pressed="true"]{border-color:#0F1B4D;box-shadow:0 0 0 2px #C9A24A}
+.multi-account-merge,.multi-merge-preview{display:grid;gap:10px;padding:12px;border-radius:14px;background:#FBF7EC;border:1px solid #E5D9B8;color:#0F1B4D}
+.multi-check{display:flex;gap:8px;align-items:flex-start;font-size:.9rem}
+.multi-account-empty{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;background:#FBF7EC;border:1px dashed #C9A24A;color:#0F1B4D}
+.multi-account-empty p{margin:0}
+html body .multi-account-merge:not(#_) .multi-check{display:flex;flex-direction:row;align-items:flex-start;gap:10px;font-weight:500;color:#0F1B4D}
+html body .multi-account-merge:not(#_) .multi-check input{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0}
+html body .multi-account-merge:not(#_) .multi-merge-title{display:block;margin-bottom:4px;font-size:1.05rem}
+html body .multi-account-merge:not(#_) .multi-merge-preview{margin:0;font-size:.9rem;line-height:1.4}
+html body .multi-account-merge:not(#_) label{color:#0F1B4D}
+html body .multi-account-merge:not(#_) select{width:100%;margin-top:4px}
+html body #root .multi-primary-badge:not(#_){display:inline-block;margin:4px 0 0;padding:2px 8px;border-radius:999px;background:#C9A24A;color:#0F1B4D;font-style:normal;font-size:.72rem;font-weight:700;white-space:nowrap}
+html body #root .multi-account-merge .multi-check:not(#_){display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:10px!important}
+html body #root .multi-account-merge .multi-check:not(#_) input{order:-1!important;width:20px!important;height:20px!important;flex:none!important}
+html body #root .multi-primary-badge:not(#_){color:#0F1B4D!important;background:#C9A24A!important;font-weight:700!important}
+html body #root .multi-color-picker:not(#_) button{width:30px!important;height:30px!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:2px solid #D8CDB0!important;background-clip:padding-box;color:#0F1B4D!important;font-size:.8rem}
+html body #root .multi-color-picker:not(#_) button.on{border-color:#0F1B4D!important;box-shadow:0 0 0 2px #C9A24A}
+html body #root .multi-color-picker:not(#_) button:not([style]){background:#fff!important}
+html body #root .multi-color-picker:not(#_){align-items:center;gap:8px}
+html body #root .multi-primary-badge:not(#_){margin-left:8px!important}

@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
-import { Archive, ArchiveRestore, ChevronRight, ChevronUp, History, Landmark, Pencil, Plus, Trash2 } from "lucide-react";
-import { calculateAccountBalances } from "./account-balances.js";
+import { Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
+import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
 import { isMealTransaction } from "./finance.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
 
 // Tela de Contas do recurso Multiconta (só aparece com a chave ligada, no modo individual).
 const MAX_ACCOUNTS = 6;
 const money = (value) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const KINDS = [["corrente", "Conta corrente"], ["poupanca", "Poupança"], ["cartao", "Cartão"], ["investimento", "Investimento"], ["dinheiro", "Dinheiro"], ["outro", "Outro"]];
+const ICONS = { banco: Landmark, carteira: Wallet, cartao: CreditCard, cofre: PiggyBank, moeda: Coins, grafico: TrendingUp };
+const ICON_NAMES = [["banco", "Banco"], ["carteira", "Carteira"], ["cartao", "Cartão"], ["cofre", "Cofre"], ["moeda", "Moeda"], ["grafico", "Gráfico"]];
+const COLORS = ["#D1A64B", "#2E7D5B", "#1A73E8", "#8A2BE2", "#C0392B", "#E67E22"];
+const kindLabel = (kind) => KINDS.find(([value]) => value === kind)?.[1] || "Conta corrente";
 const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
 
 const shiftMonth = (key, delta) => { const [y, m] = key.split("-").map(Number); const d = new Date(y, m - 1 + delta, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
@@ -23,14 +28,16 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const [month, setMonth] = useState(currentMonth);
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({ name: "", balance: "" });
+  const [form, setForm] = useState({ name: "", balance: "", kind: "corrente" });
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [merging, setMerging] = useState(null);
   const [deletedAccounts, setDeletedAccounts] = useState([]);
 
   const balances = useMemo(() => calculateAccountBalances(accounts, transactions), [accounts, transactions]);
   const balanceById = useMemo(() => new Map(balances.accounts.map((item) => [String(item.id), item.balance])), [balances]);
   const active = accounts.filter((account) => !account.archived);
+  const primaryId = defaultAccountId(accounts);
   const archived = accounts.filter((account) => account.archived);
   const atLimit = active.length >= MAX_ACCOUNTS;
   const base = `/api/spaces/${spaceId}/accounts`;
@@ -67,8 +74,8 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     const balance = form.balance === "" ? 0 : Number(form.balance);
     if (!Number.isFinite(balance)) return setMessage("Informe um saldo inicial válido.");
     run(async () => {
-      await api(base, { method: "POST", body: JSON.stringify({ name, balance }) });
-      setForm({ name: "", balance: "" });
+      await api(base, { method: "POST", body: JSON.stringify({ name, balance, kind: form.kind || "corrente" }) });
+      setForm({ name: "", balance: "", kind: "corrente" });
       flashSaved("account-create");
     }, `Conta ${name} criada.`, () => window.setTimeout(() => setCreating(false), 900));
   }
@@ -80,7 +87,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     const balance = editing.balance === "" ? 0 : Number(editing.balance);
     if (!Number.isFinite(balance)) return setMessage("Informe um saldo inicial válido.");
     run(async () => {
-      await api(`${base}/${editing.id}`, { method: "PUT", body: JSON.stringify({ name, balance }) });
+      await api(`${base}/${editing.id}`, { method: "PUT", body: JSON.stringify({ name, balance, kind: editing.kind, color: editing.color || "", icon: editing.icon || "" }) });
       flashSaved("account-edit");
     }, "Conta atualizada.", () => window.setTimeout(() => setEditing(null), 900));
   }
@@ -93,6 +100,23 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
       setDeleting(null);
       setSelectedId(null);
     }, `Conta ${account.name} excluída.`);
+  }
+
+  useEffect(() => {
+    if (!merging?.toId) return undefined;
+    let alive = true;
+    api(`${base}/merge`, { method: "POST", body: JSON.stringify({ fromAccountId: merging.id, toAccountId: merging.toId, dryRun: true }) })
+      .then((data) => { if (alive) setMerging((current) => (current && current.toId === merging.toId ? { ...current, preview: data.preview, error: "" } : current)); })
+      .catch((error) => { if (alive) setMerging((current) => (current ? { ...current, preview: null, error: error.message } : current)); });
+    return () => { alive = false; };
+  }, [merging?.id, merging?.toId]);
+
+  function confirmMerge(account) {
+    run(async () => {
+      await api(`${base}/merge`, { method: "POST", body: JSON.stringify({ fromAccountId: merging.id, toAccountId: merging.toId, deleteOrigin: merging.deleteOrigin, useOriginName: merging.useOriginName }) });
+      setMerging(null);
+      setSelectedId(null);
+    }, `Contas mescladas: ${account.name} foi unida à conta de destino. O saldo total não mudou.`);
   }
 
   async function restoreAccount(entry) {
@@ -110,8 +134,10 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     }
   }
 
-  const startEdit = (account) => { setDeleting(null); setEditing({ id: account._id, name: account.name, balance: String(account.balance ?? 0) }); };
-  const startDelete = (account) => { setEditing(null); setDeleting({ id: account._id, confirm: "" }); };
+  const startEdit = (account) => { setDeleting(null); setEditing({ id: account._id, name: account.name, balance: String(account.balance ?? 0), kind: account.kind || "corrente", color: account.color || "", icon: account.icon || "" }); };
+  const startDelete = (account) => { setEditing(null); setMerging(null); setDeleting({ id: account._id, confirm: "" }); };
+  const startMerge = (account) => { setEditing(null); setDeleting(null); const target = active.find((item) => item._id !== account._id); setMerging({ id: account._id, toId: target ? String(target._id) : "", deleteOrigin: true, useOriginName: false, preview: null }); };
+  const makePrimary = (account) => run(() => api(`${base}/${account._id}/primary`, { method: "POST", body: JSON.stringify({}) }), `${account.name} agora é a conta principal.`);
   const lastActive = (account) => !account.archived && active.length <= 1;
   const onlyAccount = accounts.length <= 1;
 
@@ -139,10 +165,10 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     return (
       <li key={account._id} ref={(node) => { if (node) cardRefs.current.set(String(account._id), node); else cardRefs.current.delete(String(account._id)); }} className={open ? "is-open" : undefined}>
         <button type="button" className={`multi-account-card ${account.archived ? "is-archived" : ""}`} aria-expanded={open} onClick={() => toggleCard(account)}>
-          <span className="multi-account-icon" aria-hidden="true"><Landmark size={20} /></span>
+          <span className="multi-account-icon" aria-hidden="true" style={account.color ? { background: account.color, color: "#0F1B4D" } : undefined}>{(() => { const Icon = ICONS[account.icon] || Landmark; return <Icon size={20} />; })()}</span>
           <span className="multi-account-title">
-            <strong>{account.name}</strong>
-            <small>{account.archived ? "Arquivada" : account.ownerName || "Individual"}</small>
+            <strong>{account.name}{String(account._id) === primaryId && !account.archived && <em className="multi-primary-badge"> ★ Principal</em>}</strong>
+            <small>{account.archived ? "Arquivada" : `${kindLabel(account.kind)} · ${account.ownerName || "Individual"}`}</small>
           </span>
           <strong className={`multi-account-amount${current < 0 ? " negative" : ""}`} data-money>{money(current)}</strong>
           {open ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
@@ -179,6 +205,8 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           {account.archived
             ? <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => setArchived(account, false)} aria-label={`Reativar ${account.name}`}><ArchiveRestore size={22} aria-hidden="true" />Reativar</button>
             : <button type="button" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => setArchived(account, true)} aria-label={`Arquivar ${account.name}`}><Archive size={22} aria-hidden="true" />Arquivar</button>}
+          {!account.archived && String(account._id) !== primaryId && <button type="button" disabled={busy} onClick={() => makePrimary(account)} aria-label={`Definir ${account.name} como principal`}><Star size={22} aria-hidden="true" />Tornar principal</button>}
+          {active.length >= 2 && <button type="button" disabled={busy} onClick={() => startMerge(account)} aria-label={`Mesclar ${account.name} com outra conta`}><GitMerge size={22} aria-hidden="true" />Mesclar</button>}
           <button type="button" className="danger" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => startDelete(account)} aria-label={`Excluir ${account.name}`}><Trash2 size={22} aria-hidden="true" />Excluir</button>
         </div>
         <h3>Análise de {monthName(month)}</h3>
@@ -191,6 +219,9 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         {editing?.id === account._id && (
           <form className="panel multi-account-form" onSubmit={submitEdit}>
             <label>Nome da conta<input value={editing.name} maxLength={80} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></label>
+            <label>Tipo<select value={editing.kind} onChange={(event) => setEditing({ ...editing, kind: event.target.value })}>{KINDS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+            <label>Ícone<select value={editing.icon} onChange={(event) => setEditing({ ...editing, icon: event.target.value })}><option value="">Padrão</option>{ICON_NAMES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+            <div className="multi-color-picker" role="group" aria-label="Cor da conta"><span>Cor</span>{["", ...COLORS].map((color) => <button type="button" key={color || "none"} className={editing.color === color ? "on" : ""} aria-label={color ? `Cor ${color}` : "Sem cor"} aria-pressed={editing.color === color} style={color ? { background: color } : undefined} onClick={() => setEditing({ ...editing, color })}>{color ? "" : "∅"}</button>)}</div>
             <label>Saldo inicial<MoneyInput value={editing.balance} onValue={(balance) => setEditing({ ...editing, balance })} allowNegative /></label>
             <div className="multi-account-form-actions">
               <button disabled={busy} className={savedEdit ? "saved-pulse" : undefined}>{savedEdit ? "✓ Salvo" : busy ? "Salvando..." : "Salvar"}</button>
@@ -198,16 +229,43 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             </div>
           </form>
         )}
-        {deleting?.id === account._id && (
+        {deleting?.id === account._id && (own.length > 0 || Number(account.balance || 0) !== 0 || String(account._id) === primaryId ? (
+          <div className="panel multi-account-delete" role="group" aria-label={`Excluir ${account.name}`}>
+            <p><strong>Esta conta não pode ser excluída agora.</strong> {own.length > 0 ? `Ela tem ${own.length} lançamento${own.length === 1 ? "" : "s"}.` : Number(account.balance || 0) !== 0 ? "Ela tem saldo inicial." : "Ela é a conta principal."} Só é possível excluir conta vazia, para nunca perder lançamento nem mudar o saldo total. {String(account._id) === primaryId && own.length === 0 ? "Defina outra conta como principal antes." : "Arquive ou mescle com outra conta."}</p>
+            <div className="multi-account-form-actions">
+              {!account.archived && <button type="button" disabled={busy || cannotRemove} onClick={() => { setDeleting(null); setArchived(account, true); }}>Arquivar</button>}
+              {active.length >= 2 && !account.archived && <button type="button" disabled={busy} onClick={() => startMerge(account)}>Mesclar com outra conta</button>}
+              <button type="button" className="ghost-button" onClick={() => setDeleting(null)}>Fechar</button>
+            </div>
+          </div>
+        ) : (
           <div className="panel multi-account-delete" role="group" aria-label={`Confirmar exclusão de ${account.name}`}>
-            <p><strong>Excluir a conta {account.name}?</strong> Isso apaga também <b>{own.length} lançamento{own.length === 1 ? "" : "s"}</b> dela. Uma cópia fica guardada no histórico. Se só quiser tirá-la da lista, use <em>Arquivar</em>.</p>
+            <p><strong>Excluir a conta {account.name}?</strong> Ela está vazia (sem lançamentos e sem saldo), então nada será perdido.</p>
             <label>Digite o nome da conta para confirmar<input value={deleting.confirm} onChange={(event) => setDeleting({ ...deleting, confirm: event.target.value })} autoComplete="off" /></label>
             <div className="multi-account-form-actions">
               <button type="button" className="danger-button" disabled={busy || !sameName(deleting.confirm, account.name)} onClick={() => confirmDelete(account)}>{busy ? "Excluindo..." : "Excluir definitivamente"}</button>
               <button type="button" className="ghost-button" onClick={() => setDeleting(null)}>Cancelar</button>
             </div>
           </div>
-        )}
+        ))}
+        {merging?.id === account._id && (() => {
+          const target = accounts.find((item) => String(item._id) === merging.toId);
+          const view = merging.preview;
+          return (
+            <div className="panel multi-account-merge" role="group" aria-label={`Mesclar ${account.name}`}>
+              <p><strong className="multi-merge-title">Mesclar {account.name} em outra conta</strong>Todos os lançamentos e transferências desta conta vão para a conta de destino; os saldos iniciais se somam e o saldo total não muda.</p>
+              <label>Conta de destino<select value={merging.toId} onChange={(event) => setMerging({ ...merging, toId: event.target.value, preview: null, error: "" })}>{active.filter((item) => item._id !== account._id).map((item) => <option value={item._id} key={item._id}>{item.name}</option>)}</select></label>
+              {view && <p className="multi-merge-preview" role="status">Vão mover <b>{view.transactions} lançamento{view.transactions === 1 ? "" : "s"}</b> de {view.fromName} para {view.toName}{view.transfersBetween ? ` (${view.transfersBetween} transferência${view.transfersBetween === 1 ? "" : "s"} entre as duas viram movimentos internos)` : ""}. Saldo inicial: {money(view.fromBalance)} + {money(view.toBalance)} = <b>{money(view.resultBalance)}</b>.</p>}
+              {merging.error && <p className="form-error" role="alert">{merging.error}</p>}
+              <label className="multi-check"><input type="checkbox" checked={merging.useOriginName} onChange={(event) => setMerging({ ...merging, useOriginName: event.target.checked })} /> Chamar a conta resultante de “{account.name}”</label>
+              <label className="multi-check"><input type="checkbox" checked={merging.deleteOrigin} onChange={(event) => setMerging({ ...merging, deleteOrigin: event.target.checked })} /> Excluir a conta de origem depois (ela fica vazia); desmarque para só arquivar</label>
+              <div className="multi-account-form-actions">
+                <button type="button" disabled={busy || !view || !target} onClick={() => confirmMerge(account)}>{busy ? "Mesclando..." : `Mesclar${view ? ` (${view.transactions} lançamento${view.transactions === 1 ? "" : "s"})` : ""}`}</button>
+                <button type="button" className="ghost-button" onClick={() => setMerging(null)}>Cancelar</button>
+              </div>
+            </div>
+          );
+        })()}
       </section>
     );
   }
@@ -227,6 +285,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         {creating && (
           <form className="multi-account-form" onSubmit={submitCreate}>
             <label>Nome da conta<input value={form.name} maxLength={80} placeholder="Ex.: Nubank" onChange={(event) => setForm({ ...form, name: event.target.value })} required autoFocus /></label>
+            <label>Tipo<select value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value })}>{KINDS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
             <label>Saldo inicial<MoneyInput value={form.balance} onValue={(balance) => setForm({ ...form, balance })} allowNegative /></label>
             <div className="multi-account-form-actions">
               <button disabled={busy} className={savedCreate ? "saved-pulse" : undefined}>{savedCreate ? "✓ Salvo" : busy ? "Salvando..." : "Criar conta"}</button>
@@ -238,7 +297,9 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
 
       {!dataReady && !accounts.length
         ? <ul className="multi-account-list" aria-label="Carregando contas" aria-busy="true">{[0, 1, 2].map((item) => <li key={item} className="skeleton-row" aria-hidden="true" />)}</ul>
-        : <ul className="multi-account-list" aria-label="Contas ativas">{active.map(renderCard)}</ul>}
+        : active.length === 0
+          ? <div className="multi-account-empty" role="note"><Landmark size={22} aria-hidden="true" /><p><strong>Crie sua primeira conta</strong><br />Use o nome do seu banco (ex.: Nubank). Depois escolha qual delas é a principal, a conta padrão ao lançar.</p></div>
+          : <ul className="multi-account-list" aria-label="Contas ativas">{active.map(renderCard)}</ul>}
 
       {balances.unassigned !== 0 && (
         <p className="multi-account-note" role="note">Há {money(balances.unassigned)} em lançamentos sem conta definida; eles já estão incluídos no saldo total.</p>

@@ -46,12 +46,10 @@ export function calculateAccountBalances(accounts = [], transactions = []) {
   return { accounts: accountsOut, unassigned: reais(unassigned), total: reais(totalCents), mealBalance: reais(meal) };
 }
 
-const DEFAULT_ACCOUNT_NAMES = ["Conta principal", "Conta conjunta"];
-
-// Mesma regra do backend (chooseAccountForTransaction): a principal ativa; sem ela, a primeira ativa.
+// Mesma regra do backend (chooseAccountForTransaction): a principal escolhida; sem ela, a primeira ativa.
 export function defaultAccountId(accounts = []) {
   const active = (Array.isArray(accounts) ? accounts : []).filter((account) => !account.archived);
-  const chosen = active.find((account) => DEFAULT_ACCOUNT_NAMES.includes(account.name)) ?? active[0];
+  const chosen = active.find((account) => account.isPrimary) ?? active[0];
   return chosen ? String(chosen._id) : "";
 }
 

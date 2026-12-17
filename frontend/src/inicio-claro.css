@@ -60,8 +60,5 @@ html body #root:has(.hero-home) .main-content.main-content :is(.ghost-button, bu
 
 /* Início: alternador Principal | Total no cartão de saldo */
 html body #root .balance-label:not(#_){display:flex;align-items:center;justify-content:space-between;gap:8px}
-html body #root .balance-view-toggle:not(#_){display:inline-flex;gap:2px;margin-left:auto;padding:2px;border-radius:999px;background:rgba(255,255,255,.16)}
-html body #root .balance-view-toggle:not(#_) button{min-height:0;width:auto;padding:4px 12px;border:0;border-radius:999px;background:transparent;color:#F5EFE0;font-size:.78rem;font-weight:700;box-shadow:none}
-html body #root .balance-view-toggle:not(#_) button[aria-pressed="true"]{background:#C9A24A;color:#0F1B4D}
-html body #root .balance-view-toggle:not(#_) button{background:transparent!important;color:#F5EFE0!important;border:0!important;box-shadow:none!important;padding:5px 12px!important;min-height:0!important;width:auto!important;border-radius:999px!important}
-html body #root .balance-view-toggle:not(#_) button[aria-pressed="true"]{background:#C9A24A!important;color:#0F1B4D!important}
+
+html body #root button.balance-view-toggle:not(#_){margin-left:auto;min-height:0!important;width:auto!important;padding:5px 16px!important;border:0!important;border-radius:999px!important;background:#C9A24A!important;color:#0F1B4D!important;font-size:.8rem!important;font-weight:800!important;box-shadow:none!important}

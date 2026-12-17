@@ -1303,7 +1303,7 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
         </div>
       </div>
       <div className={`balance-focus ${hasNegativeFreeBalance ? "negative" : ""}`}>
-        <div className="balance-label"><span>Saldo livre seguro</span>{balanceView && <div className="balance-view-toggle" role="group" aria-label="Saldo exibido"><button type="button" aria-pressed={balanceView === "principal"} onClick={() => onBalanceView("principal")}>Principal</button><button type="button" aria-pressed={balanceView === "total"} onClick={() => onBalanceView("total")}>Total</button></div>}</div>
+        <div className="balance-label"><span>Saldo livre seguro</span>{balanceView && <button type="button" className="balance-view-toggle" onClick={() => onBalanceView(balanceView === "total" ? "principal" : "total")}>{balanceView === "total" ? "Principal" : "Total"}</button>}</div>
         <div className="balance-value"><button type="button" className="privacy-toggle" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={17} /> : <Eye size={17} />}</button><strong className={hasData ? undefined : "no-data"}>{!hasData ? "Aguardando dados" : summary.free < 0 ? <><span className="balance-sign" aria-hidden="true">−</span>{money(Math.abs(summary.free))}</> : money(summary.free)}</strong></div>
         <small>{hasNegativeFreeBalance ? "Atenção: compromissos acima do saldo disponível." : "Protegido pela sua reserva financeira."}</small>
         {activeMenu === "Início" && <>

@@ -62,3 +62,16 @@ html body #root:has(.hero-home) .main-content.main-content :is(.ghost-button, bu
 html body #root .balance-label:not(#_){display:flex;align-items:center;justify-content:space-between;gap:8px}
 
 html body #root button.balance-view-toggle:not(#_){margin-left:auto;min-height:0!important;width:auto!important;padding:5px 16px!important;border:0!important;border-radius:999px!important;background:#C9A24A!important;color:#0F1B4D!important;font-size:.8rem!important;font-weight:800!important;box-shadow:none!important}
+/* Seletor de período (DashboardSelect) sobre marinho: texto sempre claro, opção escolhida destacada com check */
+html body #root .dashboard-select-trigger:not(#_),html body #root .dashboard-select-trigger:not(#_) *{color:#F5EFE0!important}
+html body #root .dashboard-select-menu:not(#_){background:#16225A!important;border:1.5px solid #C9A24A!important;box-shadow:0 10px 24px rgba(15,27,77,.35)}
+html body #root .dashboard-select-menu:not(#_) button,html body #root .dashboard-select-menu:not(#_) button *{color:#F5EFE0!important;opacity:1!important;font-weight:700}
+html body #root .dashboard-select-menu:not(#_) button:hover,html body #root .dashboard-select-menu:not(#_) button:focus-visible{background:rgba(245,239,224,.12)!important}
+html body #root .dashboard-select-menu:not(#_) button.selected{background:rgba(201,162,74,.28)!important;box-shadow:inset 3px 0 0 #E8C873}
+html body #root .dashboard-select-menu:not(#_) button.selected,html body #root .dashboard-select-menu:not(#_) button.selected *{color:#fff!important;font-weight:800}
+html body #root .dashboard-select-menu:not(#_) button.selected svg{color:#E8C873!important;stroke:#E8C873!important;opacity:1!important}
+
+/* Contraste: setas e ações de dados sobre marinho */
+html body #root .planning-cta:not(#_),html body #root .planning-cta:not(#_) *{color:#F5EFE0!important}
+html body #root .data-action:not(#_) strong,html body #root .data-action:not(#_) small,html body #root .data-action:not(#_) svg{color:#F5EFE0!important}
+html body #root .data-action:not(#_) small{opacity:.9}

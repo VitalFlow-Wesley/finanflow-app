@@ -1,0 +1,59 @@
+/* Início em fundo claro (modelo aprovado). Só aparência; vale só enquanto o Início está na tela (:has(.hero-home)).
+   Para voltar ao Início escuro: remova o import("./inicio-claro.css") em main.jsx. */
+html:has(.hero-home), html:has(.hero-home) body, html body #root:has(.hero-home), html body #root:has(.hero-home) .finanflow-app, html body #root:has(.hero-home) .main-content { background: #F7F5EE !important; color: #0F1B4D !important; color-scheme: light; }
+html body #root:has(.hero-home) .main-content.main-content :is(p, small, label, li, span, td, th, h1, h2, h3, strong, b, a) { color: #0F1B4D !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(small, .recent-copy small, .stat-card small, .home-empty) { color: #5B6385 !important; }
+html body #root:has(.hero-home) .main-content.main-content .eyebrow { color: #8A6414 !important; }
+html body #root:has(.hero-home) .main-content.main-content .hero-copy p { color: #5B6385 !important; }
+/* cartões brancos */
+html body #root:has(.hero-home) .main-content.main-content :is(.panel:not(.month-goal):not(.recent-panel), .stat-card, .quick-start, .hero-dues, .side-panel) { background: #fff !important; border: 1px solid #E6DFCC !important; box-shadow: 0 6px 18px rgba(15, 27, 77, .06) !important; }
+html body #root:has(.hero-home) .main-content.main-content .recent-panel { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-inline: 2px !important; }
+html body #root:has(.hero-home) .main-content.main-content .recent-item { border-bottom: 1px solid #E6DFCC !important; }
+html body #root:has(.hero-home) .main-content.main-content .recent-summary { background: #fff !important; border: 1px solid #E6DFCC !important; }
+/* ícones e valores sem verde */
+html body #root:has(.hero-home) .main-content.main-content .recent-icon { background: #F3EBD6 !important; color: #1D2660 !important; border: 0 !important; }
+html body #root:has(.hero-home) .main-content.main-content .recent-item.receita .recent-icon { background: #0F1B4D !important; color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content .recent-icon svg, html body #root:has(.hero-home) .main-content.main-content .stat-card svg { color: inherit !important; stroke: currentColor !important; }
+html body #root:has(.hero-home) .main-content.main-content .recent-value { color: #A33A2E !important; font-weight: 800 !important; }
+html body #root:has(.hero-home) .main-content.main-content .recent-item.receita .recent-value { color: #0F1B4D !important; }
+html body #root:has(.hero-home) .main-content.main-content .stat-card :is(.stat-icon, .stat-card-icon, [class*="icon"]) { background: #EEF0FA !important; color: #1D2660 !important; border-color: #D8DCF0 !important; }
+html body #root:has(.hero-home) .main-content.main-content .text-action { color: #8A6414 !important; }
+html body #root:has(.hero-home) .main-content.main-content .recent-panel .text-action { background: none !important; border: 0 !important; padding: 0 !important; }
+/* cartão marinho: detalhes dourados no lugar do verde */
+html body #root:has(.hero-home) .main-content.main-content .hero-home .balance-chip { color: #F2D9A3 !important; background: rgba(242, 217, 163, .14) !important; }
+/* botões redondos */
+html body #root:has(.hero-home) .home-hero { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html body #root:has(.hero-home) .home-actionrow .round-action .round-icon { background: #fff !important; border: 1px solid #E6DFCC !important; color: #0F1B4D !important; box-shadow: 0 6px 14px rgba(15, 27, 77, .1) !important; }
+html body #root:has(.hero-home) .home-actionrow .round-action.primary .round-icon { background: #0F1B4D !important; border-color: #0F1B4D !important; color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .home-actionrow .round-action .round-label { color: #0F1B4D !important; }
+/* Pessoal / Casal */
+html body #root:has(.hero-home) .main-content.main-content .scope-pill { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #0F1B4D !important; }
+html body #root:has(.hero-home) .main-content.main-content .scope-pill.on { background: #0F1B4D !important; color: #F2D9A3 !important; }
+/* gráfico e linhas verdes */
+html body #root:has(.hero-home) .main-content.main-content svg [stroke="#12A86B"], html body #root:has(.hero-home) .main-content.main-content svg path[class*="line"] { stroke: #1D2660 !important; }
+html body #root:has(.hero-home) #chartFill stop { stop-color: #1D2660 !important; }
+html body #root:has(.hero-home) .main-content.main-content .chart-current { background: #0F1B4D !important; color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.chart-dot, circle) { stroke: #1D2660 !important; fill: #fff !important; }
+html body #root:has(.hero-home) .main-content.main-content select { color: #F2D9A3 !important; }
+/* superfícies marinho: texto claro */
+html body #root:has(.hero-home) .main-content.main-content :is(.balance-focus, .month-goal) :is(small, p, span, strong, h2, b) { color: #F6EAD6 !important; }
+html body #root:has(.hero-home) .main-content.main-content .balance-focus :is(small, .balance-label span, .bs-item > span:last-child) { color: #D5CDB8 !important; }
+html body #root:has(.hero-home) .main-content.main-content .month-goal :is(.eyebrow, .mg-pct) { color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content .balance-chip { color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content .home-goals li { background: #EEF0FA !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.text-action, .scope-pill.on, .round-action.primary .round-icon) { color: #8A6414 !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.scope-pill.on, .round-action.primary .round-icon) { color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.ghost-button, button):not(.scope-pill):not(.round-action):not(.text-action):not(.privacy-toggle) span, html body #root:has(.hero-home) .main-content.main-content .home-couple button span { color: #0F1B4D !important; }
+@media (max-width: 1023px) {
+  html body #root:has(.hero-home) .sidebar { background: #F7F5EE !important; border-bottom: 0 !important; }
+  html body #root:has(.hero-home) .sidebar .brand-icon img.ff-mark { width: 50px !important; height: 50px !important; }
+  html body #root:has(.hero-home) .sidebar .brand strong { color: #0F1B4D !important; font-size: 1.5rem !important; line-height: 1.1 !important; }
+  html body #root:has(.hero-home) .sidebar .brand strong b { color: #B98A36 !important; }
+  html body #root:has(.hero-home) .sidebar .brand span { color: #5B6385 !important; }
+  html body #root:has(.hero-home) .bottom-bar { background: #fff !important; border: 1px solid #E6DFCC !important; box-shadow: 0 -6px 22px rgba(15, 27, 77, .1) !important; }
+  html body #root:has(.hero-home) .bottom-bar .bb, html body #root:has(.hero-home) .bottom-bar .bb span { color: #5B6385 !important; }
+  html body #root:has(.hero-home) .bottom-bar .bb.active, html body #root:has(.hero-home) .bottom-bar .bb.active span { color: #F2D9A3 !important; }
+  html body #root:has(.hero-home) .bottom-bar .bb.active { background: #0F1B4D !important; color: #F2D9A3 !important; box-shadow: none !important; }
+  html body #root:has(.hero-home) .bottom-bar .bb.bb-new > span { background: #0F1B4D !important; color: #F2D9A3 !important; box-shadow: 0 0 0 4px #fff, 0 0 0 5px #E6DFCC, 0 8px 18px rgba(15, 27, 77, .3) !important; }
+  html body #root:has(.hero-home) .bottom-bar .bb.bb-new > small { color: #0F1B4D !important; }
+}

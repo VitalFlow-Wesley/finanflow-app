@@ -70,9 +70,6 @@ html body #root .icon-close, html body #root button.icon-close { background: #1D
   html body #root .bottom-bar .bb.bb-new > span { background: #DBB673 !important; color: #0F1535 !important; box-shadow: 0 0 0 4px #0F1535, 0 0 0 6px #DBB673, 0 8px 18px rgba(0, 0, 0, .4) !important; }
   html body #root .bottom-bar .bb.bb-new > small { color: #F6EAD6 !important; }
 }
-html body #root .more-sheet > div { background: #151C45 !important; border: 1.5px solid #DBB673 !important; }
-html body #root .more-sheet button { color: #F6EAD6 !important; }
-html body #root .more-sheet button.active { background: rgba(219, 182, 115, .22) !important; }
 
 /* Login */
 html body #root .login-shell, html body #root .login-hero { background: #0F1535 !important; color: #F6EAD6 !important; }

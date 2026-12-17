@@ -2,9 +2,9 @@ import { test, expect } from "@playwright/test";
 import { actor, useActor, call, transaction } from "../financial-fixtures.js";
 // Regressão do "Planejamento em branco": a tela é aberta com a API real (Mongo + backend de verdade), no computador e no celular.
 // Cobre dados reais, formato inesperado vindo da API e falha da API: em nenhum caso a página pode ficar em branco.
-// No celular, Planejamento fica no "Mais" da barra inferior; no computador, no menu lateral.
+// No celular, Planejamento é um atalho do Início; no computador, fica no menu lateral.
 const openPlanning = async page => {
-  if (page.viewportSize().width <= 720) await page.getByRole("button", { name: "Mais", exact: true }).click();
+  if (page.viewportSize().width <= 720) { await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("button", { name: "Início", exact: true }).click(); await page.locator(".home-actionrow").getByRole("button", { name: "Planejamento", exact: true }).click(); return; }
   await page.getByRole("button", { name: /^(Planejamento|Planejar)$/ }).first().click();
 };
 test.beforeEach(async ({ page }) => {

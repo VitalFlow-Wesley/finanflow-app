@@ -43,7 +43,7 @@ export default function Splash() {
   if (phase === "gone") return null;
   return (
     <div className={`ff-splash${phase === "out" ? " out" : ""}`} aria-hidden="true">
-      <div className="ff-splash-mark"><FinanFlowMark size={112} /><span className="ff-splash-word">FinanFlow</span></div>
+      <div className="ff-splash-mark"><FinanFlowMark size={112} /><span className="ff-splash-word">Finan<b>Flow</b><small>Suas finanças em fluxo</small></span></div>
     </div>
   );
 }

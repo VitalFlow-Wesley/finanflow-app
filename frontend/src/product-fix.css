@@ -71,11 +71,6 @@ button:active {
   letter-spacing: -0.03em !important;
 }
 
-.brand span {
-  font-size: 11px !important;
-  font-weight: 750 !important;
-}
-
 .sidebar-nav,
 .sidebar nav {
   min-width: 0;
@@ -687,10 +682,6 @@ label,
 @media (max-width: 420px) {
   .brand strong {
     font-size: 15px !important;
-  }
-
-  .brand span {
-    font-size: 10.5px !important;
   }
 
   .hero h1 {

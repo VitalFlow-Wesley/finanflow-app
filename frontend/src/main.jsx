@@ -24,6 +24,7 @@ const BRAND_KEY = "finanflow_brand_preview";
 function readStoredBrand() {
   try { return localStorage.getItem(BRAND_KEY); } catch { return null; }
 }
+import("./inicio-claro.css"); // Início claro: carrega em paralelo, não pesa no bundle inicial
 const brand = resolveBrand({ envFlag: import.meta.env.VITE_ORION_BRAND, search: window.location.search, stored: readStoredBrand() });
 try {
   const requested = new URLSearchParams(window.location.search).get("brand");

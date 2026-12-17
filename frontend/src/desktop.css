@@ -30,7 +30,6 @@
   html body #root .sidebar .brand .brand-icon { width: auto !important; height: auto !important; }
   html body #root .sidebar .brand .brand-icon svg.ff-mark { width: 60px !important; height: 68px !important; }
   html body #root .sidebar .brand > div:last-child { display: block !important; min-width: 0 !important; }
-  html body #root .sidebar .brand > div:last-child > span { display: none !important; }
   html body #root .sidebar .brand strong { font-size: 27px !important; line-height: 1.05 !important; font-weight: 800 !important; letter-spacing: -.02em !important; color: #F6EAD6 !important; white-space: nowrap !important; }
 
   /* perfil: foto e nome */
@@ -116,7 +115,7 @@
   /* botões redondos agrupados */
   html body #root .home-hero { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 14px 28px !important; padding: 14px 24px !important; border: 1px solid rgba(201, 162, 90, .45) !important; border-radius: 999px !important; background: #151D4A !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
   html body #root .home-hero .hero-dues { flex: 1 1 260px !important; margin: 0 !important; }
-  html body #root .home-hero .hero-quick { display: flex !important; flex-wrap: wrap !important; gap: 8px 22px !important; justify-content: flex-start !important; grid-template-columns: none !important; }
+  html body #root .home-actionrow .hero-quick { display: flex !important; flex-wrap: wrap !important; gap: 8px 22px !important; justify-content: flex-start !important; grid-template-columns: none !important; }
   html body #root .home-hero .round-action { display: grid !important; justify-items: center !important; gap: 6px !important; width: auto !important; min-width: 84px !important; }
   html body #root .home-hero .round-icon { width: 46px !important; height: 46px !important; }
   html body #root .home-hero .round-label { font-size: 12px !important; white-space: nowrap !important; }
@@ -187,17 +186,15 @@ html body #root .main-content .planning-cta span, html body #root .main-content 
 
 /* Início no formato do modelo (ver inicio-modelo.css) */
 @media (min-width: 1024px) {
-  html body #root .main-content .hero.hero-home { grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; }
+  html body #root .main-content .hero.hero-home { grid-template-columns: minmax(0, 1fr) !important; }
   html body #root .main-content .hero.hero-home .hero-copy { grid-column: 1 !important; grid-row: 1 !important; }
   html body #root .main-content .hero.hero-home .hero-copy .user-avatar, html body #root .main-content .hero.hero-home .hero-copy .couple-avatars { display: none !important; }
-  html body #root .main-content .hero.hero-home .scope-pills { grid-column: 2 !important; grid-row: 1 !important; }
   html body #root .main-content .hero.hero-home .balance-focus { grid-column: 1 / -1 !important; grid-row: 2 !important; display: grid !important; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important; column-gap: 32px !important; align-items: center !important; padding: 26px 30px !important; }
   html body #root .main-content .hero.hero-home .balance-focus > * { grid-column: 1; }
   html body #root .main-content .hero.hero-home .balance-focus .balance-chip { justify-self: start; }
   html body #root .main-content .hero.hero-home .balance-focus .balance-split { grid-column: 2; grid-row: 1 / span 4; margin: 0; }
   html body #root .main-content .hero.hero-home .balance-focus .bs-item strong { font-size: 1.25rem !important; }
-  html body #root .home-hero .hero-quick { justify-content: flex-start !important; gap: 8px 26px !important; }
-  html body #root .home-hero .hero-quick .round-action { flex: 0 0 auto !important; min-width: 84px !important; }
-  html body #root .home-hero .hero-quick .round-icon { width: 50px !important; height: 50px !important; }
-  html body #root .home-hero .hero-quick .round-label { white-space: nowrap !important; font-size: .76rem !important; }
+  html body #root .main-content .hero.hero-home .home-actionrow .hero-quick { display: flex !important; justify-content: flex-start !important; gap: 22px !important; }
+  html body #root .main-content .hero.hero-home .home-actionrow .round-action { width: 92px !important; }
+  html body #root .main-content .hero.hero-home .home-actionrow .round-label { white-space: nowrap !important; font-size: .76rem !important; }
 }

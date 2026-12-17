@@ -5,7 +5,7 @@ import { actor, useActor, call, transaction, month, base } from "../financial-fi
 const cents=(valor)=>String(Math.round(Number(valor)*100));
 // Campo "de banco": clica, apaga dígito a dígito (sem depender de seleção) e digita os centavos tecla a tecla (o cursor fica sempre no fim; fill() não serve aqui).
 async function fillMoney(campo,valor){await campo.click();for(let i=0;i<20;i++)await campo.press("Backspace");await expect(campo).toHaveValue("");await campo.pressSequentially(cents(valor));}
-async function nav(page,name){if(page.viewportSize().width<=720&&name==="Início"){await page.getByRole("button",{name:"Início",exact:true}).click();return;}if(page.viewportSize().width<=720&&!["Lançamentos","Contas"].includes(name))await page.getByRole("button",{name:"Mais",exact:true}).click();await page.getByRole("button",{name,exact:true}).click();}
+async function nav(page,name){if(page.viewportSize().width<=720&&name==="Início"){await page.getByRole("button",{name:"Início",exact:true}).click();return;}if(page.viewportSize().width<=720&&!["Lançamentos","Contas","Configurações"].includes(name)){await page.getByRole("navigation",{name:"Navegação principal"}).getByRole("button",{name:"Início",exact:true}).click();await page.locator(".home-actionrow").getByRole("button",{name,exact:true}).click();return;}await page.getByRole("button",{name,exact:true}).first().click();}
 // O lembrete de vencimentos abre sozinho depois que os lançamentos carregam (a fixture de série tem parcela atrasada) e, no celular,
 // cobre botões do extrato. Um isVisible() pontual corre contra esse carregamento; o handler fecha o aviso sempre que ele aparecer
 // e bloquear uma ação, independente de quando renderizar.
@@ -196,22 +196,19 @@ test("configurações: salvar proteção vira '✓ Salvo' por cerca de 1 segundo
  const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
  await page.goto("/");
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
- await page.getByRole("menuitem",{name:"Configurações"}).click();
+ await page.getByRole("menuitem",{name:"Perfil"}).click();
  const botao=page.getByRole("button",{name:/Salvar proteção|✓ Salvo/});
  await page.getByRole("button",{name:"Salvar proteção"}).click();
  await expect(page.getByRole("button",{name:"✓ Salvo"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Salvar proteção"})).toBeVisible({timeout:3000});
  await expect(botao).toHaveCount(1);
 });
-test("fundo escurecido nas folhas e sem animação na barra inferior (celular)",async({page,context},info)=>{
+test("sem animação na barra inferior (celular)",async({page,context},info)=>{
  test.skip(info.project.name!=="mobile","A barra inferior só existe no celular.");
  const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
  await page.goto("/");
  const barra=await page.locator(".bottom-bar .bb").first().evaluate(node=>{const style=getComputedStyle(node);return {transition:style.transitionDuration,animation:style.animationName};});
  expect(barra).toEqual({transition:"0s",animation:"none"});
- await page.getByRole("button",{name:"Mais",exact:true}).click();
- const fundo=await page.locator(".more-sheet").evaluate(node=>getComputedStyle(node).backgroundColor);
- expect(fundo).toBe("rgba(2, 14, 10, 0.78)");
 });
 
 // Lançamento por voz (grátis, no navegador): nada é salvo sem o toque em Salvar.
@@ -285,7 +282,7 @@ test("acesso do assistente: gera chave mostrada uma vez e revoga",async({page,co
  const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
  await page.goto("/");
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
- await page.getByRole("menuitem",{name:"Configurações"}).click();
+ await page.getByRole("menuitem",{name:"Perfil"}).click();
  const painel=page.getByRole("region",{name:"Acesso do assistente"});
  await expect(painel).toBeVisible();
  await expect(painel.getByRole("button",{name:"Gerar chave"})).toBeDisabled();

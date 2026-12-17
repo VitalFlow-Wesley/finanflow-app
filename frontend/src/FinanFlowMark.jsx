@@ -1,16 +1,13 @@
-import escudo from "./assets/finanflow-escudo.webp";
+import logoF from "./assets/finanflow-f.webp?no-inline";
 
-// Logo FinanFlow aprovado: escudo verde escuro com borda dourada, monograma FF dourado
-// e só as duas setinhas de dentro (sem seta de fora, sem slogan e sem texto).
-// A arte é a imagem aprovada, recortada só no escudo e com fundo transparente.
-const RATIO = 546 / 477;
+// Logo F marinho/dourado aprovado (recortado do arquivo oficial, sobre fundo creme).
 export default function FinanFlowMark({ size = 44, className = "" }) {
   return (
     <img
       className={`ff-mark ${className}`.trim()}
-      src={escudo}
+      src={logoF}
       width={size}
-      height={Math.round(size * RATIO)}
+      height={size}
       alt="FinanFlow"
       decoding="async"
       draggable="false"

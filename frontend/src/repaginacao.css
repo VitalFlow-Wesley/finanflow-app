@@ -96,7 +96,6 @@ html body #root .bottom-bar .bb span { white-space: nowrap !important; }
 html body #root .bottom-bar .bb svg { width: 22px !important; height: 22px !important; }
 html body #root .bottom-bar .bb.active { color: var(--ff-green) !important; font-weight: 700 !important; }
 html body #root .bottom-bar .bb.bb-new > span { background: var(--ff-green) !important; color: #fff !important; box-shadow: 0 0 0 4px var(--ff-gold-soft), 0 8px 18px rgba(15, 77, 58, .3) !important; }
-html body #root .more-sheet button { min-height: 52px !important; }
 
 /* Área administrativa */
 html body #root .admin-shell { background: var(--ff-bg) !important; color: var(--ff-ink) !important; }

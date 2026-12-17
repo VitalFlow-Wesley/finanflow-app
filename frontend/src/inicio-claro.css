@@ -20,7 +20,6 @@ html body #root:has(.hero-home) .main-content.main-content .stat-card :is(.stat-
 html body #root:has(.hero-home) .main-content.main-content .text-action { color: #8A6414 !important; }
 html body #root:has(.hero-home) .main-content.main-content .recent-panel .text-action { background: none !important; border: 0 !important; padding: 0 !important; }
 /* cartão marinho: detalhes dourados no lugar do verde */
-html body #root:has(.hero-home) .main-content.main-content .hero-home .balance-chip { color: #F2D9A3 !important; background: rgba(242, 217, 163, .14) !important; }
 /* botões redondos */
 html body #root:has(.hero-home) .home-hero { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
 html body #root:has(.hero-home) .home-actionrow .round-action .round-icon { background: #fff !important; border: 1px solid #E6DFCC !important; color: #0F1B4D !important; box-shadow: 0 6px 14px rgba(15, 27, 77, .1) !important; }
@@ -37,9 +36,7 @@ html body #root:has(.hero-home) .main-content.main-content :is(.chart-dot, circl
 html body #root:has(.hero-home) .main-content.main-content select { color: #F2D9A3 !important; }
 /* superfícies marinho: texto claro */
 html body #root:has(.hero-home) .main-content.main-content :is(.balance-focus, .month-goal) :is(small, p, span, strong, h2, b) { color: #F6EAD6 !important; }
-html body #root:has(.hero-home) .main-content.main-content .balance-focus :is(small, .balance-label span, .bs-item > span:last-child) { color: #D5CDB8 !important; }
 html body #root:has(.hero-home) .main-content.main-content .month-goal :is(.eyebrow, .mg-pct) { color: #F2D9A3 !important; }
-html body #root:has(.hero-home) .main-content.main-content .balance-chip { color: #F2D9A3 !important; }
 html body #root:has(.hero-home) .main-content.main-content .home-goals li { background: #EEF0FA !important; }
 html body #root:has(.hero-home) .main-content.main-content :is(.text-action, .scope-pill.on, .round-action.primary .round-icon) { color: #8A6414 !important; }
 html body #root:has(.hero-home) .main-content.main-content :is(.scope-pill.on, .round-action.primary .round-icon) { color: #F2D9A3 !important; }

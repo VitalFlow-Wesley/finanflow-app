@@ -131,7 +131,7 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
         <article className="report-kpi neutral"><span>Saldo inicial</span><strong>{money(initialBalance)}</strong><small>No início do período</small></article>
         <article className="report-kpi income"><span>Saldo final</span><strong>{money(finalBalance)}</strong><small>Ao final do período</small></article>
         <article className="report-kpi pending"><span>Compromissos pendentes</span><strong>{money(pendingTotal)}</strong><small>{countLabel(pending.length,"lançamento pendente","lançamentos pendentes")}</small></article>
-        <article className={`report-kpi safe ${safeBalance < 0 ? "negative" : ""}`}><span>Saldo livre seguro</span><strong>{money(safeBalance)}</strong><small>Após compromissos e reserva de {money(reserve)}</small></article>
+        <article className={`report-kpi safe ${safeBalance < 0 ? "negative" : ""}`}><span>Disponível após compromissos</span><strong>{money(safeBalance)}</strong><small>Após compromissos e reserva de {money(reserve)}</small></article>
       </section>
 
       {activeMode === "couple" && <section className="panel report-people"><div className="report-section-head"><div><span className="eyebrow">Modo casal</span><h2>Movimentações por pessoa</h2></div><small>Somas combinadas no resumo acima</small></div>{people.length ? <div className="report-people-grid">{people.map((person) => <article key={person.name}><span className="contributor-avatar">{person.name.slice(0, 1).toUpperCase()}</span><strong>{person.name.split(/\s+/)[0]}</strong><dl><div><dt>Receitas</dt><dd>{money(person.income)}</dd></div><div><dt>Saídas</dt><dd>{money(person.outflow)}</dd></div><div><dt>Resultado líquido</dt><dd className={person.income - person.outflow < 0 ? "negative" : ""}>{money(person.income - person.outflow)}</dd></div><div><dt>Participação nas saídas</dt><dd>{totalOutflow ? `${((person.outflow / totalOutflow) * 100).toFixed(1).replace(".", ",")}%` : "0%"}</dd></div></dl></article>)}</div> : <Empty title="Ainda não há movimentações do casal" text="Os lançamentos de cada pessoa aparecerão separados aqui." />}</section>}
@@ -506,7 +506,7 @@ export function Planejamento({ openDebtPlan, api, spaceId, summary, hasData, buy
             <DataRow label="Despesas já pagas" description="Saídas confirmadas" value={moneyOrWaiting(summary.paidExpenses, hasData)} />
             <DataRow label="Dívidas pendentes" description="Ainda não quitadas" value={moneyOrWaiting(summary.debt, hasData)} />
             <DataRow label="Objetivos pendentes" description="Valores ainda planejados" value={moneyOrWaiting(summary.goals, hasData)} />
-            <DataRow className="highlight-row" label="Saldo livre seguro" description="Após compromissos e reserva" value={moneyOrWaiting(summary.free, hasData)} />
+            <DataRow className="highlight-row" label="Disponível após compromissos" description="Após compromissos e reserva" value={moneyOrWaiting(summary.free, hasData)} />
           </div>
         </section>
       </section>

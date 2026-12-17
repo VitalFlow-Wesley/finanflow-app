@@ -48,7 +48,7 @@ test("lançamentos, parcelas, recorrência, saldo e exportações conferem com v
  const meal=await call(page.request,`/api/spaces/${fixture.spaceId}/transactions`,transaction({type:"receita",description:"Meal fixture",amount:200,status:"pago",fundingSource:"meal"}));expect(meal.status).toBe(201);
  const pending=await call(page.request,`/api/spaces/${fixture.spaceId}/transactions`,transaction({description:"=1+1",amount:100}));expect(pending.status).toBe(201);
  await page.reload();await balance(page,/1\.450,00/);
- await expect(page.locator(".balance-value strong")).toHaveText(/1\.256,67/);
+ await expect(page.locator(".saldo-value")).toHaveText(/1\.450,00/);
  // Persisted base balance must not be changed as paid transactions are accumulated in the UI.
  const accounts=await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`);expect(accounts.body.accounts[0].balance).toBe(1000.01);
  await nav(page,"Lançamentos");const row=page.locator(".transaction-row").filter({hasText:"Market fixture"});await row.getByRole("button",{name:"Editar",exact:true}).click();

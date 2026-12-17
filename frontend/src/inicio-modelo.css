@@ -12,14 +12,6 @@ html body #root .main-content .hero.hero-home .balance-label span { padding: 0 !
 html body #root .main-content .hero.hero-home .balance-value { flex-direction: row-reverse !important; justify-content: space-between !important; margin: 6px 0 4px !important; }
 html body #root .main-content .hero.hero-home .balance-value strong { font-size: clamp(2rem, 9.5vw, 2.7rem) !important; line-height: 1.1 !important; text-align: left !important; white-space: nowrap !important; }
 html body #root .main-content .hero.hero-home .balance-focus small { padding: 0 !important; margin: 0 !important; text-align: left !important; }
-.hero-home .balance-chip { display: inline-block; margin-top: 12px; padding: 4px 12px; border-radius: 999px; background: rgba(127, 227, 180, .14); border: 1px solid currentColor; color: #7FE3B4; font-size: .78rem; font-weight: 800; }
-.hero-home .balance-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-.hero-home .bs-item { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 16px; background: rgba(6, 10, 38, .5); color: #CBBFA4; font-size: .78rem; font-weight: 700; }
-.hero-home .bs-item > span:last-child { display: grid; min-width: 0; }
-html body #root .main-content .hero.hero-home .balance-focus .bs-item strong { color: #F6EAD6 !important; font-size: clamp(.85rem, 3.9vw, 1.05rem) !important; white-space: nowrap; }
-html body #root .hero-home .bs-item > span:last-child { font-size: .78rem !important; color: #CBBFA4 !important; }
-.hero-home .bs-icon { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(242, 217, 163, .18); color: #F2D9A3; }
-.hero-home .expense .bs-icon { background: rgba(255, 159, 146, .18); color: #FF9F92; }
 .values-hidden .hero-home [data-money], html body #root .home-actionrow .hero-quick { display: flex !important; flex-wrap: nowrap !important; }
 html body #root .home-actionrow .hero-quick .round-action { display: grid !important; justify-items: center !important; padding: 0 !important; }
 html body #root .home-actionrow .hero-quick .round-icon { border-radius: 50% !important; }

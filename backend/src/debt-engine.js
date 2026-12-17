@@ -90,6 +90,7 @@ export function capacity(accounts, transactions, reserve, debts, today) {
   let balance = sum(accounts.map(a => cents(a.balance))), received = 0, paid = 0, pending = 0, future = 0;
   const recurring = new Map();
   for (const t of transactions) {
+    if (t.type === "transferencia") continue;
     if (t.fundingSource === "meal" || (t.type === "receita" && /vale[-\s]?(refei|alimenta)/i.test(t.description || ""))) continue;
     const value = cents(t.amount), period = t.date.slice(0, 7), outgoing = t.type !== "receita";
     if (t.status === "pago") {

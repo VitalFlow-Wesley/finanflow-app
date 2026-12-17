@@ -111,7 +111,7 @@ test("edição da escolhida e pendentes seguintes preserva pagamentos e identifi
  const before=(await call(page.request,basePath)).body.transactions.sort((a,b)=>a.installmentNumber-b.installmentNumber);
  await page.goto("/");await nav(page,"Lançamentos");const selected=page.locator(".transaction-row").filter({hasText:"Series editing fixture"});await selected.getByRole("button",{name:"Editar",exact:true}).click();
  await expect(page.getByRole("note")).toContainText("Esta parcela e as pendentes seguintes");
- await expect(page.getByRole("combobox",{name:"Frequência",exact:true})).toBeDisabled();await expect(page.getByRole("combobox",{name:"Parcelamento",exact:true})).toBeDisabled();
+ await expect(page.getByRole("checkbox",{name:"Repetir todo mês"})).toBeDisabled();await expect(page.getByRole("combobox",{name:"Parcelamento",exact:true})).toBeDisabled();
  await page.getByLabel("Descrição",{exact:true}).fill("Updated series fixture");await fillMoney(page.getByLabel("Valor por parcela pendente",{exact:true}),"20");await page.getByLabel("Data / vencimento",{exact:true}).fill(month()+"-20");await page.getByRole("combobox",{name:"Status",exact:true}).selectOption("pago");
  const saving=page.waitForResponse(response=>response.request().method()==="PATCH"&&response.url().endsWith("/pending-series"));await page.getByRole("button",{name:"Salvar edição",exact:true}).click();expect((await saving).status()).toBe(200);
  const after=(await call(page.request,basePath)).body.transactions.sort((a,b)=>a.installmentNumber-b.installmentNumber);

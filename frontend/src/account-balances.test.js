@@ -118,3 +118,19 @@ test("as opções do lançamento são as contas ativas; a conta atual arquivada 
   assert.deepEqual(accountOptions(list, "2").map((item) => item.id), ["1", "2"]);
   assert.deepEqual(accountOptions(undefined), []);
 });
+
+test("transferência entre contas: origem menor, destino maior, total igual e fora de receita/despesa", () => {
+  const accounts = [{ _id: "nu", name: "Nubank", balance: 3000 }, { _id: "pan", name: "Banco PAN", balance: 500 }];
+  const base = [{ type: "receita", status: "pago", amount: 200, date: "2026-12-01", accountId: "nu" }];
+  const transfer = { type: "transferencia", status: "pago", amount: 1000, date: "2026-12-02", accountId: "nu", toAccountId: "pan" };
+  const before = calculateAccountBalances(accounts, base);
+  const after = calculateAccountBalances(accounts, [...base, transfer]);
+  assert.equal(after.accounts[0].balance, before.accounts[0].balance - 1000);
+  assert.equal(after.accounts[1].balance, before.accounts[1].balance + 1000);
+  assert.equal(after.total, before.total);
+  const summary = (rows) => calculateSummary(accounts, rows, 0, "2026-12");
+  assert.equal(summary([...base, transfer]).income, summary(base).income);
+  assert.equal(summary([...base, transfer]).expenses, summary(base).expenses);
+  // Excluir a transferência estorna os dois lados.
+  assert.deepEqual(calculateAccountBalances(accounts, base), before);
+});

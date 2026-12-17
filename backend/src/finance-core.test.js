@@ -21,7 +21,8 @@ function scenario(random) {
   const accountIds = [...accounts.map((account) => account._id), undefined, null, "desconhecida"];
   const months = ["2026-09", "2026-10", "2026-11", "2026-12", "2027-01"];
   const transactions = Array.from({ length: Math.floor(random() * 40) }, () => ({
-    type: pick(["receita", "despesa", "divida", "meta"]),
+    type: pick(["receita", "despesa", "divida", "meta", "transferencia"]),
+    toAccountId: pick(accountIds),
     status: pick(["pago", "pendente"]),
     fundingSource: pick(["cash", "cash", "meal"]),
     description: pick(["Mercado", "Vale-refeição", "Vale alimentação", "Salário", "Aluguel"]),

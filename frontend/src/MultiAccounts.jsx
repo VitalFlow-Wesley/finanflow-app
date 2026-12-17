@@ -144,7 +144,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             <strong>{account.name}</strong>
             <small>{account.archived ? "Arquivada" : account.ownerName || "Individual"}</small>
           </span>
-          <strong className="multi-account-amount" data-money>{money(current)}</strong>
+          <strong className={`multi-account-amount${current < 0 ? " negative" : ""}`} data-money>{money(current)}</strong>
           {open ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
         </button>
         {open && renderDetail(account)}
@@ -154,7 +154,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
 
   function renderDetail(account) {
     const current = balanceById.get(String(account._id)) ?? 0;
-    const own = transactions.filter((item) => String(item.accountId) === String(account._id));
+    const own = transactions.filter((item) => String(item.accountId) === String(account._id) || (item.type === "transferencia" && String(item.toAccountId) === String(account._id)));
     const statement = [...own].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 60);
     const spent = own.filter((item) => item.status === "pago" && (item.type === "despesa" || item.type === "divida") && !isMealTransaction(item) && String(item.date || "").slice(0, 7) === month).reduce((sum, item) => sum + Number(item.amount || 0), 0);
     const cannotRemove = lastActive(account) || onlyAccount;
@@ -170,7 +170,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         </div>
         {statementOpen && (statement.length ? (
           <ul className="multi-statement" aria-label="Extrato da conta">
-            {statement.map((item) => <li key={item._id}><span>{String(item.date || "").slice(0, 10).split("-").reverse().join("/")}</span><strong>{item.description}</strong><em data-money>{item.type === "receita" ? "+" : "-"}{money(item.amount)}</em></li>)}
+            {statement.map((item) => <li key={item._id}><span>{String(item.date || "").slice(0, 10).split("-").reverse().join("/")}</span><strong>{item.description}</strong><em data-money>{(item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? "+" : "-"}{money(item.amount)}</em></li>)}
           </ul>
         ) : <p className="multi-account-note">Nenhum lançamento nesta conta.</p>)}
         <div className="multi-account-tiles">

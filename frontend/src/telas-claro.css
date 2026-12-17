@@ -6,10 +6,6 @@ html body #root:has(.hero-home) .main-content.main-content .transactions-toolbar
 html body #root:has(.hero-home) .main-content.main-content .transactions-toolbar > button:not(#_) { background: var(--tc-navy) !important; color: #F2D9A3 !important; border: 0 !important; border-radius: 999px !important; padding: 12px 20px !important; font-weight: 800 !important; box-shadow: 0 8px 18px rgba(15, 27, 77, .25) !important; }
 html body #root:has(.hero-home) .main-content.main-content .transactions-period select, html body #root:has(.hero-home) .main-content.main-content .transactions-period button { background: #fff !important; color: var(--tc-navy) !important; border: 1px solid var(--tc-line) !important; border-radius: 999px !important; }
 /* lançamento rápido: chips */
-html body #root:has(.hero-home) .main-content.main-content .quick-entry { background: #fff !important; }
-html body #root:has(.hero-home) .main-content.main-content .quick-chips button:not(#_) { background: #fff !important; color: var(--tc-navy) !important; border: 1.5px solid var(--tc-navy) !important; border-radius: 999px !important; box-shadow: none !important; font-weight: 700 !important; }
-html body #root:has(.hero-home) .main-content.main-content .quick-chips :is(.quick-repeat, .quick-voice):not(#_) { background: var(--tc-navy) !important; color: #F2D9A3 !important; }
-html body #root:has(.hero-home) .main-content.main-content .quick-chips :is(.quick-repeat, .quick-voice) svg { color: #F2D9A3 !important; }
 /* extrato: cartões brancos, valores sem verde */
 html body #root:has(.hero-home) .main-content.main-content .transaction-statement { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
 html body #root:has(.hero-home) .main-content.main-content .transaction-row { background: #fff !important; border: 1px solid var(--tc-line) !important; border-left: 4px solid var(--tc-gold) !important; box-shadow: 0 6px 16px rgba(15, 27, 77, .06) !important; }

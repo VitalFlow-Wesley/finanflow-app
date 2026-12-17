@@ -426,3 +426,16 @@ test("olho de esconder valores: um estado só, vale para o cartão do Início e 
  await expect(page.locator(".multi-accounts-total strong")).toContainText("R$");
  await expect(page.locator(".multi-account-amount").first()).toContainText("R$");
 });
+
+test("Lançamentos: sem o quadro Repetir último/Falar gasto; pendente a receber com aro verde e a pagar com aro vermelho (números na cor normal)",async({page,context},info)=>{
+ test.setTimeout(90000);
+ const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ const hoje=new Date().toLocaleDateString("en-CA");
+ for(const [type,description] of [["receita","Aro receber"],["despesa","Aro pagar"]])expect((await call(page.request,`/api/spaces/${fixture.spaceId}/transactions`,transaction({type,description,amount:123,status:"pendente",date:hoje}))).status).toBe(201);
+ await page.goto("/");await nav(page,"Lançamentos");
+ await expect(page.getByRole("button",{name:/Falar gasto|Repetir último/})).toHaveCount(0);
+ await expect(page.locator(".quick-entry")).toHaveCount(0);
+ const cor=async(texto)=>page.locator(".transaction-row.pending-item",{hasText:texto}).evaluate(el=>({borda:getComputedStyle(el).borderTopColor,valor:getComputedStyle(el.querySelector(".transaction-value em")).color}));
+ expect(await cor("Aro receber")).toEqual({borda:"rgb(31, 168, 90)",valor:"rgb(15, 27, 77)"});
+ expect(await cor("Aro pagar")).toEqual({borda:"rgb(217, 59, 48)",valor:"rgb(15, 27, 77)"});
+});

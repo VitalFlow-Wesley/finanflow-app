@@ -1481,19 +1481,6 @@ function ReceiptPhotoFlow({ onReady, onBack }) {
   return <section className="panel receipt-source"><div className="panel-head receipt-source-head"><h2>Enviar comprovante</h2><button type="button" className="icon-close" aria-label="Fechar envio de comprovante" onClick={onBack}><X size={20}/></button></div><div className="receipt-source-grid"><button type="button" onClick={()=>cameraRef.current?.click()}><Camera size={27}/><span><strong>Tirar foto</strong><small>Abra a câmera do celular</small></span></button><button type="button" onClick={()=>galleryRef.current?.click()}><FileText size={27}/><span><strong>Escolher imagem</strong><small>Abra a galeria do celular</small></span></button><button type="button" onClick={()=>pdfRef.current?.click()}><FileDown size={27}/><span><strong>Escolher PDF</strong><small>Abra os arquivos do celular</small></span></button></div>{error&&<div className="status-box">{error}</div>}<input ref={cameraRef} hidden type="file" accept="image/*" capture="environment" onChange={e=>readFile(e.target.files?.[0])}/><input ref={galleryRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>readFile(e.target.files?.[0])}/><input ref={pdfRef} hidden type="file" accept="application/pdf,.pdf" onChange={e=>readFile(e.target.files?.[0])}/></section>;
 }
 
-function QuickEntry({ transactions, onPick, onVoice }) {
-  const last = useMemo(() => lastTransaction(transactions), [transactions]);
-  if (!last && !onVoice) return null;
-  return (
-    <section className="panel quick-entry" aria-label="Lançamento rápido">
-      <div className="quick-chips">
-        {last && <button type="button" className="quick-repeat" onClick={() => onPick(duplicateToForm(last, today))}>Repetir último: {last.description}</button>}
-        {onVoice && <button type="button" className="quick-voice" onClick={onVoice}><Mic size={15} aria-hidden="true" /> Falar gasto</button>}
-      </div>
-    </section>
-  );
-}
-
 function Lancamentos({ cancelRecurrence = () => {}, voiceOn = false, autoVoice, voiceDraft, dataReady = true, txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
   const savedTransaction = useSaved("transaction");
   const [voiceNote, setVoiceNote] = useState("");
@@ -1530,7 +1517,6 @@ function Lancamentos({ cancelRecurrence = () => {}, voiceOn = false, autoVoice, 
         <div className="transactions-period"><span className="eyebrow">Movimentações</span><DashboardSelect compact label="Mês do extrato" icon={CalendarDays} value={selectedMonthKey} onChange={setSelectedMonthKey} options={monthOptions().map((item) => ({ value: item.key, label: item.label }))} /></div>
         {!formOpen && <button type="button" onClick={() => { setTxForm(createTransactionForm()); setEditingTransactionId(""); setEntryMode("choice"); setFormOpen(true); }}>Novo lançamento</button>}
       </div>
-      {!formOpen && <QuickEntry transactions={transactions} onVoice={voiceOn ? () => { setTxForm(createTransactionForm()); setEditingTransactionId(""); setEntryMode("voice"); setFormOpen(true); } : undefined} onPick={(form) => { setEditingTransactionId(""); setTxForm(form); setEntryMode("manual"); setFormOpen(true); window.setTimeout(() => document.querySelector(".transaction-form-panel input[data-money-input]")?.focus(), 60); }} />}
       {formOpen && <Suspense fallback={null}><FormScreen title={editingTransactionId ? "Editar lançamento" : entryMode === "photo" ? "Enviar comprovante" : entryMode === "voice" ? "Adicionar falando" : "Novo lançamento"} onClose={resetForm} label="Fechar lançamento">
       {formOpen && !editingTransactionId && entryMode === "choice" && <section className="panel launch-choice"><h2>Como você quer registrar?</h2><div className="launch-choice-grid"><button type="button" className="featured" onClick={()=>setEntryMode("photo")}><Camera size={27}/><span><strong>Enviar comprovante</strong><small>Tire uma foto ou escolha uma imagem ou PDF</small></span><b>›</b></button><button type="button" onClick={()=>setEntryMode("manual")}><FileText size={27}/><span><strong>Lançamento manual</strong><small>Preencha os dados manualmente</small></span><b>›</b></button>{voiceOn && <button type="button" onClick={()=>setEntryMode("voice")}><Mic size={27}/><span><strong>Adicionar falando</strong><small>Fale o lançamento e confira antes de salvar</small></span><b>›</b></button>}</div></section>}
       {formOpen && !editingTransactionId && entryMode === "photo" && <ReceiptPhotoFlow onBack={()=>setEntryMode("choice")} onReady={(data, preview, notice="")=>{setReceiptPreview(preview);setReceiptNotice(notice);setTxForm({...createTransactionForm("despesa",data.date||today),type:data.type||"despesa",description:data.description||"",amount:data.amount?String(data.amount):"",date:data.date||today,time:data.time||"",category:data.category||"",paymentMethod:data.paymentMethod||"Não informado",notes:"",status:"pago",origin:"photo",ocrMerchant:data.description||"",ocrConfidence:data.confidence});setEntryMode("manual");}}/>}

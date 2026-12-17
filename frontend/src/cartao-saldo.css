@@ -45,3 +45,21 @@ html body #root .monthly-overview .chart-up .chart-area:not(#_){fill:#1FA85A!imp
 html body #root .monthly-overview .chart-down .chart-area:not(#_){fill:#D93B30!important;fill-opacity:.2!important;stroke:none!important}
 html body #root .monthly-overview .chart-point.chart-up:not(#_){fill:#1FA85A!important;stroke:#fff!important}
 html body #root .monthly-overview .chart-point.chart-down:not(#_){fill:#D93B30!important;stroke:#fff!important}
+/* Aba Lançamentos: espaçamento, seletor de mês, botões menores e aro dos pendentes (verde = a receber, vermelho = a pagar) */
+html body #root .main-content .transaction-statement:not(#_){padding:20px 22px 18px!important}
+html body #root .main-content .transaction-statement .panel-head:not(#_){padding-inline:2px!important;margin-bottom:10px!important}
+html body #root .main-content .transaction-statement .eyebrow:not(#_){letter-spacing:.08em!important;line-height:1.4!important;overflow:visible!important}
+html body #root .main-content .transaction-statement h2:not(#_){letter-spacing:.01em!important;line-height:1.3!important;overflow:visible!important}
+html body #root .main-content .transaction-statement .transaction-group-title:not(#_){padding-inline:4px!important}
+html body #root .main-content .transaction-statement .transaction-row:not(#_){padding:14px 16px!important}
+html body #root .main-content .transaction-statement .transaction-main>strong:not(#_){letter-spacing:.01em!important;line-height:1.3!important;overflow-wrap:break-word!important}
+html body #root .main-content .transaction-statement .transaction-category:not(#_){overflow-wrap:break-word!important;word-break:normal!important;letter-spacing:.01em!important}
+html body #root .main-content .transaction-statement .row-actions:not(#_){display:flex!important;flex-wrap:nowrap!important;gap:6px!important;justify-content:flex-start!important}
+html body #root .main-content .transaction-statement .row-actions button:not(#_){flex:0 0 auto!important;width:auto!important;min-width:0!important;min-height:30px!important;height:30px!important;padding:0 11px!important;font-size:12px!important;border-radius:9px!important}
+html body #root .main-content .transaction-row.pending-item.receita:not(#_){border:2px solid #1FA85A!important}
+html body #root .main-content .transaction-row.pending-item:is(.despesa,.divida):not(#_){border:2px solid #D93B30!important}
+html body #root .main-content .transaction-row.pending-item .transaction-value em:not(#_){color:#0F1B4D!important}
+html body #root .transactions-period .dashboard-select-trigger:not(#_){background:#fff!important;border:1.5px solid #C9A24A!important;box-shadow:0 2px 8px rgba(15,27,77,.08)}
+html body #root .transactions-period .dashboard-select-trigger:not(#_),html body #root .transactions-period .dashboard-select-trigger:not(#_) *{color:#0F1B4D!important;font-weight:700;letter-spacing:.02em}
+html body #root .transactions-period .dashboard-select-trigger:not(#_) svg{color:#C9A24A!important;stroke:#C9A24A!important}
+@media(min-width:721px){html body #root .main-content .transaction-table-head:not(#_),html body #root .main-content .transaction-statement .transaction-row:not(#_){grid-template-columns:104px minmax(0,2fr) minmax(0,1.4fr) minmax(0,1fr) 126px 206px!important}html body #root .main-content .transaction-statement .transaction-list:not(#_){min-width:0!important}html body #root .main-content .transaction-statement .row-actions button:not(#_){padding:0 9px!important}}

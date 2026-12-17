@@ -439,3 +439,31 @@ test("Lançamentos: sem o quadro Repetir último/Falar gasto; pendente a receber
  expect(await cor("Aro receber")).toEqual({borda:"rgb(31, 168, 90)",valor:"rgb(15, 27, 77)"});
  expect(await cor("Aro pagar")).toEqual({borda:"rgb(217, 59, 48)",valor:"rgb(15, 27, 77)"});
 });
+
+test("Lançamentos: Receber/Pagar no card do pendente confirmam em verde e movem para pagos e recebidos; lista de meses legível",async({page,context},info)=>{
+ test.setTimeout(90000);
+ const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ const hoje=new Date().toLocaleDateString("en-CA");
+ for(const [type,description] of [["receita","Rapido receber"],["despesa","Rapido pagar"]])expect((await call(page.request,`/api/spaces/${fixture.spaceId}/transactions`,transaction({type,description,amount:77,status:"pendente",date:hoje}))).status).toBe(201);
+ await page.goto("/");await nav(page,"Lançamentos");
+ const card=(texto)=>page.locator(".transaction-row.pending-item",{hasText:texto});
+ // O lembrete de vencimentos (itens que vencem hoje) abre sozinho: fecha antes de tocar nos botões do card.
+ const lembrete=page.getByRole("button",{name:"Fechar lembrete",exact:true});
+ await lembrete.waitFor({timeout:5000}).catch(()=>{});if(await lembrete.isVisible())await lembrete.click();
+ await expect(card("Rapido pagar").getByRole("button",{name:"Pagar",exact:true})).toBeVisible();
+ await expect(card("Rapido receber").getByRole("button",{name:"Pagar",exact:true})).toHaveCount(0);
+ await card("Rapido receber").getByRole("button",{name:"Receber",exact:true}).click();
+ const ok=page.getByRole("alertdialog").getByRole("button",{name:"Marcar recebido"});
+ await expect(ok).toBeVisible();
+ expect(await ok.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(31, 168, 90)");
+ expect(await card("Rapido pagar").getByRole("button",{name:"Pagar",exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(217, 59, 48)");
+ await ok.click();
+ await expect(card("Rapido receber")).toHaveCount(0,{timeout:10000});
+ await expect(page.locator(".transaction-row.completed-item",{hasText:"Rapido receber"})).toHaveCount(1);
+ await card("Rapido pagar").getByRole("button",{name:"Pagar",exact:true}).click();
+ await page.getByRole("alertdialog").getByRole("button",{name:"Marcar pago"}).click();
+ await expect(card("Rapido pagar")).toHaveCount(0,{timeout:10000});
+ await page.locator(".transactions-period .dashboard-select-trigger").click();
+ const itens=page.locator(".transactions-period .dashboard-select-menu button");
+ for(const item of await itens.all())expect(await item.evaluate(el=>getComputedStyle(el).color)).toBe("rgb(15, 27, 77)");
+});

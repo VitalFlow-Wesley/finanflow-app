@@ -319,3 +319,35 @@ test("liberação para todos: a migração troca ADMINS por ALL uma única vez e
   flag = await db.collection("featureflags").findOne({ key: "acesso_do_assistente" });
   assert.equal(flag.audience, "ADMINS", "mudança manual posterior não é desfeita");
 });
+
+test("transferência entre contas próprias: a API do assistente debita a origem e credita o destino (caso real Nubank → Banco PAN)", async () => {
+  await db.collection("featureflags").updateOne({ key: "multiconta" }, { $set: { key: "multiconta", name: "Multiconta", active: true, audience: "ALL" } }, { upsert: true });
+  const reg = await request("/api/auth/register", null, { name: "transf", email: "transf-real2@example.test", password, acceptLegal: true });
+  assert.equal(reg.status, 201, JSON.stringify(reg.body));
+  const carol = { ...reg.body.user, cookie: reg.cookie };
+  const space = (await request("/api/spaces", carol.cookie)).body.spaces.find((item) => item.type === "individual")._id;
+  const nubank = (await request(`/api/spaces/${space}/accounts`, carol.cookie, { name: "Nubank", balance: 1183.61 })).body.account;
+  const pan = (await request(`/api/spaces/${space}/accounts`, carol.cookie, { name: "Banco PAN", balance: 0 })).body.account;
+  assert.ok(nubank && pan);
+  const transfer = await request(`/api/spaces/${space}/transfers`, carol.cookie, { fromAccountId: nubank._id, toAccountId: pan._id, amount: 1000, date: today });
+  assert.equal(transfer.status, 201, JSON.stringify(transfer.body));
+  await setFlag(true, "ALL");
+  const created = await newKey(carol, ["read"], "Carol");
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const key = created.body.key;
+  for (const path of ["balances", "accounts"]) {
+    const r = await api(key, path);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const byName = Object.fromEntries(r.body.contas.map((c) => [c.nome, c.saldoAtual]));
+    assert.equal(byName["Nubank"], 183.61, `${path}: ${JSON.stringify(r.body)}`);
+    assert.equal(byName["Banco PAN"], 1000, `${path}: ${JSON.stringify(r.body)}`);
+    assert.equal(r.body.semContaDefinida, 0, `${path}: nada em "sem conta definida"`);
+    assert.equal(r.body.saldoTotal, 1183.61, `${path}: total igual ao app`);
+  }
+  const summary = await api(key, "summary");
+  assert.equal(summary.status, 200, JSON.stringify(summary.body));
+  assert.equal(JSON.stringify(summary.body).includes("sem conta"), false);
+  const month = await api(key, "month");
+  assert.equal(month.body.receitas ?? 0, 0, "transferência não é receita");
+  assert.equal(month.body.despesas ?? 0, 0, "transferência não é despesa");
+});

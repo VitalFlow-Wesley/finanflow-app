@@ -152,3 +152,8 @@ html body #root .multi-color-picker:not(#_) button.on{border-color:#0F1B4D!impor
 html body #root .multi-color-picker:not(#_) button:not([style]){background:#fff!important}
 html body #root .multi-color-picker:not(#_){align-items:center;gap:8px}
 html body #root .multi-primary-badge:not(#_){margin-left:8px!important}
+
+/* Contas: botões do cabeçalho; Início: alternador Principal | Total */
+.multi-head-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+html body #root .multi-transfer-btn:not(#_){background:#fff;color:#0F1B4D;border:1.5px solid #C9A24A;box-shadow:none}
+html body #root .multi-head-actions:not(#_) .multi-transfer-btn{background:#fff!important;color:#0F1B4D!important;border:1.5px solid #C9A24A!important;box-shadow:none!important}

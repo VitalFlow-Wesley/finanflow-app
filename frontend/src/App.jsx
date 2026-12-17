@@ -1011,7 +1011,7 @@ export default function App() {
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={activeMenu === "Início" && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && activeMenu === "Início" ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />
-        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady}  />}
+        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts hideValues={hideValues} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
@@ -1386,7 +1386,7 @@ function HomeSide({ transactions, selectedMonthKey, setActiveMenu }) {
   );
 }
 
-function HomeGoalsCouple({ transactions, selectedMonthKey, setActiveMenu, activeMode, coupleSpace, coupleReady }) {
+function HomeGoalsCouple({ transactions, selectedMonthKey, setActiveMenu }) {
   const allGoals = transactions.filter((item) => item.type === "meta");
   const goals = allGoals.slice(0, 3);
   const monthGoals = allGoals.filter((item) => String(item.date || "").slice(0, 7) === selectedMonthKey);
@@ -1404,23 +1404,18 @@ function HomeGoalsCouple({ transactions, selectedMonthKey, setActiveMenu, active
         <div className="panel-head"><div><span className="eyebrow">Dinheiro separado</span><h2>Metas</h2></div><button type="button" className="text-action" onClick={() => setActiveMenu("Planejamento")}>Ver metas</button></div>
         {goals.length ? <ul>{goals.map((item) => <li key={item._id}><Target size={18} aria-hidden="true" /><span>{item.description}</span><strong>{money(item.amount)}</strong></li>)}</ul> : <p className="home-empty">Nenhuma meta ainda. Crie uma no Planejamento.</p>}
       </article>
-      <article className="panel home-couple">
-        <div className="panel-head"><div><span className="eyebrow">Espaço do casal</span><h2>{coupleReady ? "Casal ativo" : coupleSpace ? "Convite pendente" : "Modo casal"}</h2></div></div>
-        <p className="home-empty">{coupleReady ? (activeMode === "couple" ? "Você está vendo o espaço compartilhado." : "O espaço compartilhado está pronto para usar.") : coupleSpace ? "Aguardando a outra pessoa aceitar o convite." : "Organize as contas a dois, cada um com a sua parte."}</p>
-        <button type="button" className="text-action" onClick={() => setActiveMenu("Casal")}><HeartHandshake size={16} aria-hidden="true" />{coupleReady ? "Abrir espaço do casal" : coupleSpace ? "Ver convite" : "Conhecer o modo casal"}</button>
-      </article>
     </section>
   );
 }
 
-function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode, coupleSpace, coupleReady }) {
+function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode }) {
   const hasNegativeFreeBalance = hasData && summary.free < 0;
   return (
     <>
       <HomeHero transactions={transactions} />
       <Suspense fallback={<section className="panel recent-panel" aria-busy="true"><div className="skeleton-row" aria-hidden="true" /></section>}><RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} /></Suspense>
       <HomeSide transactions={transactions} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
-      <HomeGoalsCouple selectedMonthKey={selectedMonthKey} transactions={transactions} setActiveMenu={setActiveMenu} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} />
+      <HomeGoalsCouple selectedMonthKey={selectedMonthKey} transactions={transactions} setActiveMenu={setActiveMenu} />
       <section className="stats-grid">
         <StatCard title="Saldo atual" value={hasData ? money(summary.balance) : "Aguardando dados"} text="Contas cadastradas no espaço atual" tone={hasData && summary.balance < 0 ? "red" : "cyan"} />
         <StatCard title="Vale-refeição" value={hasData ? money(summary.mealBalance) : "Aguardando dados"} text="Uso exclusivo em alimentação" tone="green" />
@@ -1761,7 +1756,8 @@ function MonthlyOverview({ transactions, selectedMonthKey }) {
     const next = chartPoints[index + 1];
     return `${path} Q ${point.x} ${point.y} ${(point.x + next.x) / 2} ${(point.y + next.y) / 2}`;
   }, "");
-  const areaPath = `${linePath} L 288 122 L 32 122 Z`;
+  const zeroY = 112 - ((0 - min) / range) * 88;
+  const areaPath = `${linePath} L 288 ${min < 0 ? zeroY : 122} L 32 ${min < 0 ? zeroY : 122} Z`;
   const currentValue = points.at(-1)?.value || 0;
   const periodLabels = { 1: "Mês selecionado", 3: "Últimos 3 meses", 6: "Últimos 6 meses", 12: "Último ano" };
 
@@ -1775,15 +1771,14 @@ function MonthlyOverview({ transactions, selectedMonthKey }) {
         <div className="balance-chart">
           <span className="chart-current">{money(currentValue)}</span>
           <svg viewBox="0 0 300 145" role="img" aria-label={`Evolução financeira: ${periodLabels[period].toLowerCase()}`}>
-            <defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#36b979" stopOpacity=".28" /><stop offset="1" stopColor="#36b979" stopOpacity="0" /></linearGradient></defs>
+            <defs><clipPath id="chartUp"><rect x="0" y="0" width="300" height={min >= 0 ? 145 : max <= 0 ? 0 : zeroY} /></clipPath><clipPath id="chartDown"><rect x="0" y={min >= 0 ? 145 : max <= 0 ? 0 : zeroY} width="300" height="145" /></clipPath></defs>
             {[24, 68, 112].map((y) => <line key={y} x1="28" y1={y} x2="290" y2={y} className="chart-grid-line" />)}
             <text x="2" y="28" className="chart-value-label">{compactMoney(max)}</text>
             <text x="2" y="72" className="chart-value-label">{compactMoney((max + min) / 2)}</text>
             <text x="2" y="116" className="chart-value-label">{compactMoney(min)}</text>
             <line x1="28" y1="122" x2="290" y2="122" className="chart-axis" />
-            <path d={areaPath} fill="url(#chartFill)" />
-            <path d={linePath} className="chart-line" />
-            {chartPoints.map((point, index) => <circle key={points[index].key} cx={point.x} cy={point.y} r={index === chartPoints.length - 1 ? "4.6" : "3.4"} className={index === chartPoints.length - 1 ? "chart-point chart-point-current" : "chart-point"} />)}
+            {[["up", "chartUp"], ["down", "chartDown"]].map(([tone, clip]) => <g key={tone} clipPath={`url(#${clip})`} className={`chart-${tone}`}><path d={areaPath} className="chart-area" /><path d={linePath} className="chart-line" /></g>)}
+            {chartPoints.map((point, index) => <circle key={points[index].key} cx={point.x} cy={point.y} r={index === chartPoints.length - 1 ? "4.6" : "3.4"} className={`${index === chartPoints.length - 1 ? "chart-point chart-point-current" : "chart-point"} ${points[index].value < 0 || (max <= 0 && min < 0) ? "chart-down" : "chart-up"}`} />)}
             {points.map((item, index) => <text key={item.key} x={32 + index * (256 / Math.max(points.length - 1, 1))} y="139" textAnchor="middle" className="chart-month-label">{item.label}</text>)}
           </svg>
         </div>

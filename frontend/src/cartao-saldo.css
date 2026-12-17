@@ -38,3 +38,10 @@ html body #root .values-hidden .saldo-card [data-money]:not(#_){filter:none!impo
 html body #root .main-content .stats-grid .stat-card:not(#_){border-width:2px!important;border-style:solid!important}
 html body #root .main-content .stats-grid .stat-card:is(.cyan,.green,.blue):not(#_){border-color:#1FA85A!important}
 html body #root .main-content .stats-grid .stat-card:is(.yellow,.spent,.red):not(#_){border-color:#D93B30!important}
+/* Evolução financeira: verde acima do zero, vermelho abaixo (linha, área e bolinhas) */
+html body #root .monthly-overview .chart-up .chart-line:not(#_){stroke:#1FA85A!important}
+html body #root .monthly-overview .chart-down .chart-line:not(#_){stroke:#D93B30!important}
+html body #root .monthly-overview .chart-up .chart-area:not(#_){fill:#1FA85A!important;fill-opacity:.2!important;stroke:none!important}
+html body #root .monthly-overview .chart-down .chart-area:not(#_){fill:#D93B30!important;fill-opacity:.2!important;stroke:none!important}
+html body #root .monthly-overview .chart-point.chart-up:not(#_){fill:#1FA85A!important;stroke:#fff!important}
+html body #root .monthly-overview .chart-point.chart-down:not(#_){fill:#D93B30!important;stroke:#fff!important}

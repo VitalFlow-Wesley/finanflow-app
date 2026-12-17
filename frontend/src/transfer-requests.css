@@ -43,3 +43,8 @@ html body .tr-screen:not(#_) button.transfer-submit:disabled{opacity:1!important
 html body .tr-screen:not(#_) button.tr-choice-card .tr-choice-text small{font-weight:500;font-size:.88rem;line-height:1.35;margin-top:3px;color:#4b5570!important}
 html body .tr-screen:not(#_) button.tr-choice-card .tr-choice-text strong{font-weight:800;font-size:1.08rem}
 html body .tr-screen:not(#_) button.tr-choice-card{padding:18px 16px}
+/* Pedido do Wesley: ações positivas (Aceitar / Confirmar / Enviar pedido ativo) em verde vivo */
+html body .tr-screen:not(#_) button.tr-primary,html body .tr-screen:not(#_) button.transfer-submit:not(:disabled){background:#16A34A!important;color:#fff!important;border:0!important}
+html body .tr-screen:not(#_) button.tr-primary:hover:not(:disabled),html body .tr-screen:not(#_) button.transfer-submit:hover:not(:disabled){background:#12893f!important}
+html body .tr-screen:not(#_) button.transfer-submit.tr-new:not(:disabled){background:#0F1B4D!important;color:#F8F5EC!important}
+html body .tr-screen:not(#_) button.transfer-submit.tr-new:hover:not(:disabled){background:#1B2A6B!important}

@@ -22,7 +22,8 @@ const shiftMonth = (key, delta) => { const [y, m] = key.split("-").map(Number); 
 const monthName = (key) => new Date(`${key}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 
-export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true }) {
+export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false }) {
+  const hide = (text) => (hideValues ? "••••" : text);
   const savedCreate = useSaved("account-create");
   const savedEdit = useSaved("account-edit");
   const cardRefs = useRef(new Map());
@@ -177,7 +178,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             <strong>{account.name}{String(account._id) === primaryId && !account.archived && <em className="multi-primary-badge"> ★ Principal</em>}</strong>
             <small>{account.archived ? "Arquivada" : `${kindLabel(account.kind)} · ${account.ownerName || "Individual"}`}</small>
           </span>
-          <strong className={`multi-account-amount${current < 0 ? " negative" : ""}`} data-money>{money(current)}</strong>
+          <strong className={`multi-account-amount${current < 0 ? " negative" : ""}`} data-money>{hide(money(current))}</strong>
           {open ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
         </button>
         {open && renderDetail(account)}
@@ -196,14 +197,14 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         <div className="multi-account-hero">
           <div>
             <small>Saldo disponível{account.archived ? " (conta arquivada)" : ""}</small>
-            <strong data-money>{money(current)}</strong>
-            <small>Saldo inicial <span data-money>{money(account.balance)}</span></small>
+            <strong data-money>{hide(money(current))}</strong>
+            <small>Saldo inicial <span data-money>{hide(money(account.balance))}</span></small>
           </div>
           <button type="button" className="multi-link" aria-expanded={statementOpen} onClick={() => setStatementOpen((open) => !open)}>Ver Extrato <ChevronRight size={16} aria-hidden="true" /></button>
         </div>
         {statementOpen && (statement.length ? (
           <ul className="multi-statement" aria-label="Extrato da conta">
-            {statement.map((item) => <li key={item._id}><span>{String(item.date || "").slice(0, 10).split("-").reverse().join("/")}</span><strong>{item.description}</strong><em data-money>{(item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? "+" : "-"}{money(item.amount)}</em></li>)}
+            {statement.map((item) => <li key={item._id}><span>{String(item.date || "").slice(0, 10).split("-").reverse().join("/")}</span><strong>{item.description}</strong><em data-money>{(item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? "+" : "-"}{hide(money(item.amount))}</em></li>)}
           </ul>
         ) : <p className="multi-account-note">Nenhum lançamento nesta conta.</p>)}
         <div className="multi-account-tiles">
@@ -219,7 +220,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         <h3>Análise de {monthName(month)}</h3>
         <div className="multi-analysis">
           <small>{spent > 0 ? "Total gasto neste mês" : "Sem gastos neste mês"}</small>
-          <strong data-money>{money(spent)}</strong>
+          <strong data-money>{hide(money(spent))}</strong>
           <button type="button" className="multi-link" onClick={() => setMonth(shiftMonth(month, -1))}>Acesse para analisar períodos anteriores. <ChevronRight size={16} aria-hidden="true" /></button>
           {month !== currentMonth() && <button type="button" className="multi-link" onClick={() => setMonth(currentMonth())}>Voltar ao mês atual</button>}
         </div>
@@ -295,7 +296,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         {requestsOpen && <Suspense fallback={null}><TransferRequests api={api} accounts={accounts} setMessage={setMessage} onChanged={async () => { await reload(); await loadPendingRequests(); }} onClose={() => { setRequestsOpen(false); loadPendingRequests(); }} /></Suspense>}
         <div className="multi-accounts-total">
           <span>Saldo total</span>
-          <strong data-money>{money(balances.total)}</strong>
+          <strong data-money>{hide(money(balances.total))}</strong>
           <small>{active.length} de {MAX_ACCOUNTS} contas ativas. O total soma todas as contas, inclusive as arquivadas.</small>
         </div>
         {creating && (

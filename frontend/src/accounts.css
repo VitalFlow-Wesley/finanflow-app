@@ -52,5 +52,3 @@ html body #root .multi-analysis strong { color: #173a31 !important; font-size: 1
 .account-select-note { display: grid; gap: 4px; }
 .account-select-note small { color: var(--muted, #64746b); }
 
-/* Ocultar valores (olhinho do app) */
-.values-hidden .multi-accounts [data-money] { color: transparent !important; text-shadow: 0 0 8px #285143 !important; user-select: none; }

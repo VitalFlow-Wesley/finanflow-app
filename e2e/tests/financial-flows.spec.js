@@ -406,3 +406,23 @@ test("posso comprar: analisa no aparelho, explica o impacto e não envia nem blo
  await expect(painel.getByRole("button",{name:"Analisar compra"})).toBeEnabled();
  expect(escritas).toEqual([]);
 });
+
+test("olho de esconder valores: um estado só, vale para o cartão do Início e para a aba Contas (••••)",async({page,context},info)=>{
+ test.setTimeout(90000);
+ const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ expect((await call(page.request,`/api/spaces/${fixture.spaceId}/transactions`,transaction({type:"receita",description:"Olho fixture",amount:200,status:"pago"}))).status).toBe(201);
+ await page.goto("/");
+ const card=page.locator(".saldo-card");
+ await expect(card.locator(".saldo-value")).toContainText("R$");
+ await page.getByRole("button",{name:"Ocultar valores"}).click();
+ for(const alvo of [card.locator(".saldo-value"),card.locator(".saldo-split strong").first(),card.locator(".saldo-split strong").last()])await expect(alvo).toHaveText("••••");
+ await nav(page,"Contas");
+ await expect(page.locator(".multi-accounts-total strong")).toHaveText("••••");
+ await expect(page.locator(".multi-account-amount").first()).toHaveText("••••");
+ await expect(page.locator(".multi-accounts")).not.toContainText("R$");
+ await page.reload();
+ await page.getByRole("button",{name:"Mostrar valores"}).click();
+ await nav(page,"Contas");
+ await expect(page.locator(".multi-accounts-total strong")).toContainText("R$");
+ await expect(page.locator(".multi-account-amount").first()).toContainText("R$");
+});

@@ -42,6 +42,7 @@ const VoiceEntry = lazy(() => import("./VoiceEntry.jsx"));
 const MfaPanel = lazy(() => import("./MfaPanel.jsx"));
 const ACTIVE_MODE_KEY = "finanflow_active_mode";
 const HIDE_VALUES_KEY = "finanflow_hide_values";
+const MASK = "••••";
 const transactionCategories = {
   receita: ["Salário", "Renda extra", "Benefícios", "Investimentos", "Reembolso", "Presente", "Outras receitas"],
   despesa: ["Alimentação", "Moradia", "Transporte", "Saúde", "Educação", "Lazer", "Assinaturas", "Compras", "Serviços", "Impostos", "Pets", "Família", "Outras despesas"],
@@ -1013,7 +1014,7 @@ export default function App() {
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady}  />}
         {activeMenu === "Lançamentos" && <Lancamentos cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
-          ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
+          ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts hideValues={hideValues} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}
         {activeMenu === "Planejamento" && debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => openDebtPlan(false)}><DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly /></PlanningGuard>}
         {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
@@ -1309,15 +1310,15 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
       <div className={`balance-focus ${hasNegativeBalance ? "negative" : ""}`}>
         <div className="saldo-card">
           <div className="saldo-label"><span>Saldo total</span><button type="button" className="saldo-eye" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={14} /> : <Eye size={14} />}</button></div>
-          <strong className={`saldo-value${hasData ? "" : " no-data"}`} data-money>{!hasData ? "Aguardando dados" : summary.balance < 0 ? <><span aria-hidden="true">−</span>{money(Math.abs(summary.balance))}</> : money(summary.balance)}</strong>
+          <strong className={`saldo-value${hasData ? "" : " no-data"}`} data-money>{!hasData ? "Aguardando dados" : hideValues ? MASK : summary.balance < 0 ? <><span aria-hidden="true">−</span>{money(Math.abs(summary.balance))}</> : money(summary.balance)}</strong>
           {hasNegativeBalance && <small className="saldo-warn">Atenção: o saldo está negativo.</small>}
           {(monthPct !== null || balanceView) && <div className="saldo-trend">
-            {monthPct !== null && <span className="saldo-pct" data-money>{monthPct < 0 ? "−" : "+"} {Math.abs(monthPct).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% este mês <TrendingUp size={14} aria-hidden="true" /></span>}
+            {monthPct !== null && <span className="saldo-pct" data-money>{hideValues ? MASK : <>{monthPct < 0 ? "−" : "+"} {Math.abs(monthPct).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% este mês</>} <TrendingUp size={14} aria-hidden="true" /></span>}
             {balanceView && <button type="button" className="balance-view-toggle" onClick={() => onBalanceView(balanceView === "total" ? "principal" : "total")}>{balanceView === "total" ? "Principal" : "Total"}</button>}
           </div>}
           {activeMenu === "Início" && <div className="saldo-split">
-            <div className="saldo-item income"><span className="saldo-arrow" aria-hidden="true"><ArrowUp size={22} /></span><span>Receitas<strong data-money>{hasData ? money(monthIncome) : "—"}</strong></span></div>
-            <div className="saldo-item expense"><span className="saldo-arrow" aria-hidden="true"><ArrowDown size={22} /></span><span>Despesas<strong data-money>{hasData ? money(monthExpense) : "—"}</strong></span></div>
+            <div className="saldo-item income"><span className="saldo-arrow" aria-hidden="true"><ArrowUp size={22} /></span><span>Receitas<strong data-money>{hasData ? (hideValues ? MASK : money(monthIncome)) : "—"}</strong></span></div>
+            <div className="saldo-item expense"><span className="saldo-arrow" aria-hidden="true"><ArrowDown size={22} /></span><span>Despesas<strong data-money>{hasData ? (hideValues ? MASK : money(monthExpense)) : "—"}</strong></span></div>
           </div>}
         </div>
       </div>

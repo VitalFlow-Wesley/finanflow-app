@@ -25,7 +25,6 @@ html body #root .hero .balance-focus .saldo-arrow:not(#_){display:grid;place-ite
 html body #root .hero .balance-focus .saldo-item.income:not(#_){--saldo-tone:rgba(76,175,80,.38);--saldo-ring:rgba(150,230,120,.6);--saldo-glow:rgba(120,220,100,.35);--saldo-arrow:#D8F5A8}
 html body #root .hero .balance-focus .saldo-item.expense:not(#_){--saldo-tone:rgba(211,84,76,.38);--saldo-ring:rgba(255,140,130,.55);--saldo-glow:rgba(255,110,100,.3);--saldo-arrow:#FFB0A6}
 html body #root .hero .balance-focus .saldo-arrow svg:not(#_){color:inherit!important;stroke:currentColor!important}
-.values-hidden .saldo-card [data-money]{color:transparent!important;text-shadow:0 0 10px #F6EAD6!important;user-select:none}
 @media(min-width:900px){html body #root .hero .balance-focus>.saldo-card:not(#_){max-width:640px;margin:0!important;justify-self:start;padding:26px 28px 24px}html body #root .hero .balance-focus .saldo-value:not(#_){font-size:3rem!important}}
 /* Movimentações / Lançamentos recentes: bloco próprio, com limite visual claro do resto da tela */
 html body #root .main-content .recent-panel:not(#_){margin-top:22px!important;padding:16px 16px 14px!important;background:#fff!important;border:1.5px solid #D9CFA8!important;border-top:4px solid #C9A24A!important;border-radius:20px!important;box-shadow:0 10px 24px rgba(15,27,77,.10)!important}
@@ -34,3 +33,4 @@ html body #root .main-content .recent-panel .recent-item:not(#_){border-bottom:1
 html body #root .main-content .recent-panel .recent-item:last-of-type:not(#_){border-bottom:0!important}
 html body #root .main-content .recent-panel .recent-summary:not(#_){margin-top:8px!important;border-top:1.5px dashed #D9CFA8!important}
 html body #root .hero.hero-home:not(#_),html body #root .hero.hero-home .balance-focus:not(#_){overflow:visible!important}
+html body #root .values-hidden .saldo-card [data-money]:not(#_){filter:none!important;user-select:none}

@@ -127,27 +127,32 @@ test("conta arquivada não recebe lançamentos novos e sempre sobra uma ativa", 
   assert.equal(reactivated.status, 200, JSON.stringify(reactivated.body));
 });
 
-test("excluir exige o nome da conta, copia tudo para a auditoria antes e apaga os lançamentos dela", async () => {
+test("excluir só vale para conta vazia (exige o nome); com lançamentos o servidor recusa e nada some", async () => {
   const accounts = await accountsOf(alice, aliceSpace);
   const nubank = accounts.find((account) => account.name === "Nubank");
   deletedNubankId = nubank._id;
   const path = `/api/spaces/${aliceSpace}/accounts/${nubank._id}`;
   await request(path, alice.cookie, { archived: false }, "PUT");
   await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie, tx({ accountId: nubank._id, description: "Vai sumir", requestId: "mc-delete" }));
-  assert.equal((await request(path, alice.cookie, {}, "DELETE")).status, 400);
-  assert.equal((await request(path, alice.cookie, { confirmName: "Outra conta" }, "DELETE")).status, 400);
-  assert.equal((await accountsOf(alice, aliceSpace)).some((account) => account.name === "Nubank"), true, "nada pode ser apagado sem confirmação");
-  const removed = await request(path, alice.cookie, { confirmName: "nubank" }, "DELETE");
+  const withTx = await request(path, alice.cookie, { confirmName: "Nubank" }, "DELETE");
+  assert.equal(withTx.status, 409, JSON.stringify(withTx.body));
+  assert.match(withTx.body.message, /arquive ou mescle/);
+  assert.equal((await accountsOf(alice, aliceSpace)).some((account) => account.name === "Nubank"), true, "conta com lançamentos não pode ser apagada");
+  assert.equal(await db.collection("transactions").countDocuments({ accountId: new mongoose.Types.ObjectId(nubank._id) }) >= 1, true);
+  // Conta vazia: exige o nome e some sem levar nada junto.
+  const empty = (await createAccount(alice, aliceSpace, { name: "Vazia" })).body.account;
+  const emptyPath = `/api/spaces/${aliceSpace}/accounts/${empty._id}`;
+  assert.equal((await request(emptyPath, alice.cookie, {}, "DELETE")).status, 400);
+  assert.equal((await request(emptyPath, alice.cookie, { confirmName: "Outra conta" }, "DELETE")).status, 400);
+  const removed = await request(emptyPath, alice.cookie, { confirmName: "vazia" }, "DELETE");
   assert.equal(removed.status, 200, JSON.stringify(removed.body));
-  assert.ok(removed.body.removedTransactions >= 1);
-  assert.equal((await accountsOf(alice, aliceSpace)).some((account) => account.name === "Nubank"), false);
-  const leftover = await db.collection("transactions").countDocuments({ accountId: new mongoose.Types.ObjectId(nubank._id) });
-  assert.equal(leftover, 0);
-  const audit = await db.collection("auditlogs").findOne({ entityType: "account", action: "delete", entityId: String(nubank._id) });
-  assert.ok(audit, "a exclusão precisa ficar na auditoria");
-  assert.equal(audit.before.account.name, "Nubank");
-  assert.ok(audit.before.transactions.length >= 1);
-  assert.ok(audit.before.transactions.some((item) => item.description === "Vai sumir"));
+  assert.equal(removed.body.removedTransactions, 0);
+  // Simula uma exclusão ANTIGA (de antes desta regra) para manter a restauração coberta.
+  const account = await db.collection("accounts").findOne({ _id: new mongoose.Types.ObjectId(nubank._id) });
+  const rows = await db.collection("transactions").find({ accountId: account._id }).toArray();
+  await db.collection("auditlogs").insertOne({ spaceId: account.spaceId, userId: new mongoose.Types.ObjectId(alice._id || alice.id), userName: "alice", action: "delete", entityType: "account", entityId: String(account._id), summary: "Conta excluída: Nubank (legado)", before: { account, transactions: rows }, createdAt: new Date(), updatedAt: new Date() });
+  await db.collection("transactions").deleteMany({ accountId: account._id });
+  await db.collection("accounts").deleteOne({ _id: account._id });
 });
 
 const deletedPath = () => `/api/spaces/${aliceSpace}/accounts/deleted`;

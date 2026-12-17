@@ -5,7 +5,8 @@ import { InputError, requiredText, optionalText, moneyValue } from "./validation
 
 export const MULTI_ACCOUNT_FLAG = "multiconta";
 export const MAX_ACCOUNTS_PER_PERSON = 6;
-const DEFAULT_ACCOUNT_NAMES = ["Conta principal", "Conta conjunta"];
+export const ACCOUNT_KINDS = ["corrente", "poupanca", "cartao", "investimento", "dinheiro", "outro"];
+export const ACCOUNT_ICONS = ["banco", "carteira", "cartao", "cofre", "moeda", "grafico"];
 
 export class ConflictError extends InputError {
   constructor(message) {
@@ -55,6 +56,18 @@ export function parseAccountInput(body, user = {}, { partial = false } = {}) {
   } else if (body.balance !== undefined) {
     result.balance = parseBalance(body.balance);
   }
+  if (body.kind !== undefined) {
+    if (!ACCOUNT_KINDS.includes(body.kind)) throw new InputError("Tipo de conta inválido.");
+    result.kind = body.kind;
+  }
+  if (body.color !== undefined) {
+    if (body.color !== "" && !/^#[0-9a-fA-F]{6}$/.test(String(body.color))) throw new InputError("Cor inválida. Use o formato #RRGGBB.");
+    result.color = String(body.color).toUpperCase();
+  }
+  if (body.icon !== undefined) {
+    if (body.icon !== "" && !ACCOUNT_ICONS.includes(body.icon)) throw new InputError("Ícone inválido.");
+    result.icon = body.icon;
+  }
   if (partial && body.archived !== undefined) {
     if (typeof body.archived !== "boolean") throw new InputError("Arquivada deve ser verdadeiro ou falso.");
     result.archived = body.archived;
@@ -81,17 +94,31 @@ export function assertCanUpdate({ account, patch, accounts }) {
   const willBeActive = patch.archived === undefined ? !account.archived : !patch.archived;
   if (willBeActive && (patch.name !== undefined || becomesActive)) {
     const name = patch.name ?? account.name;
-    if (otherActive.some((item) => normalizeName(item.name) === normalizeName(name))) throw new ConflictError("Já existe uma conta com esse nome.");
+    if (otherActive.some((item) => normalizeName(item.name) === normalizeName(name))) throw new ConflictError("Já existe uma conta com esse nome. Se ela estiver vazia, exclua-a ou mescle uma na outra.");
   }
 }
 
-export function assertCanDelete({ account, accounts, confirmName }) {
+// Excluir só vale para conta VAZIA: sem lançamentos (nem como origem/destino de transferência) e sem saldo
+// inicial. Com movimento, o caminho é arquivar ou mesclar, assim nenhum lançamento some e o total não muda.
+export function assertCanDelete({ account, accounts, confirmName, transactionCount = 0 }) {
   const others = (accounts || []).filter((item) => !sameId(item._id, account._id));
   if (others.length === 0) throw new ConflictError("Não é possível excluir a única conta.");
   if (!account.archived && activeOf(others).length === 0) throw new ConflictError("Mantenha pelo menos uma conta ativa. Reative ou crie outra antes de excluir esta.");
+  if (transactionCount > 0) throw new ConflictError(`Esta conta tem ${transactionCount} lançamento${transactionCount === 1 ? "" : "s"}. Só é possível excluir conta vazia: arquive ou mescle com outra conta.`);
+  if (Math.round(Number(account.balance || 0) * 100) !== 0) throw new ConflictError("Esta conta tem saldo inicial. Zere o saldo ou mescle com outra conta antes de excluir.");
+  if (account.isPrimary) throw new ConflictError("Esta é a conta principal. Defina outra conta como principal antes de excluir.");
   if (typeof confirmName !== "string" || normalizeName(confirmName) !== normalizeName(account.name)) {
     throw new InputError("Digite o nome da conta para confirmar a exclusão.");
   }
+}
+
+// Mesclar: move tudo da origem para o destino. Não perde lançamento e o saldo total fica igual.
+export function assertCanMerge({ from, to, accounts }) {
+  if (!from || !to) throw new InputError("Escolha a conta de origem e a de destino.");
+  if (sameId(from._id, to._id)) throw new ConflictError("Origem e destino precisam ser contas diferentes.");
+  if (to.archived) throw new ConflictError("A conta de destino está arquivada. Reative-a ou escolha outra.");
+  const remainingActive = activeOf((accounts || []).filter((item) => !sameId(item._id, from._id)));
+  if (!remainingActive.length) throw new ConflictError("Mantenha pelo menos uma conta ativa.");
 }
 
 // Escolhe a conta de um lançamento. `currentAccountId` permite editar um lançamento que já está
@@ -106,8 +133,8 @@ export function chooseAccountForTransaction({ requestedId, currentAccountId, acc
     return match;
   }
   const active = activeOf(list);
-  if (active.length === 0) throw new InputError("Nenhuma conta ativa neste espaço.");
-  return active.find((account) => DEFAULT_ACCOUNT_NAMES.includes(account.name)) ?? active[0];
+  if (active.length === 0) throw new InputError("Crie uma conta em Contas (com o nome do seu banco) antes de lançar.");
+  return active.find((account) => account.isPrimary) ?? active[0];
 }
 
 // Cópia gravada na auditoria ANTES de apagar, para a conta poder ser restaurada depois.

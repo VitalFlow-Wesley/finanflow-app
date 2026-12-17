@@ -1551,6 +1551,7 @@ function Lancamentos({ cancelRecurrence = () => {}, voiceOn = false, autoVoice, 
           {isInstallment && !txForm.editScope && <div className="installment-preview"><ReceiptText size={18} /><span><strong>{txForm.installmentCount}x de {money(Number(txForm.amount || 0))}</strong><small>Total: {money(Number(txForm.amount || 0) * Number(txForm.installmentCount || 1))}. Ao salvar, as parcelas serão atualizadas nos próximos meses.</small></span></div>}
           {multiAccount && txForm.fundingSource !== "meal" ? (
             <div className="account-select-note">
+              {!accounts.some((account) => !account.archived) && <small className="field-error" role="alert">Crie uma conta em Contas (com o nome do seu banco) antes de lançar.</small>}
               <label>Conta
                 <select value={txForm.accountId || defaultAccountId(accounts)} onChange={(e) => setTxForm({ ...txForm, accountId: e.target.value })}>
                   {accountOptions(accounts, txForm.accountId).map((option) => <option key={option.id} value={option.id}>{option.name}{option.archived ? " (arquivada)" : ""}</option>)}

@@ -118,12 +118,11 @@ test("nunca exclui a única conta nem a última conta ativa", () => {
   assert.doesNotThrow(() => assertCanDelete({ account: onlyActive[1], accounts: onlyActive, confirmName: "Velha" }));
 });
 
-test("sem conta informada, o lançamento vai para a conta principal ativa", () => {
-  const list = [acc("2", "Nubank"), acc("1", "Conta principal")];
-  assert.equal(chooseAccountForTransaction({ accounts: list })._id, "1");
-  assert.equal(chooseAccountForTransaction({ accounts: [acc("2", "Nubank"), acc("3", "Conta conjunta")] })._id, "3");
-  assert.equal(chooseAccountForTransaction({ accounts: [acc("2", "Nubank"), acc("3", "Santander")] })._id, "2");
-  assert.equal(chooseAccountForTransaction({ accounts: [acc("1", "Conta principal", { archived: true }), acc("2", "Nubank")] })._id, "2");
+test("sem conta informada, o lançamento vai para a conta marcada como principal; sem marca, a primeira ativa (o nome não importa)", () => {
+  assert.equal(chooseAccountForTransaction({ accounts: [acc("2", "Nubank"), acc("1", "Conta principal")] })._id, "2");
+  assert.equal(chooseAccountForTransaction({ accounts: [acc("2", "Nubank"), acc("1", "Banco PAN", { isPrimary: true })] })._id, "1");
+  assert.equal(chooseAccountForTransaction({ accounts: [acc("1", "PAN", { isPrimary: true, archived: true }), acc("2", "Nubank")] })._id, "2");
+  assert.throws(() => chooseAccountForTransaction({ accounts: [] }), /Crie uma conta/);
 });
 
 test("com conta informada, ela precisa existir no espaço e estar ativa", () => {

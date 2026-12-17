@@ -98,11 +98,11 @@ import { defaultAccountId, accountOptions } from "./account-balances.js";
 
 const acct = (id, name, extra = {}) => ({ _id: id, name, balance: 0, archived: false, ...extra });
 
-test("a conta padrão é a principal ativa; sem ela, a primeira ativa (mesma regra do backend)", () => {
-  assert.equal(defaultAccountId([acct("2", "Nubank"), acct("1", "Conta principal")]), "1");
-  assert.equal(defaultAccountId([acct("2", "Nubank"), acct("3", "Conta conjunta")]), "3");
-  assert.equal(defaultAccountId([acct("2", "Nubank"), acct("3", "Santander")]), "2");
-  assert.equal(defaultAccountId([acct("1", "Conta principal", { archived: true }), acct("2", "Nubank")]), "2");
+test("a conta padrão é a marcada como principal; sem marca, a primeira ativa (mesma regra do backend)", () => {
+  assert.equal(defaultAccountId([acct("2", "Nubank"), acct("1", "Conta principal")]), "2");
+  assert.equal(defaultAccountId([acct("2", "Nubank"), acct("3", "Santander", { isPrimary: true })]), "3");
+  assert.equal(defaultAccountId([acct("1", "Nubank", { isPrimary: true, archived: true }), acct("2", "Santander")]), "2");
+  assert.equal(defaultAccountId([]), "");
 });
 
 test("sem contas ativas não há conta padrão", () => {

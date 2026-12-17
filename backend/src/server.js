@@ -21,7 +21,7 @@ import { DebtPlan, registerDebtPlanRoutes } from "./debt-plan.js";
 import { registerAssistantRoutes } from "./assistant-routes.js";
 import { registerAssistantKeyRoutes } from "./assistant-key-routes.js";
 import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
-import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
+import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, assertCanMerge, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
 
 dotenv.config();
 
@@ -182,6 +182,11 @@ const accountSchema = new mongoose.Schema(
     archived: { type: Boolean, default: false },
     // Contas criadas pelo recurso Multiconta: o modo antigo nunca as junta nem as apaga.
     userCreated: { type: Boolean, default: false },
+    // Gerenciar contas: tipo, aparência e qual é a principal (a padrão para lançamentos novos).
+    kind: { type: String, enum: ["corrente", "poupanca", "cartao", "investimento", "dinheiro", "outro"], default: "corrente" },
+    color: { type: String, default: "", maxlength: 7 },
+    icon: { type: String, default: "", maxlength: 20 },
+    isPrimary: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
@@ -581,13 +586,22 @@ async function ensureBaseAccounts(spaceId, ownerName = "Individual") {
     error.status = 404;
     throw error;
   }
-  let accounts = await Account.find({ spaceId }).sort({ createdAt: 1 });
-  if (!accounts.length) {
-    accounts = [await Account.create({ spaceId, name: space.type === "couple" ? "Conta conjunta" : "Conta principal", ownerName: space.type === "couple" ? "Casal" : ownerName, balance: 0 })];
+  // Sem "Conta principal" forçada: com a Multiconta ligada o sistema não cria conta nenhuma; a pessoa cria
+  // as contas com o nome do banco e escolhe a principal (só a conta padrão ao lançar).
+  const accounts = await Account.find({ spaceId }).sort({ createdAt: 1 });
+  if (!accounts.length) return accounts;
+  // Migração de quem já tinha a conta automática: ela vira uma conta comum (renomeável, arquivável e
+  // mesclável) e continua sendo a padrão até a pessoa escolher outra. Só marca; nada é renomeado nem movido.
+  if (!accounts.some((account) => account.isPrimary)) {
+    let current;
+    try { current = chooseAccountForTransaction({ accounts }); } catch { current = undefined; }
+    if (current) {
+      await Account.updateOne({ _id: current._id }, { $set: { isPrimary: true } });
+      current.isPrimary = true;
+    }
   }
-  let target;
-  try { target = chooseAccountForTransaction({ accounts }); } catch { target = accounts[0]; }
-  await Transaction.updateMany({ spaceId, accountId: null }, { $set: { accountId: target._id } });
+  const fallback = accounts.find((account) => account.isPrimary && !account.archived) ?? accounts.find((account) => !account.archived) ?? accounts[0];
+  await Transaction.updateMany({ spaceId, accountId: null }, { $set: { accountId: fallback._id } });
   return accounts;
 }
 
@@ -654,7 +668,8 @@ async function extendRecurringTransactions(spaceId) {
 async function createIndividualSpaceForUser(user) {
   const space = await Space.create({ name: `Individual de ${user.name}`, type: "individual", ownerId: user._id });
   await Member.create({ spaceId: space._id, userId: user._id, role: "owner" });
-  await Account.create({ spaceId: space._id, name: "Conta principal", ownerName: user.name, balance: 0 });
+  // Com a Multiconta ligada a pessoa cria as próprias contas; sem ela, o modo antigo mantém a conta automática.
+  if (!(await multiAccountOn(user))) await Account.create({ spaceId: space._id, name: "Conta principal", ownerName: user.name, balance: 0 });
   return space;
 }
 
@@ -1158,18 +1173,68 @@ app.delete("/api/spaces/:spaceId/accounts/:accountId", auth, asyncHandler(async 
     const accounts = await ensureBaseAccounts(writeSpaceId, req.user.name);
     const target = accounts.find((item) => String(item._id) === String(req.params.accountId));
     if (!target) return res.status(404).json({ message: "Conta não encontrada." });
-    assertCanDelete({ account: target, accounts, confirmName: req.body?.confirmName });
-    const transactions = await Transaction.find({ spaceId: writeSpaceId, accountId: target._id }).lean();
+    const transactions = await Transaction.find({ spaceId: writeSpaceId, $or: [{ accountId: target._id }, { toAccountId: target._id }] }).lean();
+    assertCanDelete({ account: target, accounts, confirmName: req.body?.confirmName, transactionCount: transactions.length });
     const { summary, before } = accountDeleteAudit({ account: target.toObject(), transactions });
     // A cópia vai para a auditoria ANTES de apagar qualquer coisa.
     await recordAudit({ spaceId: writeSpaceId, user: req.user, action: "delete", entityType: "account", entityId: target._id, summary, before });
-    await Transaction.deleteMany({ spaceId: writeSpaceId, accountId: target._id });
     await Account.deleteOne({ _id: target._id, spaceId: writeSpaceId });
-    return res.json({ ok: true, removedTransactions: transactions.length });
+    return res.json({ ok: true, removedTransactions: 0 });
   }
   const account = await ensurePrimaryAccount(req.params.spaceId, req.user.name);
   if (String(account._id) !== String(req.params.accountId)) return res.status(404).json({ message: "Conta não encontrada." });
   res.status(409).json({ message: "A conta principal automática não pode ser excluída." });
+}));
+
+// Gerenciar contas: definir a principal (só troca a marca; nada é apagado).
+app.post("/api/spaces/:spaceId/accounts/:accountId/primary", auth, asyncHandler(async (req, res) => {
+  if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+  if (!(await multiAccountOn(req.user))) return res.status(409).json({ message: "O recurso de várias contas está desativado." });
+  const writeSpaceId = await userWriteSpaceId(req.params.spaceId, req.user._id);
+  const accounts = await ensureBaseAccounts(writeSpaceId, req.user.name);
+  const target = accounts.find((item) => String(item._id) === String(req.params.accountId));
+  if (!target) return res.status(404).json({ message: "Conta não encontrada." });
+  if (target.archived) return res.status(409).json({ message: "Reative a conta antes de torná-la a principal." });
+  await Account.updateMany({ spaceId: writeSpaceId, _id: { $ne: target._id } }, { $set: { isPrimary: false } });
+  const updated = await Account.findOneAndUpdate({ _id: target._id, spaceId: writeSpaceId }, { $set: { isPrimary: true } }, { new: true });
+  await recordAudit({ spaceId: writeSpaceId, user: req.user, action: "update", entityType: "account", entityId: updated._id, summary: `Conta principal agora é: ${updated.name}`, after: updated });
+  res.json({ account: updated, accounts: await Account.find({ spaceId: writeSpaceId }).sort({ createdAt: 1 }) });
+}));
+
+// Gerenciar contas: mesclar origem → destino. `dryRun` só conta o que vai mover (para a confirmação).
+app.post("/api/spaces/:spaceId/accounts/merge", auth, asyncHandler(async (req, res) => {
+  if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+  if (!(await multiAccountOn(req.user))) return res.status(409).json({ message: "O recurso de várias contas está desativado." });
+  const writeSpaceId = await userWriteSpaceId(req.params.spaceId, req.user._id);
+  const accounts = await ensureBaseAccounts(writeSpaceId, req.user.name);
+  const from = accounts.find((item) => String(item._id) === String(req.body?.fromAccountId));
+  const to = accounts.find((item) => String(item._id) === String(req.body?.toAccountId));
+  if (!from || !to) return res.status(404).json({ message: "Conta não encontrada neste espaço." });
+  assertCanMerge({ from, to, accounts });
+  const asSource = await Transaction.countDocuments({ spaceId: writeSpaceId, accountId: from._id });
+  const asTarget = await Transaction.countDocuments({ spaceId: writeSpaceId, toAccountId: from._id });
+  const between = await Transaction.countDocuments({ spaceId: writeSpaceId, type: "transferencia", $or: [{ accountId: from._id, toAccountId: to._id }, { accountId: to._id, toAccountId: from._id }] });
+  const moved = await Transaction.countDocuments({ spaceId: writeSpaceId, $or: [{ accountId: from._id }, { toAccountId: from._id }] });
+  const summary = { fromName: from.name, toName: to.name, transactions: moved, asSource, asTarget, transfersBetween: between, fromBalance: from.balance, toBalance: to.balance, resultBalance: Math.round((Number(from.balance || 0) + Number(to.balance || 0)) * 100) / 100 };
+  if (req.body?.dryRun === true) return res.json({ preview: summary });
+  const deleteOrigin = req.body?.deleteOrigin !== false;
+  const useOriginName = req.body?.useOriginName === true;
+  const fromSnapshot = from.toObject(), toSnapshot = to.toObject();
+  let result;
+  await mongoose.connection.transaction(async (session) => {
+    await Transaction.updateMany({ spaceId: writeSpaceId, accountId: from._id }, { $set: { accountId: to._id } }, { session });
+    await Transaction.updateMany({ spaceId: writeSpaceId, toAccountId: from._id }, { $set: { toAccountId: to._id } }, { session });
+    const left = await Transaction.countDocuments({ spaceId: writeSpaceId, $or: [{ accountId: from._id }, { toAccountId: from._id }] }).session(session);
+    if (left) throw new Error("A mesclagem não moveu todos os lançamentos.");
+    const patch = { balance: summary.resultBalance };
+    if (from.isPrimary) patch.isPrimary = true;
+    if (deleteOrigin) await Account.deleteOne({ _id: from._id, spaceId: writeSpaceId }, { session });
+    else await Account.updateOne({ _id: from._id, spaceId: writeSpaceId }, { $set: { balance: 0, archived: true, isPrimary: false } }, { session });
+    if (useOriginName) patch.name = from.name;
+    result = await Account.findOneAndUpdate({ _id: to._id, spaceId: writeSpaceId }, { $set: patch }, { new: true, session, runValidators: true });
+  });
+  await recordAudit({ spaceId: writeSpaceId, user: req.user, action: "update", entityType: "account", entityId: to._id, summary: `Contas mescladas: ${from.name} → ${result.name} (${moved} lançamento${moved === 1 ? "" : "s"})`.slice(0, 180), before: { from: fromSnapshot, to: toSnapshot }, after: result });
+  res.json({ account: result, moved, deletedOrigin: deleteOrigin });
 }));
 
 // Multiconta: contas excluídas recentemente (cópias da auditoria que ainda não foram restauradas).
@@ -1505,7 +1570,7 @@ app.delete("/api/spaces/:spaceId/reset", auth, asyncHandler(async (req, res) => 
   await Account.deleteMany({ spaceId: req.params.spaceId });
   if (space?.type === "couple") {
     await Account.create({ spaceId: req.params.spaceId, name: "Conta conjunta", ownerName: "Casal", balance: 0 });
-  } else {
+  } else if (!(await multiAccountOn(req.user))) {
     await Account.create({ spaceId: req.params.spaceId, name: "Conta principal", ownerName: req.user.name, balance: 0 });
   }
   await recordAudit({ spaceId: req.params.spaceId, user: req.user, action: "reset", entityType: "space", entityId: req.params.spaceId, summary: "Dados financeiros zerados com cópia de segurança", after: { backupId: snapshot._id } });

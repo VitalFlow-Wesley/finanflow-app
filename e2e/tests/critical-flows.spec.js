@@ -239,6 +239,10 @@ test("barra inferior (celular): Início, Lançamentos, Novo, Contas e Configura�
  const box=await bar.boundingBox();const fim=box.y+box.height,altura=page.viewportSize().height;expect(fim).toBeGreaterThan(altura-24);expect(fim).toBeLessThanOrEqual(altura);
  await bar.getByRole("button",{name:"Adicionar novo lançamento"}).click();
  await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
+ // O formulário abre em tela individual, cobre a barra e trava a rolagem do fundo; fechar devolve a navegação.
+ await expect(page.getByRole("dialog",{name:"Novo lançamento"})).toBeVisible();
+ await page.getByRole("button",{name:"Fechar lançamento"}).click();
+ await expect(page.getByRole("dialog",{name:"Novo lançamento"})).toHaveCount(0);
  await bar.getByRole("button",{name:"Configurações",exact:true}).click();
  await expect(bar.getByRole("button",{name:"Configurações",exact:true})).toHaveClass(/active/);
  await bar.getByRole("button",{name:"Início",exact:true}).click();

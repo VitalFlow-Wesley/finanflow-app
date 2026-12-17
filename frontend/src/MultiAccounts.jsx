@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
 import NewAccountForm from "./NewAccountForm.jsx";
+import FormScreen from "./FormScreen.jsx";
 import { ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
 import { isMealTransaction } from "./finance.js";
@@ -223,6 +224,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           {month !== currentMonth() && <button type="button" className="multi-link" onClick={() => setMonth(currentMonth())}>Voltar ao mês atual</button>}
         </div>
         {editing?.id === account._id && (
+          <FormScreen title={`Editar ${account.name}`} onClose={() => setEditing(null)} label="Fechar edição">
           <form className="panel multi-account-form" onSubmit={submitEdit}>
             <label>Nome da conta<input value={editing.name} maxLength={80} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></label>
             <label>Tipo<select value={editing.kind} onChange={(event) => setEditing({ ...editing, kind: event.target.value })}>{KINDS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
@@ -234,8 +236,9 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
               <button type="button" className="ghost-button" onClick={() => setEditing(null)}>Cancelar</button>
             </div>
           </form>
+          </FormScreen>
         )}
-        {deleting?.id === account._id && (own.length > 0 || Number(account.balance || 0) !== 0 || String(account._id) === primaryId ? (
+        {deleting?.id === account._id && <FormScreen title={`Excluir ${account.name}`} onClose={() => setDeleting(null)} label="Fechar exclusão">{(own.length > 0 || Number(account.balance || 0) !== 0 || String(account._id) === primaryId ? (
           <div className="panel multi-account-delete" role="group" aria-label={`Excluir ${account.name}`}>
             <p><strong>Esta conta não pode ser excluída agora.</strong> {own.length > 0 ? `Ela tem ${own.length} lançamento${own.length === 1 ? "" : "s"}.` : Number(account.balance || 0) !== 0 ? "Ela tem saldo inicial." : "Ela é a conta principal."} Só é possível excluir conta vazia, para nunca perder lançamento nem mudar o saldo total. {String(account._id) === primaryId && own.length === 0 ? "Defina outra conta como principal antes." : "Arquive ou mescle com outra conta."}</p>
             <div className="multi-account-form-actions">
@@ -253,11 +256,12 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
               <button type="button" className="ghost-button" onClick={() => setDeleting(null)}>Cancelar</button>
             </div>
           </div>
-        ))}
+        ))}</FormScreen>}
         {merging?.id === account._id && (() => {
           const target = accounts.find((item) => String(item._id) === merging.toId);
           const view = merging.preview;
           return (
+            <FormScreen title={`Mesclar ${account.name}`} onClose={() => setMerging(null)} label="Fechar mesclagem">
             <div className="panel multi-account-merge" role="group" aria-label={`Mesclar ${account.name}`}>
               <p><strong className="multi-merge-title">Mesclar {account.name} em outra conta</strong>Todos os lançamentos e transferências desta conta vão para a conta de destino; os saldos iniciais se somam e o saldo total não muda.</p>
               <label>Conta de destino<select value={merging.toId} onChange={(event) => setMerging({ ...merging, toId: event.target.value, preview: null, error: "" })}>{active.filter((item) => item._id !== account._id).map((item) => <option value={item._id} key={item._id}>{item.name}</option>)}</select></label>
@@ -270,6 +274,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
                 <button type="button" className="ghost-button" onClick={() => setMerging(null)}>Cancelar</button>
               </div>
             </div>
+            </FormScreen>
           );
         })()}
       </section>
@@ -294,7 +299,9 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <small>{active.length} de {MAX_ACCOUNTS} contas ativas. O total soma todas as contas, inclusive as arquivadas.</small>
         </div>
         {creating && (
-          <NewAccountForm form={form} setForm={setForm} busy={busy} saved={savedCreate} onSubmit={submitCreate} onCancel={() => setCreating(false)} />
+          <FormScreen title="Nova conta" subtitle="Use o nome do seu banco" onClose={() => setCreating(false)} label="Fechar nova conta">
+            <NewAccountForm form={form} setForm={setForm} busy={busy} saved={savedCreate} onSubmit={submitCreate} onCancel={() => setCreating(false)} />
+          </FormScreen>
         )}
       </section>
 

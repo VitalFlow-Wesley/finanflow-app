@@ -29,6 +29,7 @@ const Config = screen("Config");
 const Casal = screen("Casal");
 const Planejamento = screen("Planejamento");
 const FormScreen = lazy(() => import("./FormScreen.jsx"));
+const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
 const AdminApp = lazy(() => import("./AdminApp.jsx"));
 const FirstAccount = lazy(() => import("./FirstAccount.jsx"));
 const TransferModal = lazy(() => import("./TransferModal.jsx"));
@@ -1416,7 +1417,7 @@ function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, select
   return (
     <>
       <HomeHero transactions={transactions} />
-      <RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />
+      <Suspense fallback={<section className="panel recent-panel" aria-busy="true"><div className="skeleton-row" aria-hidden="true" /></section>}><RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} /></Suspense>
       <HomeSide transactions={transactions} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
       <HomeGoalsCouple selectedMonthKey={selectedMonthKey} transactions={transactions} setActiveMenu={setActiveMenu} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady} />
       <section className="stats-grid">
@@ -1820,39 +1821,6 @@ function CoupleContributions({ transactions, selectedMonthKey }) {
           </article>
         ))}
       </div>
-    </section>
-  );
-}
-
-function RecentTransactions({ transactions, setActiveMenu, selectedMonthKey, activeMode }) {
-  const recent = transactions
-    .filter((item) => item.type !== "meta" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === selectedMonthKey)
-    .sort((left, right) => String(right.createdAt || "").localeCompare(String(left.createdAt || "")) || String(right.date || "").localeCompare(String(left.date || "")))
-    .slice(0, 5);
-  const icons = { receita: TrendingUp, despesa: TrendingDown, divida: ReceiptText, meta: Target };
-  const categoryIcons = { moradia: House, aluguel: House, salário: Banknote, salario: Banknote, compras: ShoppingCart, contas: ReceiptText, renda: Banknote, alimentação: ShoppingCart, alimentacao: ShoppingCart, transporte: Fuel, assinaturas: Music2, lazer: Music2, restaurante: Utensils };
-  return (
-    <section className={`panel recent-panel ${recent.length <= 1 ? "is-sparse" : ""}`}>
-      <div className="panel-head dashboard-panel-head">
-        <div><span className="eyebrow">Movimentações</span><h2>Lançamentos recentes</h2></div>
-        {recent.length > 0 && <button type="button" className="text-action" onClick={() => setActiveMenu("Lançamentos")}>Ver todos</button>}
-      </div>
-      {recent.length ? (
-        <div className="recent-list">
-          {recent.map((item) => {
-            const categoryKey = String(item.category || "").trim().toLocaleLowerCase("pt-BR");
-            const Icon = categoryIcons[categoryKey] || icons[item.type] || CircleDollarSign;
-            return (
-              <article className={`recent-item ${item.type}`} key={item._id}>
-                <span className="recent-icon"><Icon size={18} aria-hidden="true" /></span>
-                <span className="recent-copy"><strong>{item.description}</strong><small>{activeMode === "couple" && <b>{item.responsibleName || "Casal"} · </b>}{item.category} · {item.status === "pago" ? item.type === "receita" ? "recebido" : item.type === "meta" ? "separado" : "pago" : "pendente"} · {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(`${item.date}T12:00:00`)).replace(".", "")}</small></span>
-                <strong className="recent-value">{item.type === "receita" ? "+" : "−"}{money(item.amount)}</strong>
-              </article>
-            );
-          })}
-          <div className="recent-summary"><span>{recent.length} {recent.length === 1 ? "movimentação" : "movimentações"} no período</span><strong>{money(recent.reduce((total, item) => total + (item.type === "receita" ? Number(item.amount || 0) : -Number(item.amount || 0)), 0))}</strong></div>
-        </div>
-      ) : <Empty title="Nenhum lançamento recente" text="Suas receitas e despesas mais recentes aparecerão nesta lista." />}
     </section>
   );
 }

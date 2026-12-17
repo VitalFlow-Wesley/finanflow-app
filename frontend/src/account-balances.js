@@ -29,6 +29,8 @@ export function calculateAccountBalances(accounts = [], transactions = []) {
     if (transaction.type === "receita") delta = amount;
     else if (transaction.type === "despesa" || transaction.type === "divida") delta = -amount;
     else if (transaction.type === "meta") delta = -amount;
+    else if (transaction.type === "transferencia_recebida") delta = amount;
+    else if (transaction.type === "transferencia_enviada") delta = -amount;
     else continue;
 
     // Meta nunca vai para o saldo de benefícios (mesma regra de calculateSummary).

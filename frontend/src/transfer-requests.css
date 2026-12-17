@@ -1,0 +1,45 @@
+/* Pedidos de transferência entre pessoas — marinho / dourado / creme */
+.tr-body{display:flex;flex-direction:column;gap:10px}
+.tr-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#fff;border:1px solid #E6DFCC;border-radius:14px;padding:5px}
+html body .tr-screen:not(#_) .tr-tabs button{position:relative;border:0!important;background:transparent!important;color:#4b5570!important;font-weight:800;border-radius:10px;padding:11px 8px;box-shadow:none!important;min-height:44px}
+html body .tr-screen:not(#_) .tr-tabs button.on{background:#0F1B4D!important;color:#F8F5EC!important}
+.tr-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#C9A24A;margin-left:6px;vertical-align:middle}
+.tr-h{margin:10px 2px 0;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#7A5A12}
+.tr-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tr-item{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;background:#fff;border:1px solid #E6DFCC;border-radius:16px;padding:14px;color:#0F1B4D}
+.tr-pending{border-color:#C9A24A}
+.tr-avatar{width:38px;height:38px;border-radius:50%;background:#EDE5CF;color:#0F1B4D;display:grid;place-items:center}
+.tr-info{display:flex;flex-direction:column;min-width:0}.tr-info strong{font-size:1rem;color:#0F1B4D}.tr-info small{color:#4b5570;overflow-wrap:anywhere}
+.tr-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.tr-side b{color:#0F1B4D;font-size:1rem}
+.tr-badge{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 10px;border:1px solid #C9A24A;background:#FBF1D4;color:#7A5A12}
+.tr-badge-accepted{background:#0F1B4D;color:#F8F5EC;border-color:#0F1B4D}
+.tr-badge-declined,.tr-badge-canceled{background:#F1EEE6;color:#4b5570;border-color:#cfc8b3}
+.tr-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tr-dest{display:flex;flex-direction:column;gap:2px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#4b5570;flex:1 1 100%}
+html body .tr-screen:not(#_) .tr-dest select,html body .tr-screen:not(#_) .tr-field select,html body .tr-screen:not(#_) .tr-field input{background:#fff!important;color:#0F1B4D!important;border:1px solid #E6DFCC!important;border-radius:12px;padding:12px;font-size:1rem;min-height:46px}
+html body .tr-screen:not(#_) .tr-actions button{flex:1 1 120px;min-height:44px;border-radius:12px;font-weight:800;box-shadow:none!important}
+html body .tr-screen:not(#_) button.tr-primary{background:#0F1B4D!important;color:#F8F5EC!important;border:0!important}
+html body .tr-screen:not(#_) button.tr-secondary{background:#fff!important;color:#0F1B4D!important;border:1.5px solid #C9A24A!important;border-radius:12px;font-weight:800;min-height:44px;padding:0 14px;box-shadow:none!important}
+.tr-empty{color:#4b5570;margin:2px 2px 6px}
+.tr-new{margin-top:12px}
+html body .tr-screen:not(#_) button.transfer-submit{background:#0F1B4D!important;color:#F8F5EC!important;border:0!important;min-height:52px;border-radius:14px;font-weight:800}
+.tr-form .tr-field{display:flex;flex-direction:column;gap:6px;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#4b5570}
+.tr-idrow{display:flex;gap:8px}.tr-idrow input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.06em;font-family:ui-monospace,Menlo,monospace}
+.tr-person{display:flex;gap:10px;align-items:center;background:#FBF6E8;border:1px solid #C9A24A;border-radius:14px;padding:12px;margin:0;color:#0F1B4D}
+.tr-person span{display:flex;flex-direction:column}.tr-person small{color:#4b5570}
+html body .tr-screen:not(#_) .tr-field input[inputmode],html body .tr-screen:not(#_) .tr-field .money-input input{background:#fff!important;color:#0F1B4D!important}
+.tr-error{background:#FDECEC;color:#8a1c1c;border:1px solid #e6b3b3;border-radius:12px;padding:10px 12px}
+html body .tr-screen:not(#_) .tr-form .tr-field{color:#4b5570!important}
+html body .tr-screen:not(#_) .tr-field input:focus,html body .tr-screen:not(#_) .tr-field select:focus{outline:2px solid #C9A24A!important;outline-offset:1px;box-shadow:none!important;border-color:#C9A24A!important}
+html body .tr-screen:not(#_) .tr-dest{color:#4b5570!important}
+.tr-choice{display:flex;flex-direction:column;gap:12px}
+html body .tr-screen:not(#_) button.tr-choice-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff!important;color:#0F1B4D!important;border:1.5px solid #C9A24A!important;border-radius:16px;padding:16px;box-shadow:none!important;min-height:76px}
+html body .tr-screen:not(#_) button.tr-choice-card:disabled{opacity:.55;border-color:#E6DFCC!important}
+.tr-choice-text{display:flex;flex-direction:column;flex:1;min-width:0}.tr-choice-text strong{font-size:1.05rem;color:#0F1B4D}.tr-choice-text small{color:#4b5570}
+.tr-missing{margin:0;color:#7A5A12;font-size:.9rem}
+html body .tr-screen:not(#_) button.transfer-submit{transition:none!important}
+html body .tr-screen:not(#_) button.transfer-submit:not(:disabled){opacity:1!important;background:#0F1B4D!important;color:#F8F5EC!important}
+html body .tr-screen:not(#_) button.transfer-submit:disabled{opacity:1!important;background:#C9CCD6!important;color:#5b6377!important}
+html body .tr-screen:not(#_) button.tr-choice-card .tr-choice-text small{font-weight:500;font-size:.88rem;line-height:1.35;margin-top:3px;color:#4b5570!important}
+html body .tr-screen:not(#_) button.tr-choice-card .tr-choice-text strong{font-weight:800;font-size:1.08rem}
+html body .tr-screen:not(#_) button.tr-choice-card{padding:18px 16px}

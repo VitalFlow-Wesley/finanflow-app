@@ -87,3 +87,7 @@ export function retryableError(message) {
   error.retryable = true;
   return error;
 }
+
+// Transferências: entre contas próprias ("transferencia") e entre pessoas (enviada/recebida). Nenhuma é receita nem despesa.
+export const isPersonTransfer = (item) => item?.type === "transferencia_enviada" || item?.type === "transferencia_recebida";
+export const isAnyTransfer = (item) => item?.type === "transferencia" || isPersonTransfer(item);

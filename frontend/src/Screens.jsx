@@ -13,7 +13,7 @@ import PurchaseCheck from "./PurchaseCheck.jsx";
 import "./planejar-compra.css";
 import "./telas-escuras.css";
 import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage, DebtPlanReport } from "./app-parts.jsx";
-import { API_URL, MAX_MONEY, countLabel, currentMonthKey, money, moneyOrWaiting, monthDate, monthLabel, api, today } from "./app-shared.js";
+import { API_URL, MAX_MONEY, countLabel, currentMonthKey, money, moneyOrWaiting, monthDate, monthLabel, api, today, isAnyTransfer } from "./app-shared.js";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
@@ -35,8 +35,8 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
   const startMonth = endMonth - periodMonths + 1;
   const previousStart = startMonth - periodMonths;
   const inRange = (item, start, end) => { const value = monthNumber(String(item.date || "").slice(0, 7)); return value >= start && value <= end; };
-  const realized = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && item.type !== "transferencia" && !isMealTransaction(item) && inRange(item, startMonth, endMonth));
-  const previous = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && item.type !== "transferencia" && !isMealTransaction(item) && inRange(item, previousStart, startMonth - 1));
+  const realized = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && !isAnyTransfer(item) && !isMealTransaction(item) && inRange(item, startMonth, endMonth));
+  const previous = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && !isAnyTransfer(item) && !isMealTransaction(item) && inRange(item, previousStart, startMonth - 1));
   const pending = transactions.filter((item) => item.status !== "pago" && !isMealTransaction(item) && inRange(item, startMonth, endMonth));
   const totals = (items) => items.reduce((result, item) => {
     const amount = Number(item.amount || 0);
@@ -517,7 +517,7 @@ export function Planejamento({ openDebtPlan, api, spaceId, summary, hasData, buy
 
 function Decision({ buyForm, setBuyForm, ready, free, transactions, plans, savePlan, deletePlan, loading, activeMode, currentUserId, reserve }) {
   const monthlyHistory = Array.from(transactions.reduce((map, item) => {
-    if (item.type === "meta" || item.type === "transferencia") return map;
+    if (item.type === "meta" || isAnyTransfer(item)) return map;
     const month = String(item.date || "").slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(month)) return map;
     const row = map.get(month) || { income: 0, commitments: 0 };

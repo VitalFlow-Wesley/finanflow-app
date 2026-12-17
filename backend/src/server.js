@@ -102,6 +102,7 @@ function registerUnknownLoginFailure(email) {
   else unknownLoginFailures.set(email, { count, expiresAt: now + 15 * 60 * 1000 });
 }
 const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 5 });
+const transferLookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.TRANSFER_LOOKUP_LIMIT_MAX) || 30, scope: "transfer-lookup" });
 const inviteLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.INVITE_RATE_LIMIT_MAX) || 30, scope: "invites" });
 
 app.use(cors({
@@ -197,7 +198,8 @@ const transactionSchema = new mongoose.Schema(
     spaceId: { type: mongoose.Schema.Types.ObjectId, ref: "Space", required: true },
     accountId: { type: mongoose.Schema.Types.ObjectId, ref: "Account" },
     toAccountId: { type: mongoose.Schema.Types.ObjectId, ref: "Account" },
-    type: { type: String, enum: ["receita", "despesa", "divida", "meta", "transferencia"], required: true },
+    transferRequestId: { type: mongoose.Schema.Types.ObjectId, ref: "TransferRequest" },
+    type: { type: String, enum: ["receita", "despesa", "divida", "meta", "transferencia", "transferencia_enviada", "transferencia_recebida"], required: true },
     description: { type: String, required: true, trim: true, maxlength: 160 },
     amount: { type: Number, required: true, min: 0.01, max: 1000000000000 },
     date: { type: String, required: true },
@@ -263,7 +265,7 @@ const auditLogSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     userName: { type: String, required: true, maxlength: 80 },
     action: { type: String, enum: ["create", "update", "delete", "restore", "reset", "settings"], required: true },
-    entityType: { type: String, enum: ["transaction", "account", "space"], required: true },
+    entityType: { type: String, enum: ["transaction", "account", "space", "transfer_request"], required: true },
     entityId: { type: String, default: "", maxlength: 80 },
     summary: { type: String, required: true, maxlength: 180 },
     before: { type: mongoose.Schema.Types.Mixed },
@@ -317,6 +319,23 @@ const Space = mongoose.model("Space", spaceSchema);
 const Member = mongoose.model("Member", memberSchema);
 const Account = mongoose.model("Account", accountSchema);
 const Transaction = mongoose.model("Transaction", transactionSchema);
+// Pedido de transferência entre pessoas: pendente não mexe no saldo de ninguém; só o aceite cria os dois lançamentos.
+const transferRequestSchema = new mongoose.Schema(
+  {
+    fromUserId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    toUserId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    fromAccountId: { type: mongoose.Schema.Types.ObjectId, ref: "Account", required: true },
+    toAccountId: { type: mongoose.Schema.Types.ObjectId, ref: "Account" },
+    amount: { type: Number, required: true, min: 0.01, max: 1000000000000 },
+    note: { type: String, default: "", maxlength: 200 },
+    status: { type: String, enum: ["pending", "accepted", "declined", "canceled"], default: "pending", index: true },
+    respondedAt: { type: Date },
+    senderTransactionId: { type: mongoose.Schema.Types.ObjectId },
+    receiverTransactionId: { type: mongoose.Schema.Types.ObjectId },
+  },
+  { timestamps: true }
+);
+const TransferRequest = mongoose.model("TransferRequest", transferRequestSchema);
 const PurchasePlan = mongoose.model("PurchasePlan", purchasePlanSchema);
 const Invite = mongoose.model("Invite", inviteSchema);
 const AuditLog = mongoose.model("AuditLog", auditLogSchema);
@@ -325,6 +344,7 @@ const BackupSnapshot = mongoose.model("BackupSnapshot", backupSnapshotSchema);
 const Session = mongoose.model("Session", new mongoose.Schema({ userId: { type: mongoose.Schema.Types.ObjectId, index: true }, tokenHash: { type: String, unique: true }, remembered: { type: Boolean, default: false },
   mfaVerified: { type: Boolean, default: false }, mfaVersion: { type: Number, default: 0 }, expiresAt: { type: Date, expires: 0 } }, { timestamps: true }));
 
+const isPersonTransfer = (type) => type === "transferencia_enviada" || type === "transferencia_recebida";
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
 const SESSION_HOURS = { admin: 1, user: 8, remembered: 720 };
@@ -1448,11 +1468,148 @@ app.post("/api/spaces/:spaceId/transfers", auth, async (req, res) => {
   }
 });
 
+// ---- Pedidos de transferência entre pessoas (Multiconta) ----
+const MAX_PENDING_TRANSFERS = 20;
+const brToday = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+const firstName = (user) => String(user?.name || "Pessoa").trim().split(/\s+/)[0];
+const maskedName = (user) => {
+  const parts = String(user?.name || "Pessoa").trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
+};
+
+async function personalAccounts(userId) {
+  const space = await Space.findOne({ type: "individual", ownerId: userId }).select("_id").lean();
+  if (!space) return { space: null, accounts: [] };
+  const accounts = await Account.find({ spaceId: space._id, archived: { $ne: true } });
+  return { space, accounts };
+}
+
+function transferView(row, viewerId, names) {
+  const mine = String(row.fromUserId) === String(viewerId);
+  const other = names.get(String(mine ? row.toUserId : row.fromUserId));
+  return {
+    id: row._id, direction: mine ? "sent" : "received", status: row.status, amount: row.amount, note: row.note || "",
+    createdAt: row.createdAt, respondedAt: row.respondedAt || null,
+    counterpart: { name: other?.name ? maskedName(other) : "Pessoa", publicId: other?.publicId || null },
+    ...(mine ? { fromAccountId: row.fromAccountId } : {}),
+  };
+}
+
+app.get("/api/transfer-requests/lookup/:publicId", auth, transferLookupLimiter, asyncHandler(async (req, res) => {
+  if (!(await multiAccountOn(req.user))) return res.status(400).json({ message: "Ative as múltiplas contas para usar transferências entre pessoas." });
+  const publicId = String(req.params.publicId || "").trim().toUpperCase();
+  if (!/^FF-[A-Z0-9]{8}$/.test(publicId)) return res.status(400).json({ message: "ID inválido. Use o formato FF-XXXXXXXX." });
+  if (publicId === req.user.publicId) return res.status(400).json({ message: "Você não pode transferir para si mesmo." });
+  const target = await User.findOne({ publicId }).select("name publicId");
+  if (!target) return res.status(404).json({ message: "Nenhuma pessoa encontrada com esse ID." });
+  res.json({ person: { name: maskedName(target), publicId: target.publicId } });
+}));
+
+app.get("/api/transfer-requests", auth, asyncHandler(async (req, res) => {
+  if (!(await multiAccountOn(req.user))) return res.status(400).json({ message: "Ative as múltiplas contas para usar transferências entre pessoas." });
+  const rows = await TransferRequest.find({ $or: [{ fromUserId: req.user._id }, { toUserId: req.user._id }] }).sort({ createdAt: -1 }).limit(200).lean();
+  const ids = [...new Set(rows.flatMap((row) => [String(row.fromUserId), String(row.toUserId)]))];
+  const users = await User.find({ _id: { $in: ids } }).select("name publicId").lean();
+  const names = new Map(users.map((user) => [String(user._id), user]));
+  const items = rows.map((row) => transferView(row, req.user._id, names));
+  res.json({
+    received: items.filter((item) => item.direction === "received"),
+    sent: items.filter((item) => item.direction === "sent"),
+    pendingReceived: items.filter((item) => item.direction === "received" && item.status === "pending").length,
+  });
+}));
+
+app.post("/api/transfer-requests", auth, asyncHandler(async (req, res) => {
+  if (!(await multiAccountOn(req.user))) return res.status(400).json({ message: "Ative as múltiplas contas para usar transferências entre pessoas." });
+  const publicId = String(req.body?.toPublicId || "").trim().toUpperCase();
+  if (!/^FF-[A-Z0-9]{8}$/.test(publicId)) return res.status(400).json({ message: "ID inválido. Use o formato FF-XXXXXXXX." });
+  if (publicId === req.user.publicId) return res.status(400).json({ message: "Você não pode transferir para si mesmo." });
+  const target = await User.findOne({ publicId }).select("_id name publicId");
+  if (!target) return res.status(404).json({ message: "Nenhuma pessoa encontrada com esse ID." });
+  if (String(target._id) === String(req.user._id)) return res.status(400).json({ message: "Você não pode transferir para si mesmo." });
+  const amount = moneyValue(req.body?.amount, { label: "Valor", min: 0.01 });
+  const note = optionalText(req.body?.note, "", 200);
+  const { accounts } = await personalAccounts(req.user._id);
+  const from = accounts.find((account) => String(account._id) === String(req.body?.fromAccountId));
+  if (!from) return res.status(400).json({ message: "Escolha uma das suas contas ativas como origem." });
+  const open = await TransferRequest.countDocuments({ fromUserId: req.user._id, status: "pending" });
+  if (open >= MAX_PENDING_TRANSFERS) return res.status(429).json({ message: "Você já tem muitos pedidos pendentes. Aguarde respostas ou cancele alguns." });
+  const request = await TransferRequest.create({ fromUserId: req.user._id, toUserId: target._id, fromAccountId: from._id, amount, note });
+  await recordAudit({ spaceId: from.spaceId, user: req.user, action: "create", entityType: "transfer_request", entityId: request._id, summary: `Pedido de transferência enviado: R$ ${amount.toFixed(2)} para ${maskedName(target)}`, after: [request] });
+  res.status(201).json({ request: transferView(request.toObject(), req.user._id, new Map([[String(target._id), target]])) });
+}));
+
+async function loadTransferFor(req, res, role) {
+  if (!mongoose.isValidObjectId(req.params.id)) { res.status(404).json({ message: "Pedido não encontrado." }); return null; }
+  const row = await TransferRequest.findById(req.params.id);
+  const field = role === "receiver" ? "toUserId" : "fromUserId";
+  // Quem não participa do pedido recebe 404 (não revela que ele existe); o outro lado recebe 403.
+  if (!row || (String(row.fromUserId) !== String(req.user._id) && String(row.toUserId) !== String(req.user._id))) { res.status(404).json({ message: "Pedido não encontrado." }); return null; }
+  if (String(row[field]) !== String(req.user._id)) { res.status(403).json({ message: role === "receiver" ? "Só quem recebe o pedido pode responder." : "Só quem enviou o pedido pode cancelá-lo." }); return null; }
+  return row;
+}
+
+app.post("/api/transfer-requests/:id/accept", auth, asyncHandler(async (req, res) => {
+  if (!(await multiAccountOn(req.user))) return res.status(400).json({ message: "Ative as múltiplas contas para usar transferências entre pessoas." });
+  const row = await loadTransferFor(req, res, "receiver");
+  if (!row) return;
+  if (row.status !== "pending") return res.status(409).json({ message: "Este pedido já foi respondido." });
+  const receiver = await personalAccounts(req.user._id);
+  if (!receiver.accounts.length) return res.status(400).json({ message: "Crie uma conta antes de aceitar." });
+  const chosenId = req.body?.accountId;
+  const toAccount = chosenId ? receiver.accounts.find((account) => String(account._id) === String(chosenId)) : receiver.accounts.find((account) => account.isPrimary) || receiver.accounts[0];
+  if (!toAccount) return res.status(400).json({ message: "Escolha uma das suas contas ativas para receber." });
+  const sender = await personalAccounts(row.fromUserId);
+  if (!sender.space) return res.status(409).json({ message: "A conta de quem enviou não está mais disponível." });
+  const fromAccount = sender.accounts.find((account) => String(account._id) === String(row.fromAccountId)) || sender.accounts.find((account) => account.isPrimary);
+  if (!fromAccount) return res.status(409).json({ message: "A conta de origem de quem enviou não está mais disponível. Peça um novo pedido." });
+  const [senderUser, receiverUser] = await Promise.all([User.findById(row.fromUserId).select("name"), User.findById(row.toUserId).select("name")]);
+  const date = brToday();
+  const base = { status: "pago", date, category: "Transferência", paymentMethod: "Transferência", recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: row.amount, amount: row.amount, transferRequestId: row._id, notes: row.note || "" };
+  let done;
+  await mongoose.connection.transaction(async (session) => {
+    // Troca de estado condicional: só um aceite vence, mesmo com cliques/requisições simultâneas.
+    done = await TransferRequest.findOneAndUpdate({ _id: row._id, status: "pending" }, { $set: { status: "accepted", respondedAt: new Date(), toAccountId: toAccount._id, fromAccountId: fromAccount._id } }, { new: true, session });
+    if (!done) return;
+    const [sent] = await Transaction.create([{ ...base, spaceId: sender.space._id, accountId: fromAccount._id, type: "transferencia_enviada", description: `Transferência para ${firstName(receiverUser)}`, createdBy: row.fromUserId, responsibleName: firstName(senderUser) }], { session });
+    const [got] = await Transaction.create([{ ...base, spaceId: receiver.space._id, accountId: toAccount._id, type: "transferencia_recebida", description: `Transferência de ${firstName(senderUser)}`, createdBy: req.user._id, responsibleName: firstName(receiverUser) }], { session });
+    done.senderTransactionId = sent._id; done.receiverTransactionId = got._id;
+    await done.save({ session });
+  });
+  if (!done) return res.status(409).json({ message: "Este pedido já foi respondido." });
+  await recordAudit({ spaceId: receiver.space._id, user: req.user, action: "update", entityType: "transfer_request", entityId: done._id, summary: `Transferência aceita: R$ ${done.amount.toFixed(2)} de ${maskedName(senderUser)}`, after: [done] });
+  await recordAudit({ spaceId: sender.space._id, user: req.user, action: "update", entityType: "transfer_request", entityId: done._id, summary: `Transferência aceita por ${maskedName(receiverUser)}: R$ ${done.amount.toFixed(2)}`, after: [done] });
+  res.json({ request: { id: done._id, status: done.status, amount: done.amount } });
+}));
+
+app.post("/api/transfer-requests/:id/decline", auth, asyncHandler(async (req, res) => {
+  if (!(await multiAccountOn(req.user))) return res.status(400).json({ message: "Ative as múltiplas contas para usar transferências entre pessoas." });
+  const row = await loadTransferFor(req, res, "receiver");
+  if (!row) return;
+  const done = await TransferRequest.findOneAndUpdate({ _id: row._id, status: "pending" }, { $set: { status: "declined", respondedAt: new Date() } }, { new: true });
+  if (!done) return res.status(409).json({ message: "Este pedido já foi respondido." });
+  const { space } = await personalAccounts(req.user._id);
+  if (space) await recordAudit({ spaceId: space._id, user: req.user, action: "update", entityType: "transfer_request", entityId: done._id, summary: `Transferência recusada: R$ ${done.amount.toFixed(2)}`, after: [done] });
+  res.json({ request: { id: done._id, status: done.status, amount: done.amount } });
+}));
+
+app.post("/api/transfer-requests/:id/cancel", auth, asyncHandler(async (req, res) => {
+  if (!(await multiAccountOn(req.user))) return res.status(400).json({ message: "Ative as múltiplas contas para usar transferências entre pessoas." });
+  const row = await loadTransferFor(req, res, "sender");
+  if (!row) return;
+  const done = await TransferRequest.findOneAndUpdate({ _id: row._id, status: "pending" }, { $set: { status: "canceled", respondedAt: new Date() } }, { new: true });
+  if (!done) return res.status(409).json({ message: "Este pedido já foi respondido." });
+  const { space } = await personalAccounts(req.user._id);
+  if (space) await recordAudit({ spaceId: space._id, user: req.user, action: "update", entityType: "transfer_request", entityId: done._id, summary: `Pedido de transferência cancelado: R$ ${done.amount.toFixed(2)}`, after: [done] });
+  res.json({ request: { id: done._id, status: done.status, amount: done.amount } });
+}));
+
 app.patch("/api/spaces/:spaceId/transactions/:transactionId/status", auth, asyncHandler(async (req, res) => {
   if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
   const viewIds = await spaceViewIds(req.params.spaceId);
   const existing = await Transaction.findOne({ _id: req.params.transactionId, spaceId: { $in: viewIds } });
   if (!existing) return res.status(404).json({ message: "Lançamento não encontrado." });
+  if (isPersonTransfer(existing.type)) return res.status(400).json({ message: "Transferências entre pessoas não mudam de status." });
   if (String(existing.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou o lançamento pode confirmar o pagamento." });
   const status = oneOf(req.body?.status, ["pendente", "pago"], "Status");
   const transaction = await Transaction.findByIdAndUpdate(existing._id, { $set: { status }, ...(status === "pago" ? { $unset: { reminderDate: 1 } } : {}) }, { new: true, runValidators: true });
@@ -1495,6 +1652,7 @@ app.put("/api/spaces/:spaceId/transactions/:transactionId", auth, async (req, re
     const existing = await Transaction.findOne({ _id: req.params.transactionId, spaceId: { $in: viewIds } });
     if (!existing) return res.status(404).json({ message: "Lançamento não encontrado." });
     if (existing.type === "transferencia") return res.status(400).json({ message: "Transferências não são editadas: exclua e crie outra." });
+    if (isPersonTransfer(existing.type)) return res.status(400).json({ message: "Transferências entre pessoas não podem ser editadas." });
     if (String(existing.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou o lançamento pode editá-lo." });
     const accountId = await normalizeAccountIdForSpace(req.body?.accountId ?? existing.accountId, existing.spaceId, req.user.name, { multi: await multiAccountOn(req.user), currentAccountId: existing.accountId });
     const input = transactionInput(req.body, accountId, req.user);
@@ -1544,6 +1702,7 @@ app.delete("/api/spaces/:spaceId/transactions/:transactionId", auth, asyncHandle
   const viewIds = await spaceViewIds(req.params.spaceId);
   const transaction = await Transaction.findOne({ _id: req.params.transactionId, spaceId: { $in: viewIds } });
   if (!transaction) return res.status(404).json({ message: "Lançamento não encontrado." });
+  if (isPersonTransfer(transaction.type)) return res.status(400).json({ message: "Transferências entre pessoas aceitas não podem ser excluídas." });
   if (String(transaction.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou o lançamento pode excluí-lo." });
   // Conta fixa mensal: excluir remove só os meses pendentes (igual cancelar recorrência); os pagos ficam.
   // Se o item escolhido já está pago, só ele é removido, por pedido explícito.

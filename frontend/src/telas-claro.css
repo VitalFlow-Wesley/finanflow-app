@@ -157,3 +157,22 @@ html body #root .multi-primary-badge:not(#_){margin-left:8px!important}
 .multi-head-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 html body #root .multi-transfer-btn:not(#_){background:#fff;color:#0F1B4D;border:1.5px solid #C9A24A;box-shadow:none}
 html body #root .multi-head-actions:not(#_) .multi-transfer-btn{background:#fff!important;color:#0F1B4D!important;border:1.5px solid #C9A24A!important;box-shadow:none!important}
+
+/* Perfil: ID público — cartão claro, texto marinho */
+html body #root .public-id-field:not(#_){display:grid;gap:8px;padding:12px;border-radius:14px;background:#FBF7EC!important;border:1px solid #C9A24A!important;color:#0F1B4D!important}
+html body #root .public-id-field:not(#_) .public-id-label{font-size:.75rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7A5A12!important}
+html body #root .public-id-field:not(#_) .public-id-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body #root .public-id-field:not(#_) .public-id-value{flex:1 1 150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.1rem;font-weight:800;letter-spacing:.06em;color:#0F1B4D!important}
+html body #root .public-id-field:not(#_) small{font-size:.82rem;line-height:1.4;color:#2B3766!important}
+
+/* Botões principais na paleta marinho/dourado (antes verdes) */
+html body #root .multi-head-actions:not(#_) button:not(.multi-transfer-btn),
+html body #root .multi-account-form-actions:not(#_) button:not(.ghost-button),
+html body #root .profile-photo-actions:not(#_) .settings-outline,
+html body #root .public-id-row:not(#_) button,
+html body .first-account-card:not(#_) .multi-account-form-actions button:not(.ghost-button){background:#0F1B4D!important;background-image:none!important;color:#F5EFE0!important;border:1.5px solid #C9A24A!important;box-shadow:none!important}
+html body #root .multi-head-actions:not(#_) button:not(.multi-transfer-btn):hover,
+html body #root .profile-photo-actions:not(#_) .settings-outline:hover,
+html body #root .public-id-row:not(#_) button:hover{background:#1B2A6B!important}
+html body #root .public-id-row:not(#_) button:disabled{opacity:.55}
+html body #root .public-id-row:not(#_) button svg,html body #root .profile-photo-actions:not(#_) .settings-outline svg{color:#E8C873}

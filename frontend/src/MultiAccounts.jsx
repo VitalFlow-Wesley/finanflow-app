@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
+import NewAccountForm from "./NewAccountForm.jsx";
 import { ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
 import { isMealTransaction } from "./finance.js";
@@ -286,15 +287,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <small>{active.length} de {MAX_ACCOUNTS} contas ativas. O total soma todas as contas, inclusive as arquivadas.</small>
         </div>
         {creating && (
-          <form className="multi-account-form" onSubmit={submitCreate}>
-            <label>Nome da conta<input value={form.name} maxLength={80} placeholder="Ex.: Nubank" onChange={(event) => setForm({ ...form, name: event.target.value })} required autoFocus /></label>
-            <label>Tipo<select value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value })}>{KINDS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
-            <label>Saldo inicial<MoneyInput value={form.balance} onValue={(balance) => setForm({ ...form, balance })} allowNegative /></label>
-            <div className="multi-account-form-actions">
-              <button disabled={busy} className={savedCreate ? "saved-pulse" : undefined}>{savedCreate ? "✓ Salvo" : busy ? "Salvando..." : "Criar conta"}</button>
-              <button type="button" className="ghost-button" onClick={() => setCreating(false)}>Cancelar</button>
-            </div>
-          </form>
+          <NewAccountForm form={form} setForm={setForm} busy={busy} saved={savedCreate} onSubmit={submitCreate} onCancel={() => setCreating(false)} />
         )}
       </section>
 

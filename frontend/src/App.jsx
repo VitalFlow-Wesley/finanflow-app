@@ -29,6 +29,7 @@ const Config = screen("Config");
 const Casal = screen("Casal");
 const Planejamento = screen("Planejamento");
 const AdminApp = lazy(() => import("./AdminApp.jsx"));
+const FirstAccount = lazy(() => import("./FirstAccount.jsx"));
 const TransferModal = lazy(() => import("./TransferModal.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
@@ -202,12 +203,16 @@ export default function App() {
 
   // Multiconta: chave do painel admin (padrão desligada); no modo casal a tela antiga continua valendo.
   const multiAccount = platformFeatures.multiconta === true && activeMode !== "couple";
+  const activeAccountCount = accounts.filter((account) => !account.archived).length;
   const principalSummary = useMemo(() => (multiAccount ? calculatePrincipalSummary(accounts, transactions, reserve, selectedMonthKey) : null), [multiAccount, accounts, transactions, reserve, selectedMonthKey]);
   const balanceViewKey = `finanflow_home_balance_${user?.id || user?._id || "anon"}`;
   const [balanceViewChoice, setBalanceViewChoice] = useState(() => { try { return localStorage.getItem(balanceViewKey) === "total" ? "total" : "principal"; } catch { return "principal"; } });
   useEffect(() => { try { setBalanceViewChoice(localStorage.getItem(balanceViewKey) === "total" ? "total" : "principal"); } catch { /* sem armazenamento: mantém o padrão */ } }, [balanceViewKey]);
-  const balanceView = principalSummary ? balanceViewChoice : "total";
+  const hasChoice = Boolean(principalSummary) && activeAccountCount > 1;
+  const balanceView = principalSummary ? (hasChoice ? balanceViewChoice : "principal") : "total";
   const chooseBalanceView = (view) => { setBalanceViewChoice(view); try { localStorage.setItem(balanceViewKey, view); } catch { /* sem armazenamento: vale só nesta sessão */ } };
+  const tourOpen = tourReplay || (user?.tourSeen === false && !tourDone);
+  const needsFirstAccount = Boolean(user) && multiAccount && dataReady && accounts.length === 0 && !tourOpen && Boolean(activeSpaceId);
   const hasData = accounts.length > 0 || transactions.length > 0;
 
   function toggleValuePrivacy() {
@@ -1001,7 +1006,7 @@ export default function App() {
       <section className="main-content">
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={activeMenu === "Início" && balanceView === "principal" ? principalSummary : summary} balanceView={principalSummary && activeMenu === "Início" ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />
+        <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={activeMenu === "Início" && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && activeMenu === "Início" ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady}  />}
         {activeMenu === "Lançamentos" && <Lancamentos cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
@@ -1022,6 +1027,7 @@ export default function App() {
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
       </section>
       {(tourReplay || (user.tourSeen === false && !tourDone)) && <Suspense fallback={null}><Tour hasAccount={transactions.length > 0 || accounts.some((account) => account.userCreated || Number(account.balance) > 0)} onClose={() => closeTour()} onFinish={closeTour} /></Suspense>}
+      {needsFirstAccount && <Suspense fallback={null}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
       <BottomBar activeMenu={activeMenu} go={setActiveMenu} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>
   );

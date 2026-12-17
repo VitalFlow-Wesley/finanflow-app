@@ -29,6 +29,9 @@ export function calculateSummary(accounts = [], transactions = [], reserve = 0, 
         if (transaction.type === "despesa") { result.totalPaidExpenses += amount; isMeal ? result.mealDelta -= amount : result.balanceDelta -= amount; if (inPeriod) result.paidExpenses += amount; }
         if (transaction.type === "divida") { result.totalPaidDebt += amount; isMeal ? result.mealDelta -= amount : result.balanceDelta -= amount; if (inPeriod) result.paidDebt += amount; }
         if (transaction.type === "meta") { result.savedGoals += amount; result.balanceDelta -= amount; }
+        // Transferência entre pessoas aceita: mexe só no saldo; não é receita nem despesa.
+        if (transaction.type === "transferencia_recebida") result.balanceDelta += amount;
+        if (transaction.type === "transferencia_enviada") result.balanceDelta -= amount;
         return result;
       }
       if (!inPeriod) return result;
@@ -85,6 +88,8 @@ export function calculateAccountBalances(accounts = [], transactions = []) {
     if (transaction.type === "receita") delta = amount;
     else if (transaction.type === "despesa" || transaction.type === "divida") delta = -amount;
     else if (transaction.type === "meta") delta = -amount;
+    else if (transaction.type === "transferencia_recebida") delta = amount;
+    else if (transaction.type === "transferencia_enviada") delta = -amount;
     else continue;
 
     // Meta nunca vai para o saldo de benefícios (mesma regra de calculateSummary).

@@ -24,6 +24,9 @@ export function calculateSummary(accounts = [], transactions = [], reserve = 0, 
         if (transaction.type === "despesa") { result.totalPaidExpenses += amount; isMeal ? result.mealDelta -= amount : result.balanceDelta -= amount; if (inPeriod) result.paidExpenses += amount; }
         if (transaction.type === "divida") { result.totalPaidDebt += amount; isMeal ? result.mealDelta -= amount : result.balanceDelta -= amount; if (inPeriod) result.paidDebt += amount; }
         if (transaction.type === "meta") { result.savedGoals += amount; result.balanceDelta -= amount; }
+        // Transferência entre pessoas aceita: mexe só no saldo; não é receita nem despesa.
+        if (transaction.type === "transferencia_recebida") result.balanceDelta += amount;
+        if (transaction.type === "transferencia_enviada") result.balanceDelta -= amount;
         return result;
       }
       if (!inPeriod) return result;

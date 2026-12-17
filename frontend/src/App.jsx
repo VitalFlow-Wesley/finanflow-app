@@ -10,7 +10,7 @@ import { createTransactionForm, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
 import { duplicateToForm, findLikelyDuplicate, lastTransaction, suggestFromHistory } from "./quick-entry.js";
 import { getCoupleMenuState } from "./space-menu.js";
-import { API_URL, MAX_MONEY, countLabel, currentMonthKey, getApiUrl, money, moneyOrWaiting, monthDate, monthLabel, readStoredUser, api, today } from "./app-shared.js";
+import { API_URL, MAX_MONEY, countLabel, currentMonthKey, getApiUrl, money, moneyOrWaiting, monthDate, monthLabel, readStoredUser, api, today, isAnyTransfer, isPersonTransfer } from "./app-shared.js";
 import FinanFlowMark from "./FinanFlowMark.jsx";
 import { signalAppReady } from "./Splash.jsx";
 import OrionBrand from "./OrionBrand.jsx";
@@ -32,6 +32,7 @@ const AdminApp = lazy(() => import("./AdminApp.jsx"));
 const FirstAccount = lazy(() => import("./FirstAccount.jsx"));
 const TransferModal = lazy(() => import("./TransferModal.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
+const TransferChoice = lazy(() => import("./TransferChoice.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
 const DueReminder = lazy(() => import("./DueReminder.jsx"));
@@ -155,6 +156,7 @@ export default function App() {
   const [editingTransactionId, setEditingTransactionId] = useState("");
   const [transactionToDelete, setTransactionToDelete] = useState(null);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [transferChoiceOpen, setTransferChoiceOpen] = useState(false);
   const [buyForm, setBuyForm] = useState({ item: "", total: "", monthlyLimit: "" });
   const [purchasePlans, setPurchasePlans] = useState([]);
   const [reserve, setReserve] = useState(0);
@@ -643,8 +645,7 @@ export default function App() {
 
   function openTransfer() {
     if (!multiAccount) { setActiveMenu("Contas"); return setMessage("Para transferir entre contas, ative a função Múltiplas contas."); }
-    if (accounts.filter((account) => !account.archived).length < 2) { setActiveMenu("Contas"); return setMessage("Crie pelo menos duas contas para transferir entre elas."); }
-    setTransferOpen(true);
+    setTransferChoiceOpen(true);
   }
 
   async function saveTransfer(payload) {
@@ -1020,6 +1021,7 @@ export default function App() {
         {activeMenu === "Casal" && <Casal coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago" }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { const item = payConfirm; setPayConfirm(null); await markTransactionPaid(item); }} />}
+        {transferChoiceOpen && <Suspense fallback={null}><TransferChoice accounts={accounts} api={api} setMessage={setMessage} onChanged={() => loadSpaceData(activeSpaceId)} onClose={() => setTransferChoiceOpen(false)} onOwn={() => { setTransferChoiceOpen(false); setTransferOpen(true); }} /></Suspense>}
         {transferOpen && <Suspense fallback={null}><TransferModal accounts={accounts} transactions={transactions} loading={loading} onClose={() => setTransferOpen(false)} onSave={saveTransfer} /></Suspense>}
         {transactionToDelete && <ConfirmationModal confirmation={{ eyebrow: "Excluir lançamento", title: `Excluir “${transactionToDelete.description}”?`, description: transactionToDelete.type === "transferencia" ? `A transferência de ${money(transactionToDelete.amount)} será desfeita: o valor volta para a conta de origem e sai da conta de destino.` : `${transactionToDelete.type === "receita" ? "A receita de" : "O valor de"} ${money(transactionToDelete.amount)} será removido do seu histórico.`, note: transactionToDelete.seriesId && transactionToDelete.recurrence === "monthly" ? "Esta é uma conta fixa. Os meses pendentes, inclusive os próximos, serão excluídos; os meses já pagos ficam no histórico." : transactionToDelete.seriesId && Number(transactionToDelete.installmentCount || 1) > 1 ? `Este lançamento faz parte de um parcelamento. Todas as ${transactionToDelete.installmentCount} parcelas serão excluídas.` : "Somente este lançamento será excluído. Essa ação ficará registrada no histórico de segurança.", confirmLabel: "Excluir lançamento" }} loading={loading} close={() => setTransactionToDelete(null)} confirm={confirmDeleteTransaction} />}
         {goalToDelete && <ConfirmationModal confirmation={{ eyebrow: "Dinheiro separado", title: `Excluir “${goalToDelete.description}”?`, description: `${money(goalToDelete.amount)} serão retirados desta meta e voltarão ao seu saldo disponível.`, note: "Os demais objetivos e lançamentos não serão alterados.", confirmLabel: "Excluir meta" }} loading={loading} close={() => setGoalToDelete(null)} confirm={confirmDeleteGoal} />}
@@ -1274,7 +1276,7 @@ function SidebarAccounts({ accounts, transactions, onOpen }) {
 }
 
 function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalanceView = () => {}, hasData, activeMenu, hideValues, toggleValuePrivacy, transactions = [], selectedMonthKey, onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
-  const monthRows = transactions.filter((item) => item.type !== "meta" && item.type !== "transferencia" && String(item.date || "").slice(0, 7) === selectedMonthKey);
+  const monthRows = transactions.filter((item) => item.type !== "meta" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === selectedMonthKey);
   const monthIncome = monthRows.filter((item) => item.type === "receita").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const monthExpense = monthRows.filter((item) => item.type === "despesa" || item.type === "divida").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const monthForecast = monthIncome - monthExpense;
@@ -1598,7 +1600,7 @@ function Lancamentos({ cancelRecurrence = () => {}, voiceOn = false, autoVoice, 
               <div className="transaction-main">
                 <strong>{item.description}</strong>
                 {activeMode === "couple" && <span className="transaction-owner"><UserRound size={12} aria-hidden="true" />{item.responsibleName || "Casal"}</span>}
-                <span className="transaction-category">{item.type === "transferencia" ? `Transferência · ${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : item.category}{item.fundingSource === "meal" ? " · vale-refeição" : ""}{item.recurrence === "monthly" ? " · fixa mensal" : ""}{Number(item.installmentCount || 1) > 1 ? ` · parcela ${item.installmentNumber}/${item.installmentCount}` : ""}</span>
+                <span className="transaction-category">{item.type === "transferencia" ? `Transferência · ${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : isPersonTransfer(item) ? `Transferência entre pessoas · ${accountNameOf(item)}` : item.category}{item.fundingSource === "meal" ? " · vale-refeição" : ""}{item.recurrence === "monthly" ? " · fixa mensal" : ""}{Number(item.installmentCount || 1) > 1 ? ` · parcela ${item.installmentNumber}/${item.installmentCount}` : ""}</span>
                 <span className="transaction-date">Vence em {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</span>
               </div>
               <span className="transaction-account">{accountNameOf(item)}</span>
@@ -1613,10 +1615,10 @@ function Lancamentos({ cancelRecurrence = () => {}, voiceOn = false, autoVoice, 
             {!!completedTransactions.length && <div className="transaction-group-title completed-title"><span>Pagos e recebidos</span><small>Concluídos</small></div>}
             {completedTransactions.map((item) => (
             <article className={`transaction-row ${item.type} completed-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id}>
-              <div className="transaction-main"><strong>{item.description}</strong>{activeMode === "couple" && <span className="transaction-owner"><UserRound size={12} aria-hidden="true" />{item.responsibleName || "Casal"}</span>}<span className="transaction-category">{item.type === "transferencia" ? `Transferência · ${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : item.category}{item.fundingSource === "meal" ? " · vale-refeição" : ""}{item.recurrence === "monthly" ? " · fixa mensal" : ""}{Number(item.installmentCount || 1) > 1 ? ` · parcela ${item.installmentNumber}/${item.installmentCount}` : ""}</span><span className="transaction-date">{item.type === "receita" ? "Recebido" : "Pago"} em {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</span></div>
+              <div className="transaction-main"><strong>{item.description}</strong>{activeMode === "couple" && <span className="transaction-owner"><UserRound size={12} aria-hidden="true" />{item.responsibleName || "Casal"}</span>}<span className="transaction-category">{item.type === "transferencia" ? `Transferência · ${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : isPersonTransfer(item) ? `Transferência entre pessoas · ${accountNameOf(item)}` : item.category}{item.fundingSource === "meal" ? " · vale-refeição" : ""}{item.recurrence === "monthly" ? " · fixa mensal" : ""}{Number(item.installmentCount || 1) > 1 ? ` · parcela ${item.installmentNumber}/${item.installmentCount}` : ""}</span><span className="transaction-date">{item.type === "receita" ? "Recebido" : "Pago"} em {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</span></div>
               <span className="transaction-account">{item.type === "transferencia" ? `${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : accountNameOf(item)}</span>
-              <div className="transaction-value"><b className={`transaction-status completed ${item.type === "transferencia" ? "transfer" : item.type === "receita" ? "received" : "paid"}`}>{item.type === "transferencia" ? "Transferido" : item.type === "receita" ? "Recebido" : "Pago"}</b><em>{item.type === "transferencia" ? "⇄ " : item.type === "receita" ? "+" : "−"}{money(item.amount)}</em>{Number(item.installmentCount || 1) > 1 && <small>Total {money(seriesTotals.get(transactionSeriesKey(item)) ?? item.totalAmount)}</small>}</div>
-              <div className="row-actions">{item.type !== "transferencia" && <><button type="button" className="ghost-button" disabled={loading} onClick={() => editTransaction(item)}>Editar</button><button type="button" className="ghost-button" disabled={loading} onClick={() => duplicateTransaction(item)}>Duplicar</button></>}<button type="button" className="danger-button inline-danger" disabled={loading} onClick={() => deleteTransaction(item)}>Excluir</button></div>
+              <div className="transaction-value"><b className={`transaction-status completed ${item.type === "transferencia" || isPersonTransfer(item) ? "transfer" : item.type === "receita" ? "received" : "paid"}`}>{item.type === "transferencia" ? "Transferido" : item.type === "transferencia_recebida" ? "Recebida" : item.type === "transferencia_enviada" ? "Enviada" : item.type === "receita" ? "Recebido" : "Pago"}</b><em>{item.type === "transferencia" ? "⇄ " : item.type === "receita" || item.type === "transferencia_recebida" ? "+" : "−"}{money(item.amount)}</em>{Number(item.installmentCount || 1) > 1 && <small>Total {money(seriesTotals.get(transactionSeriesKey(item)) ?? item.totalAmount)}</small>}</div>
+              <div className="row-actions">{item.type !== "transferencia" && !isPersonTransfer(item) && <><button type="button" className="ghost-button" disabled={loading} onClick={() => editTransaction(item)}>Editar</button><button type="button" className="ghost-button" disabled={loading} onClick={() => duplicateTransaction(item)}>Duplicar</button></>}{!isPersonTransfer(item) && <button type="button" className="danger-button inline-danger" disabled={loading} onClick={() => deleteTransaction(item)}>Excluir</button>}</div>
             </article>))}
           </> : <Empty title="Nenhum lançamento neste mês" text="Use Novo lançamento para cadastrar receitas, despesas ou dívidas." />}
         </div>
@@ -1730,7 +1732,7 @@ function MonthlyOverview({ transactions, selectedMonthKey }) {
         return { key, label: new Intl.DateTimeFormat("pt-BR", { month: "short" }).format(date).replace(".", ""), value: 0 };
       });
   if (periodCount === 1) {
-    transactions.filter((item) => item.type !== "meta" && item.type !== "transferencia" && String(item.date || "").slice(0, 7) === selectedMonthKey).forEach((item) => {
+    transactions.filter((item) => item.type !== "meta" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === selectedMonthKey).forEach((item) => {
       const day = Number(String(item.date || "").slice(8, 10));
       const amount = (item.type === "receita" ? 1 : -1) * Number(item.amount || 0);
       points.forEach((point) => { if (day <= point.day) point.value += amount; });
@@ -1738,7 +1740,7 @@ function MonthlyOverview({ transactions, selectedMonthKey }) {
   } else {
     const byMonth = new Map(points.map((item) => [item.key, item]));
     transactions.forEach((item) => {
-      if (item.type === "meta" || item.type === "transferencia") return;
+      if (item.type === "meta" || isAnyTransfer(item)) return;
       const month = byMonth.get(String(item.date || "").slice(0, 7));
       if (!month) return;
       month.value += (item.type === "receita" ? 1 : -1) * Number(item.amount || 0);
@@ -1789,7 +1791,7 @@ function MonthlyOverview({ transactions, selectedMonthKey }) {
 
 function CoupleContributions({ transactions, selectedMonthKey }) {
   const contributors = Array.from(transactions
-    .filter((item) => String(item.date || "").slice(0, 7) === selectedMonthKey && item.type !== "meta" && item.type !== "transferencia")
+    .filter((item) => String(item.date || "").slice(0, 7) === selectedMonthKey && item.type !== "meta" && !isAnyTransfer(item))
     .reduce((map, item) => {
       const name = String(item.responsibleName || "Casal").trim() || "Casal";
       const current = map.get(name) || { name, income: 0, outflow: 0, count: 0 };
@@ -1823,7 +1825,7 @@ function CoupleContributions({ transactions, selectedMonthKey }) {
 
 function RecentTransactions({ transactions, setActiveMenu, selectedMonthKey, activeMode }) {
   const recent = transactions
-    .filter((item) => item.type !== "meta" && item.type !== "transferencia" && String(item.date || "").slice(0, 7) === selectedMonthKey)
+    .filter((item) => item.type !== "meta" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === selectedMonthKey)
     .sort((left, right) => String(right.createdAt || "").localeCompare(String(left.createdAt || "")) || String(right.date || "").localeCompare(String(left.date || "")))
     .slice(0, 5);
   const icons = { receita: TrendingUp, despesa: TrendingDown, divida: ReceiptText, meta: Target };

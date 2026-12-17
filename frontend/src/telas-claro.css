@@ -195,3 +195,9 @@ html body #root .floating-message:not(#_),html body .floating-message:not(#_){ba
 html body #root .undo-bar:not(#_){background:#0F1B4D!important;color:#F5EFE0!important;border:1.5px solid #C9A24A!important}
 html body #root .undo-bar:not(#_) button{background:#C9A24A!important;color:#0F1B4D!important;border:0!important}
 html body #root .empty-state:not(#_):before{background:#C9A24A!important;color:#0F1B4D!important}
+
+/* Contas: atalho para Pedidos de transferência */
+html body #root .multi-requests-btn:not(#_){display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#fff!important;color:#0F1B4D!important;border:1.5px solid #C9A24A!important;font-weight:800;box-shadow:none!important;text-align:left}
+html body #root .multi-requests-btn:not(#_)>svg:last-child{margin-left:auto}
+.multi-requests-badge{background:#0F1B4D;color:#F8F5EC;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:.75rem;padding:0 6px}
+html body #root .multi-requests-btn:not(#_) .multi-requests-badge{background:#0F1B4D!important;color:#F8F5EC!important}

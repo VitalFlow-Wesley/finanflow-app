@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
 import NewAccountForm from "./NewAccountForm.jsx";
 import { ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
 import { isMealTransaction } from "./finance.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
+const TransferRequests = lazy(() => import("./TransferRequests.jsx"));
 
 // Tela de Contas do recurso Multiconta (só aparece com a chave ligada, no modo individual).
 const MAX_ACCOUNTS = 6;
@@ -34,6 +35,10 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const [deleting, setDeleting] = useState(null);
   const [merging, setMerging] = useState(null);
   const [deletedAccounts, setDeletedAccounts] = useState([]);
+  const [requestsOpen, setRequestsOpen] = useState(false);
+  const [pendingRequests, setPendingRequests] = useState(0);
+  const loadPendingRequests = () => api("/api/transfer-requests").then((data) => setPendingRequests(data.pendingReceived || 0)).catch(() => setPendingRequests(0));
+  useEffect(() => { loadPendingRequests(); }, [spaceId]);
 
   const balances = useMemo(() => calculateAccountBalances(accounts, transactions), [accounts, transactions]);
   const balanceById = useMemo(() => new Map(balances.accounts.map((item) => [String(item.id), item.balance])), [balances]);
@@ -281,6 +286,8 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => { setCreating((open) => !open); setEditing(null); setDeleting(null); }}><Plus size={16} aria-hidden="true" /> Nova conta</button>
           </div>
         </div>
+        <button type="button" className="multi-requests-btn" onClick={() => setRequestsOpen(true)}><ArrowLeftRight size={16} aria-hidden="true" /> Pedidos de transferência{pendingRequests ? <span className="multi-requests-badge" aria-label={`${pendingRequests} pendente(s)`}>{pendingRequests}</span> : null}<ChevronRight size={16} aria-hidden="true" /></button>
+        {requestsOpen && <Suspense fallback={null}><TransferRequests api={api} accounts={accounts} setMessage={setMessage} onChanged={async () => { await reload(); await loadPendingRequests(); }} onClose={() => { setRequestsOpen(false); loadPendingRequests(); }} /></Suspense>}
         <div className="multi-accounts-total">
           <span>Saldo total</span>
           <strong data-money>{money(balances.total)}</strong>

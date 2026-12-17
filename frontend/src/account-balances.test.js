@@ -154,3 +154,17 @@ test("Principal: só a conta principal entra no saldo livre; Total segue igual",
   assert.equal(total.balance, 1650); // 1500 + 200 - 50, como hoje
   assert.equal(calculatePrincipalSummary([{ _id: "a1", name: "X", balance: 10 }], [], 0, ""), null);
 });
+
+test("transferência entre pessoas: mexe no saldo mas não vira receita nem despesa", () => {
+  const accounts = [{ _id: "a", name: "Nubank", balance: 100, isPrimary: true }];
+  const rows = [
+    { type: "transferencia_recebida", status: "pago", amount: 40, date: "2026-12-10", accountId: "a" },
+    { type: "transferencia_enviada", status: "pago", amount: 15, date: "2026-12-11", accountId: "a" },
+  ];
+  const balances = calculateAccountBalances(accounts, rows);
+  assert.equal(balances.total, 125);
+  const summary = calculateSummary(accounts, rows, 0, "2026-12");
+  assert.equal(summary.balance, 125);
+  assert.equal(summary.received, 0);
+  assert.equal(summary.paidExpenses, 0);
+});

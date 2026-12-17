@@ -104,12 +104,26 @@ html body #root .repeat-monthly .repeat-toggle{flex-direction:row!important}
 .transfer-submit{background:#0F1B4D!important;color:#F8F5EC!important;border:0!important;border-radius:16px!important;min-height:54px;font-size:1.1rem;font-weight:800}
 .transfer-submit:disabled{opacity:.55}
 @media (max-width:520px){.transfer-row{grid-template-columns:1fr}}
-html body #root .transfer-screen:not(#_) .transfer-value>span{color:#E9D7A6!important}
-html body #root .transfer-screen:not(#_) .transfer-value small{color:#E8E4F5!important}
-html body #root .transfer-screen:not(#_) .transfer-value input{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#fff!important;font-size:2.4rem!important;text-align:left!important;padding:0!important}
-html body #root .transfer-screen:not(#_) .transfer-account select,html body #root .transfer-screen:not(#_) .transfer-row input{background:transparent!important;border:0!important;box-shadow:none!important;color:#0F1B4D!important;padding:0!important;min-height:0!important}
-html body #root .transfer-screen:not(#_) .transfer-row input::placeholder{color:#8a90a3!important}
-html body #root .transfer-screen:not(#_) .transfer-back{background:#fff!important;color:#0F1B4D!important;border:1px solid #E6DFCC!important}
-html body #root .transfer-screen:not(#_) button.transfer-submit{background:#0F1B4D!important;color:#F8F5EC!important}
-html body #root .transfer-screen:not(#_) .transfer-note svg{color:#8a6d1f;flex:none}
+html body .transfer-screen:not(#_) .transfer-value>span{color:#E9D7A6!important}
+html body .transfer-screen:not(#_) .transfer-value small{color:#E8E4F5!important}
+html body .transfer-screen:not(#_) .transfer-value input{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#fff!important;font-size:2.4rem!important;text-align:left!important;padding:0!important}
+html body .transfer-screen:not(#_) .transfer-account select,html body .transfer-screen:not(#_) .transfer-row input{background:transparent!important;border:0!important;box-shadow:none!important;color:#0F1B4D!important;padding:0!important;min-height:0!important}
+html body .transfer-screen:not(#_) .transfer-row input::placeholder{color:#8a90a3!important}
+html body .transfer-screen:not(#_) .transfer-back{background:#fff!important;color:#0F1B4D!important;border:1px solid #E6DFCC!important}
+html body .transfer-screen:not(#_) button.transfer-submit{background:#0F1B4D!important;color:#F8F5EC!important}
+html body .transfer-screen:not(#_) .transfer-note svg{color:#8a6d1f;flex:none}
 html body #root:has(.hero-home) .main-content.main-content .field-grid > .repeat-monthly { order: 7; }
+
+/* Correções de layout (celular e PC) */
+html { scroll-padding-top: 104px; scroll-padding-bottom: 150px; }
+.transfer-screen { height: 100dvh; }
+@media (max-width: 719px) {
+  /* nenhuma conta/lançamento fica atrás da barra inferior ou do aviso */
+  html body #root:has(.hero-home) .main-content.main-content { padding-bottom: 170px !important; }
+  html body #root .floating-message { top: 92px !important; bottom: auto !important; left: 12px !important; right: 12px !important; z-index: 120 !important; }
+  /* categoria e conta em coluna única: nada de texto cortado */
+  html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel .field-grid > [data-f="cat"],
+  html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel .field-grid > .account-select-note { grid-column: 1 / -1 !important; }
+  /* barra inferior: rótulos completos, sem corte */
+  html body #root .bottom-bar .bb, html body #root .bottom-bar .bb span { font-size: 9.5px !important; letter-spacing: -0.2px !important; overflow: visible !important; text-overflow: clip !important; }
+}

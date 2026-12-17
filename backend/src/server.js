@@ -1454,10 +1454,18 @@ app.delete("/api/spaces/:spaceId/transactions/:transactionId", auth, asyncHandle
   const transaction = await Transaction.findOne({ _id: req.params.transactionId, spaceId: { $in: viewIds } });
   if (!transaction) return res.status(404).json({ message: "Lançamento não encontrado." });
   if (String(transaction.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou o lançamento pode excluí-lo." });
-  const removed = transaction.seriesId
-    ? await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId })
-    : [transaction];
-  if (transaction.seriesId) await Transaction.deleteMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId });
+  // Conta fixa mensal: excluir remove só os meses pendentes (igual cancelar recorrência); os pagos ficam.
+  // Se o item escolhido já está pago, só ele é removido, por pedido explícito.
+  const monthly = transaction.recurrence === "monthly" && transaction.seriesId;
+  const removed = monthly
+    ? (await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId })).filter((row) => row.status === "pendente" || String(row._id) === String(transaction._id))
+    : transaction.seriesId
+      ? await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId })
+      : [transaction];
+  if (monthly) {
+    await Transaction.deleteMany({ _id: { $in: removed.map((row) => row._id) } });
+    await Transaction.updateMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId }, { $set: { recurrence: "none" } });
+  } else if (transaction.seriesId) await Transaction.deleteMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId });
   else await Transaction.deleteOne({ _id: transaction._id });
   await recordAudit({ spaceId: transaction.spaceId, user: req.user, action: "delete", entityType: "transaction", entityId: transaction._id, summary: `Lançamento excluído: ${transaction.description}`, before: removed });
   res.json({ ok: true });

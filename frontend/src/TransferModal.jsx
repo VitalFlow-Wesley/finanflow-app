@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDown, ChevronLeft, Info } from "lucide-react";
 import MoneyInput from "./MoneyInput.jsx";
+import DateInput from "./DateInput.jsx";
+import { createPortal } from "react-dom";
 import { money, today } from "./app-shared.js";
 import { calculateAccountBalances } from "./account-balances.js";
 
@@ -14,6 +16,7 @@ export default function TransferModal({ accounts = [], transactions = [], loadin
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
+  useEffect(() => { const previous = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = previous; }; }, []);
   const value = Number(amount || 0);
   const valid = from && to && from !== to && value > 0;
   const balanceOf = (id) => money(balances.get(String(id)) ?? 0);
@@ -25,7 +28,7 @@ export default function TransferModal({ accounts = [], transactions = [], loadin
       <span className="transfer-account-balance"><small>Saldo disponível</small><strong data-money>{balanceOf(id)}</strong></span>
     </label>
   );
-  return (
+  return createPortal(
     <div className="transfer-screen" role="dialog" aria-modal="true" aria-labelledby="transfer-title">
       <header className="transfer-head">
         <button className="transfer-back" type="button" onClick={onClose} aria-label="Fechar transferência"><ChevronLeft size={22} aria-hidden="true" /></button>
@@ -41,13 +44,14 @@ export default function TransferModal({ accounts = [], transactions = [], loadin
         <span className="transfer-arrow" aria-hidden="true"><ArrowDown size={18} /></span>
         {picker("Conta de destino", to, setTo, "Para")}
         <div className="transfer-row">
-          <label>Data<input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+          <label>Data<DateInput value={date} onValue={setDate} required /></label>
           <label>Descrição (opcional)<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={160} placeholder="Ex.: reserva, aluguel, guardar…" /></label>
         </div>
         {from && from === to && <p className="form-error" role="alert">Origem e destino precisam ser contas diferentes.</p>}
         <p className="transfer-note" role="note"><Info size={18} aria-hidden="true" /><span><b>Apenas controle:</b> esta transferência é um registro no FinanFlow e não move dinheiro real entre bancos. O saldo total não muda e não conta como receita nem despesa.</span></p>
         <button className="transfer-submit" disabled={loading || !valid}>{loading ? "Transferindo..." : "Transferir"}</button>
       </form>
-    </div>
+    </div>,
+    document.body
   );
 }

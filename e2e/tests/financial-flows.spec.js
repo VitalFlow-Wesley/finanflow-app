@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { actor, useActor, call, transaction, month, base } from "../financial-fixtures.js";
+const br=(iso)=>iso.split("-").reverse().join("/");
 // Os campos de dinheiro são "de banco" (digitam-se os centavos): 60.03 vira 6003.
 const cents=(valor)=>String(Math.round(Number(valor)*100));
 // Campo "de banco": clica, apaga dígito a dígito (sem depender de seleção) e digita os centavos tecla a tecla (o cursor fica sempre no fim; fill() não serve aqui).
@@ -23,7 +24,7 @@ async function manual(page,{type,description,amount,status="pago",count="1"}){
  await form.getByLabel("Descrição",{exact:true}).fill(description);
  await form.getByRole("combobox",{name:"Parcelamento",exact:true}).selectOption(count);
  await fillMoney(form.getByLabel(count==="1"?"Valor":"Valor de cada parcela",{exact:true}),amount);
- await form.getByLabel("Data / vencimento",{exact:true}).fill(month()+"-10");
+ await form.getByLabel("Data / vencimento",{exact:true}).fill(br(month()+"-10"));
  await form.getByRole("combobox",{name:"Categoria",exact:true}).selectOption(type==="receita"?"Salário":"Moradia");
  await form.getByRole("combobox",{name:"Status",exact:true}).selectOption(status);
  const saved=page.waitForResponse(r=>r.request().method()==="POST"&&/\/transactions$/.test(new URL(r.url()).pathname));
@@ -112,7 +113,7 @@ test("edição da escolhida e pendentes seguintes preserva pagamentos e identifi
  await page.goto("/");await nav(page,"Lançamentos");const selected=page.locator(".transaction-row").filter({hasText:"Series editing fixture"});await selected.getByRole("button",{name:"Editar",exact:true}).click();
  await expect(page.getByRole("note")).toContainText("Esta parcela e as pendentes seguintes");
  await expect(page.getByRole("checkbox",{name:"Repetir todo mês"})).toBeDisabled();await expect(page.getByRole("combobox",{name:"Parcelamento",exact:true})).toBeDisabled();
- await page.getByLabel("Descrição",{exact:true}).fill("Updated series fixture");await fillMoney(page.getByLabel("Valor por parcela pendente",{exact:true}),"20");await page.getByLabel("Data / vencimento",{exact:true}).fill(month()+"-20");await page.getByRole("combobox",{name:"Status",exact:true}).selectOption("pago");
+ await page.getByLabel("Descrição",{exact:true}).fill("Updated series fixture");await fillMoney(page.getByLabel("Valor por parcela pendente",{exact:true}),"20");await page.getByLabel("Data / vencimento",{exact:true}).fill(br(month()+"-20"));await page.getByRole("combobox",{name:"Status",exact:true}).selectOption("pago");
  const saving=page.waitForResponse(response=>response.request().method()==="PATCH"&&response.url().endsWith("/pending-series"));await page.getByRole("button",{name:"Salvar edição",exact:true}).click();expect((await saving).status()).toBe(200);
  const after=(await call(page.request,basePath)).body.transactions.sort((a,b)=>a.installmentNumber-b.installmentNumber);
  expect(after.map(row=>row._id)).toEqual(before.map(row=>row._id));expect(after[0]).toEqual(before[0]);expect(after[2]).toEqual(before[2]);expect(after.map(row=>row.amount)).toEqual([10,20,10,20]);expect(after.map(row=>row.status)).toEqual(["pago","pago","pago","pendente"]);expect(after[3].date).toMatch(/-20$/);
@@ -158,7 +159,7 @@ async function preencherLancamento(page,description){
  await form.getByRole("combobox",{name:"Tipo",exact:true}).selectOption("despesa");
  await form.getByLabel("Descrição",{exact:true}).fill(description);
  await fillMoney(form.getByLabel("Valor",{exact:true}),"12.34");
- await form.getByLabel("Data / vencimento",{exact:true}).fill(month()+"-10");
+ await form.getByLabel("Data / vencimento",{exact:true}).fill(br(month()+"-10"));
  await form.getByRole("combobox",{name:"Categoria",exact:true}).selectOption("Moradia");
  await form.getByRole("combobox",{name:"Status",exact:true}).selectOption("pago");
  return form;
@@ -307,7 +308,7 @@ async function lancarConta(page,description,{diasAteVencer=1,avisos}={}){
  await form.getByLabel("Descrição",{exact:true}).fill(description);
  await fillMoney(form.getByLabel("Valor",{exact:true}),"80");
  const data=await page.evaluate(dias=>{const d=new Date();d.setDate(d.getDate()+dias);return d.toLocaleDateString("en-CA");},diasAteVencer);
- await form.getByLabel("Data / vencimento",{exact:true}).fill(data);
+ await form.getByLabel("Data / vencimento",{exact:true}).fill(br(data));
  await form.getByRole("combobox",{name:"Categoria",exact:true}).selectOption("Moradia");
  await form.getByRole("combobox",{name:"Status",exact:true}).selectOption("pendente");
  const grupo=form.getByRole("group",{name:"Avisar antes do vencimento"});

@@ -154,3 +154,17 @@ test("conta fixa no dia 31: meses curtos caem no último dia e voltam ao 31", as
     assert.equal(d, Math.min(31, new Date(Date.UTC(y, m, 0)).getUTCDate()), date);
   }
 });
+
+test("excluir conta fixa mensal preserva os meses já pagos e remove os pendentes", async () => {
+  const conta = (await accountsOf(alice, aliceSpace))[0];
+  const created = await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie, tx({ description: "Academia", status: "pago", recurrence: "monthly", accountId: conta._id }));
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const rows = (await txs(alice, aliceSpace)).filter((item) => item.description === "Academia");
+  const pending = rows.find((item) => item.status === "pendente");
+  const del = await request(`/api/spaces/${aliceSpace}/transactions/${pending._id}`, alice.cookie, null, "DELETE");
+  assert.equal(del.status, 200, JSON.stringify(del.body));
+  const left = (await txs(alice, aliceSpace)).filter((item) => item.description === "Academia");
+  assert.equal(left.length, 1);
+  assert.equal(left[0].status, "pago");
+  assert.equal(left[0].recurrence, "none");
+});

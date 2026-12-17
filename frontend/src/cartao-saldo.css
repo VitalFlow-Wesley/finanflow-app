@@ -34,3 +34,7 @@ html body #root .main-content .recent-panel .recent-item:last-of-type:not(#_){bo
 html body #root .main-content .recent-panel .recent-summary:not(#_){margin-top:8px!important;border-top:1.5px dashed #D9CFA8!important}
 html body #root .hero.hero-home:not(#_),html body #root .hero.hero-home .balance-focus:not(#_){overflow:visible!important}
 html body #root .values-hidden .saldo-card [data-money]:not(#_){filter:none!important;user-select:none}
+/* Aro colorido nos cards de resumo: verde = entrada/positivo, vermelho = saída/negativo (só a borda) */
+html body #root .main-content .stats-grid .stat-card:not(#_){border-width:2px!important;border-style:solid!important}
+html body #root .main-content .stats-grid .stat-card:is(.cyan,.green,.blue):not(#_){border-color:#1FA85A!important}
+html body #root .main-content .stats-grid .stat-card:is(.yellow,.spent,.red):not(#_){border-color:#D93B30!important}

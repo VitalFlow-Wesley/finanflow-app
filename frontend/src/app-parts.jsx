@@ -49,7 +49,7 @@ export function ConfirmationModal({ confirmation, loading, close, confirm }) {
         <span className="confirmation-icon" aria-hidden="true"><ReceiptText size={25} /></span><span className="eyebrow">{confirmation.eyebrow}</span><h2 id="confirmation-title">{confirmation.title}</h2><p id="confirmation-description">{confirmation.description}</p>
         <div className="confirmation-note"><ShieldCheck size={18} aria-hidden="true" /><span>{confirmation.note}</span></div>
         {required && <label className="confirmation-type">Para continuar, digite <strong>{required}</strong><input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="characters" disabled={loading} /></label>}
-        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className="confirmation-danger" disabled={loading || locked} onClick={confirm}>{loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
+        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className={`confirmation-danger${confirmation.ok ? " confirmation-ok" : ""}`} disabled={loading || locked} onClick={confirm}>{loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
       </section>
     </div>
   );

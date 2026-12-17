@@ -1,0 +1,8 @@
+html body .first-account-overlay:not(#_){position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;overflow:auto;background:#F8F4EA}
+html body .first-account-card:not(#_){width:min(100%,460px);display:grid;gap:12px;padding:24px 20px;border-radius:22px;background:#fff;border:1px solid #E5D9B8;box-shadow:0 18px 50px rgba(15,27,77,.14);color:#0F1B4D}
+html body .first-account-card:not(#_) h2{margin:0;font-size:1.5rem;color:#0F1B4D}
+html body .first-account-card:not(#_) p{margin:0;line-height:1.45;color:#3A4672}
+html body .first-account-card:not(#_) label{color:#0F1B4D}
+html body .first-account-icon:not(#_){display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#0F1B4D;color:#E8C873}
+html body .first-account-logout:not(#_){justify-self:center;background:transparent!important;border:0!important;box-shadow:none!important;color:#3A4672!important;text-decoration:underline;font-size:.9rem}
+html body .first-account-card:not(#_) .multi-account-form-actions button:not(.ghost-button){background:#0F1B4D!important;background-image:none!important;color:#F5EFE0!important;border:1.5px solid #C9A24A!important;box-shadow:none!important}

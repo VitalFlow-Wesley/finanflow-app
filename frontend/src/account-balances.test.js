@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { calculateSummary } from "./finance.js";
-import { calculateAccountBalances } from "./account-balances.js";
+import { calculateAccountBalances, calculatePrincipalSummary } from "./account-balances.js";
 
 const tx = (extra = {}) => ({ type: "despesa", status: "pago", amount: 10, date: "2026-11-10", accountId: "a1", fundingSource: "cash", ...extra });
 const cents = (value) => Math.round(value * 100);
@@ -133,4 +133,24 @@ test("transferência entre contas: origem menor, destino maior, total igual e fo
   assert.equal(summary([...base, transfer]).expenses, summary(base).expenses);
   // Excluir a transferência estorna os dois lados.
   assert.deepEqual(calculateAccountBalances(accounts, base), before);
+});
+
+test("Principal: só a conta principal entra no saldo livre; Total segue igual", () => {
+  const accounts = [
+    { _id: "a1", name: "Nubank", balance: 1000, isPrimary: true },
+    { _id: "a2", name: "Banco PAN", balance: 500 },
+  ];
+  const tx = [
+    { _id: "1", type: "receita", status: "pago", amount: 200, date: "2026-12-05", accountId: "a1" },
+    { _id: "2", type: "despesa", status: "pago", amount: 50, date: "2026-12-06", accountId: "a2" },
+    { _id: "3", type: "despesa", status: "pendente", amount: 100, date: "2026-12-20", accountId: "a1" },
+    { _id: "4", type: "despesa", status: "pendente", amount: 70, date: "2026-12-21", accountId: "a2" },
+    { _id: "5", type: "transferencia", status: "pago", amount: 300, date: "2026-12-07", accountId: "a1", toAccountId: "a2" },
+  ];
+  const principal = calculatePrincipalSummary(accounts, tx, 0, "2026-12");
+  assert.equal(principal.balance, 900); // 1000 + 200 - 300 da transferência
+  assert.equal(principal.free, 800); // menos a despesa pendente da principal
+  const total = calculateSummary(accounts, tx, 0, "2026-12");
+  assert.equal(total.balance, 1650); // 1500 + 200 - 50, como hoje
+  assert.equal(calculatePrincipalSummary([{ _id: "a1", name: "X", balance: 10 }], [], 0, ""), null);
 });

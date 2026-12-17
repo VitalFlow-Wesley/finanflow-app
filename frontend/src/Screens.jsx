@@ -2,7 +2,7 @@ import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js
 import MoneyInput from "./MoneyInput.jsx";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { ArrowLeft, Copy, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
@@ -271,6 +271,7 @@ export function Config({ assistantAccess = false, logoutEverywhere, reserve, set
           <div className="profile-fields">
             <label>Seu nome<input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={80} required /></label>
             <label>E-mail<input value={email || ""} readOnly /></label>
+            <PublicIdField user={user} api={api} />
             <div className={`email-verification ${user.emailVerified ? "is-verified" : ""}`}><strong>{user.emailVerified ? "E-mail confirmado" : "Confirme seu e-mail"}</strong><small>{user.emailVerified ? "Sua conta está protegida por um e-mail verificado." : "Enviaremos um link seguro para este endereço."}</small>{!user.emailVerified && <button type="button" className="settings-outline" disabled={verificationLoading} onClick={resendVerification}>{verificationLoading ? "Enviando..." : "Enviar link de confirmação"}</button>}{verificationMessage && <small className="settings-inline-message">{verificationMessage}</small>}</div>
             <p>Use uma foto sua para personalizar a conta. Nome e e-mail permanecem vinculados ao seu acesso.</p>
             <button type="button" className={savedProfile ? "saved-pulse" : undefined} onClick={saveProfile}>{savedProfile ? "✓ Salvo" : "Salvar perfil"}</button>
@@ -609,6 +610,35 @@ function DataRow({ label, description, value, className = "" }) {
     <div className={`data-row ${className}`}>
       <span className="data-row-copy"><span className="data-row-icon"><ReceiptText size={17} aria-hidden="true" /></span><span>{label}{description && <small>{description}</small>}</span></span>
       <strong>{value}</strong>
+    </div>
+  );
+}
+
+function PublicIdField({ user, api }) {
+  const [id, setId] = useState(user?.publicId || "");
+  const [shown, setShown] = useState(false);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    if (id) return undefined;
+    let alive = true;
+    api("/api/me").then((data) => { if (alive && data?.user?.publicId) setId(data.user.publicId); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [id, api]);
+  async function copy() {
+    try { await navigator.clipboard.writeText(id); setNote("ID copiado."); }
+    catch { setShown(true); setNote("Não foi possível copiar; selecione e copie o ID."); }
+    window.setTimeout(() => setNote(""), 2500);
+  }
+  return (
+    <div className="public-id-field">
+      <span className="public-id-label">Seu ID para receber transferências</span>
+      <div className="public-id-row">
+        <output className="public-id-value" aria-label="Seu ID">{id ? (shown ? id : "FF-••••••••") : "Carregando..."}</output>
+        <button type="button" className="settings-outline" disabled={!id} aria-pressed={shown} onClick={() => setShown((value) => !value)}>{shown ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}{shown ? "Ocultar" : "Mostrar"}</button>
+        <button type="button" className="settings-outline" disabled={!id} onClick={copy}><Copy size={16} aria-hidden="true" />Copiar</button>
+      </div>
+      <small>É só um identificador para você receber transferências: não é senha e não dá acesso à sua conta.</small>
+      {note && <small className="settings-inline-message" role="status">{note}</small>}
     </div>
   );
 }

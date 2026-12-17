@@ -15,7 +15,7 @@ import FinanFlowMark from "./FinanFlowMark.jsx";
 import { signalAppReady } from "./Splash.jsx";
 import OrionBrand from "./OrionBrand.jsx";
 import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
-import { accountOptions, calculateAccountBalances, defaultAccountId } from "./account-balances.js";
+import { accountOptions, calculateAccountBalances, defaultAccountId, calculatePrincipalSummary } from "./account-balances.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
 import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
@@ -29,6 +29,7 @@ const Config = screen("Config");
 const Casal = screen("Casal");
 const Planejamento = screen("Planejamento");
 const AdminApp = lazy(() => import("./AdminApp.jsx"));
+const FirstAccount = lazy(() => import("./FirstAccount.jsx"));
 const TransferModal = lazy(() => import("./TransferModal.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
@@ -202,6 +203,16 @@ export default function App() {
 
   // Multiconta: chave do painel admin (padrão desligada); no modo casal a tela antiga continua valendo.
   const multiAccount = platformFeatures.multiconta === true && activeMode !== "couple";
+  const activeAccountCount = accounts.filter((account) => !account.archived).length;
+  const principalSummary = useMemo(() => (multiAccount ? calculatePrincipalSummary(accounts, transactions, reserve, selectedMonthKey) : null), [multiAccount, accounts, transactions, reserve, selectedMonthKey]);
+  const balanceViewKey = `finanflow_home_balance_${user?.id || user?._id || "anon"}`;
+  const [balanceViewChoice, setBalanceViewChoice] = useState(() => { try { return localStorage.getItem(balanceViewKey) === "total" ? "total" : "principal"; } catch { return "principal"; } });
+  useEffect(() => { try { setBalanceViewChoice(localStorage.getItem(balanceViewKey) === "total" ? "total" : "principal"); } catch { /* sem armazenamento: mantém o padrão */ } }, [balanceViewKey]);
+  const hasChoice = Boolean(principalSummary) && activeAccountCount > 1;
+  const balanceView = principalSummary ? (hasChoice ? balanceViewChoice : "principal") : "total";
+  const chooseBalanceView = (view) => { setBalanceViewChoice(view); try { localStorage.setItem(balanceViewKey, view); } catch { /* sem armazenamento: vale só nesta sessão */ } };
+  const tourOpen = tourReplay || (user?.tourSeen === false && !tourDone);
+  const needsFirstAccount = Boolean(user) && multiAccount && dataReady && accounts.length === 0 && !tourOpen && Boolean(activeSpaceId);
   const hasData = accounts.length > 0 || transactions.length > 0;
 
   function toggleValuePrivacy() {
@@ -995,11 +1006,11 @@ export default function App() {
       <section className="main-content">
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={summary} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />
+        <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={activeMenu === "Início" && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && activeMenu === "Início" ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} coupleSpace={coupleSpace} coupleReady={coupleReady}  />}
         {activeMenu === "Lançamentos" && <Lancamentos cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
-          ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
+          ? <Suspense fallback={<p role="status">Carregando contas...</p>}><MultiAccounts onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}
         {activeMenu === "Planejamento" && debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => openDebtPlan(false)}><DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly /></PlanningGuard>}
         {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
@@ -1016,6 +1027,7 @@ export default function App() {
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
       </section>
       {(tourReplay || (user.tourSeen === false && !tourDone)) && <Suspense fallback={null}><Tour hasAccount={transactions.length > 0 || accounts.some((account) => account.userCreated || Number(account.balance) > 0)} onClose={() => closeTour()} onFinish={closeTour} /></Suspense>}
+      {needsFirstAccount && <Suspense fallback={null}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
       <BottomBar activeMenu={activeMenu} go={setActiveMenu} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>
   );
@@ -1261,7 +1273,7 @@ function SidebarAccounts({ accounts, transactions, onOpen }) {
   );
 }
 
-function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hideValues, toggleValuePrivacy, transactions = [], selectedMonthKey, onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
+function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalanceView = () => {}, hasData, activeMenu, hideValues, toggleValuePrivacy, transactions = [], selectedMonthKey, onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
   const monthRows = transactions.filter((item) => item.type !== "meta" && item.type !== "transferencia" && String(item.date || "").slice(0, 7) === selectedMonthKey);
   const monthIncome = monthRows.filter((item) => item.type === "receita").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const monthExpense = monthRows.filter((item) => item.type === "despesa" || item.type === "divida").reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -1289,7 +1301,7 @@ function Hero({ firstName, user, coupleSpace, summary, hasData, activeMenu, hide
         </div>
       </div>
       <div className={`balance-focus ${hasNegativeFreeBalance ? "negative" : ""}`}>
-        <div className="balance-label"><span>Saldo livre seguro</span></div>
+        <div className="balance-label"><span>Saldo livre seguro</span>{balanceView && <div className="balance-view-toggle" role="group" aria-label="Saldo exibido"><button type="button" aria-pressed={balanceView === "principal"} onClick={() => onBalanceView("principal")}>Principal</button><button type="button" aria-pressed={balanceView === "total"} onClick={() => onBalanceView("total")}>Total</button></div>}</div>
         <div className="balance-value"><button type="button" className="privacy-toggle" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={17} /> : <Eye size={17} />}</button><strong className={hasData ? undefined : "no-data"}>{!hasData ? "Aguardando dados" : summary.free < 0 ? <><span className="balance-sign" aria-hidden="true">−</span>{money(Math.abs(summary.free))}</> : money(summary.free)}</strong></div>
         <small>{hasNegativeFreeBalance ? "Atenção: compromissos acima do saldo disponível." : "Protegido pela sua reserva financeira."}</small>
         {activeMenu === "Início" && <>

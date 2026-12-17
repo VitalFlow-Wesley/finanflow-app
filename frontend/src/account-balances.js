@@ -2,7 +2,7 @@
 // Regras idênticas às de calculateSummary (finance.js) para que o total nunca diverja:
 // só lançamentos pagos contam; receita soma; despesa e dívida subtraem; meta paga sempre sai do
 // saldo comum; lançamentos de vale-refeição ficam no saldo de benefícios, fora das contas.
-import { isMealTransaction } from "./finance.js";
+import { calculateSummary, isMealTransaction } from "./finance.js";
 
 const cents = (value) => Math.round(Number(value || 0) * 100);
 const reais = (value) => value / 100;
@@ -59,4 +59,27 @@ export function accountOptions(accounts = [], currentAccountId) {
   return list
     .filter((account) => !account.archived || (currentAccountId != null && String(currentAccountId) === String(account._id)))
     .map((account) => ({ id: String(account._id), name: account.name, archived: Boolean(account.archived) }));
+}
+
+// Cartão do Início em modo "Principal": mesmas regras de calculateSummary, só com a conta principal
+// (lançamentos dela e os sem conta, que o servidor atribui à principal; transferências entram no saldo inicial).
+// Sem conta principal definida devolve null e o cartão cai para o total.
+export function calculatePrincipalSummary(accounts = [], transactions = [], reserve = 0, periodKey = "") {
+  const list = Array.isArray(accounts) ? accounts : [];
+  const primary = list.find((account) => !account.archived && account.isPrimary);
+  if (!primary) return null;
+  const id = String(primary._id);
+  let transfers = 0;
+  const rows = [];
+  for (const transaction of Array.isArray(transactions) ? transactions : []) {
+    if (transaction.type === "transferencia") {
+      if (transaction.status !== "pago") continue;
+      const amount = cents(transaction.amount);
+      if (String(transaction.accountId) === id) transfers -= amount;
+      if (String(transaction.toAccountId) === id) transfers += amount;
+      continue;
+    }
+    if (transaction.accountId == null || String(transaction.accountId) === id) rows.push(transaction);
+  }
+  return calculateSummary([{ balance: reais(cents(primary.balance) + transfers) }], rows, reserve, periodKey);
 }

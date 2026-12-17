@@ -137,6 +137,7 @@ const userSchema = new mongoose.Schema(
     privacyAcceptedAt: { type: Date },
     legalVersion: { type: String, maxlength: 20 },
     tourSeenAt: { type: Date },
+    publicId: { type: String, unique: true, sparse: true, trim: true, maxlength: 20 },
     assistantConsentAt: { type: Date },
     assistantConsentVersion: { type: String, maxlength: 20 },
     accessStatus: { type: String, enum: ["active", "trial", "blocked"], default: "active" },
@@ -286,7 +287,32 @@ const backupSnapshotSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// ID público: identifica a pessoa em transferências entre pessoas. Não é senha nem dá acesso à conta.
+const PUBLIC_ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function generatePublicId() {
+  let code = "";
+  for (const byte of crypto.randomBytes(8)) code += PUBLIC_ID_ALPHABET[byte % PUBLIC_ID_ALPHABET.length];
+  return `FF-${code}`;
+}
+userSchema.pre("validate", function assignPublicId() {
+  if (!this.publicId) this.publicId = generatePublicId();
+});
 const User = mongoose.model("User", userSchema);
+async function ensurePublicId(user) {
+  if (!user || user.publicId) return user;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const candidate = generatePublicId();
+    try {
+      const result = await User.updateOne({ _id: user._id, publicId: { $exists: false } }, { $set: { publicId: candidate } });
+      if (result.modifiedCount === 1) { user.publicId = candidate; return user; }
+      const fresh = await User.findById(user._id).select("publicId");
+      if (fresh?.publicId) { user.publicId = fresh.publicId; return user; }
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
+    }
+  }
+  return user;
+}
 const Space = mongoose.model("Space", spaceSchema);
 const Member = mongoose.model("Member", memberSchema);
 const Account = mongoose.model("Account", accountSchema);
@@ -430,7 +456,7 @@ const tourSeen = (user) => Boolean(user.tourSeenAt) || (user.createdAt ? new Dat
 
 function publicUser(user, mfaVerified = true) {
   const role = effectiveRole(user,ADMIN_EMAILS);
-  return { mfaEnabled: Boolean(user.mfaEnabled), mfaRequired: Boolean(user.mfaEnabled && !mfaVerified), id: user._id, name: user.name, email: user.email, profilePhoto: user.profilePhoto || "", emailVerified: Boolean(user.emailVerified), role, isAdmin: role !== "USER", accessStatus: user.accessStatus || "active", trialEndsAt: user.trialEndsAt || null, trialStatus:user.trialStatus||"NOT_STARTED",planCode:user.planCode||"FREE",accessOrigin:user.accessOrigin||null, tourSeen: tourSeen(user) };
+  return { mfaEnabled: Boolean(user.mfaEnabled), mfaRequired: Boolean(user.mfaEnabled && !mfaVerified), id: user._id, name: user.name, email: user.email, profilePhoto: user.profilePhoto || "", emailVerified: Boolean(user.emailVerified), role, isAdmin: role !== "USER", accessStatus: user.accessStatus || "active", trialEndsAt: user.trialEndsAt || null, trialStatus:user.trialStatus||"NOT_STARTED",planCode:user.planCode||"FREE",accessOrigin:user.accessOrigin||null, tourSeen: tourSeen(user), publicId: user.publicId || null };
 }
 
 function accessDenied(user) {
@@ -911,7 +937,7 @@ app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(re
 
 registerMfaRoutes(app, { User, Session, auth, adminOnly, authLimiter, setSession, publicUser, JWT_SECRET });
 
-app.get("/api/me", auth, asyncHandler(async (req, res) => res.json({ user: publicUser(req.user, req.authSession?.mfaVerified) })));
+app.get("/api/me", auth, asyncHandler(async (req, res) => { await ensurePublicId(req.user); res.json({ user: publicUser(req.user, req.authSession?.mfaVerified) }); }));
 
 app.patch("/api/me/tour", auth, asyncHandler(async (req, res) => {
   const seen = req.body?.seen !== false;
@@ -1125,7 +1151,7 @@ app.post("/api/spaces/:spaceId/accounts", auth, asyncHandler(async (req, res) =>
     const accounts = await ensureBaseAccounts(writeSpaceId, req.user.name);
     const input = parseAccountInput(req.body, req.user);
     assertCanCreate(accounts, input.name);
-    const created = await Account.create({ ...input, spaceId: writeSpaceId, userCreated: true });
+    const created = await Account.create({ ...input, spaceId: writeSpaceId, userCreated: true, isPrimary: !accounts.some((item) => !item.archived && item.isPrimary) });
     await recordAudit({ spaceId: writeSpaceId, user: req.user, action: "create", entityType: "account", entityId: created._id, summary: `Conta criada: ${created.name}`, after: created });
     return res.status(201).json({ account: created });
   }
@@ -1649,6 +1675,7 @@ async function start() {
     { reserveConfigured: { $exists: false }, createdAt: { $gte: automaticReserveCutoff }, reserve: 300 },
     { $set: { reserve: 0, reserveConfigured: false } },
   );
+  for (const pending of await User.find({ publicId: { $exists: false } }).select("_id")) await ensurePublicId(pending);
   await seedAdminDefaults();
   app.listen(PORT, () => console.log(`FinanFlow API rodando na porta ${PORT}`));
 }

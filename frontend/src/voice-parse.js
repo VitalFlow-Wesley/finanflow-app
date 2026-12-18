@@ -78,9 +78,9 @@ const STOP_WORDS = new Set(["na", "no", "nas", "nos", "em", "de", "do", "da", "d
 // Palavras-chave -> categorias. Cada regra lista nomes em ordem de preferência; vale o primeiro que existe no app.
 const RULES = [
   { words: ["farmacia", "remedio", "remedios", "medico", "consulta", "dentista", "hospital", "exame", "exames", "plano de saude", "droga", "drogaria"], names: ["Saúde"] },
-  { words: ["mercado", "supermercado", "feira", "padaria", "acougue", "hortifruti", "sacolao", "atacadao"], names: ["Mercado", "Alimentação"] },
+  { words: ["mercado", "supermercado", "feira", "acougue", "hortifruti", "sacolao", "atacadao"], names: ["Mercado", "Alimentação"] },
   { words: ["gasolina", "combustivel", "etanol", "alcool", "uber", "taxi", "onibus", "estacionamento", "pedagio", "metro", "99", "passagem"], names: ["Transporte"] },
-  { words: ["lanche", "restaurante", "ifood", "pizza", "almoco", "jantar", "cafe", "hamburguer", "comida", "sorvete", "bar"], names: ["Alimentação"] },
+  { words: ["padaria", "pao", "paes", "lanche", "lanchonete", "restaurante", "ifood", "pizza", "almoco", "jantar", "cafe", "hamburguer", "comida", "marmita", "salgado", "sorvete", "acai", "bar"], names: ["Alimentação"] },
   { words: ["luz", "agua", "internet", "energia", "gas", "condominio", "aluguel", "telefone", "celular"], names: ["Casa/Contas", "Contas", "Casa", "Moradia"] },
   { words: ["escola", "curso", "faculdade", "livro", "livros", "mensalidade"], names: ["Educação"] },
   { words: ["cinema", "show", "viagem", "festa", "jogo", "parque", "streaming"], names: ["Lazer"] },
@@ -92,6 +92,31 @@ const RULES = [
   { words: ["reembolso"], names: ["Reembolso"] },
   { words: ["presente"], names: ["Presente"] },
 ];
+
+// Forma de pagamento falada ("no débito", "no crédito", "no Pix", "em dinheiro"): preenche o campo e sai da descrição.
+// Exige uma preposição antes (ou estar no fim da frase), para não confundir "fatura do cartão de crédito" com a forma de pagamento.
+const PAY_PREPS = new Set(["no", "na", "em", "com", "pelo", "pela", "via", "por"]);
+const PAY_PHRASES = [
+  ["Cartão de débito", [["cartao", "de", "debito"], ["cartao", "debito"], ["debito"]], false],
+  ["Cartão de crédito", [["cartao", "de", "credito"], ["cartao", "credito"], ["credito"]], false],
+  ["Pix", [["pix"]], false],
+  ["Dinheiro", [["dinheiro"], ["especie"]], true],
+];
+function findPayment(words) {
+  for (const [method, phrases, needsPrep] of PAY_PHRASES) {
+    for (const phrase of phrases) {
+      for (let i = 0; i + phrase.length <= words.length; i += 1) {
+        if (!phrase.every((word, k) => words[i + k] === word)) continue;
+        const hasPrep = i > 0 && PAY_PREPS.has(words[i - 1]);
+        if (!hasPrep && (needsPrep || i + phrase.length < words.length || ["do", "da", "de", "dos", "das"].includes(words[i - 1]))) continue;
+        const indexes = [];
+        for (let k = hasPrep ? i - 1 : i; k < i + phrase.length; k += 1) indexes.push(k);
+        return { method, indexes };
+      }
+    }
+  }
+  return { method: "", indexes: [] };
+}
 
 const wordInText = (normalizedText, word) => new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(normalizedText);
 
@@ -132,6 +157,8 @@ export function parseSpoken(text, { today, categories = {}, prefs = {}, defaultA
 
   const { amount, indexes } = findAmount(tokens);
   const used = new Set(indexes);
+  const payment = findPayment(normalizedTokens);
+  payment.indexes.forEach((index) => used.add(index));
 
   let date = today;
   if (normalizedTokens.includes("anteontem")) date = shiftDate(today, -2);
@@ -171,5 +198,5 @@ export function parseSpoken(text, { today, categories = {}, prefs = {}, defaultA
     if (preference.accountId) accountId = preference.accountId;
   }
 
-  return { type, amount, date, category, description, accountId, keyword, recognized: { amount: amount !== null, category: Boolean(category) } };
+  return { type, amount, date, category, description, accountId, keyword, paymentMethod: payment.method, recognized: { amount: amount !== null, category: Boolean(category) } };
 }

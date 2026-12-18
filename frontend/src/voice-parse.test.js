@@ -84,3 +84,31 @@ test("preferência local sobrescreve categoria e conta para a mesma palavra", ()
   const stale = parseSpoken("gastei 45 reais na farmácia", { ...ctx, prefs: { farmacia: { category: "Inexistente", accountId: "" } } });
   assert.equal(stale.category, "Saúde");
 });
+
+// Teste real no celular: "gastei cinco reais de pão no débito" saía Mercado e com "no débito" na descrição.
+const comMercado = { ...ctx, categories: { ...categories, despesa: [...categories.despesa, "Mercado"] } };
+test("pão na padaria é Alimentação, mesmo quando a pessoa tem a categoria Mercado", () => {
+  for (const frase of ["gastei cinco reais de pão no débito", "gastei cinco reais de pão na padaria no débito", "paguei 12 no restaurante", "gastei 20 no almoço", "gastei 8 de lanche"]) {
+    assert.equal(parseSpoken(frase, comMercado).category, "Alimentação", frase);
+  }
+  assert.equal(parseSpoken("gastei 60 no supermercado", comMercado).category, "Mercado");
+  assert.equal(parseSpoken("gastei 60 no mercado", comMercado).category, "Mercado");
+});
+test("forma de pagamento falada preenche o campo e sai da descrição", () => {
+  const padaria = parseSpoken("gastei cinco reais de pão na padaria no débito", comMercado);
+  assert.deepEqual([padaria.amount, padaria.description, padaria.paymentMethod, padaria.category, padaria.date], [5, "Pão na padaria", "Cartão de débito", "Alimentação", "2026-12-12"]);
+  assert.equal(parseSpoken("gastei cinco reais de pão no débito", comMercado).description, "Pão");
+  const casos = [["paguei 80 no pix de luz", "Pix", "Luz"], ["gastei 45 no crédito na farmácia", "Cartão de crédito", "Farmácia"], ["comprei lanche no cartão de crédito", "Cartão de crédito", "Lanche"], ["gastei 20 em dinheiro no almoço", "Dinheiro", "Almoço"], ["gastei 15 de pão no pix", "Pix", "Pão"]];
+  for (const [frase, forma, descricao] of casos) {
+    const r = parseSpoken(frase, comMercado);
+    assert.equal(r.paymentMethod, forma, frase);
+    assert.equal(r.description, descricao, frase);
+  }
+});
+test("sem forma de pagamento falada, o campo fica vazio; 'fatura do cartão de crédito' e 'débito automático' seguem na descrição", () => {
+  assert.equal(parseSpoken("gastei 45 reais na farmácia", comMercado).paymentMethod, "");
+  const fatura = parseSpoken("paguei 500 da fatura do cartão de crédito", comMercado);
+  assert.equal(fatura.paymentMethod, "");
+  assert.equal(fatura.description, "Fatura do cartão de crédito");
+  assert.equal(parseSpoken("paguei 100 débito automático", comMercado).paymentMethod, "");
+});

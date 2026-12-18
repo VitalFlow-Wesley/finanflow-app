@@ -16,6 +16,7 @@ import { emailAddress, InputError, isProfilePhoto, isoDate, moneyValue, oneOf, o
 import { addMonthsToIsoDate, repeatInstallmentAmount } from "./recurrence.js";
 import { ensureTransactionRequestIndex, requestIndexKey, requestIndexOptions } from "./transaction-index.js";
 import { FeatureFlag, AdminAudit, AdminNote, AppConfig, CouponUsage, Subscription, SupportTicket, registerAdminRoutes, seedAdminDefaults } from "./admin.js";
+import { googleConfirmationFailure } from "./admin-reauth.js";
 import { accessDenied as policyAccessDenied, canManageUser, canAccessAdmin, canAccessSuperAdmin, effectiveRole } from "./admin-policy.js";
 import { DebtPlan, registerDebtPlanRoutes } from "./debt-plan.js";
 import { registerAssistantRoutes } from "./assistant-routes.js";
@@ -344,15 +345,15 @@ const BackupSnapshot = mongoose.model("BackupSnapshot", backupSnapshotSchema);
 const Session = mongoose.model("Session", new mongoose.Schema({ userId: { type: mongoose.Schema.Types.ObjectId, index: true }, tokenHash: { type: String, unique: true }, remembered: { type: Boolean, default: false },
   mfaVerified: { type: Boolean, default: false }, mfaVersion: { type: Number, default: 0 }, expiresAt: { type: Date, expires: 0 },
   // Renovação com o uso: o token anterior segue valendo por poucos minutos para pedidos que já estavam em voo.
-  renewedAt: Date, previousTokenHash: { type: String, index: true, sparse: true }, previousUntil: Date }, { timestamps: true }));
+  adminVerifiedUntil: Date, adminGoogleStateHash: { type: String, index: true, sparse: true }, adminGoogleStateUntil: Date, renewedAt: Date, previousTokenHash: { type: String, index: true, sparse: true }, previousUntil: Date }, { timestamps: true }));
 
 const isPersonTransfer = (type) => type === "transferencia_enviada" || type === "transferencia_recebida";
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
-const SESSION_HOURS = { admin: 1, user: 8, remembered: 720 };
-// Server-side rule: only normal users can ever hold a remembered (30 day) session. Administrators are always 1 hour.
-function sessionHours(user, remember = false) {
-  if (effectiveRole(user, ADMIN_EMAILS) !== "USER") return SESSION_HOURS.admin;
+const SESSION_HOURS = { user: 8, remembered: 720 };
+// Server-side rule: só `remember === true` (booleano) dá a sessão de 30 dias; qualquer outra coisa fica em 8h. Vale igual para administradores:
+// a proteção deles fica na confirmação de senha ao entrar na Administração (adminOnly), não em derrubar a sessão do app.
+function sessionHours(_user, remember = false) {
   return remember === true ? SESSION_HOURS.remembered : SESSION_HOURS.user;
 }
 function createToken(user, remember = false) {
@@ -505,11 +506,23 @@ function accessDenied(user) {
   return policyAccessDenied(user, ADMIN_EMAILS);
 }
 
-function adminOnly(req, res, next) {
+function adminRoleOnly(req, res, next) {
   const role=effectiveRole(req.user,ADMIN_EMAILS);
   req.user.role=role;
   if (!canAccessAdmin(role)) return res.status(403).json({ message: "Acesso administrativo não autorizado." });
   next();
+}
+
+// Área de Administração: além do papel, exige a senha confirmada há pouco nesta sessão (15 min sem uso de rotas admin).
+// A falta de confirmação responde 403 com código próprio — nunca 401 —, então a sessão do app continua de pé.
+const ADMIN_REAUTH_MS = 15 * 60000;
+function adminOnly(req, res, next) {
+  adminRoleOnly(req, res, () => {
+    const now = Date.now(), until = req.authSession?.adminVerifiedUntil ? new Date(req.authSession.adminVerifiedUntil).getTime() : 0;
+    if (until <= now) return res.status(403).json({ message: "Confirme sua senha para acessar a Administração.", code: "ADMIN_REAUTH_REQUIRED" });
+    if (until - now < ADMIN_REAUTH_MS - 60000) Session.updateOne({ _id: req.authSession._id }, { $set: { adminVerifiedUntil: new Date(now + ADMIN_REAUTH_MS) } }).catch(() => undefined);
+    next();
+  });
 }
 
 function superAdminOnly(req,res,next){adminOnly(req,res,()=>canAccessSuperAdmin(req.user.role)?next():res.status(403).json({message:"Ação exclusiva de SUPER_ADMIN."}));}
@@ -772,6 +785,7 @@ app.get("/api/auth/google", authLimiter, (req, res) => {
 });
 
 app.get("/api/auth/google/callback", authLimiter, async (req, res) => {
+  if (typeof req.query?.state === "string" && req.query.state.startsWith("adm_")) return finishAdminGoogleConfirmation(req, res, req.query.state);
   const savedState = readCookie(req, "finanflow_google_state");
   const intent = readCookie(req, "finanflow_google_intent");
   clearGoogleAuthCookies(res);
@@ -977,8 +991,59 @@ app.post("/api/auth/logout-all", auth, asyncHandler(async (req, res) => {
 }));
 app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({message:"Origem inválida."}); const token=readCookie(req,SESSION_COOKIE); if(token){const h=hashResetToken(token);await Session.deleteOne({$or:[{tokenHash:h},{previousTokenHash:h}]});} res.clearCookie(SESSION_COOKIE, sessionOptions); res.set("Cache-Control","no-store"); res.json({ ok: true }); });
 
-registerMfaRoutes(app, { User, Session, auth, adminOnly, authLimiter, setSession, publicUser, JWT_SECRET });
+registerMfaRoutes(app, { User, Session, auth, adminOnly: adminRoleOnly, authLimiter, setSession, publicUser, JWT_SECRET });
 
+app.get("/api/auth/admin-reauth", auth, adminRoleOnly, asyncHandler(async (req, res) => {
+  const until = req.authSession?.adminVerifiedUntil;
+  const user = await User.findById(req.user._id).select("+passwordHash +googleId");
+  res.json({ verified: Boolean(until) && new Date(until) > new Date(), hasPassword: Boolean(user?.passwordHash), hasGoogle: Boolean(user?.googleId) && googleOAuthConfigured });
+}));
+// Google: o app abre o Google (prompt=login, max_age=0) e o callback marca esta sessão como confirmada. O vínculo é um estado de uso
+// único guardado na própria sessão no servidor (o cookie do app não viaja até o domínio da API, então não dá para usar cookie aqui).
+app.post("/api/auth/admin-reauth/google", authLimiter, auth, adminRoleOnly, asyncHandler(async (req, res) => {
+  if (!googleOAuthConfigured) return res.status(503).json({ message: "O login com Google ainda não está configurado." });
+  const user = await User.findById(req.user._id).select("googleId email");
+  if (!user?.googleId) return res.status(400).json({ code: "ADMIN_REAUTH_NO_GOOGLE", message: "Esta conta não está ligada ao Google." });
+  const state = "adm_" + crypto.randomBytes(32).toString("base64url");
+  await Session.updateOne({ _id: req.authSession._id }, { $set: { adminGoogleStateHash: hashResetToken(state), adminGoogleStateUntil: new Date(Date.now() + 10 * 60000) } });
+  const query = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: GOOGLE_REDIRECT_URI, response_type: "code", scope: "openid email", state, prompt: "login", max_age: "0", login_hint: user.email });
+  res.json({ url: "https://accounts.google.com/o/oauth2/v2/auth?" + query });
+}));
+async function finishAdminGoogleConfirmation(req, res, state) {
+  const back = (params) => res.redirect(FRONTEND_URL + "/admin#" + new URLSearchParams(params));
+  try {
+    const session = await Session.findOneAndUpdate({ adminGoogleStateHash: hashResetToken(state), adminGoogleStateUntil: { $gt: new Date() }, expiresAt: { $gt: new Date() } }, { $unset: { adminGoogleStateHash: 1, adminGoogleStateUntil: 1 } });
+    if (!session || !req.query?.code || !googleOAuthConfigured || !googleOAuthClient) throw new InputError("A confirmação pelo Google expirou. Tente novamente.");
+    const tokens = await googleOAuthClient.getToken({ code: req.query.code, redirect_uri: GOOGLE_REDIRECT_URI });
+    if (!tokens.tokens.id_token) throw new InputError("Não foi possível confirmar sua conta Google.");
+    const ticket = await googleOAuthClient.verifyIdToken({ idToken: tokens.tokens.id_token, audience: GOOGLE_CLIENT_ID });
+    const user = await User.findById(session.userId).select("+googleId");
+    if (!user || !canAccessAdmin(effectiveRole(user, ADMIN_EMAILS))) throw new InputError("Acesso administrativo não autorizado.");
+    if (user.mfaEnabled && !session.mfaVerified) throw new InputError("Confirme o segundo fator para continuar.");
+    const failure = googleConfirmationFailure(ticket.getPayload(), user);
+    if (failure) throw new InputError(failure);
+    await Session.updateOne({ _id: session._id }, { $set: { adminVerifiedUntil: new Date(Date.now() + ADMIN_REAUTH_MS) } });
+    return back({ admin_confirm: "ok" });
+  } catch (error) {
+    return back({ admin_confirm_error: error instanceof InputError ? error.message : "Não foi possível confirmar pelo Google. Tente novamente." });
+  }
+}
+app.post("/api/auth/admin-reauth", authLimiter, auth, adminRoleOnly, asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).select("+passwordHash +failedLoginAttempts +loginLockedUntil");
+  if (!user?.passwordHash) return res.status(400).json({ code: "ADMIN_REAUTH_NO_PASSWORD", message: "Esta conta não tem senha. Confirme pelo Google ou crie uma senha em Configurações → Segurança (“Criar senha”)." });
+  if (user.loginLockedUntil && user.loginLockedUntil > new Date()) return res.status(429).json({ message: "Acesso temporariamente bloqueado. Tente novamente em 15 minutos." });
+  const password = req.body?.password;
+  const valid = typeof password === "string" && password.length <= 128 && await bcrypt.compare(password, user.passwordHash);
+  if (!valid) {
+    user.failedLoginAttempts = Number(user.failedLoginAttempts || 0) + 1;
+    if (user.failedLoginAttempts >= 5) { user.loginLockedUntil = new Date(Date.now() + 15 * 60 * 1000); user.failedLoginAttempts = 0; }
+    await user.save();
+    return res.status(403).json({ code: "ADMIN_REAUTH_INVALID", message: "Senha incorreta." });
+  }
+  if (user.failedLoginAttempts) { user.failedLoginAttempts = 0; await user.save(); }
+  await Session.updateOne({ _id: req.authSession._id }, { $set: { adminVerifiedUntil: new Date(Date.now() + ADMIN_REAUTH_MS) } });
+  res.json({ verified: true });
+}));
 app.get("/api/me", auth, asyncHandler(async (req, res) => { await renewSession(req, res); await ensurePublicId(req.user); res.json({ user: publicUser(req.user, req.authSession?.mfaVerified) }); }));
 
 app.patch("/api/me/tour", auth, asyncHandler(async (req, res) => {
@@ -1002,22 +1067,29 @@ app.patch("/api/me/profile", auth, async (req, res) => {
   }
 });
 
+// Conta criada pelo Google nunca teve senha: a tela vira "Criar senha" e pede só a nova. Quem já tem senha precisa da atual para trocar.
+app.get("/api/me/password-status", auth, asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).select("+passwordHash");
+  res.json({ hasPassword: Boolean(user?.passwordHash) });
+}));
 app.patch("/api/me/password", auth, async (req, res) => {
   try {
-    const currentPassword = validatePassword(req.body?.currentPassword, "A senha atual");
+    const user = await User.findById(req.user._id).select("+passwordHash");
+    if (!user) return res.status(400).json({ message: "A senha atual está incorreta." });
+    const creating = !user.passwordHash;
+    const currentPassword = creating ? "" : validatePassword(req.body?.currentPassword, "A senha atual");
     const newPassword = validatePassword(req.body?.newPassword, "A nova senha");
-    if (currentPassword === newPassword) return res.status(400).json({ message: "A nova senha deve ser diferente da atual." });
-    const user = await User.findById(req.user._id);
-    if (user && !user.passwordHash) return res.status(400).json({ message: "Sua conta usa Google e ainda não possui senha. Use a recuperação de senha para criar uma." });
-    const valid = user && await bcrypt.compare(currentPassword, user.passwordHash);
-    if (!valid) return res.status(400).json({ message: "A senha atual está incorreta." });
+    if (!creating) {
+      if (currentPassword === newPassword) return res.status(400).json({ message: "A nova senha deve ser diferente da atual." });
+      if (!await bcrypt.compare(currentPassword, user.passwordHash)) return res.status(400).json({ message: "A senha atual está incorreta." });
+    }
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     user.passwordChangedAt = new Date();
     user.passwordVersion = Number(user.passwordVersion || 0) + 1;
     user.passwordResetTokenHash = undefined;
     user.passwordResetExpiresAt = undefined;
     await user.save();
-    res.json({ ok: true, message: "Senha alterada. Entre novamente." });
+    res.json({ ok: true, message: creating ? "Senha criada. Entre novamente." : "Senha alterada. Entre novamente." });
   } catch (error) {
     if (error instanceof InputError) return res.status(400).json({ message: error.message });
     res.status(500).json({ message: "Erro ao alterar senha." });

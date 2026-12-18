@@ -2,6 +2,12 @@ import { test, expect } from "@playwright/test";
 import { totp } from "../../backend/src/mfa-crypto.js";
 const api="http://127.0.0.1:5392", password="Browser-test-only-947!";
 const email=(project,kind)=>`${project}.${kind}@example.test`;
+// A Administração pede a senha de novo (confirmação de identidade); a sessão do app não cai. Dentro da janela de 15 min não pede.
+async function confirmaSenha(page){
+ const gate=page.getByRole("heading",{name:"Confirme sua senha",exact:true}),panel=page.getByRole("heading",{name:"Painel administrativo",exact:true});
+ await gate.or(panel).first().waitFor();
+ if(await gate.isVisible()){await page.getByLabel("Senha",{exact:true}).fill(password);await page.getByRole("button",{name:"Confirmar e entrar",exact:true}).click();}
+}
 async function login(page,address,path="/admin"){
  await page.goto(path);
  await page.getByRole("button",{name:"Continuar com e-mail"}).click();
@@ -44,7 +50,7 @@ test("usuário comum: permissão administrativa negada e logout revoga sessão",
 });
 test("admin libera cortesia Premium sem prazo para cliente com teste expirado",async({page,browser},info)=>{
  const project=info.project.name;
- await login(page,email(project,"owner"));
+ await login(page,email(project,"owner"));await confirmaSenha(page);
  await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Clientes",exact:true}).click();
  await page.getByPlaceholder("Buscar nome ou e-mail").fill(email(project,"courtesy"));
@@ -70,7 +76,7 @@ test("admin libera cortesia Premium sem prazo para cliente com teste expirado",a
 });
 test("MFA: configura, impede acesso sem código, rejeita repetição e permite recuperação",async({page},info)=>{
  const address=email(info.project.name,"mfa");
- await login(page,address);await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
+ await login(page,address);await confirmaSenha(page);await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Proteger minha conta com segundo fator",exact:true}).click();
  await page.getByLabel("Senha atual",{exact:true}).fill(password);
  await page.getByRole("button",{name:"Começar configuração",exact:true}).click();
@@ -80,7 +86,7 @@ test("MFA: configura, impede acesso sem código, rejeita repetição e permite r
  await page.getByRole("button",{name:"Ativar segundo fator",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Guarde seus códigos de recuperação",exact:true})).toBeVisible();
  const codes=await page.locator(".mfa-codes code").allTextContents();expect(codes).toHaveLength(10);
- await page.getByRole("button",{name:"Guardei os códigos, continuar",exact:true}).click();
+ await page.getByRole("button",{name:"Guardei os códigos, continuar",exact:true}).click();await confirmaSenha(page); // ativar o segundo fator abre uma sessão nova: confirma a senha de novo
  await expect(page.getByRole("button",{name:"Segurança: segundo fator ativo",exact:true})).toBeVisible();
  await logout(page);
  await login(page,address);
@@ -92,7 +98,7 @@ test("MFA: configura, impede acesso sem código, rejeita repetição e permite r
  await expect(page.getByRole("alert")).toHaveText("Código inválido ou já utilizado.");
  await page.getByRole("button",{name:"Usar código de recuperação",exact:true}).click();
  await page.getByLabel("Código de recuperação",{exact:true}).fill(codes[0]);
- await page.getByRole("button",{name:"Confirmar acesso",exact:true}).click();
+ await page.getByRole("button",{name:"Confirmar acesso",exact:true}).click();await confirmaSenha(page);
  await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
  expect((await page.request.get(api+"/api/admin/bootstrap")).status()).toBe(200);
  const reuse=await page.request.post(api+"/api/auth/mfa/verify",{headers:{Origin:"http://127.0.0.1:5392"},data:{recoveryCode:codes[0]}});expect(reuse.status()).toBe(400);
@@ -108,7 +114,7 @@ test("app -> Administração -> voltar ao FinanFlow mantém a sessão: 2 idas e 
  await page.evaluate(()=>{window.__semRecarregar=true;});
  for(let volta=1;volta<=2;volta++){
   await profile.first().click();
-  await page.getByRole("menuitem",{name:/Administração/}).click();
+  await page.getByRole("menuitem",{name:/Administração/}).click();await confirmaSenha(page);
   await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/admin");
   await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).first().click();
@@ -120,7 +126,7 @@ test("app -> Administração -> voltar ao FinanFlow mantém a sessão: 2 idas e 
  expect((await page.request.get(api+"/api/spaces")).status()).toBe(200);
  // Recarregar a página inteira já dentro do /admin também não pode derrubar a sessão.
  await profile.first().click();
- await page.getByRole("menuitem",{name:/Administração/}).click();
+ await page.getByRole("menuitem",{name:/Administração/}).click();await confirmaSenha(page);
  await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
  await page.reload();
  await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();

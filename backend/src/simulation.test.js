@@ -141,7 +141,8 @@ test("simulação completa", { timeout: 170000 }, async () => {
     const c = U.joao.cookie; expectStatus(await http("/api/auth/logout", c, {}), 200); assert.equal((await http("/api/me", c)).status, 401); return "cookie invalidado";
   });
   // ---------- Administrador ----------
-  await step("Admin", "login com 'lembrar' marcado continua em 1 hora", async () => { const r = await http("/api/auth/login", null, { email: U.chefe.email, password, remember: true }); expectStatus(r, 200); assert.equal(r.maxAge, 3600); U.chefe.cookie = r.cookie; return "cookie 1h"; });
+  await step("Admin", "login com 'lembrar' marcado dura 30 dias, igual à pessoa comum", async () => { const r = await http("/api/auth/login", null, { email: U.chefe.email, password, remember: true }); expectStatus(r, 200); assert.equal(r.maxAge, 30 * 86400); U.chefe.cookie = r.cookie; return "cookie 30 dias"; });
+  await step("Admin", "Administração exige confirmar a senha na hora e a sessão do app continua de pé", async () => { const semSenha = await http("/api/admin/overview", U.chefe.cookie); expectStatus(semSenha, 403); assert.equal(semSenha.body.code, "ADMIN_REAUTH_REQUIRED"); expectStatus(await http("/api/me", U.chefe.cookie), 200); expectStatus(await http("/api/auth/admin-reauth", U.chefe.cookie, { password }), 200); return "403 sem senha, 200 depois de confirmar"; });
   await step("Admin", "painel: visão geral", async () => { const r = await http("/api/admin/overview", U.chefe.cookie); expectStatus(r, 200); return `chaves: ${Object.keys(r.body).join(",")}`; });
   await step("Admin", "lista usuários e vê Maria e João", async () => {
     const r = await http("/api/admin/users", U.chefe.cookie); expectStatus(r, 200); const emails = (r.body.users || []).map((u) => u.email);

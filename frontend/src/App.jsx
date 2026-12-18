@@ -30,7 +30,7 @@ const Casal = screen("Casal");
 const Planejamento = screen("Planejamento");
 const FormScreen = lazy(() => import("./FormScreen.jsx"));
 const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
-const AdminApp = lazy(() => import("./AdminApp.jsx"));
+const AdminApp = lazy(() => import("./AdminGate.jsx"));
 const FirstAccount = lazy(() => import("./FirstAccount.jsx"));
 const TransferModal = lazy(() => import("./TransferModal.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));

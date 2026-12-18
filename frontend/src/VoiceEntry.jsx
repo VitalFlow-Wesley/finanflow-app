@@ -30,6 +30,8 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
   const [guide, setGuide] = useState(() => defaultGuide(device));
   const [mode, setMode] = useState(() => defaultMode());
   const recognition = useRef(null);
+  const heard = useRef("");
+  const buildRef = useRef(null);
 
   // Depois de negado, reconhece a liberação sozinho: quando a pessoa volta das configurações (foco/visibilidade) ou o navegador avisa a mudança.
   useEffect(() => {
@@ -45,7 +47,7 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
     return () => { alive = false; if (status) status.onchange = null; window.removeEventListener("focus", check); document.removeEventListener("visibilitychange", onVisible); };
   }, [denied]);
 
-  useEffect(() => () => { try { recognition.current?.abort(); } catch { /* já parou */ } }, []);
+  useEffect(() => () => { heard.current = ""; try { recognition.current?.abort(); } catch { /* já parou */ } }, []);
 
   function listen() {
     if (!Recognition) return;
@@ -57,10 +59,11 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
       instance.lang = "pt-BR";
       instance.interimResults = true;
       instance.continuous = false;
-      instance.onresult = (event) => setText(Array.from(event.results).map((result) => result[0]?.transcript || "").join(" ").trim());
+      instance.onresult = (event) => { const spoken = Array.from(event.results).map((result) => result[0]?.transcript || "").join(" ").trim(); heard.current = spoken; setText(spoken); };
       instance.onerror = (event) => { setListening(false); setDenied(event.error === "not-allowed" || event.error === "service-not-allowed"); setNotice(ERRORS[event.error] || "Não consegui transcrever a voz. Digite a frase abaixo."); };
-      instance.onend = () => setListening(false);
+      instance.onend = () => { setListening(false); if (heard.current.trim()) buildRef.current?.(heard.current); };
       recognition.current = instance;
+      heard.current = "";
       setListening(true);
       instance.start();
     } catch {
@@ -81,9 +84,11 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
     setListening(false);
   }
 
-  function build() {
-    const spoken = text.trim();
+  // Ao terminar de falar, o lançamento já é montado sozinho (valor, descrição e categoria); o toque em Salvar continua sendo a confirmação.
+  function build(said = text) {
+    const spoken = String(said).trim();
     if (!spoken) return;
+    heard.current = "";
     stop();
     const parsed = parseSpoken(spoken, { today, categories, prefs: loadPreferences(), defaultAccountId });
     const form = {
@@ -99,6 +104,8 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
     const note = `Montei o lançamento a partir de “${spoken}”. ${missing.length ? `Não identifiquei ${missing.join(" e ")}: complete antes de salvar. ` : ""}Confira tudo e toque em Salvar.`;
     onReady(form, note, { description: parsed.description, amount: form.amount, category: parsed.category, accountId: parsed.accountId, keyword: parsed.keyword });
   }
+
+  buildRef.current = build;
 
   return (
     <section className="panel voice-entry" aria-label="Lançamento por voz">
@@ -118,7 +125,7 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
       <label className="voice-field">Frase (pode corrigir)
         <textarea value={text} rows={2} placeholder="Ex.: gastei 45 reais na farmácia" onChange={(event) => setText(event.target.value)} />
       </label>
-      <button type="button" className="voice-build" disabled={!text.trim()} onClick={build}>Montar lançamento</button>
+      <button type="button" className="voice-build" disabled={!text.trim()} onClick={() => build()}>Montar lançamento</button>
       {helpOpen && createPortal(
         <div className="voice-help-backdrop" onClick={() => setHelpOpen(false)}>
           <div className="voice-help" role="dialog" aria-modal="true" aria-labelledby="voice-help-title" onClick={(event) => event.stopPropagation()}>

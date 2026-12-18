@@ -1,4 +1,4 @@
-import { assistantCanAdd } from "./voice-access.js";
+import { assistantCanAdd, voiceSupported } from "./voice-access.js";
 import MoneyInput from "./MoneyInput.jsx";
 import DateInput from "./DateInput.jsx";
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
@@ -262,7 +262,7 @@ export default function App() {
 
 
   useEffect(()=>{if(!user||platformFeatures.acesso_do_assistente!==true){setAssistantAdds(false);return;}api("/api/assistant-keys").then((data)=>setAssistantAdds(data?.available===true&&assistantCanAdd(data.keys))).catch(()=>setAssistantAdds(false));},[user?.id,platformFeatures.acesso_do_assistente,routeKey]);
-  const voiceAllowed = platformFeatures.lancamento_por_voz === true || assistantAdds;
+  const voiceAllowed = (platformFeatures.lancamento_por_voz === true || assistantAdds) && voiceSupported();
   useEffect(()=>{api("/api/platform/config").then(setPlatformConfig).catch(()=>undefined);},[]);
   useEffect(()=>{if(user && !user.mfaRequired && window.location.pathname !== "/admin")Promise.all([api("/api/platform/features"),api("/api/announcements/current")]).then(([features,notices])=>{setPlatformFeatures(features.features||{});setAnnouncements(notices.announcements||[]);}).catch(()=>undefined);},[user?.id,user?.mfaRequired,routeKey]);
 

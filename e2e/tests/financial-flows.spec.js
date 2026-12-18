@@ -367,40 +367,48 @@ async function abrirVoz(page){
 function reconhecimentoFalso(frase,erro){
  return `(()=>{class R{start(){setTimeout(()=>{${erro?`this.onerror&&this.onerror({error:${JSON.stringify(erro)}});this.onend&&this.onend();`:`this.onresult&&this.onresult({resultIndex:0,results:[Object.assign([{transcript:${JSON.stringify(frase)}}],{isFinal:true})]});this.onend&&this.onend();`}},50)}stop(){}abort(){}}window.SpeechRecognition=R;window.webkitSpeechRecognition=R;window.__voiceStarted=0;})()`;
 }
-test("voz: fala, mostra a frase editável, monta o lançamento conferido e só salva no toque",async({page,context},info)=>{
+test("voz: falar 'gastei 30 reais na farmácia' monta sozinho valor, descrição e categoria e só salva no toque",async({page,context},info)=>{
+ const tag=info.project.name==="mobile"?"celular":"pc";
  const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
- await page.addInitScript(reconhecimentoFalso("gastei 45 reais na farmácia"));
+ await page.addInitScript(reconhecimentoFalso("gastei 30 reais na farmácia"));
  await page.goto("/");
  const painel=await abrirVoz(page);
+ await page.waitForTimeout(500);if(process.env.PRINTS_DIR)await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-1-falar.png`});
  await painel.getByRole("button",{name:/Falar gasto/}).click();
- const frase=painel.getByLabel("Frase (pode corrigir)");
- await expect(frase).toHaveValue("gastei 45 reais na farmácia");
- await frase.fill("gastei 45,90 reais na farmácia");
- await painel.getByRole("button",{name:"Montar lançamento"}).click();
+ // Terminou de falar: o lançamento é montado sem digitar nem tocar em "Montar".
  const form=page.locator("form.transaction-form-panel");
- await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("R$ 45,90");
+ await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("R$ 30,00");
  await expect(form.getByLabel("Descrição",{exact:true})).toHaveValue("Farmácia");
  await expect(form.getByRole("combobox",{name:"Categoria",exact:true})).toHaveValue("Saúde");
  await expect(form.getByRole("combobox",{name:"Tipo",exact:true})).toHaveValue("despesa");
  await expect(page.getByRole("note")).toContainText("Montei o lançamento");
+ await page.waitForTimeout(500);if(process.env.PRINTS_DIR)await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-2-gasto-montado.png`});
  // Nada foi salvo ainda.
  await expect(page.locator(".transaction-row",{hasText:"Farmácia"})).toHaveCount(0);
  await form.getByRole("button",{name:"Salvar lançamento",exact:true}).click();
  await expect(form.getByRole("button",{name:"✓ Salvo"})).toBeVisible({timeout:1000});
  await expect(page.locator(".transaction-row",{hasText:"Farmácia"})).toHaveCount(1,{timeout:10000});
+ await page.waitForTimeout(800);if(process.env.PRINTS_DIR)await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-3-lancamento-na-lista.png`});
 });
-test("voz: navegador sem reconhecimento de voz cai na digitação e interpreta a frase igual",async({page,context},info)=>{
+test("voz: frase corrigida na caixa de texto ainda monta o lançamento no toque",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
- await page.addInitScript(()=>{delete window.SpeechRecognition;delete window.webkitSpeechRecognition;});
+ await page.addInitScript(reconhecimentoFalso("",  "no-speech"));
  await page.goto("/");
  const painel=await abrirVoz(page);
- await expect(painel.getByText(/não suporta reconhecimento de voz/)).toBeVisible();
  await painel.getByLabel("Frase (pode corrigir)").fill("recebi 1200 de salário ontem");
  await painel.getByRole("button",{name:"Montar lançamento"}).click();
  const form=page.locator("form.transaction-form-panel");
  await expect(form.getByRole("combobox",{name:"Tipo",exact:true})).toHaveValue("receita");
  await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("R$ 1.200,00");
  await expect(form.getByRole("combobox",{name:"Categoria",exact:true})).toHaveValue("Salário");
+});
+test("voz: navegador sem reconhecimento de voz ou com o microfone bloqueado pela página esconde o botão",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
+ await page.addInitScript(()=>{delete window.SpeechRecognition;delete window.webkitSpeechRecognition;});
+ await page.goto("/");
+ await nav(page,"Lançamentos");
+ const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
+ await expect(page.getByRole("button",{name:/Falar gasto|Adicionar falando/})).toHaveCount(0);
 });
 test("voz: microfone negado mostra aviso e mantém o campo de texto; lançamento manual segue livre",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
@@ -410,6 +418,13 @@ test("voz: microfone negado mostra aviso e mantém o campo de texto; lançamento
  await painel.getByRole("button",{name:/Falar gasto/}).click();
  await expect(painel.getByText(/microfone foi negado/)).toBeVisible();
  await expect(painel.getByLabel("Frase (pode corrigir)")).toBeVisible();
+ // A ajuda continua clicável e ensina o caminho por aparelho, com "No navegador" e "No aplicativo".
+ await painel.getByRole("button",{name:/Toque aqui para ver como liberar o microfone/}).click();
+ const ajuda=page.getByRole("dialog",{name:"Como liberar o microfone"});
+ await expect(ajuda.getByRole("tab",{name:/No navegador/})).toBeVisible();
+ await ajuda.getByRole("tab",{name:/No aplicativo/}).click();
+ await expect(ajuda.getByText(/Se você abre o FinanFlow pelo ícone/)).toBeVisible();
+ await ajuda.getByRole("button",{name:"Fechar ajuda"}).click();
  await painel.getByLabel("Frase (pode corrigir)").fill("paguei 80 de luz");
  await painel.getByRole("button",{name:"Montar lançamento"}).click();
  await expect(page.locator("form.transaction-form-panel").getByLabel("Valor",{exact:true})).toHaveValue("R$ 80,00");

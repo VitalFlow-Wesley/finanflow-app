@@ -18,7 +18,6 @@ html body #root .login-shell .login-sheet button.login-link,html body #root .log
 html body #root .login-shell .login-sheet button.auth-forgot{justify-self:start;font-size:.95rem}
 html body #root .login-shell .login-sheet button.login-back{justify-self:start;display:inline-flex;align-items:center;gap:6px;width:auto;min-height:0;padding:4px 8px 4px 0;border:0!important;background:none!important;color:#F2D9A3!important;font:inherit;font-weight:800;box-shadow:none!important}
 html body #root .login-shell .login-sheet .remember-me{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;font-size:.9rem;font-weight:600;color:#4b6a5f}
-html body #root .login-shell .login-sheet .remember-me input{flex:0 0 auto;width:20px!important;height:20px!important;min-height:0!important;padding:0;accent-color:#DBB673}
 .login-legal{margin:6px 0 0;text-align:center;color:#647970;font-size:.8rem;line-height:1.4}
 .login-legal a{color:#F2D9A3;font-weight:700}
 .login-form{gap:12px}

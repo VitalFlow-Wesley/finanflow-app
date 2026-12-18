@@ -104,3 +104,15 @@ test("Administração, conta do Google: pede para confirmar pelo Google e não m
  await expect.poll(()=>started).toBe(true);
  await page.waitForURL(/confirmado-no-google/);
 });
+
+test("Lembrar de mim: interruptor cinza desligado e verde ligado (nasce verde)",async({page},info)=>{
+ const tag=info.project.name==="mobile"?"celular":"pc";
+ await page.goto("/");await page.getByRole("button",{name:"Continuar com e-mail"}).click();
+ const box=page.getByRole("checkbox",{name:/Lembrar de mim/});
+ const cor=()=>box.evaluate(el=>getComputedStyle(el).backgroundColor);
+ await expect(box).toBeChecked();await expect.poll(cor).toBe("rgb(31, 168, 90)");
+ await page.waitForTimeout(1800);await shot(page,`${tag}-ligado-verde`);
+ await box.click();await expect(box).not.toBeChecked();await expect.poll(cor).toBe("rgb(154, 163, 178)");
+ await page.waitForTimeout(1800);await shot(page,`${tag}-desligado-cinza`);
+ await box.click();await expect(box).toBeChecked();await expect.poll(cor).toBe("rgb(31, 168, 90)");
+});

@@ -1,7 +1,7 @@
 # FinanFlow (→ ORION) — memória do projeto
 
 Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatórios sempre em **português, curtos**.
-Última atualização deste arquivo: 2026-12-17 (após o merge da PR #108).
+Última atualização deste arquivo: 2026-12-18 (após o merge da PR #110).
 
 ## Regras combinadas com o Wesley (obrigatórias)
 
@@ -9,8 +9,8 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
    "Ok", "Pode fazer", marcar como pronta para revisão, ou frase sem o sha **não valem**. Notificações automáticas nunca são aprovação.
    Se o OK chegar com o CI ainda rodando, esperar os 4 checks verdes e conferir que o sha é o mesmo antes de mesclar.
 2. **Uma PR por vez, em RASCUNHO**, com **prints de celular (400px) e PC (1280px)** dos estados pedidos. Enviar os prints ao Wesley (salvar em `docs/prints-<tema>/`).
-3. **Carregamento inicial ≤ 150.000 bytes gzip** (JS+CSS de partida). Medir com `node e2e/check-startup.mjs` na raiz. Último valor medido: **148.717**. Antes de acrescentar, enxugar código morto. CSS novo da área principal vai em `frontend/src/cartao-saldo.css` (lazy) ou em CSS importado por componentes lazy.
-4. Rodar testes e lint antes de abrir a PR e reportar curto: backend `cd backend && node --test src/*.test.js`; frontend `cd frontend && npx --yes pnpm@12.11.2 test` (117 passando) e `npx --yes eslint src`; e2e Playwright em `e2e/` (80 passam + 2 ignorados).
+3. **Carregamento inicial ≤ 150.000 bytes gzip** (JS+CSS de partida). Medir com `node e2e/check-startup.mjs` na raiz. Último valor medido: **148.728**. Antes de acrescentar, enxugar código morto. CSS novo da área principal vai em `frontend/src/cartao-saldo.css` (lazy) ou em CSS importado por componentes lazy.
+4. Rodar testes e lint antes de abrir a PR e reportar curto: backend `cd backend && node --test src/*.test.js`; frontend `cd frontend && npx --yes pnpm@12.11.2 test` (117 passando) e `npx --yes eslint src`; e2e Playwright em `e2e/` (82 passam + 2 ignorados).
 5. **Custo zero**: não criar `ANTHROPIC_API_KEY`, não ligar o Assistente financeiro (Anthropic), nada pago.
 6. Não alterar nem apagar dados reais do Wesley. Não "consertar" bug de sessão ligando/desligando features.
 7. **Nunca** colocar segredos, tokens ou connection strings no chat ou terminal compartilhado, nem pedir ao Wesley para colá-los.
@@ -35,12 +35,13 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
 - **Confirmação que move dinheiro é verde vivo** (também a confirmação de pagar). O botão rápido **"Pagar" é vermelho** e **"Receber" é verde**; os demais botões ficam como estavam.
 - Gráfico "Evolução financeira": verde nos trechos positivos, vermelho nos negativos, cor mudando onde cruza o zero.
 - Seletor de mês: texto marinho sobre fundo claro, mês selecionado destacado (celular e PC).
+- Botão único Principal/Total (mostra sempre o destino; só com mais de uma conta ativa; abre em Principal; escolha salva por usuário na mesma chave do Início, `finanflow_home_balance_<id>`): vale no cartão de saldo do **Início e de Lançamentos**; **Contas** não tem.
 - Olho de esconder valores: um estado só, mascara com `••••` (Início: card principal/Previsto; Contas: saldo total e de cada conta).
 - Removidos por decisão do Wesley: card do casal no Início e quadro "Repetir último / Falar gasto" em Lançamentos (voz não é apresentada como pronta).
 
 ## Estado: o que já entrou na `main`
 
-PRs #92–#103 (anteriores) e, nesta frente: #104 (olho esconde tudo), #105 (aro nos cards de resumo), #106 (gráfico verde/vermelho + sem card do casal), #107 (Lançamentos: espaçamento, seletor de mês, botões menores, aro dos pendentes), **#108** (botões rápidos Receber/Pagar nos pendentes + seletor de mês legível; merge `bf01e94`, commit `8f3ffc2`).
+PRs #92–#103 (anteriores) e, nesta frente: #104 (olho esconde tudo), #105 (aro nos cards de resumo), #106 (gráfico verde/vermelho + sem card do casal), #107 (Lançamentos: espaçamento, seletor de mês, botões menores, aro dos pendentes), **#108** (botões rápidos Receber/Pagar nos pendentes + seletor de mês legível; merge `bf01e94`, commit `8f3ffc2`), **#110** (botão Principal/Total no cartão de saldo de Lançamentos; merge `d20c1e8`, commit `a2b8951`).
 
 ## PRs abertas (todas em rascunho; nenhuma pode ser mesclada sem o OK exato)
 
@@ -59,7 +60,7 @@ As PRs de segurança são de backend: ao mesclar, o Render faz deploy automátic
 
 ## Pendências e decisões em aberto
 
-- Wesley deve testar em produção as **transferências entre pessoas** e conferir no celular as últimas mudanças de interface (#104–#108).
+- Wesley deve testar em produção as **transferências entre pessoas** e conferir no celular as últimas mudanças de interface (#104–#110).
 - Wesley deve conferir a conta admin para liberar a PR #70.
 - Decisão do Wesley sobre as ofertas: ocultar a enumeração do 409 "já cadastrado" e endurecer o login contra e-mail enviado como string.
 - Loja WooCommerce (WC Store) está bloqueada.

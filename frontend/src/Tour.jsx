@@ -5,7 +5,7 @@ import "./tour.css";
 const STEPS = [
   { icon: Sparkles, title: "Bem-vindo ao FinanFlow", subtitle: "Seu dinheiro sob controle, sem planilha", text: "O FinanFlow organiza suas contas, gastos e metas num lugar só, pra você saber exatamente pra onde seu dinheiro vai, sem digitar tabela nenhuma." },
   { icon: Mic, title: "Lance em segundos", subtitle: "Fale ou toque, você escolhe", text: "No botão + Novo você lança um gasto em segundos pelo lançamento rápido. Nada salva sem você tocar em Salvar, então pode testar sem medo de bagunçar." },
-  { icon: Users, title: "Suas contas num lugar só", subtitle: "Pessoal e casal, sem misturar", text: "Logo depois do tour você cria sua primeira conta, com o nome do seu banco (Nubank, Inter, Caixa...). Ela nasce como a principal; se tiver mais de uma, escolha a principal depois em Contas. Se quiser, compartilhe o espaço do casal pra organizar a casa a dois." },
+  { icon: Users, title: "Suas contas num lugar só", subtitle: "Pessoal e casal, sem misturar", text: "Logo depois do tour você cria sua primeira conta, com o nome do seu banco (Nubank, Inter, Caixa...). Ela nasce como a principal; se tiver mais de uma, escolha a principal depois em Contas. Em Contas, arraste a alça ⋮⋮ de um card para mudar a ordem das contas. Se quiser, compartilhe o espaço do casal pra organizar a casa a dois." },
   { icon: Rocket, title: "Comece agora", subtitle: "O primeiro passo leva um minuto", text: "Crie sua primeira conta (ela será a principal) e lance o primeiro gasto de hoje. Com dois meses de uso, o Planejamento já mostra pra onde seu dinheiro está indo." },
 ];
 

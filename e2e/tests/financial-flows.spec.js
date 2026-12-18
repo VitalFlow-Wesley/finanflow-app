@@ -238,6 +238,43 @@ test("Contas: erro do servidor ao criar conta aparece dentro do formulário e na
  await expect(dialogo).toBeVisible();
 });
 
+test("Contas: arrastar a alça reordena (mouse e teclado), mostra onde solta, salva por usuário e não atrapalha o toque no card",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ const lista=await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`);
+ const ativas=(lista.body.accounts||[]).filter((conta)=>!conta.archived&&!conta.isPrimary);
+ for(const conta of ativas.slice(0,Math.max(0,ativas.length-2)))await call(page.request,`/api/spaces/${fixture.spaceId}/accounts/${conta._id}`,{archived:true},"PUT");
+ const atuais=(await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`)).body.accounts.filter((conta)=>!conta.archived);
+ for(const nome of ["Reordena A","Reordena B"])if(atuais.length<4&&!atuais.some((conta)=>conta.name===nome)){await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`,{name:nome,balance:0});atuais.push({name:nome});}
+ await page.goto("/");await nav(page,"Contas");
+ const cards=page.locator(".multi-account-list[aria-label='Contas ativas'] > li");
+ const nomes=async()=>cards.evaluateAll((els)=>els.map((el)=>el.querySelector(".multi-account-title strong").firstChild.textContent.trim()));
+ await expect(cards.first()).toBeVisible();await expect(cards.nth(2)).toBeVisible();
+ const antes=await nomes();expect(antes.length).toBeGreaterThanOrEqual(3);
+ // Arrastar o primeiro card para depois do último com o mouse, pela alça.
+ const alca=cards.first().locator(".multi-drag-handle");
+ const origem=await alca.boundingBox();const ultimo=await cards.last().boundingBox();
+ await page.mouse.move(origem.x+origem.width/2,origem.y+origem.height/2);await page.mouse.down();
+ await page.mouse.move(origem.x+origem.width/2,origem.y+origem.height/2+40,{steps:4});
+ await page.mouse.move(origem.x+origem.width/2,ultimo.y+ultimo.height-4,{steps:8});
+ await expect(cards.first()).toHaveClass(/is-dragging/);
+ await expect(page.locator(".multi-account-list li.drop-after, .multi-account-list li.drop-before")).toHaveCount(1);
+ await page.mouse.up();
+ const depois=await nomes();expect(depois).toEqual([...antes.slice(1),antes[0]]);
+ // Fica salvo: fecha e abre de novo (nova página no mesmo aparelho/usuário).
+ await page.reload();await nav(page,"Contas");await expect(cards.nth(2)).toBeVisible();
+ expect(await nomes()).toEqual(depois);
+ // O toque normal no card continua abrindo a conta e a alça não abre nem fecha o card.
+ await cards.first().locator(".multi-account-card").click();
+ await expect(cards.first().locator(".multi-account-card")).toHaveAttribute("aria-expanded","true");
+ await cards.first().locator(".multi-drag-handle").click();
+ await expect(cards.first().locator(".multi-account-card")).toHaveAttribute("aria-expanded","true");
+ await expect(page.getByRole("button",{name:/^Editar /})).toBeVisible();
+ await cards.first().locator(".multi-account-card").click();
+ // Teclado: seta para cima na alça do último card sobe uma posição.
+ await cards.last().locator(".multi-drag-handle").focus();await page.keyboard.press("ArrowUp");
+ const teclado=await nomes();expect(teclado[teclado.length-2]).toBe(depois[depois.length-1]);
+});
+
 test("Contas: nova conta, editar, mesclar e excluir abrem em tela individual que trava o fundo",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
  await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`,{name:"Nubank Tela",balance:0});

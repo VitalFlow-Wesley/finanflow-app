@@ -30,7 +30,7 @@ const Casal = screen("Casal");
 const Planejamento = screen("Planejamento");
 const FormScreen = lazy(() => import("./FormScreen.jsx"));
 const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
-const AdminApp = lazy(() => import("./AdminApp.jsx"));
+const AdminApp = lazy(() => import("./AdminGate.jsx"));
 const FirstAccount = lazy(() => import("./FirstAccount.jsx"));
 const TransferModal = lazy(() => import("./TransferModal.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
@@ -257,7 +257,7 @@ export default function App() {
   useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => { setDataReady(true); setMessage(error.message); }); }, [user, routeKey]);
   useEffect(() => {
     if (!googleAuthResult.token) { if (googleAuthResult.error) setMessage(googleAuthResult.error); return; }
-    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: takeGoogleRemember() }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); try { localStorage.setItem("finanflow_last_method", "google"); } catch { /* sem armazenamento */ } setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); }).finally(() => setGoogleChecked(true));
+    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: true }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); try { localStorage.setItem("finanflow_last_method", "google"); } catch { /* sem armazenamento */ } setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); }).finally(() => setGoogleChecked(true));
   }, [googleAuthResult]);
 
 
@@ -373,7 +373,7 @@ export default function App() {
     try {
       const path = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
       setMessage("Conectando ao servidor. O primeiro acesso pode levar um minuto...");
-      const data = await api(path, { method: "POST", body: JSON.stringify(authMode === "login" ? authForm : { ...authForm, remember: undefined }) });
+      const data = await api(path, { method: "POST", body: JSON.stringify(authMode === "login" ? { ...authForm, remember: authForm.remember !== false } : { ...authForm, remember: undefined }) });
       clearUserState();
       localStorage.removeItem("finanflow_token");
       localStorage.setItem("finanflow_user", JSON.stringify(data.user));
@@ -1086,10 +1086,6 @@ function VerifyEmailScreen({ token, onComplete }) {
   return <main className="auth-page"><section className="auth-card"><span className="eyebrow">Segurança da conta</span><h1>{state === "confirming" ? "Confirmando…" : state === "success" ? "E-mail confirmado" : "Não foi possível confirmar"}</h1><p>{message || "Validando seu link de segurança."}</p><a className="auth-submit verify-return" href="/" onClick={onComplete}>{state === "success" ? "Continuar para o FinanFlow" : "Voltar ao FinanFlow"}</a></section></main>;
 }
 
-function takeGoogleRemember() {
-  try { const value = sessionStorage.getItem("finanflow_remember") === "1"; sessionStorage.removeItem("finanflow_remember"); return value; } catch { return false; }
-}
-
 const GOOGLE_SVG = <svg className="google-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.22-.2-1.75H12v3.49h5.37c-.11.87-.72 2.18-2.08 3.06l-.02.12 3.02 2.29.21.02c1.93-1.74 3.05-4.31 3.05-7.23Z"/><path fill="#34A853" d="M12 21.5c2.63 0 4.84-.85 6.45-2.31l-3.07-2.43c-.82.56-1.92.95-3.38.95a5.86 5.86 0 0 1-5.54-3.97l-.12.01-3.14 2.38-.04.11A9.75 9.75 0 0 0 12 21.5Z"/><path fill="#FBBC05" d="M6.46 13.74A5.72 5.72 0 0 1 6.15 12c0-.61.11-1.2.3-1.74v-.13L3.27 7.71l-.11.05A9.5 9.5 0 0 0 2.5 12c0 1.52.37 2.96.66 4.24l3.3-2.5Z"/><path fill="#EA4335" d="M12 6.29c1.84 0 3.08.78 3.79 1.42l2.76-2.64C16.83 3.5 14.63 2.5 12 2.5a9.75 9.75 0 0 0-8.84 5.26l3.3 2.5A5.86 5.86 0 0 1 12 6.29Z"/></svg>;
 
 function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthForm, handleAuth, loading, message, setMessage }) {
@@ -1116,7 +1112,6 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
   function continueWithGoogle() {
     if (!googleAvailable) { setMessage("O login com Google está sendo configurado. Use e-mail e senha por enquanto."); return; }
     const baseUrl = import.meta.env.DEV ? (API_URL || window.location.origin) : "https://finanflow-api.onrender.com";
-    try { sessionStorage.removeItem("finanflow_remember"); } catch { /* sem armazenamento */ }
     // Com intent=register o servidor cria a conta na primeira vez e apenas entra nas seguintes.
     window.location.assign(baseUrl + "/api/auth/google?intent=register");
   }
@@ -1187,7 +1182,7 @@ function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthFor
           <h2>Entrar com e-mail</h2>
           <label>E-mail<input value={authForm.email} onChange={(event) => setAuthForm({ ...authForm, email: event.target.value })} placeholder="seuemail@exemplo.com" type="email" autoComplete="email" required maxLength={254} /></label>
           {passwordField(true)}
-          <label className="remember-me"><input type="checkbox" checked={authForm.remember === true} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim neste dispositivo por 30 dias</span></label>
+          <label className="remember-me"><input type="checkbox" checked={authForm.remember !== false} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim neste dispositivo por 30 dias</span></label>
           <button className="auth-forgot" type="button" onClick={forgotPassword}>Esqueci minha senha</button>
           <button className="login-primary" disabled={loading}>{loading ? "Aguarde..." : "Entrar"}</button>
         </form>}

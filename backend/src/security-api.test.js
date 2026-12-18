@@ -34,6 +34,8 @@ before(async () => {
   }
   [owner, alice, bob, admin] = fixtures;
   await users.updateOne({ email: admin.email }, { $set: { role: "ADMIN", trialEndsAt: new Date(0) } });
+  // A Administração pede a senha de novo (confirmação de identidade); as sessões dos dois administradores já chegam confirmadas.
+  for (const person of [owner, admin]) assert.equal((await request("/api/auth/admin-reauth", person.cookie, { password })).status, 200);
 }, { timeout: 180000 });
 after(async () => { if (server && server.exitCode === null) { server.kill(); await once(server, "exit"); } await mongoose.disconnect(); await mongo?.stop(); });
 
@@ -212,6 +214,8 @@ test("admin MFA enrollment, session revocation, replay and recovery single-use",
  const enabled=await request("/api/auth/mfa/confirm",admin.cookie,{code:totp(secret,step)});assert.equal(enabled.status,200,JSON.stringify(enabled.body));
  assert.equal(enabled.body.recoveryCodes.length,10);assert.equal(enabled.body.user.mfaRequired,false);
  assert.equal((await request("/api/admin/bootstrap",admin.cookie)).status,401);
+ assert.equal((await request("/api/admin/bootstrap",enabled.cookie)).status,403,"sessão nova de admin ainda precisa confirmar a senha");
+ assert.equal((await request("/api/auth/admin-reauth",enabled.cookie,{password})).status,200);
  assert.equal((await request("/api/admin/bootstrap",enabled.cookie)).status,200);
  const dbCred=await mongoose.connection.collection("mfacredentials").findOne({userId:new mongoose.Types.ObjectId(admin.id)});assert.ok(!dbCred.secret.includes(secret));assert.ok(!dbCred.recoveryHashes.includes(enabled.body.recoveryCodes[0]));
  // OAuth exchange follows the same second-factor restriction as password login.
@@ -224,6 +228,7 @@ test("admin MFA enrollment, session revocation, replay and recovery single-use",
  const attempts=await Promise.all([1,2].map(()=>request("/api/auth/mfa/verify",pending.cookie,{recoveryCode:enabled.body.recoveryCodes[0]})));
  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,400]);
  const verified=attempts.find(r=>r.status===200);assert.equal((await request("/api/me",verified.cookie)).body.user.mfaRequired,false);
+ assert.equal((await request("/api/auth/admin-reauth",verified.cookie,{password})).status,200);
  assert.equal((await request("/api/admin/bootstrap",verified.cookie)).status,200);
  assert.equal((await request("/api/me",pending.cookie)).status,401);
  assert.equal((await request("/api/auth/mfa/verify",verified.cookie,{recoveryCode:enabled.body.recoveryCodes[0]})).status,400);

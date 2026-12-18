@@ -358,6 +358,8 @@ function PasswordSettings({ logout, onLogoutAll }) {
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [hasPassword, setHasPassword] = useState(true); // conta só do Google (sem senha): "Criar senha", sem pedir a atual
+  useEffect(() => { api("/api/me/password-status").then((data) => setHasPassword(data.hasPassword !== false)).catch(() => undefined); }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -365,7 +367,7 @@ function PasswordSettings({ logout, onLogoutAll }) {
     setLoading(true);
     setMessage("");
     try {
-      const data = await api("/api/me/password", { method: "PATCH", body: JSON.stringify({ currentPassword: form.currentPassword, newPassword: form.newPassword }) });
+      const data = await api("/api/me/password", { method: "PATCH", body: JSON.stringify(hasPassword ? { currentPassword: form.currentPassword, newPassword: form.newPassword } : { newPassword: form.newPassword }) });
       setMessage(data.message);
       window.setTimeout(logout, 1200);
     } catch (error) {
@@ -378,11 +380,12 @@ function PasswordSettings({ logout, onLogoutAll }) {
   return (
     <section className="settings-card settings-security password-settings">
       <SettingsTitle number="2" icon={LockKeyhole} title="Segurança" />
+      {!hasPassword && <p>Sua conta entra pelo Google e ainda não tem senha. Crie uma para poder acessar a Administração e confirmar sua identidade.</p>}
       <form className="password-settings-form" onSubmit={submit}>
-        <PasswordInput id="current-password" label="Senha atual" value={form.currentPassword} onChange={(value) => setForm({ ...form, currentPassword: value })} visible={visible} toggle={() => setVisible((current) => !current)} autoComplete="current-password" />
+        {hasPassword && <PasswordInput id="current-password" label="Senha atual" value={form.currentPassword} onChange={(value) => setForm({ ...form, currentPassword: value })} visible={visible} toggle={() => setVisible((current) => !current)} autoComplete="current-password" />}
         <PasswordInput id="new-password-settings" label="Nova senha" value={form.newPassword} onChange={(value) => setForm({ ...form, newPassword: value })} visible={visible} toggle={() => setVisible((current) => !current)} autoComplete="new-password" />
         <PasswordInput id="confirm-password-settings" label="Confirmar nova senha" value={form.confirmation} onChange={(value) => setForm({ ...form, confirmation: value })} visible={visible} toggle={() => setVisible((current) => !current)} autoComplete="new-password" />
-        <button disabled={loading}>{loading ? "Alterando..." : "Alterar senha"}</button>
+        <button disabled={loading}>{loading ? (hasPassword ? "Alterando..." : "Criando...") : (hasPassword ? "Alterar senha" : "Criar senha")}</button>
       </form>
       {message && <div className="status-box" role="status" aria-live="polite">{message}</div>}
       <div className="active-sessions"><span className="session-icon"><MonitorSmartphone size={23} /></span><div><strong>Sessões ativas</strong><small>Encerra todas as sessões abertas, em qualquer aparelho.</small></div><button type="button" className="settings-outline" onClick={onLogoutAll}><LogOut size={17} />Sair de todos os dispositivos</button></div>

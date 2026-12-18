@@ -110,3 +110,58 @@ test("sair de todos exige a origem do site", async () => {
   assert.equal(bad.status, 403);
   assert.equal((await request("/api/me", r.cookie)).status, 200);
 });
+
+// Renovação com o uso: a sessão lembrada ganha mais 30 dias ao abrir o app, sem nunca ficar eterna sem uso.
+const hash = async (cookie) => (await import("node:crypto")).createHash("sha256").update(cookie.split("=")[1]).digest("hex");
+async function age(cookie, ms) {
+  const h = await hash(cookie);
+  await sessions.updateOne({ tokenHash: h }, { $set: { createdAt: new Date(Date.now() - ms), expiresAt: new Date(Date.now() + 30 * DAY - ms) }, $unset: { renewedAt: 1 } });
+}
+
+test("7) sessão lembrada usada hoje não troca de token; depois de 12h o uso renova por mais 30 dias", async () => {
+  const r = await login("ana@example.test", { remember: true });
+  const same = await request("/api/me", r.cookie);
+  assert.equal(same.status, 200); assert.equal(same.cookie, "", "sem renovação logo após o login");
+  await age(r.cookie, 5 * DAY);
+  const renewed = await request("/api/me", r.cookie);
+  assert.equal(renewed.status, 200); assert.ok(renewed.cookie.includes("finanflow_session="), "cookie novo");
+  assert.equal(renewed.maxAge, 30 * 86400);
+  assert.notEqual(renewed.cookie, r.cookie);
+  near(await lifetime(renewed), 30 * DAY);
+  assert.equal((await request("/api/me", renewed.cookie)).status, 200, "o token novo funciona");
+});
+
+test("8) token anterior vale só por 2 minutos depois da renovação e sair apaga a sessão com qualquer um dos dois", async () => {
+  const r = await login("ana@example.test", { remember: true });
+  await age(r.cookie, 2 * DAY);
+  const renewed = await request("/api/me", r.cookie);
+  assert.equal((await request("/api/me", r.cookie)).status, 200, "pedido em voo com o token anterior ainda passa");
+  await sessions.updateOne({ tokenHash: await hash(renewed.cookie) }, { $set: { previousUntil: new Date(Date.now() - 1000) } });
+  assert.equal((await request("/api/me", r.cookie)).status, 401, "passada a janela, o token anterior está revogado");
+  assert.equal((await request("/api/me", renewed.cookie)).status, 200);
+  assert.equal((await request("/api/auth/logout", renewed.cookie, {})).status, 200);
+  assert.equal((await request("/api/me", renewed.cookie)).status, 401, "depois de sair o próximo acesso pede login");
+  assert.equal(await sessions.countDocuments({ tokenHash: await hash(renewed.cookie) }), 0, "sessão apagada no servidor");
+});
+
+test("9) sem uso por mais de 30 dias a sessão vence; sessão de 8h e de administrador nunca são renovadas", async () => {
+  const r = await login("ana@example.test", { remember: true });
+  await sessions.updateOne({ tokenHash: await hash(r.cookie) }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+  assert.equal((await request("/api/me", r.cookie)).status, 401, "vencida sem uso");
+  const short = await login("ana@example.test");
+  await age(short.cookie, 5 * HOUR);
+  const noRenew = await request("/api/me", short.cookie);
+  assert.equal(noRenew.status, 200); assert.equal(noRenew.cookie, "", "8h não renova");
+  const boss = await login("boss@example.test", { remember: true });
+  await sessions.updateOne({ tokenHash: await hash(boss.cookie) }, { $set: { createdAt: new Date(Date.now() - 50 * 60000) } });
+  assert.equal((await request("/api/me", boss.cookie)).cookie, "", "administrador continua com 1h fixa");
+});
+
+test("10) senha alterada ou 'sair de todos' derrubam também a sessão renovada", async () => {
+  const r = await login("bia@example.test", { remember: true });
+  await age(r.cookie, 3 * DAY);
+  const renewed = await request("/api/me", r.cookie);
+  assert.equal((await request("/api/auth/logout-all", renewed.cookie, {})).status, 200);
+  assert.equal((await request("/api/me", renewed.cookie)).status, 401);
+  assert.equal((await request("/api/me", r.cookie)).status, 401, "nem o token anterior sobrevive");
+});

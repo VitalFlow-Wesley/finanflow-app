@@ -342,7 +342,9 @@ const AuditLog = mongoose.model("AuditLog", auditLogSchema);
 const BackupSnapshot = mongoose.model("BackupSnapshot", backupSnapshotSchema);
 
 const Session = mongoose.model("Session", new mongoose.Schema({ userId: { type: mongoose.Schema.Types.ObjectId, index: true }, tokenHash: { type: String, unique: true }, remembered: { type: Boolean, default: false },
-  mfaVerified: { type: Boolean, default: false }, mfaVersion: { type: Number, default: 0 }, expiresAt: { type: Date, expires: 0 } }, { timestamps: true }));
+  mfaVerified: { type: Boolean, default: false }, mfaVersion: { type: Number, default: 0 }, expiresAt: { type: Date, expires: 0 },
+  // Renovação com o uso: o token anterior segue valendo por poucos minutos para pedidos que já estavam em voo.
+  renewedAt: Date, previousTokenHash: { type: String, index: true, sparse: true }, previousUntil: Date }, { timestamps: true }));
 
 const isPersonTransfer = (type) => type === "transferencia_enviada" || type === "transferencia_recebida";
 const asyncHandler = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
@@ -365,6 +367,25 @@ async function setSession(res, user, mfaVerified = false, remember = false) {
   const token = createToken(user, remembered);
   await Session.create({ userId: user._id, mfaVerified, mfaVersion: Number(user.mfaVersion || 0), remembered, tokenHash: hashResetToken(token), expiresAt: new Date(jwt.decode(token).exp * 1000) });
   res.cookie(SESSION_COOKIE, token, { ...sessionOptions, maxAge: hours * 3600000 });
+  res.set("Cache-Control", "no-store");
+}
+
+// Sessão lembrada (30 dias) renova a cada uso: ao abrir o app, se passaram 12h desde a última renovação, o servidor troca o token
+// (novo JWT, novo prazo de 30 dias, cookie novo) e revoga o anterior após 2 min. Sem uso por 30 dias a sessão vence; sair a apaga.
+const RENEW_AFTER_MS = 12 * 3600000, RENEW_GRACE_MS = 2 * 60000;
+async function renewSession(req, res) {
+  const current = req.authSession;
+  if (!current?.remembered || !req.user) return;
+  const now = Date.now();
+  if (now - new Date(current.renewedAt || current.createdAt).getTime() < RENEW_AFTER_MS) return;
+  const token = createToken(req.user, true);
+  const expiresAt = new Date(jwt.decode(token).exp * 1000);
+  const renewed = await Session.updateOne(
+    { _id: current._id, tokenHash: current.tokenHash },
+    { $set: { tokenHash: hashResetToken(token), expiresAt, renewedAt: new Date(now), previousTokenHash: current.tokenHash, previousUntil: new Date(now + RENEW_GRACE_MS) } }
+  );
+  if (renewed.modifiedCount !== 1) return; // outro pedido já renovou: este segue com o token que tem
+  res.cookie(SESSION_COOKIE, token, { ...sessionOptions, maxAge: SESSION_HOURS.remembered * 3600000 });
   res.set("Cache-Control", "no-store");
 }
 
@@ -440,7 +461,8 @@ async function auth(req, res, next) {
     if (!token) return res.status(401).json({ message: "Token não informado." });
     const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"], issuer: "finanflow" });
     res.set("Cache-Control", "no-store");
-    const currentSession = await Session.findOne({ userId: decoded.userId, tokenHash: hashResetToken(token), expiresAt: { $gt: new Date() } });
+    const tokenHash = hashResetToken(token), now = new Date();
+    const currentSession = await Session.findOne({ userId: decoded.userId, expiresAt: { $gt: now }, $or: [{ tokenHash }, { previousTokenHash: tokenHash, previousUntil: { $gt: now } }] });
     if (!currentSession) return res.status(401).json({ message: "Sessão encerrada. Entre novamente." });
     const user = await User.findById(decoded.userId).select("-passwordHash");
     if (!user) return res.status(401).json({ message: "Usuário não encontrado." });
@@ -953,11 +975,11 @@ app.post("/api/auth/logout-all", auth, asyncHandler(async (req, res) => {
   res.set("Cache-Control", "no-store");
   res.json({ ok: true, revoked: result.deletedCount || 0 });
 }));
-app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({message:"Origem inválida."}); const token=readCookie(req,SESSION_COOKIE); if(token)await Session.deleteOne({tokenHash:hashResetToken(token)}); res.clearCookie(SESSION_COOKIE, sessionOptions); res.set("Cache-Control","no-store"); res.json({ ok: true }); });
+app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({message:"Origem inválida."}); const token=readCookie(req,SESSION_COOKIE); if(token){const h=hashResetToken(token);await Session.deleteOne({$or:[{tokenHash:h},{previousTokenHash:h}]});} res.clearCookie(SESSION_COOKIE, sessionOptions); res.set("Cache-Control","no-store"); res.json({ ok: true }); });
 
 registerMfaRoutes(app, { User, Session, auth, adminOnly, authLimiter, setSession, publicUser, JWT_SECRET });
 
-app.get("/api/me", auth, asyncHandler(async (req, res) => { await ensurePublicId(req.user); res.json({ user: publicUser(req.user, req.authSession?.mfaVerified) }); }));
+app.get("/api/me", auth, asyncHandler(async (req, res) => { await renewSession(req, res); await ensurePublicId(req.user); res.json({ user: publicUser(req.user, req.authSession?.mfaVerified) }); }));
 
 app.patch("/api/me/tour", auth, asyncHandler(async (req, res) => {
   const seen = req.body?.seen !== false;

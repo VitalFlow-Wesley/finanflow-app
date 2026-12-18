@@ -390,6 +390,26 @@ test("voz: falar 'gastei 30 reais na farmácia' monta sozinho valor, descrição
  await expect(page.locator(".transaction-row",{hasText:"Farmácia"})).toHaveCount(1,{timeout:10000});
  await page.waitForTimeout(800);if(process.env.PRINTS_DIR)await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-3-lancamento-na-lista.png`});
 });
+test("voz: 'gastei cinco reais de pão na padaria no débito' monta Alimentação, forma Cartão de débito e descrição limpa",async({page,context},info)=>{
+ const tag=info.project.name==="mobile"?"celular":"pc";
+ const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
+ await page.addInitScript(reconhecimentoFalso("gastei cinco reais de pão na padaria no débito"));
+ await page.goto("/");
+ const painel=await abrirVoz(page);
+ await painel.getByRole("button",{name:/Falar gasto/}).click();
+ const form=page.locator("form.transaction-form-panel");
+ await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("R$ 5,00");
+ await expect(form.getByLabel("Descrição",{exact:true})).toHaveValue("Pão na padaria");
+ await expect(form.getByRole("combobox",{name:"Categoria",exact:true})).toHaveValue("Alimentação");
+ await expect(form.getByRole("combobox",{name:"Forma de pagamento",exact:true})).toHaveValue("Cartão de débito");
+ await expect(form.getByRole("combobox",{name:"Status",exact:true})).toHaveValue("pago");
+ await expect(form.getByRole("combobox",{name:"Tipo",exact:true})).toHaveValue("despesa");
+ await page.waitForTimeout(600);
+ if(process.env.PRINTS_DIR){await form.getByLabel("Descrição",{exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-1-topo-descricao-valor.png`});await form.getByRole("combobox",{name:"Forma de pagamento",exact:true}).scrollIntoViewIfNeeded();await page.waitForTimeout(300);await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-2-categoria-e-forma-de-pagamento.png`});}
+ await expect(page.locator(".transaction-row",{hasText:"Pão na padaria"})).toHaveCount(0);
+ await form.getByRole("button",{name:"Salvar lançamento",exact:true}).click();
+ await expect(page.locator(".transaction-row",{hasText:"Pão na padaria"})).toHaveCount(1,{timeout:10000});
+});
 test("voz: frase corrigida na caixa de texto ainda monta o lançamento no toque",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
  await page.addInitScript(reconhecimentoFalso("",  "no-speech"));

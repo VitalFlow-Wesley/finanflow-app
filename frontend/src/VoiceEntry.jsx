@@ -96,6 +96,7 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
       description: parsed.description,
       amount: parsed.amount === null ? "" : String(parsed.amount),
       category: parsed.category,
+      paymentMethod: parsed.paymentMethod || "Não informado",
       accountId: parsed.accountId,
       status: "pago",
       origin: "manual",

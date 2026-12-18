@@ -1,7 +1,7 @@
 # FinanFlow (→ ORION) — memória do projeto
 
 Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatórios sempre em **português, curtos**.
-Última atualização deste arquivo: 2026-12-18 (após o merge da PR #110).
+Última atualização deste arquivo: 2026-12-18 (após o merge da PR #116).
 
 ## Regras combinadas com o Wesley (obrigatórias)
 
@@ -9,8 +9,8 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
    "Ok", "Pode fazer", marcar como pronta para revisão, ou frase sem o sha **não valem**. Notificações automáticas nunca são aprovação.
    Se o OK chegar com o CI ainda rodando, esperar os 4 checks verdes e conferir que o sha é o mesmo antes de mesclar.
 2. **Uma PR por vez, em RASCUNHO**, com **prints de celular (400px) e PC (1280px)** dos estados pedidos. Enviar os prints ao Wesley (salvar em `docs/prints-<tema>/`).
-3. **Carregamento inicial ≤ 150.000 bytes gzip** (JS+CSS de partida). Medir com `node e2e/check-startup.mjs` na raiz. Último valor medido: **148.728**. Antes de acrescentar, enxugar código morto. CSS novo da área principal vai em `frontend/src/cartao-saldo.css` (lazy) ou em CSS importado por componentes lazy.
-4. Rodar testes e lint antes de abrir a PR e reportar curto: backend `cd backend && node --test src/*.test.js`; frontend `cd frontend && npx --yes pnpm@12.11.2 test` (117 passando) e `npx --yes eslint src`; e2e Playwright em `e2e/` (82 passam + 2 ignorados).
+3. **Carregamento inicial ≤ 150.000 bytes gzip** (JS+CSS de partida). Medir com `node e2e/check-startup.mjs` na raiz. Último valor medido: **148.689**. Antes de acrescentar, enxugar código morto. CSS novo da área principal vai em `frontend/src/cartao-saldo.css` (lazy) ou em CSS importado por componentes lazy.
+4. Rodar testes e lint antes de abrir a PR e reportar curto: backend `cd backend && node --test src/*.test.js`; frontend `cd frontend && npx --yes pnpm@12.11.2 test` (121 passando) e `npx --yes eslint src`; e2e Playwright em `e2e/` (96 passam + 2 ignorados).
 5. **Custo zero**: não criar `ANTHROPIC_API_KEY`, não ligar o Assistente financeiro (Anthropic), nada pago.
 6. Não alterar nem apagar dados reais do Wesley. Não "consertar" bug de sessão ligando/desligando features.
 7. **Nunca** colocar segredos, tokens ou connection strings no chat ou terminal compartilhado, nem pedir ao Wesley para colá-los.
@@ -36,12 +36,16 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
 - Gráfico "Evolução financeira": verde nos trechos positivos, vermelho nos negativos, cor mudando onde cruza o zero.
 - Seletor de mês: texto marinho sobre fundo claro, mês selecionado destacado (celular e PC).
 - Botão único Principal/Total (mostra sempre o destino; só com mais de uma conta ativa; abre em Principal; escolha salva por usuário na mesma chave do Início, `finanflow_home_balance_<id>`): vale no cartão de saldo do **Início e de Lançamentos**; **Contas** não tem.
+- **Aba Contas (modelo aprovado, #113–#116)**: cards brancos espaçados e **maiores** (logo 72px no PC, 56px no celular), com a logo real do banco (fallback: bolinha colorida com a inicial), só o primeiro nome, e um card marinho "Saldo total" com o olho. Sem o texto "Contas e cartões" nem saldo duplicado. Logos em `frontend/public/bancos/<compe>.png` (42 PNGs, carregadas sob demanda; pacote `logos-bancos-br`, uso só para identificar a instituição); a CSP só permite imagens de `'self' data: blob:`. CSS em `frontend/src/contas-modelo.css` (lazy).
+- **Nome da conta vem do banco escolhido** (não há campo "Nome da conta"); bancos repetidos viram "Banco 2". Criar conta exige escolher banco (campo `bankCode`, vazio ou 3 dígitos). Criar fecha o formulário e volta à lista; criar outra conta do mesmo banco pede confirmação ("Sim, criar outra conta" / "Voltar"). Uma conta sem banco (carteira/dinheiro) não pode ser criada pela interface hoje; opção "Outro / dinheiro" ainda não foi pedida.
+- **Reordenar contas arrastando** pela alça ⋮⋮ (dedo ou mouse; setas ↑/↓ no teclado). Toque no card e os botões continuam funcionando. A ordem é salva **só neste aparelho** (localStorage `finanflow_accounts_order_<userId>_<spaceId>`), não sincroniza entre aparelhos; sincronizar seria PR de backend (deploy no Render). A dica de arrastar fica no tour, sem texto fixo na tela. Código: `account-order.js`, `useDragReorder.js`.
+- **Sessão**: persistente por **30 dias, renovando com o uso**; o admin tem a mesma sessão de um usuário comum. Entrar na **Administração** pede confirmação de identidade (senha ou Google). Contas sem senha têm **"Criar senha"**.
 - Olho de esconder valores: um estado só, mascara com `••••` (Início: card principal/Previsto; Contas: saldo total e de cada conta).
 - Removidos por decisão do Wesley: card do casal no Início e quadro "Repetir último / Falar gasto" em Lançamentos (voz não é apresentada como pronta).
 
 ## Estado: o que já entrou na `main`
 
-PRs #92–#103 (anteriores) e, nesta frente: #104 (olho esconde tudo), #105 (aro nos cards de resumo), #106 (gráfico verde/vermelho + sem card do casal), #107 (Lançamentos: espaçamento, seletor de mês, botões menores, aro dos pendentes), **#108** (botões rápidos Receber/Pagar nos pendentes + seletor de mês legível; merge `bf01e94`, commit `8f3ffc2`), **#110** (botão Principal/Total no cartão de saldo de Lançamentos; merge `d20c1e8`, commit `a2b8951`).
+PRs #92–#103 (anteriores) e, nesta frente: #104 (olho esconde tudo), #105 (aro nos cards de resumo), #106 (gráfico verde/vermelho + sem card do casal), #107 (Lançamentos: espaçamento, seletor de mês, botões menores, aro dos pendentes), **#108** (botões rápidos Receber/Pagar nos pendentes + seletor de mês legível; merge `bf01e94`, commit `8f3ffc2`), **#110** (botão Principal/Total no cartão de saldo de Lançamentos; merge `d20c1e8`, commit `a2b8951`), **#111** (CLAUDE.md da #110), **#112** (sessão persistente de 30 dias renovando com o uso, admin igual, confirmação na Administração, Criar senha; backend; merge `69e1bed`), **#113** (aba Contas no modelo aprovado; merge `8eab598`), **#114** (logos reais dos bancos + `bankCode`; backend; merge `ca8082a`), **#115** (cards maiores, nome pelo banco, aviso de conta repetida, criar volta à lista; correção: mensagens de erro ficavam atrás do formulário por z-index; merge `ab47636`), **#116** (reordenar contas arrastando; merge `0096550`, commit `989a47e`).
 
 ## PRs abertas (todas em rascunho; nenhuma pode ser mesclada sem o OK exato)
 
@@ -60,7 +64,7 @@ As PRs de segurança são de backend: ao mesclar, o Render faz deploy automátic
 
 ## Pendências e decisões em aberto
 
-- Wesley deve testar em produção as **transferências entre pessoas** e conferir no celular as últimas mudanças de interface (#104–#110).
+- Wesley deve testar em produção as **transferências entre pessoas** e conferir no celular as últimas mudanças de interface (#104–#116), em especial a aba Contas (logos, criar conta, arrastar).
 - Wesley deve conferir a conta admin para liberar a PR #70.
 - Decisão do Wesley sobre as ofertas: ocultar a enumeração do 409 "já cadastrado" e endurecer o login contra e-mail enviado como string.
 - Loja WooCommerce (WC Store) está bloqueada.

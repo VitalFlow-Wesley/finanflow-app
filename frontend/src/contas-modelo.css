@@ -67,3 +67,19 @@ html body #root .multi-accounts .multi-account-card .multi-account-icon.has-logo
 /* Mensagens do app ficavam atrás das telas de formulário (z-index menor): sobem para aparecer sempre */
 html body #root .floating-message:not(#_){z-index:400!important}
 @media (min-width:721px){html body #root .multi-accounts button.multi-account-card:not(#_){min-height:108px!important;padding:24px 28px!important;gap:22px}html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:72px;height:72px;font-size:1.6rem}html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){font-size:1.3rem}html body #root .multi-accounts .multi-account-card .multi-account-title small:not(#_){font-size:1rem}html body #root .multi-accounts .multi-account-card .multi-account-amount:not(#_){font-size:1.4rem}html body #root .multi-accounts .multi-account-list:not(#_){gap:18px}}
+/* Reordenar arrastando: alça à esquerda de cada card; o toque no card continua abrindo a conta */
+.multi-account-row{position:relative}
+.multi-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+html body #root .multi-accounts .multi-drag-handle:not(#_){position:absolute;left:0;top:0;bottom:0;z-index:2;display:grid;place-items:center;width:30px;min-height:0!important;height:auto;padding:0!important;border:0!important;border-radius:22px 0 0 22px;background:transparent!important;color:#B3A98A!important;box-shadow:none!important;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html body #root .multi-accounts .multi-drag-handle:not(#_) svg{color:currentColor!important}
+html body #root .multi-accounts .multi-drag-handle:not(#_):hover,html body #root .multi-accounts .multi-drag-handle:not(#_):focus-visible{color:#0F1B4D!important;background:rgba(201,162,74,.14)!important}
+html body #root .multi-accounts button.multi-account-card.has-handle:not(#_){padding-left:32px!important}
+@media (min-width:721px){html body #root .multi-accounts button.multi-account-card.has-handle:not(#_){padding-left:38px!important}html body #root .multi-accounts .multi-drag-handle:not(#_){width:34px}}
+body.is-reordering{-webkit-user-select:none;user-select:none;cursor:grabbing}
+.multi-account-list>li{position:relative}
+.multi-account-list>li.is-dragging{z-index:30;opacity:.97;cursor:grabbing;transition:none}
+html body #root .multi-accounts .multi-account-list>li.is-dragging button.multi-account-card:not(#_){box-shadow:0 18px 38px rgba(15,27,77,.28)!important;border-color:#C9A24A!important;transform:scale(1.015)}
+.multi-account-list>li.is-dragging .multi-drag-handle{cursor:grabbing}
+.multi-account-list>li.drop-before::before,.multi-account-list>li.drop-after::after{content:"";position:absolute;left:8px;right:8px;height:4px;border-radius:4px;background:#C9A24A;box-shadow:0 0 0 3px rgba(201,162,74,.25);z-index:20}
+.multi-account-list>li.drop-before::before{top:-10px}
+.multi-account-list>li.drop-after::after{bottom:-10px}

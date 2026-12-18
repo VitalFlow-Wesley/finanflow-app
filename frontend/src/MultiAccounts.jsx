@@ -3,9 +3,11 @@ import MoneyInput from "./MoneyInput.jsx";
 import NewAccountForm from "./NewAccountForm.jsx";
 import BankPicker, { BankMark } from "./BankPicker.jsx";
 import { accountNameFor, bankName, cardName } from "./banks.js";
+import { loadOrder, moveItem, orderKey, saveOrder, sortByOrder } from "./account-order.js";
+import useDragReorder from "./useDragReorder.js";
 import FormScreen from "./FormScreen.jsx";
 import "./contas-modelo.css";
-import { Eye, EyeOff, ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
+import { Eye, EyeOff, GripVertical, ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
 import { isMealTransaction } from "./finance.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
@@ -26,7 +28,7 @@ const shiftMonth = (key, delta) => { const [y, m] = key.split("-").map(Number); 
 const monthName = (key) => new Date(`${key}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 
-export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false, onToggleHide }) {
+export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false, onToggleHide, userId }) {
   const hide = (text) => (hideValues ? "••••" : text);
   const savedCreate = useSaved("account-create");
   const savedEdit = useSaved("account-edit");
@@ -55,6 +57,22 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const archived = accounts.filter((account) => account.archived);
   const atLimit = active.length >= MAX_ACCOUNTS;
   const base = `/api/spaces/${spaceId}/accounts`;
+  // Ordem escolhida arrastando: salva por usuário e espaço; contas novas entram no fim.
+  const storeKey = orderKey(userId, spaceId);
+  const [order, setOrder] = useState(() => loadOrder(storeKey));
+  useEffect(() => { setOrder(loadOrder(storeKey)); }, [storeKey]);
+  const ordered = sortByOrder(active, order);
+  const [moved, setMoved] = useState("");
+  const handleRefs = useRef(new Map());
+  function reorder(from, to, id) {
+    const next = moveItem(ordered.map((item) => String(item._id)), from, to);
+    saveOrder(storeKey, next);
+    setOrder(next);
+    const account = ordered[from];
+    setMoved(`${account?.name || "Conta"} movida para a posição ${to + 1} de ${next.length}.`);
+    requestAnimationFrame(() => handleRefs.current.get(id)?.focus?.());
+  }
+  const { drag, handlers } = useDragReorder({ items: ordered, getEl: (id) => cardRefs.current.get(id), onReorder: reorder });
 
   async function loadDeleted() {
     try {
@@ -181,12 +199,19 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     setDeleting(null);
   }
 
-  function renderCard(account) {
+  function renderCard(account, index = -1) {
     const current = balanceById.get(String(account._id)) ?? 0;
     const open = selectedId === String(account._id);
+    const id = String(account._id);
+    const canDrag = index >= 0 && ordered.length > 1;
+    const dragging = drag?.id === id;
+    const others = drag ? ordered.filter((item) => String(item._id) !== drag.id) : [];
+    const dropClass = drag && !dragging ? (others[drag.to] && String(others[drag.to]._id) === id ? " drop-before" : !others[drag.to] && others[others.length - 1] && String(others[others.length - 1]._id) === id ? " drop-after" : "") : "";
     return (
-      <li key={account._id} ref={(node) => { if (node) cardRefs.current.set(String(account._id), node); else cardRefs.current.delete(String(account._id)); }} className={open ? "is-open" : undefined}>
-        <button type="button" className={`multi-account-card ${account.archived ? "is-archived" : ""}`} aria-expanded={open} onClick={() => toggleCard(account)}>
+      <li key={account._id} ref={(node) => { if (node) cardRefs.current.set(id, node); else cardRefs.current.delete(id); }} className={`${open ? "is-open" : ""}${dragging ? " is-dragging" : ""}${dropClass}`.trim() || undefined} style={dragging ? { transform: `translateY(${drag.dy}px)` } : undefined}>
+        <div className="multi-account-row">
+        {canDrag && <button type="button" className="multi-drag-handle" ref={(node) => { if (node) handleRefs.current.set(id, node); else handleRefs.current.delete(id); }} aria-label={`Mover ${account.name}: arraste, ou use as setas para cima e para baixo`} {...handlers(account, index)}><GripVertical size={18} aria-hidden="true" /></button>}
+        <button type="button" className={`multi-account-card ${account.archived ? "is-archived" : ""}${canDrag ? " has-handle" : ""}`} aria-expanded={open} onClick={() => toggleCard(account)}>
           <BankMark code={account.bankCode} name={account.name} color={account.color || DOTS[String(account.name).length % DOTS.length]} />
           <span className="multi-account-title">
             <strong>{cardName(account.name)}{String(account._id) === primaryId && !account.archived && <em className="multi-primary-badge"> ★ Principal</em>}</strong>
@@ -195,6 +220,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <strong className={`multi-account-amount${current < 0 ? " negative" : ""}`} data-money>{hide(money(current))}</strong>
           {open ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
         </button>
+        </div>
         {open && renderDetail(account)}
       </li>
     );
@@ -326,8 +352,9 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         ? <ul className="multi-account-list" aria-label="Carregando contas" aria-busy="true">{[0, 1, 2].map((item) => <li key={item} className="skeleton-row" aria-hidden="true" />)}</ul>
         : active.length === 0
           ? <div className="multi-account-empty" role="note"><Landmark size={22} aria-hidden="true" /><p><strong>Crie sua primeira conta</strong><br />Use o nome do seu banco (ex.: Nubank). Depois escolha qual delas é a principal, a conta padrão ao lançar.</p></div>
-          : <ul className="multi-account-list" aria-label="Contas ativas">{active.map(renderCard)}</ul>}
+          : <ul className="multi-account-list" aria-label="Contas ativas">{ordered.map((account, index) => renderCard(account, index))}</ul>}
 
+      <p className="multi-sr" role="status" aria-live="polite">{moved}</p>
       {balances.unassigned !== 0 && (
         <p className="multi-account-note" role="note">Há {money(balances.unassigned)} em lançamentos sem conta definida; eles já estão incluídos no saldo total.</p>
       )}
@@ -335,7 +362,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
       {archived.length > 0 && (
         <details className="multi-account-archived">
           <summary>Contas arquivadas ({archived.length})</summary>
-          <ul className="multi-account-list" aria-label="Contas arquivadas">{archived.map(renderCard)}</ul>
+          <ul className="multi-account-list" aria-label="Contas arquivadas">{archived.map((account) => renderCard(account))}</ul>
         </details>
       )}
 

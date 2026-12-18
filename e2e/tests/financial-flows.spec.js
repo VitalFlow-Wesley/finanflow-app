@@ -128,9 +128,13 @@ test("Multiconta (visual): lista compacta com saldos e detalhes da conta com aç
  await page.goto("/");await nav(page,"Contas");
  await expect(page.getByText("2 de 6 contas ativas. O total soma todas as contas, inclusive as arquivadas.")).toBeVisible();
  await expect(page.locator(".multi-accounts-total strong")).toHaveText(/1\.160,00/);
- const principal=page.getByRole("button",{name:/Conta principal/}),nubank=page.getByRole("button",{name:/Nubank/});
+ const principal=page.locator(".multi-account-card").filter({hasText:"Principal"}),nubank=page.locator(".multi-account-card").filter({hasText:"Nubank"});
+ // Modelo aprovado: sem "Contas e cartões", sem saldo duplicado, bolinha com a inicial e só o primeiro nome.
+ await expect(page.getByText("Contas e cartões")).toHaveCount(0);await expect(page.getByText("Saldo total")).toHaveCount(1);
+ await expect(principal.locator(".multi-account-icon")).toHaveText("C");await expect(principal.locator(".multi-account-title strong")).toContainText(/^Conta ★ Principal$/);
  await expect(principal).toContainText("960,00");await expect(nubank).toContainText("200,00");
  await expect(page.getByRole("button",{name:/^Editar /})).toHaveCount(0);await expect(page.getByRole("button",{name:/^Arquivar /})).toHaveCount(0);await expect(page.getByRole("button",{name:/^Excluir /})).toHaveCount(0);
+ await page.getByRole("button",{name:"Ocultar valores"}).click();await expect(page.locator(".multi-accounts-total strong")).toHaveText("••••");await expect(principal.locator(".multi-account-amount")).toHaveText("••••");await page.getByRole("button",{name:"Mostrar valores"}).click();
  await principal.click();
  await expect(page.getByText("Saldo disponível")).toBeVisible();
  // Os detalhes abrem no próprio cartão, sem trocar de página: a lista, o total e o outro cartão continuam na tela.

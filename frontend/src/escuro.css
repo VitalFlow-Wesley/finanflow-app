@@ -176,5 +176,7 @@ html body #root .login-sheet .password-toggle { background: transparent !importa
 html body #root .login-sheet .password-toggle:hover { background: rgba(219, 182, 115, .14) !important; }
 .ff-splash-word { position: absolute; left: 50%; top: calc(100% + 22px); transform: translateX(-50%); color: #F6EAD6; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; animation: ff-word .5s ease .25s both; }
 @keyframes ff-word { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
-html body #root .login-sheet .remember-me input { -webkit-appearance: none; appearance: none; border: 1.5px solid #DBB673 !important; border-radius: 6px; background: #1E2860; }
-html body #root .login-sheet .remember-me input:checked { background: #DBB673; box-shadow: inset 0 0 0 4px #1E2860; }
+/* Interruptor "Lembrar de mim": cinza desligado, verde ligado (mesmo componente em qualquer tela) */
+html body #root .remember-me input:not(#_) { -webkit-appearance: none; appearance: none; box-sizing: border-box; flex: 0 0 auto; width: 46px !important; min-width: 46px; height: 26px !important; min-height: 26px !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 999px !important; cursor: pointer; background-color: #9AA3B2 !important; background-image: radial-gradient(circle, #fff 0 10px, transparent 10.5px) !important; background-size: 22px 22px !important; background-repeat: no-repeat !important; background-position: 2px 50% !important; box-shadow: inset 0 0 0 1.5px rgba(15, 27, 77, .35) !important; transition: background-color .15s, background-position .15s; }
+html body #root .remember-me input:not(#_):checked { background-color: #1FA85A !important; background-position: calc(100% - 2px) 50% !important; box-shadow: none !important; }
+html body #root .remember-me input:not(#_):focus-visible { outline: 3px solid #E8C873; outline-offset: 2px; }

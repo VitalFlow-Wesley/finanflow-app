@@ -175,31 +175,67 @@ test("Lançamentos: botão Principal/Total no cartão de saldo, só com mais de 
  await toggle.click();await expect(toggle).toHaveText("Total");await expect.poll(valor).toBe(principal);
 });
 
-test("Contas: escolher banco com busca mostra o logo real; sem banco fica a bolinha com a inicial",async({page,context},info)=>{
+test("Contas: criar só escolhendo o banco (sem campo de nome), aviso de banco repetido e volta à lista com a conta nova",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ // O usuário 'accounts' é compartilhado: abre vaga (limite de 6 ativas) arquivando as contas extras, nunca a principal.
+ const lista=await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`);
+ const ativas=(lista.body.accounts||[]).filter((conta)=>!conta.archived&&!conta.isPrimary);
+ for(const conta of ativas.slice(0,Math.max(0,ativas.length-2)))await call(page.request,`/api/spaces/${fixture.spaceId}/accounts/${conta._id}`,{archived:true},"PUT");
  await page.goto("/");await nav(page,"Contas");
  await page.getByRole("button",{name:/Nova conta/}).click();
  const dialogo=page.getByRole("dialog",{name:"Nova conta"});
- await dialogo.getByRole("button",{name:/Sem banco/}).click();
- await dialogo.getByRole("searchbox",{name:"Buscar banco"}).fill("ston");
- const lista=dialogo.getByRole("listbox",{name:"Bancos"});await expect(lista.getByRole("option")).toHaveCount(2);await expect(lista.getByRole("option",{name:"Stone"})).toBeVisible();
- await dialogo.getByRole("searchbox",{name:"Buscar banco"}).fill("zzzz");await expect(dialogo.getByText(/Nenhum banco encontrado/)).toBeVisible();
- await dialogo.getByRole("searchbox",{name:"Buscar banco"}).fill("ston");
- await dialogo.getByRole("option",{name:/Stone/}).click();
- await expect(dialogo.getByLabel("Nome da conta")).toHaveValue("Stone");
+ await expect(dialogo.getByLabel("Nome da conta")).toHaveCount(0);
  await dialogo.getByRole("button",{name:"Criar conta"}).click();
- const stone=page.locator(".multi-account-card").filter({hasText:"Stone"});
+ await expect(dialogo.getByRole("alert")).toContainText("Escolha o banco da conta.");
+ await dialogo.getByRole("button",{name:/Escolher banco/}).click();
+ const busca=dialogo.getByRole("searchbox",{name:"Buscar banco"});
+ await busca.fill("ston");
+ const caixa=dialogo.getByRole("listbox",{name:"Bancos"});await expect(caixa.getByRole("option")).toHaveCount(1);
+ await busca.fill("zzzz");await expect(dialogo.getByText(/Nenhum banco encontrado/)).toBeVisible();
+ await busca.fill("ston");await caixa.getByRole("option",{name:"Stone"}).click();
+ await dialogo.getByRole("button",{name:"Criar conta"}).click();
+ // Terminou: o formulário fecha e a aba Contas mostra a conta nova, com o logo e o nome do banco.
+ await expect(page.getByRole("dialog",{name:"Nova conta"})).toHaveCount(0);
+ const stone=page.locator(".multi-account-card").filter({hasText:/^Stone/});
+ await expect(stone).toHaveCount(1);
  await expect(stone.locator(".multi-account-icon img")).toHaveAttribute("src","/bancos/197.png");
  await expect.poll(()=>stone.locator("img").evaluate((img)=>img.complete&&img.naturalWidth>0)).toBe(true);
+ // Conta sem banco continua com a bolinha da inicial.
  const semBanco=page.locator(".multi-account-card").filter({hasText:"Principal"});
  await expect(semBanco.locator(".multi-account-icon img")).toHaveCount(0);await expect(semBanco.locator(".multi-account-icon")).toHaveText("C");
- // Editar: o banco guardado aparece escolhido e pode ser trocado por "Sem banco".
- await stone.click();await page.getByRole("button",{name:"Editar Stone"}).click();
+ // Outra conta do mesmo banco: pede confirmação e só cria depois (nome 'Stone 2', PF e CNPJ).
+ await page.getByRole("button",{name:/Nova conta/}).click();
+ const segundo=page.getByRole("dialog",{name:"Nova conta"});
+ await segundo.getByRole("button",{name:/Escolher banco/}).click();await segundo.getByRole("option",{name:"Stone"}).click();
+ await segundo.getByRole("button",{name:"Criar conta"}).click();
+ await expect(segundo.getByRole("alertdialog",{name:"Conta repetida do mesmo banco"})).toContainText("Você já tem uma conta do Stone");
+ await expect(page.locator(".multi-account-card").filter({hasText:/^Stone/})).toHaveCount(1);
+ await segundo.getByRole("button",{name:"Sim, criar outra conta"}).click();
+ await expect(page.getByRole("dialog",{name:"Nova conta"})).toHaveCount(0);
+ await expect(page.locator(".multi-account-card").filter({hasText:/^Stone 2/})).toHaveCount(1);
+ // Editar: sem campo de nome; trocar o banco troca nome e logo.
+ await page.locator(".multi-account-card").filter({hasText:/^Stone 2/}).click();await page.getByRole("button",{name:"Editar Stone 2"}).click();
  const edicao=page.getByRole("dialog",{name:/^Editar /});
- await expect(edicao.getByRole("button",{name:/Stone/})).toBeVisible();
- await edicao.getByRole("button",{name:/Stone/}).click();await edicao.getByRole("option",{name:"Sem banco"}).click();
+ await expect(edicao.getByLabel("Nome da conta")).toHaveCount(0);
+ await edicao.getByRole("button",{name:/Stone/}).click();await edicao.getByRole("option",{name:"Cora"}).click();
  await edicao.getByRole("button",{name:"Salvar"}).click();
- await expect(page.locator(".multi-account-card").filter({hasText:"Stone"}).locator(".multi-account-icon img")).toHaveCount(0);
+ await expect(page.locator(".multi-account-card").filter({hasText:/^Cora/}).locator("img")).toHaveAttribute("src","/bancos/403.png");
+});
+
+test("Contas: erro do servidor ao criar conta aparece dentro do formulário e na mensagem do app, que fica acima da tela do formulário",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ await page.route(new RegExp(`/api/spaces/${fixture.spaceId}/accounts$`),(route)=>route.request().method()==="POST"?route.fulfill({status:409,contentType:"application/json",body:JSON.stringify({message:"Limite de 6 contas atingido (teste)."})}):route.continue());
+ await page.goto("/");await nav(page,"Contas");
+ const lista=await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`);
+ test.skip((lista.body.accounts||[]).filter((conta)=>!conta.archived).length>=6,"sem vaga para abrir o formulário");
+ await page.getByRole("button",{name:/Nova conta/}).click();
+ const dialogo=page.getByRole("dialog",{name:"Nova conta"});
+ await dialogo.getByRole("button",{name:/Escolher banco/}).click();await dialogo.getByRole("option",{name:"Inter"}).click();
+ await dialogo.getByRole("button",{name:"Criar conta"}).click();
+ await expect(dialogo.getByRole("alert")).toContainText("Limite de 6 contas atingido (teste).");
+ const aviso=page.locator(".floating-message");await expect(aviso).toBeVisible();
+ expect(await aviso.evaluate((el)=>Number(getComputedStyle(el).zIndex)>Number(getComputedStyle(document.querySelector(".form-screen")).zIndex))).toBe(true);
+ await expect(dialogo).toBeVisible();
 });
 
 test("Contas: nova conta, editar, mesclar e excluir abrem em tela individual que trava o fundo",async({page,context},info)=>{

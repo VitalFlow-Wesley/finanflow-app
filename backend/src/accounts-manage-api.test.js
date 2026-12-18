@@ -65,6 +65,15 @@ test("editar conta: nome, tipo, cor e ícone; valores inválidos são recusados"
   await request(accPath(aliceSpace, pan._id), alice.cookie, { name: "Banco PAN" }, "PUT");
 });
 
+test("código do banco: guarda 3 dígitos, limpa com vazio e recusa valor inválido", async () => {
+  const withBank = await request(accPath(aliceSpace, pan._id), alice.cookie, { bankCode: "260" }, "PUT");
+  assert.equal(withBank.status, 200, JSON.stringify(withBank.body));
+  assert.equal(withBank.body.account.bankCode, "260");
+  for (const bad of ["26", "abc", "2600", "<b>"]) assert.equal((await request(accPath(aliceSpace, pan._id), alice.cookie, { bankCode: bad }, "PUT")).status, 400, bad);
+  const cleared = await request(accPath(aliceSpace, pan._id), alice.cookie, { bankCode: "" }, "PUT");
+  assert.equal(cleared.body.account.bankCode, "");
+});
+
 test("definir a principal troca a marca sem apagar nada e vira o padrão dos lançamentos", async () => {
   const before = await txs(alice, aliceSpace);
   const r = await request(accPath(aliceSpace, pan._id, "/primary"), alice.cookie, {});

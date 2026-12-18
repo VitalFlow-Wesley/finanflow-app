@@ -175,6 +175,33 @@ test("Lançamentos: botão Principal/Total no cartão de saldo, só com mais de 
  await toggle.click();await expect(toggle).toHaveText("Total");await expect.poll(valor).toBe(principal);
 });
 
+test("Contas: escolher banco com busca mostra o logo real; sem banco fica a bolinha com a inicial",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ await page.goto("/");await nav(page,"Contas");
+ await page.getByRole("button",{name:/Nova conta/}).click();
+ const dialogo=page.getByRole("dialog",{name:"Nova conta"});
+ await dialogo.getByRole("button",{name:/Sem banco/}).click();
+ await dialogo.getByRole("searchbox",{name:"Buscar banco"}).fill("ston");
+ const lista=dialogo.getByRole("listbox",{name:"Bancos"});await expect(lista.getByRole("option")).toHaveCount(2);await expect(lista.getByRole("option",{name:"Stone"})).toBeVisible();
+ await dialogo.getByRole("searchbox",{name:"Buscar banco"}).fill("zzzz");await expect(dialogo.getByText(/Nenhum banco encontrado/)).toBeVisible();
+ await dialogo.getByRole("searchbox",{name:"Buscar banco"}).fill("ston");
+ await dialogo.getByRole("option",{name:/Stone/}).click();
+ await expect(dialogo.getByLabel("Nome da conta")).toHaveValue("Stone");
+ await dialogo.getByRole("button",{name:"Criar conta"}).click();
+ const stone=page.locator(".multi-account-card").filter({hasText:"Stone"});
+ await expect(stone.locator(".multi-account-icon img")).toHaveAttribute("src","/bancos/197.png");
+ await expect.poll(()=>stone.locator("img").evaluate((img)=>img.complete&&img.naturalWidth>0)).toBe(true);
+ const semBanco=page.locator(".multi-account-card").filter({hasText:"Principal"});
+ await expect(semBanco.locator(".multi-account-icon img")).toHaveCount(0);await expect(semBanco.locator(".multi-account-icon")).toHaveText("C");
+ // Editar: o banco guardado aparece escolhido e pode ser trocado por "Sem banco".
+ await stone.click();await page.getByRole("button",{name:"Editar Stone"}).click();
+ const edicao=page.getByRole("dialog",{name:/^Editar /});
+ await expect(edicao.getByRole("button",{name:/Stone/})).toBeVisible();
+ await edicao.getByRole("button",{name:/Stone/}).click();await edicao.getByRole("option",{name:"Sem banco"}).click();
+ await edicao.getByRole("button",{name:"Salvar"}).click();
+ await expect(page.locator(".multi-account-card").filter({hasText:"Stone"}).locator(".multi-account-icon img")).toHaveCount(0);
+});
+
 test("Contas: nova conta, editar, mesclar e excluir abrem em tela individual que trava o fundo",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
  await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`,{name:"Nubank Tela",balance:0});

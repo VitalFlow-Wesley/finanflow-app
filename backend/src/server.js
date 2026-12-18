@@ -189,6 +189,7 @@ const accountSchema = new mongoose.Schema(
     kind: { type: String, enum: ["corrente", "poupanca", "cartao", "investimento", "dinheiro", "outro"], default: "corrente" },
     color: { type: String, default: "", maxlength: 7 },
     icon: { type: String, default: "", maxlength: 20 },
+    bankCode: { type: String, default: "", match: /^(\d{3})?$/ },
     isPrimary: { type: Boolean, default: false },
   },
   { timestamps: true }

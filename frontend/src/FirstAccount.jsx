@@ -16,7 +16,7 @@ export default function FirstAccount({ api, spaceId, reload, setMessage, onLogou
     if (!Number.isFinite(balance)) return setMessage("Informe um saldo inicial válido.");
     setBusy(true);
     try {
-      await api(`/api/spaces/${spaceId}/accounts`, { method: "POST", body: JSON.stringify({ name, balance, kind: form.kind || "corrente" }) });
+      await api(`/api/spaces/${spaceId}/accounts`, { method: "POST", body: JSON.stringify({ name, balance, kind: form.kind || "corrente", bankCode: form.bankCode || "" }) });
       await reload();
       setMessage(`Conta ${name} criada e definida como principal.`);
     } catch (error) {

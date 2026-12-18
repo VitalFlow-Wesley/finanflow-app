@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
 import NewAccountForm from "./NewAccountForm.jsx";
 import FormScreen from "./FormScreen.jsx";
-import { ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
+import "./contas-modelo.css";
+import { Eye, EyeOff, ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
 import { isMealTransaction } from "./finance.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
@@ -10,6 +11,7 @@ const TransferRequests = lazy(() => import("./TransferRequests.jsx"));
 
 // Tela de Contas do recurso Multiconta (só aparece com a chave ligada, no modo individual).
 const MAX_ACCOUNTS = 6;
+const DOTS = ["#8A2BE2", "#E67E22", "#1A73E8", "#2E7D5B", "#C0392B", "#D1A64B"];
 const money = (value) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const KINDS = [["corrente", "Conta corrente"], ["poupanca", "Poupança"], ["cartao", "Cartão"], ["investimento", "Investimento"], ["dinheiro", "Dinheiro"], ["outro", "Outro"]];
 const ICONS = { banco: Landmark, carteira: Wallet, cartao: CreditCard, cofre: PiggyBank, moeda: Coins, grafico: TrendingUp };
@@ -22,7 +24,7 @@ const shiftMonth = (key, delta) => { const [y, m] = key.split("-").map(Number); 
 const monthName = (key) => new Date(`${key}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 
-export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false }) {
+export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false, onToggleHide }) {
   const hide = (text) => (hideValues ? "••••" : text);
   const savedCreate = useSaved("account-create");
   const savedEdit = useSaved("account-edit");
@@ -173,10 +175,10 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     return (
       <li key={account._id} ref={(node) => { if (node) cardRefs.current.set(String(account._id), node); else cardRefs.current.delete(String(account._id)); }} className={open ? "is-open" : undefined}>
         <button type="button" className={`multi-account-card ${account.archived ? "is-archived" : ""}`} aria-expanded={open} onClick={() => toggleCard(account)}>
-          <span className="multi-account-icon" aria-hidden="true" style={account.color ? { background: account.color, color: "#0F1B4D" } : undefined}>{(() => { const Icon = ICONS[account.icon] || Landmark; return <Icon size={20} />; })()}</span>
+          <span className="multi-account-icon" aria-hidden="true" style={{ "--dot": account.color || DOTS[(String(account.name).length) % DOTS.length] }}>{String(account.name || "?").trim().charAt(0).toUpperCase()}</span>
           <span className="multi-account-title">
-            <strong>{account.name}{String(account._id) === primaryId && !account.archived && <em className="multi-primary-badge"> ★ Principal</em>}</strong>
-            <small>{account.archived ? "Arquivada" : `${kindLabel(account.kind)} · ${account.ownerName || "Individual"}`}</small>
+            <strong>{String(account.name).trim().split(/\s+/)[0]}{String(account._id) === primaryId && !account.archived && <em className="multi-primary-badge"> ★ Principal</em>}</strong>
+            <small>{account.archived ? "Arquivada" : `${kindLabel(account.kind)} · ${String(account.ownerName || "Individual").split(/\s+/)[0]}`}</small>
           </span>
           <strong className={`multi-account-amount${current < 0 ? " negative" : ""}`} data-money>{hide(money(current))}</strong>
           {open ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
@@ -296,6 +298,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         {requestsOpen && <Suspense fallback={null}><TransferRequests api={api} accounts={accounts} setMessage={setMessage} onChanged={async () => { await reload(); await loadPendingRequests(); }} onClose={() => { setRequestsOpen(false); loadPendingRequests(); }} /></Suspense>}
         <div className="multi-accounts-total">
           <span>Saldo total</span>
+          <button type="button" className="multi-eye" onClick={onToggleHide} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={18} /> : <Eye size={18} />}</button>
           <strong data-money>{hide(money(balances.total))}</strong>
           <small>{active.length} de {MAX_ACCOUNTS} contas ativas. O total soma todas as contas, inclusive as arquivadas.</small>
         </div>

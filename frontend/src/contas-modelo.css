@@ -1,0 +1,32 @@
+/* Aba Contas no modelo aprovado: cards brancos espaçados, bolinha colorida com inicial, saldo limpo à direita. */
+html body #root .multi-accounts:not(#_){gap:14px}
+html body #root .multi-accounts .multi-accounts-head:not(#_){background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;color:#0F1B4D}
+html body #root .multi-accounts-head:not(#_) .panel-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+html body #root .multi-accounts-head:not(#_) .eyebrow{color:#C9A24A!important;letter-spacing:.14em;font-size:.72rem;font-weight:800}
+html body #root .multi-accounts-head:not(#_) h2{color:#0F1B4D!important;font-size:2rem;margin:0;line-height:1.1}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions{flex-wrap:wrap!important;gap:8px!important}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions button{min-height:40px!important;border-radius:999px!important;padding:8px 14px!important;font-size:.88rem!important}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions .multi-transfer-btn{background:transparent!important;border:1.5px solid #0F1B4D!important;color:#0F1B4D!important}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions button:not(.multi-transfer-btn){background:#0F1B4D!important;color:#F8F5EC!important;border:0!important}
+html body #root .multi-accounts-head:not(#_) .multi-requests-btn{margin:12px 0 0;background:#fff!important;border:1px solid #E7DFC9!important;border-radius:16px;box-shadow:0 1px 3px rgba(15,27,77,.06)!important}
+html body #root .multi-accounts-head:not(#_) .multi-accounts-total{position:relative;margin-top:12px;padding:18px 20px;border-radius:20px;background:linear-gradient(135deg,#0F1B4D,#1B2A6B)!important;border:0!important;gap:6px}
+html body #root .multi-accounts-head:not(#_) .multi-accounts-total span{color:#E8C873!important;font-weight:700}
+html body #root .multi-accounts-head:not(#_) .multi-accounts-total strong{color:#fff!important;font-size:2.1rem}
+html body #root .multi-accounts-head:not(#_) .multi-accounts-total small{color:rgba(248,245,236,.82)!important}
+html body #root .multi-accounts-head:not(#_) .multi-eye{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:0!important;background:rgba(255,255,255,.14)!important;color:#F8F5EC!important;box-shadow:none!important}
+html body #root .multi-accounts-head:not(#_) .multi-eye svg{color:#F8F5EC!important}
+html body #root .multi-accounts .multi-account-list:not(#_){gap:12px}
+html body #root .multi-accounts .multi-account-list>li:not(#_){border-radius:20px}
+html body #root .multi-accounts button.multi-account-card:not(#_){grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;padding:16px;border:1px solid #E7DFC9!important;border-radius:20px;background:#fff!important;box-shadow:0 1px 3px rgba(15,27,77,.06)!important;color:#0F1B4D!important}
+html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:44px;height:44px;border-radius:50%;border:0!important;color:#fff!important;font-weight:800;font-size:1.1rem}
+html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){color:#0F1B4D!important;font-size:1.02rem}
+html body #root .multi-accounts .multi-account-card .multi-account-title small:not(#_){color:#6B7285!important}
+html body #root .multi-accounts .multi-account-card .multi-account-amount:not(#_){color:#0F1B4D!important;font-weight:800}
+html body #root .multi-accounts .multi-account-card .multi-account-amount.negative:not(#_){color:#0F1B4D!important}
+html body #root .multi-accounts .multi-account-card svg:not(#_){color:#9AA0B4!important}
+html body #root .multi-accounts .multi-primary-badge:not(#_){color:#B88A1E;font-style:normal;font-size:.78rem;font-weight:800;white-space:nowrap}
+html body #root .multi-accounts .multi-account-list>li.is-open:not(#_){background:#fff;border:1px solid #E7DFC9;box-shadow:0 1px 3px rgba(15,27,77,.06)}
+html body #root .multi-accounts .multi-account-list>li.is-open>button.multi-account-card:not(#_){border:0!important;box-shadow:none!important}
+html body #root:has(.hero-home) .main-content.main-content .multi-accounts .multi-account-card .multi-account-icon:not(#_){background:var(--dot,#0F1B4D)!important;color:#fff!important;border:0!important}
+html body #root .multi-accounts-head:not(#_) .eyebrow{display:block;overflow:visible!important;line-height:1.4!important;padding-left:2px;white-space:nowrap;text-indent:0;margin:0}
+html body #root .multi-accounts .multi-accounts-head:not(#_){overflow:visible!important}

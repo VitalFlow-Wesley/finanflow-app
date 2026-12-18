@@ -150,6 +150,27 @@ test("Multiconta (visual): lista compacta com saldos e detalhes da conta com aç
  await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
 });
 
+test("Lançamentos: botão Principal/Total no cartão de saldo, só com mais de uma conta e salvo por usuário",async({page,context},info)=>{
+ const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
+ const toggle=page.locator(".balance-focus .balance-view-toggle"),saldo=page.locator(".balance-focus .saldo-value");
+ const valor=async()=>Number((await saldo.innerText()).replace(/[^\d,-]/g,"").replace(",","."));
+ // Este usuário é compartilhado entre testes: a conta única só existe se nenhum outro teste já criou a segunda.
+ const lista=await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`);
+ if(lista.body.accounts.filter(c=>!c.archived).length<2){
+  await page.goto("/");await nav(page,"Lançamentos");await expect(saldo).toBeVisible();await expect(toggle).toHaveCount(0);
+  expect((await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`,{name:"Nubank Saldo",balance:200})).status).toBe(201);
+ }
+ await page.goto("/");await nav(page,"Lançamentos");
+ // Abre em Principal: o botão mostra o destino ("Total") e o saldo é só o da conta principal.
+ await expect(toggle).toHaveText("Total");const principal=await valor();
+ await toggle.click();
+ await expect(toggle).toHaveText("Principal");await expect.poll(valor).toBeGreaterThan(principal);
+ // A escolha fica salva: continua em Total após recarregar.
+ await page.reload();await nav(page,"Lançamentos");
+ await expect(toggle).toHaveText("Principal");await expect.poll(valor).toBeGreaterThan(principal);
+ await toggle.click();await expect(toggle).toHaveText("Total");await expect.poll(valor).toBe(principal);
+});
+
 test("Contas: nova conta, editar, mesclar e excluir abrem em tela individual que trava o fundo",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"accounts");await useActor(context,fixture);
  await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`,{name:"Nubank Tela",balance:0});

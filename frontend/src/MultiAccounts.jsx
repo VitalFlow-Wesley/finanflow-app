@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
 import NewAccountForm from "./NewAccountForm.jsx";
 import BankPicker, { BankMark } from "./BankPicker.jsx";
+import { accountNameFor, bankName, cardName } from "./banks.js";
 import FormScreen from "./FormScreen.jsx";
 import "./contas-modelo.css";
 import { Eye, EyeOff, ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
@@ -36,6 +37,8 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: "", balance: "", kind: "corrente", bankCode: "" });
+  const [formError, setFormError] = useState("");
+  const [dupConfirm, setDupConfirm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [merging, setMerging] = useState(null);
@@ -63,8 +66,11 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   }
   useEffect(() => { if (spaceId) loadDeleted(); }, [spaceId]);
 
+  useEffect(() => { setDupConfirm(false); }, [form.bankCode]);
+
   async function run(action, success, after) {
     setBusy(true);
+    setFormError("");
     try {
       await action();
       await reload();
@@ -72,31 +78,36 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
       setMessage(success);
       after?.();
     } catch (error) {
+      setFormError(error.message);
       setMessage(error.message);
     } finally {
       setBusy(false);
     }
   }
 
-  function submitCreate(event) {
-    event.preventDefault();
-    const name = form.name.trim();
-    if (!name) return setMessage("Informe o nome da conta.");
+  // O nome vem do banco escolhido. Ao terminar, fecha o formulário e volta para a lista de Contas com a conta nova.
+  function submitCreate(event, confirmed = false) {
+    event?.preventDefault?.();
+    const code = form.bankCode;
+    if (!code) return setFormError("Escolha o banco da conta.");
     const balance = form.balance === "" ? 0 : Number(form.balance);
-    if (!Number.isFinite(balance)) return setMessage("Informe um saldo inicial válido.");
+    if (!Number.isFinite(balance)) return setFormError("Informe um saldo inicial válido.");
+    if (!confirmed && active.some((account) => account.bankCode === code)) { setDupConfirm(true); return; }
+    const name = accountNameFor(code, accounts);
     run(async () => {
-      await api(base, { method: "POST", body: JSON.stringify({ name, balance, kind: form.kind || "corrente", bankCode: form.bankCode || "" }) });
+      await api(base, { method: "POST", body: JSON.stringify({ name, balance, kind: form.kind || "corrente", bankCode: code }) });
       setForm({ name: "", balance: "", kind: "corrente", bankCode: "" });
-      flashSaved("account-create");
-    }, `Conta ${name} criada.`, () => window.setTimeout(() => setCreating(false), 900));
+      setCreating(false);
+      setDupConfirm(false);
+    }, `Conta ${name} criada.`);
   }
 
   function submitEdit(event) {
     event.preventDefault();
-    const name = editing.name.trim();
-    if (!name) return setMessage("Informe o nome da conta.");
+    const name = editing.bankCode && editing.bankCode !== editing.origBank ? accountNameFor(editing.bankCode, accounts, editing.id) : editing.name.trim();
+    if (!name) return setFormError("Escolha o banco da conta.");
     const balance = editing.balance === "" ? 0 : Number(editing.balance);
-    if (!Number.isFinite(balance)) return setMessage("Informe um saldo inicial válido.");
+    if (!Number.isFinite(balance)) return setFormError("Informe um saldo inicial válido.");
     run(async () => {
       await api(`${base}/${editing.id}`, { method: "PUT", body: JSON.stringify({ name, balance, kind: editing.kind, color: editing.color || "", icon: editing.icon || "", bankCode: editing.bankCode || "" }) });
       flashSaved("account-edit");
@@ -145,7 +156,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     }
   }
 
-  const startEdit = (account) => { setDeleting(null); setEditing({ id: account._id, name: account.name, balance: String(account.balance ?? 0), kind: account.kind || "corrente", color: account.color || "", icon: account.icon || "", bankCode: account.bankCode || "" }); };
+  const startEdit = (account) => { setDeleting(null); setEditing({ id: account._id, name: account.name, balance: String(account.balance ?? 0), kind: account.kind || "corrente", color: account.color || "", icon: account.icon || "", bankCode: account.bankCode || "", origBank: account.bankCode || "" }); setFormError(""); };
   const startDelete = (account) => { setEditing(null); setMerging(null); setDeleting({ id: account._id, confirm: "" }); };
   const startMerge = (account) => { setEditing(null); setDeleting(null); const target = active.find((item) => item._id !== account._id); setMerging({ id: account._id, toId: target ? String(target._id) : "", deleteOrigin: true, useOriginName: false, preview: null }); };
   const makePrimary = (account) => run(() => api(`${base}/${account._id}/primary`, { method: "POST", body: JSON.stringify({}) }), `${account.name} agora é a conta principal.`);
@@ -178,7 +189,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         <button type="button" className={`multi-account-card ${account.archived ? "is-archived" : ""}`} aria-expanded={open} onClick={() => toggleCard(account)}>
           <BankMark code={account.bankCode} name={account.name} color={account.color || DOTS[String(account.name).length % DOTS.length]} />
           <span className="multi-account-title">
-            <strong>{String(account.name).trim().split(/\s+/)[0]}{String(account._id) === primaryId && !account.archived && <em className="multi-primary-badge"> ★ Principal</em>}</strong>
+            <strong>{cardName(account.name)}{String(account._id) === primaryId && !account.archived && <em className="multi-primary-badge"> ★ Principal</em>}</strong>
             <small>{account.archived ? "Arquivada" : `${kindLabel(account.kind)} · ${String(account.ownerName || "Individual").split(/\s+/)[0]}`}</small>
           </span>
           <strong className={`multi-account-amount${current < 0 ? " negative" : ""}`} data-money>{hide(money(current))}</strong>
@@ -230,11 +241,11 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         {editing?.id === account._id && (
           <FormScreen title={`Editar ${account.name}`} onClose={() => setEditing(null)} label="Fechar edição">
           <form className="panel multi-account-form" onSubmit={submitEdit}>
-            <label>Nome da conta<input value={editing.name} maxLength={80} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></label>
             <label>Tipo<select value={editing.kind} onChange={(event) => setEditing({ ...editing, kind: event.target.value })}>{KINDS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
             <BankPicker value={editing.bankCode || ""} name={editing.name} onChange={(bankCode) => setEditing({ ...editing, bankCode })} />
             <label>Ícone<select value={editing.icon} onChange={(event) => setEditing({ ...editing, icon: event.target.value })}><option value="">Padrão</option>{ICON_NAMES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
             <div className="multi-color-picker" role="group" aria-label="Cor da conta"><span>Cor</span>{["", ...COLORS].map((color) => <button type="button" key={color || "none"} className={editing.color === color ? "on" : ""} aria-label={color ? `Cor ${color}` : "Sem cor"} aria-pressed={editing.color === color} style={color ? { background: color } : undefined} onClick={() => setEditing({ ...editing, color })}>{color ? "" : "∅"}</button>)}</div>
+            {formError && <p className="form-error" role="alert">{formError}</p>}
             <label>Saldo inicial<MoneyInput value={editing.balance} onValue={(balance) => setEditing({ ...editing, balance })} allowNegative /></label>
             <div className="multi-account-form-actions">
               <button disabled={busy} className={savedEdit ? "saved-pulse" : undefined}>{savedEdit ? "✓ Salvo" : busy ? "Salvando..." : "Salvar"}</button>
@@ -293,7 +304,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <div><span className="eyebrow">Suas contas</span><h2>Contas</h2></div>
           <div className="multi-head-actions">
             <button type="button" className="multi-transfer-btn" disabled={busy || !onTransfer} onClick={() => onTransfer?.()}><ArrowLeftRight size={16} aria-hidden="true" /> Transferência</button>
-            <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => { setCreating((open) => !open); setEditing(null); setDeleting(null); }}><Plus size={16} aria-hidden="true" /> Nova conta</button>
+            <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => { setCreating((open) => !open); setEditing(null); setDeleting(null); setFormError(""); setDupConfirm(false); setForm({ name: "", balance: "", kind: "corrente", bankCode: "" }); }}><Plus size={16} aria-hidden="true" /> Nova conta</button>
           </div>
         </div>
         <button type="button" className="multi-requests-btn" onClick={() => setRequestsOpen(true)}><ArrowLeftRight size={16} aria-hidden="true" /> Pedidos de transferência{pendingRequests ? <span className="multi-requests-badge" aria-label={`${pendingRequests} pendente(s)`}>{pendingRequests}</span> : null}<ChevronRight size={16} aria-hidden="true" /></button>
@@ -305,8 +316,8 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <small>{active.length} de {MAX_ACCOUNTS} contas ativas. O total soma todas as contas, inclusive as arquivadas.</small>
         </div>
         {creating && (
-          <FormScreen title="Nova conta" subtitle="Use o nome do seu banco" onClose={() => setCreating(false)} label="Fechar nova conta">
-            <NewAccountForm form={form} setForm={setForm} busy={busy} saved={savedCreate} onSubmit={submitCreate} onCancel={() => setCreating(false)} />
+          <FormScreen title="Nova conta" subtitle="Escolha o seu banco" onClose={() => setCreating(false)} label="Fechar nova conta">
+            <NewAccountForm form={form} setForm={setForm} busy={busy} saved={savedCreate} onSubmit={submitCreate} onCancel={() => setCreating(false)} error={formError} duplicateOf={dupConfirm ? `do ${bankName(form.bankCode)}` : ""} onConfirmDuplicate={() => submitCreate(null, true)} onCancelDuplicate={() => setDupConfirm(false)} />
           </FormScreen>
         )}
       </section>

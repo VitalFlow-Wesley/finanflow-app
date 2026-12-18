@@ -6,3 +6,4 @@ html body .first-account-card:not(#_) label{color:#0F1B4D}
 html body .first-account-icon:not(#_){display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#0F1B4D;color:#E8C873}
 html body .first-account-logout:not(#_){justify-self:center;background:transparent!important;border:0!important;box-shadow:none!important;color:#3A4672!important;text-decoration:underline;font-size:.9rem}
 html body .first-account-card:not(#_) .multi-account-form-actions button:not(.ghost-button){background:#0F1B4D!important;background-image:none!important;color:#F5EFE0!important;border:1.5px solid #C9A24A!important;box-shadow:none!important}
+html body #root .floating-message:not(#_){z-index:400!important}

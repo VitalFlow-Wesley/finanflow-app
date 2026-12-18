@@ -47,3 +47,19 @@ export const BANKS = [
 const NAMES = new Map(BANKS);
 export const bankName = (code) => NAMES.get(String(code || "")) || "";
 export const bankLogoUrl = (code) => (NAMES.has(String(code || "")) ? `/bancos/${code}.png` : "");
+
+// Nome da conta = nome do banco escolhido; se já existe outra conta ativa com esse nome (ex.: PF e CNPJ), vira "Banco 2", "Banco 3"...
+export function accountNameFor(code, accounts, exceptId) {
+  const base = bankName(code);
+  const fold = (text) => String(text || "").trim().toLowerCase();
+  const taken = new Set((accounts || []).filter((item) => !item.archived && String(item._id) !== String(exceptId)).map((item) => fold(item.name)));
+  let name = base;
+  for (let n = 2; taken.has(fold(name)); n += 1) name = `${base} ${n}`;
+  return name;
+}
+
+// Nome no card: só o primeiro nome, mantendo o número de "Banco 2" para distinguir contas do mesmo banco.
+export function cardName(name) {
+  const words = String(name || "").trim().split(/\s+/);
+  return words.length > 1 && /^\d+$/.test(words[words.length - 1]) ? `${words[0]} ${words[words.length - 1]}` : words[0];
+}

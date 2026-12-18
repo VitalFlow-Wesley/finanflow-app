@@ -50,3 +50,20 @@ html body #root .bank-picker-panel li>button:not(#_){display:flex;align-items:ce
 html body #root .bank-picker-panel li>button[aria-selected="true"]:not(#_){background:#F5EFE0!important}
 html body #root .bank-picker-panel li>button:not(#_):hover{background:#F8F5EC!important}
 .bank-empty{padding:10px;color:#6B7285;font-size:.85rem}
+/* Cards maiores: mais altura, respiro e logo maior */
+html body #root .multi-accounts .multi-account-list:not(#_){gap:16px}
+html body #root .multi-accounts button.multi-account-card:not(#_){min-height:92px!important;padding:20px 20px!important;gap:16px;border-radius:22px}
+html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:60px;height:60px;font-size:1.4rem}
+html body #root .multi-accounts .multi-account-card .multi-account-title:not(#_){gap:4px}
+html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){font-size:1.15rem;line-height:1.25}
+html body #root .multi-accounts .multi-account-card .multi-account-title small:not(#_){font-size:.9rem}
+html body #root .multi-accounts .multi-account-card .multi-account-amount:not(#_){font-size:1.2rem}
+@media (max-width:720px){html body #root .multi-accounts button.multi-account-card:not(#_){min-height:88px!important;padding:18px 16px!important;gap:14px}html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:56px;height:56px}}
+html body #root .multi-accounts .multi-account-card .multi-account-icon.has-logo img:not(#_){padding:6px;box-sizing:border-box}
+/* Aviso de conta repetida do mesmo banco */
+.bank-duplicate{display:grid;gap:10px;padding:14px;border:1.5px solid #C9A24A;border-radius:14px;background:#FBF4DF;color:#0F1B4D}
+.bank-duplicate p{margin:0;line-height:1.45}
+.form-error{margin:0;padding:10px 12px;border-radius:12px;background:#FDECEA;color:#B3261E;font-weight:600;font-size:.9rem}
+/* Mensagens do app ficavam atrás das telas de formulário (z-index menor): sobem para aparecer sempre */
+html body #root .floating-message:not(#_){z-index:400!important}
+@media (min-width:721px){html body #root .multi-accounts button.multi-account-card:not(#_){min-height:108px!important;padding:24px 28px!important;gap:22px}html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:72px;height:72px;font-size:1.6rem}html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){font-size:1.3rem}html body #root .multi-accounts .multi-account-card .multi-account-title small:not(#_){font-size:1rem}html body #root .multi-accounts .multi-account-card .multi-account-amount:not(#_){font-size:1.4rem}html body #root .multi-accounts .multi-account-list:not(#_){gap:18px}}

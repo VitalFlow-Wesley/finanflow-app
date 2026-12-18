@@ -44,3 +44,4 @@ html body #root .form-screen fieldset.reminder-days:not(#_){border:1px solid #E6
 html body #root .form-screen fieldset.reminder-days legend:not(#_){color:#0F1B4D!important;font-size:.9rem;font-weight:700;padding:0 6px}
 html body #root .form-screen .multi-merge-preview:not(#_){display:block!important}html body #root .form-screen .multi-merge-preview b:not(#_){display:inline!important}
 html body #root .form-screen .launch-choice>h2:not(#_){margin:0 0 4px;font-size:1.05rem;color:#4b5570!important;font-weight:600}
+html body #root .floating-message:not(#_){z-index:400!important}

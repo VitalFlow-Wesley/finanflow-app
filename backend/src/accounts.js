@@ -68,6 +68,11 @@ export function parseAccountInput(body, user = {}, { partial = false } = {}) {
     if (body.icon !== "" && !ACCOUNT_ICONS.includes(body.icon)) throw new InputError("Ícone inválido.");
     result.icon = body.icon;
   }
+  if (body.bankCode !== undefined) {
+    // Código COMPE do banco (3 dígitos), usado só para mostrar o logo certo; vazio = sem banco.
+    if (body.bankCode !== "" && !/^\d{3}$/.test(String(body.bankCode))) throw new InputError("Código do banco inválido.");
+    result.bankCode = String(body.bankCode);
+  }
   if (partial && body.archived !== undefined) {
     if (typeof body.archived !== "boolean") throw new InputError("Arquivada deve ser verdadeiro ou falso.");
     result.archived = body.archived;

@@ -293,7 +293,7 @@ test("Contas: nova conta, editar, mesclar e excluir abrem em tela individual que
  }
 });
 
-// Detalhes que confirmam: resposta imediata, "✓ Salvo", desfazer com erro claro e fundo escurecido.
+// Detalhes que confirmam: resposta imediata, "✓ Pronto", desfazer com erro claro e fundo escurecido.
 async function preencherLancamento(page,description){
  await nav(page,"Lançamentos");
  const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
@@ -307,14 +307,14 @@ async function preencherLancamento(page,description){
  await form.getByRole("combobox",{name:"Status",exact:true}).selectOption("pago");
  return form;
 }
-test("salvar lançamento responde na hora: botão '✓ Salvo' e item na lista antes de o servidor responder",async({page,context},info)=>{
+test("salvar lançamento responde na hora: botão '✓ Pronto' e item na lista antes de o servidor responder",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
  await page.goto("/");
  const form=await preencherLancamento(page,"Padaria otimista");
  // O servidor "acorda devagar": 2 segundos para responder ao POST.
  await page.route(/\/transactions$/,async route=>{if(route.request().method()==="POST")await new Promise(resolve=>setTimeout(resolve,2000));await route.continue();});
  await form.getByRole("button",{name:"Salvar lançamento",exact:true}).click();
- await expect(form.getByRole("button",{name:"✓ Salvo"})).toBeVisible({timeout:400});
+ await expect(form.getByRole("button",{name:"✓ Pronto"})).toBeVisible({timeout:400});
  await expect(page.locator(".transaction-row",{hasText:"Padaria otimista"})).toBeVisible({timeout:400});
  await expect(page.locator(".transaction-row.optimistic-item")).toHaveCount(1);
  // Depois da confirmação do servidor o item deixa de ser provisório e o formulário fecha.
@@ -386,7 +386,7 @@ test("voz: falar 'gastei 30 reais na farmácia' monta sozinho valor, descrição
  // Nada foi salvo ainda.
  await expect(page.locator(".transaction-row",{hasText:"Farmácia"})).toHaveCount(0);
  await form.getByRole("button",{name:"Salvar lançamento",exact:true}).click();
- await expect(form.getByRole("button",{name:"✓ Salvo"})).toBeVisible({timeout:1000});
+ await expect(form.getByRole("button",{name:"✓ Pronto"})).toBeVisible({timeout:1000});
  await expect(page.locator(".transaction-row",{hasText:"Farmácia"})).toHaveCount(1,{timeout:10000});
  await page.waitForTimeout(800);if(process.env.PRINTS_DIR)await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-3-lancamento-na-lista.png`});
 });

@@ -1,4 +1,5 @@
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
+import SegurarBotao from "./SegurarBotao.jsx";
 import MoneyInput from "./MoneyInput.jsx";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -576,7 +577,7 @@ function Decision({ buyForm, setBuyForm, ready, free, transactions, plans, saveP
           <span className="purchase-plan-icon"><ShoppingCart size={20} aria-hidden="true" /></span>
           <div className="purchase-plan-copy"><strong>{plan.item}</strong><small>{activeMode === "couple" ? `${String(plan.responsibleName || "Responsável").split(/\s+/)[0]} · ` : ""}Meta de {money(plan.total)}</small><div className="purchase-plan-progress"><i style={{ width: `${Math.min(100, (monthly / Number(plan.total || 1)) * 100)}%` }} /></div></div>
           <div className="purchase-plan-result"><strong>{months ? `${months} ${months === 1 ? "mês" : "meses"}` : "—"}</strong><small>{money(monthly)}/mês · previsão {target}</small></div>
-          {owner && <button type="button" className="purchase-plan-delete" disabled={loading} onClick={() => deletePlan(plan)} aria-label={`Excluir planejamento ${plan.item}`}><Trash2 size={17} /></button>}
+          {owner && <SegurarBotao className="purchase-plan-delete" disabled={loading} onConfirm={() => deletePlan(plan)} aria-label={`Excluir planejamento ${plan.item} (segure para confirmar)`}><Trash2 size={17} /></SegurarBotao>}
         </article>;
       })}</div> : <div className="decision-box ok">Adicione a primeira compra para ver o prazo estimado.</div>}
     </section>

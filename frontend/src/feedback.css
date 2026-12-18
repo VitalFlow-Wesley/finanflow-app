@@ -18,7 +18,7 @@ html body #root .modal-backdrop, html body #root .confirmation-backdrop, html bo
 .multi-account-list > li.is-open > .multi-account-detail { display: grid; gap: 14px; padding: 0 14px; }
 
 /* 5. Uso frequente responde na hora: sem transição nem animação de entrada */
-html body #root .bottom-bar, html body #root .bottom-bar *, html body #root .sidebar-nav button, html body #root [role="tab"] { transition: none !important; animation: none !important; }
+html body #root .bottom-bar, html body #root .bottom-bar *:not(.bb-slide), html body #root .sidebar-nav button, html body #root [role="tab"] { transition: none !important; animation: none !important; }
 html body #root .bottom-bar button:hover, html body #root .sidebar-nav button:hover { transform: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -40,3 +40,6 @@ html body #root .boot-spinner{width:28px;height:28px;border-radius:50%;border:3p
 html body #root .boot-loading .boot-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @keyframes boot-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){html body #root .boot-spinner{animation-duration:2.4s}}
+
+/* Barra inferior: marcador dourado que desliza entre as abas (a transição fica no CSS lazy transicoes.css) */
+html body #root .bottom-bar .bb-slide { position: absolute; top: 0; left: 0; width: 20%; height: 3px; pointer-events: none; background: linear-gradient(90deg, transparent 0 30%, #C9A24A 30% 70%, transparent 70% 100%); border-radius: 3px; }

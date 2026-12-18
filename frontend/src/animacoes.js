@@ -1,4 +1,5 @@
 import "./animacoes.css";
+import "./transicoes.css";
 
 // Animações leves, só com IntersectionObserver e um ouvinte de rolagem passivo. Nada muda na lógica do app.
 // Se a pessoa pediu "reduzir movimento" (ou o navegador não tem IntersectionObserver), nada é ligado.

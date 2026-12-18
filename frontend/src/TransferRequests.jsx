@@ -5,6 +5,9 @@ import MoneyInput from "./MoneyInput.jsx";
 import { money } from "./app-shared.js";
 import "./transfer-requests.css";
 
+const pausa = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const acaoEstado = (done, busy, id) => (done === id ? "done" : busy === id ? "working" : undefined);
+
 // Pedidos de transferência entre pessoas: só controle, sem dinheiro real.
 // Pendente não mexe em saldo; só o aceite lança (saída no remetente, entrada no destinatário).
 const STATUS = { pending: "Pendente", accepted: "Aceito", declined: "Recusado", canceled: "Cancelado" };
@@ -17,6 +20,7 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
   const [data, setData] = useState({ received: [], sent: [] });
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState("");
+  const [done, setDone] = useState("");
   const [creating, setCreating] = useState(startCreating);
   const [accepting, setAccepting] = useState("");
   const [destination, setDestination] = useState(String(primary?._id || ""));
@@ -36,6 +40,7 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
     setBusy(id); setError("");
     try {
       await api(`/api/transfer-requests/${id}/${action}`, { method: "POST", body: JSON.stringify(body || {}) });
+      if (action === "accept") { setDone(id); await pausa(850); setDone(""); }
       setAccepting("");
       await load();
       await onChanged?.();
@@ -56,6 +61,7 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
     setBusy("new"); setError("");
     try {
       await api("/api/transfer-requests", { method: "POST", body: JSON.stringify({ toPublicId: person.publicId, amount: Number(form.amount), fromAccountId: form.fromAccountId, note: form.note.trim() }) });
+      setDone("new"); await pausa(850); setDone("");
       setCreating(false); setPerson(null); setForm({ publicId: "", amount: "", fromAccountId: String(primary?._id || ""), note: "" });
       setTab("sent"); await load();
       setMessage?.("Pedido enviado. O saldo só muda se a pessoa aceitar.");
@@ -84,12 +90,12 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
           {accepting === item.id ? (
             <>
               {active.length > 1 && <label className="tr-dest">Receber em<select aria-label="Conta que vai receber" value={destination} onChange={(e) => setDestination(e.target.value)}>{active.map((account) => <option key={account._id} value={account._id}>{account.name}</option>)}</select></label>}
-              <button type="button" className="tr-primary" disabled={busy === item.id} onClick={() => act(item.id, "accept", { accountId: destination }, "Transferência aceita. O valor entrou na sua conta.")}>Confirmar</button>
+              <button type="button" className="tr-primary" data-acao={acaoEstado(done, busy, item.id)} disabled={busy === item.id} onClick={() => act(item.id, "accept", { accountId: destination }, "Transferência aceita. O valor entrou na sua conta.")}>{done === item.id ? "✓ Pronto" : "Confirmar"}</button>
               <button type="button" className="tr-secondary" onClick={() => setAccepting("")}>Voltar</button>
             </>
           ) : (
             <>
-              <button type="button" className="tr-primary" disabled={busy === item.id} onClick={() => (active.length > 1 ? (setAccepting(item.id), setDestination(String(primary?._id || ""))) : act(item.id, "accept", { accountId: String(active[0]?._id || "") }, "Transferência aceita. O valor entrou na sua conta."))}>Aceitar</button>
+              <button type="button" className="tr-primary" data-acao={acaoEstado(done, busy, item.id)} disabled={busy === item.id} onClick={() => (active.length > 1 ? (setAccepting(item.id), setDestination(String(primary?._id || ""))) : act(item.id, "accept", { accountId: String(active[0]?._id || "") }, "Transferência aceita. O valor entrou na sua conta."))}>{done === item.id ? "✓ Pronto" : "Aceitar"}</button>
               <button type="button" className="tr-secondary" disabled={busy === item.id} onClick={() => act(item.id, "decline", {}, "Pedido recusado. Nenhum saldo mudou.")}>Recusar</button>
             </>
           )}
@@ -119,7 +125,7 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
           <label className="tr-field">Sair da conta<select aria-label="Conta de origem" value={form.fromAccountId} onChange={(e) => setForm({ ...form, fromAccountId: e.target.value })}>{active.map((account) => <option key={account._id} value={account._id}>{account.name}</option>)}</select></label>
           <label className="tr-field">Mensagem (opcional)<input value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Ex.: rateio do jantar" /></label>
           <p className="transfer-note" role="note"><Info size={18} aria-hidden="true" /><span><b>Apenas controle:</b> o pedido fica pendente e não muda o saldo de ninguém. Se a pessoa aceitar, o valor sai da sua conta e entra na dela, sem contar como receita nem despesa.</span></p>
-          <button className="transfer-submit" disabled={busy === "new" || !person || !(Number(form.amount) > 0) || !form.fromAccountId}>{busy === "new" ? "Enviando..." : "Enviar pedido"}</button>
+          <button className="transfer-submit" data-acao={acaoEstado(done, busy, "new")} disabled={busy === "new" || !person || !(Number(form.amount) > 0) || !form.fromAccountId}>{done === "new" ? "✓ Pronto" : busy === "new" ? "Enviando..." : "Enviar pedido"}</button>
           {missing.length > 0 && <p className="tr-missing" role="status">Falta: {missing.join(", ")}.</p>}
         </form>
       ) : (

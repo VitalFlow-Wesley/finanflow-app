@@ -39,6 +39,7 @@ const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const TransferChoice = lazy(() => import("./TransferChoice.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
+function BootLoading({ cover = false }) { return <div className={cover ? "boot-loading boot-cover" : "boot-loading"} role="status" aria-live="polite"><span className="boot-spinner" aria-hidden="true" /><span className="boot-sr">Carregando…</span></div>; }
 const DueReminder = lazy(() => import("./DueReminder.jsx"));
 const VoiceEntry = lazy(() => import("./VoiceEntry.jsx"));
 const MfaPanel = lazy(() => import("./MfaPanel.jsx"));
@@ -257,7 +258,7 @@ export default function App() {
     localStorage.setItem(ACTIVE_MODE_KEY, mode === "couple" && readyCouple ? "couple" : "individual");
     setActiveSpaceId(selected);
     setReserve(Number(selectedSpace?.reserve ?? 0));
-    if (selected) await loadSpaceData(selected);
+    if (selected) await loadSpaceData(selected); else setDataReady(true);
   }
 
   useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => { setDataReady(true); setMessage(error.message); }); }, [user, routeKey]);
@@ -822,6 +823,9 @@ export default function App() {
     setActiveSpaceId("");
     setAccounts([]);
     setTransactions([]);
+    setDataReady(false);
+    setTourDone(false);
+    setTourReplay(false);
     setActiveMode("individual");
     localStorage.removeItem(ACTIVE_MODE_KEY);
     setActiveMenu("Início");
@@ -930,11 +934,14 @@ export default function App() {
   useEffect(() => { if (sessionReady) signalAppReady(); }, [sessionReady]);
 
   if (!user && !(meChecked && googleChecked)) {
-    return <div className="boot-loading" role="status" aria-live="polite"><span className="boot-spinner" aria-hidden="true" /><span className="boot-sr">Carregando…</span></div>;
+    return <BootLoading />;
   }
 
+  // Logado, mas ainda sem saber se há conta: tela neutra (nunca o Início por trás do tour ou do card de primeira conta).
+  if (user && !user.mfaRequired && !dataReady && window.location.pathname !== "/admin") return <BootLoading />;
+
   if (!user) {
-    return <Suspense fallback={<div className="boot-loading" role="status" aria-live="polite"><span className="boot-spinner" aria-hidden="true" /><span className="boot-sr">Carregando…</span></div>}><AuthScreen pendingInvite={pendingInvite} authMode={authMode} setAuthMode={setAuthMode} authForm={authForm} setAuthForm={setAuthForm} handleAuth={handleAuth} loading={loading} message={message} setMessage={setMessage} /></Suspense>;
+    return <Suspense fallback={<BootLoading />}><AuthScreen pendingInvite={pendingInvite} authMode={authMode} setAuthMode={setAuthMode} authForm={authForm} setAuthForm={setAuthForm} handleAuth={handleAuth} loading={loading} message={message} setMessage={setMessage} /></Suspense>;
   }
 
   if (user.mfaRequired || securityOpen) return <Suspense fallback={<p role="status">Carregando segurança...</p>}><MfaPanel api={api} user={user} challenge={user.mfaRequired} onUser={next => { localStorage.setItem("finanflow_user", JSON.stringify(next)); setUser(next); }} onClose={() => setSecurityOpen(false)} onLogout={logout} /></Suspense>;
@@ -1035,8 +1042,8 @@ export default function App() {
         {undoEntry && <div className="undo-bar" role="status"><span>Lançamento criado: {undoEntry.label}</span><button type="button" onClick={undoLastEntry} disabled={loading}>Desfazer</button></div>}
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
       </section>
-      {tourOpen && <Suspense fallback={null}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
-      {needsFirstAccount && <Suspense fallback={null}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
+      {tourOpen && <Suspense fallback={<BootLoading cover />}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
+      {needsFirstAccount && <Suspense fallback={<BootLoading cover />}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
       <BottomBar activeMenu={activeMenu} go={setActiveMenu} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>
   );

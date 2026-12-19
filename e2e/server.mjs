@@ -25,11 +25,18 @@ try {
  const passwordHash=await bcrypt.hash("Browser-test-only-947!",10);
  const users=[];
  for(const project of ["desktop","mobile"]){
-  for(const kind of ["owner","mfa","user","courtesy","tour","tourskip"]){
-   users.push({name:`${project} ${kind}`,email:`${project}.${kind}@example.test`,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:kind==="courtesy"?"trial":"active",planCode:"FREE",trialStatus:kind==="courtesy"?"ACTIVE":"NOT_STARTED",...(kind==="courtesy"?{trialEndsAt:new Date(0)}:{}),createdAt:new Date(),updatedAt:new Date()});
+  for(const kind of ["owner","mfa","user","courtesy","tour","tourskip","tourflow"]){
+   users.push({name:`${project} ${kind}`,email:`${project}.${kind}@example.test`,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:kind==="courtesy"?"trial":"active",planCode:kind==="tourflow"?"PREMIUM":"FREE",trialStatus:kind==="courtesy"||kind==="tourflow"?"ACTIVE":"NOT_STARTED",...(kind==="courtesy"?{trialEndsAt:new Date(0)}:{}),createdAt:new Date(),updatedAt:new Date()});
   }
  }
  await mongoose.connection.collection("users").insertMany(users);
+ // Usuário "tourflow": conta nova de verdade (espaço individual, sem nenhuma conta), para o fluxo tour → primeira conta.
+ for(const u of users.filter(x=>x.email.endsWith(".tourflow@example.test"))){
+  const [{insertedId:uid}]=[await mongoose.connection.collection("users").findOne({email:u.email},{projection:{_id:1}}).then(d=>({insertedId:d._id}))];
+  const sid=new mongoose.Types.ObjectId();
+  await mongoose.connection.collection("spaces").insertOne({_id:sid,name:"Individual",type:"individual",ownerId:uid,reserve:0,reserveConfigured:false,createdAt:new Date()});
+  await mongoose.connection.collection("members").insertOne({spaceId:sid,userId:uid,role:"owner"});
+ }
  const financialFixtures={};
  for(const project of ["desktop","mobile"]){
   financialFixtures[project]={};

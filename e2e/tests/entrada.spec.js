@@ -8,6 +8,9 @@ const semCorte = async page => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const cortados = await page.evaluate(() => [...document.querySelectorAll(".ent-shell *")].filter(el => el.children.length === 0 && el.textContent.trim() && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline").map(el => el.textContent.trim()));
   expect(cortados).toEqual([]);
+  // nenhum texto ou botão passa da borda da tela nem do contêiner
+  const fora = await page.evaluate(() => { const wrap = document.querySelector(".ent-wrap").getBoundingClientRect(); return [...document.querySelectorAll(".ent-wrap *")].filter(el => el.closest(".ent-curves") === null && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && (el.getBoundingClientRect().right > Math.min(window.innerWidth, wrap.right) + 1 || el.getBoundingClientRect().left < Math.max(0, wrap.left) - 1)).map(el => `${el.tagName} ${el.textContent.trim().slice(0, 24)}`); });
+  expect(fora).toEqual([]);
 };
 
 test("entrada: desenho aprovado, sem título, fundo marinho e letras legíveis", async ({ page }, info) => {
@@ -53,4 +56,30 @@ test("cadastro no mesmo visual, troca deslizando entre entrar e criar conta", as
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("button", { name: "Criar conta e entrar", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Continuar com Google/ })).toBeVisible();
+});
+
+test("entrada e cadastro cabem numa tela só, sem rolagem, em celulares e no PC", async ({ page }) => {
+  await page.route("**/api/auth/providers", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ google: true }) }));
+  await page.addInitScript(() => { localStorage.setItem("finanflow_last_method", "google"); });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const tamanhos = [[400, 800], [390, 844], [390, 700], [360, 640], [1280, 800], [1280, 720], [1440, 900]];
+  for (const [width, height] of tamanhos) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: /Continuar com Google/ })).toBeVisible();
+    const cabe = async () => page.evaluate(() => ({ alto: document.documentElement.scrollHeight - window.innerHeight, largo: document.documentElement.scrollWidth - window.innerWidth }));
+    const a = await cabe();
+    expect(a.alto, `entrar ${width}x${height} rolagem vertical`).toBeLessThanOrEqual(0);
+    expect(a.largo, `entrar ${width}x${height} rolagem lateral`).toBeLessThanOrEqual(0);
+    await semCorte(page);
+    await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+    await expect(page.getByLabel("Senha", { exact: true })).toHaveCount(1);
+    const b = await cabe();
+    expect(b.alto, `criar conta ${width}x${height} rolagem vertical`).toBeLessThanOrEqual(0);
+    expect(b.largo, `criar conta ${width}x${height} rolagem lateral`).toBeLessThanOrEqual(0);
+    await semCorte(page);
+    // o botão final (termos) fica dentro da tela
+    const termos = await page.getByRole("link", { name: "Termos de Uso" }).boundingBox();
+    expect(termos.y + termos.height).toBeLessThanOrEqual(height);
+  }
 });

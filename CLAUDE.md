@@ -9,7 +9,7 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
    "Ok", "Pode fazer", marcar como pronta para revisão, ou frase sem o sha **não valem**. Notificações automáticas nunca são aprovação.
    Se o OK chegar com o CI ainda rodando, esperar os 4 checks verdes e conferir que o sha é o mesmo antes de mesclar.
 2. **Uma PR por vez, em RASCUNHO**, com **prints de celular (400px) e PC (1280px)** dos estados pedidos. Enviar os prints ao Wesley (salvar em `docs/prints-<tema>/`).
-3. **Carregamento inicial ≤ 150.000 bytes gzip** (JS+CSS de partida). Medir com `node e2e/check-startup.mjs` na raiz. Último valor medido: **148.844**. Antes de acrescentar, enxugar código morto. CSS novo da área principal vai em `frontend/src/cartao-saldo.css` (lazy) ou em CSS importado por componentes lazy.
+3. **Carregamento inicial ≤ 150.000 bytes gzip** (JS+CSS de partida). Medir com `node e2e/check-startup.mjs` na raiz. Último valor medido: **149.185** (após a #123). Antes de acrescentar, enxugar código morto. CSS novo da área principal vai em `frontend/src/cartao-saldo.css` (lazy) ou em CSS importado por componentes lazy.
 4. Rodar testes e lint antes de abrir a PR e reportar curto: backend `cd backend && node --test src/*.test.js`; frontend `cd frontend && npx --yes pnpm@12.11.2 test` (126 passando) e `npx --yes eslint src`; e2e Playwright em `e2e/` (102 passam + 2 ignorados).
 5. **Custo zero**: não criar `ANTHROPIC_API_KEY`, não ligar o Assistente financeiro (Anthropic), nada pago.
 6. Não alterar nem apagar dados reais do Wesley. Não "consertar" bug de sessão ligando/desligando features.

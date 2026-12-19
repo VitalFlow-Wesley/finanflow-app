@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Landmark } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import LogoOficial from "./LogoOficial.jsx";
 import "./first-account.css";
 import NewAccountForm, { EMPTY_ACCOUNT_FORM } from "./NewAccountForm.jsx";
 import { bankName } from "./banks.js";
@@ -32,11 +33,12 @@ export default function FirstAccount({ api, spaceId, reload, setMessage, onLogou
 
   return (
     <div className="first-account-overlay" role="presentation">
-      <section className="first-account-card" role="dialog" aria-modal="true" aria-label="Criar sua primeira conta">
-        <span className="first-account-icon"><Landmark size={28} aria-hidden="true" /></span>
+      <section className="first-account-card nova-conta-card" role="dialog" aria-modal="true" aria-label="Criar sua primeira conta">
+        <LogoOficial />
         <h2>Crie sua primeira conta</h2>
-        <p>Escolha o seu banco, como Nubank ou Inter. Ela será sua conta principal: a padrão ao lançar. Se tiver mais de uma, você escolhe a principal depois em Contas.</p>
-        <NewAccountForm form={form} setForm={setForm} busy={busy} onSubmit={submit} submitLabel="Criar conta e entrar" error={error} />
+        <p className="first-account-sub">Escolha o banco. Ela nasce como principal.</p>
+        <NewAccountForm form={form} setForm={setForm} busy={busy} onSubmit={submit} submitLabel="Criar conta" hideSwitch plain error={error} />
+        <p className="first-account-seguro"><ShieldCheck size={16} aria-hidden="true" /> Seus dados estão seguros</p>
         {onLogout && <button type="button" className="first-account-logout" onClick={onLogout}>Sair</button>}
       </section>
     </div>

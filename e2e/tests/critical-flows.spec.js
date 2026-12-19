@@ -271,26 +271,46 @@ test("cartão do Início: rótulo Saldo total, Receitas/Despesas, e o nome Saldo
 });
 
 // Tour do primeiro acesso: aparece uma vez, a marca fica na conta (vale em outro aparelho) e pode ser revisto nas Configurações.
-test("tour do primeiro acesso: 4 passos, final leva a criar conta, não repete em outro aparelho e reabre nas Configurações",async({page,browser},info)=>{
+test("tour do primeiro acesso: 4 telas, Voltar/Próximo/Começar, não repete em outro aparelho e reabre nas Configurações",async({page,browser},info)=>{
  const project=info.project.name;
+ const tag=project==="mobile"?"celular":"pc";
+ let esperou=false;const print=async nome=>{if(process.env.PRINTS_DIR){await page.evaluate(()=>document.querySelectorAll(".floating-message").forEach(n=>n.remove()));await page.waitForTimeout(600);esperou=true;await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-${nome}.png`});}};
  await login(page,email(project,"tour"),"/");
  const tour=page.getByRole("dialog",{name:"Tour do FinanFlow"});
  await expect(tour).toBeVisible();
+ await expect(tour.getByText("Suas finanças em fluxo")).toBeVisible();
  await expect(tour.getByRole("heading",{name:"Bem-vindo ao FinanFlow"})).toBeVisible();
- await expect(tour.getByText("Seu dinheiro sob controle, sem planilha")).toBeVisible();
+ await expect(tour.getByText("Suas finanças organizadas, sem complicação.")).toBeVisible();
  await expect(tour.getByRole("progressbar")).toHaveAttribute("aria-valuenow","1");
- await tour.getByRole("button",{name:"Próximo"}).click();
- await expect(tour.getByRole("heading",{name:"Lance em segundos"})).toBeVisible();
+ await expect(tour.getByRole("button",{name:"Voltar"})).toHaveCount(0);
+ const posPular=await tour.getByRole("button",{name:"Pular"}).boundingBox();
+ await expect(tour.getByRole("button",{name:"Pular"})).toBeVisible();
+ await print("tour-1-bem-vindo");
  await tour.getByRole("button",{name:"Próximo"}).click();
  await expect(tour.getByRole("heading",{name:"Suas contas num lugar só"})).toBeVisible();
+ await expect(tour.getByText("Escolha o banco e a conta nasce pronta. Arraste pra mudar a ordem.")).toBeVisible();
+ await expect(tour.getByText("Suas finanças em fluxo")).toHaveCount(0);
+ expect(await tour.getByRole("button",{name:"Pular"}).boundingBox()).toEqual(posPular);
+ await print("tour-2-contas");
  await tour.getByRole("button",{name:"Próximo"}).click();
- await expect(tour.getByRole("heading",{name:"Comece agora"})).toBeVisible();
+ await expect(tour.getByRole("heading",{name:"Lance falando"})).toBeVisible();
+ await expect(tour.getByText("Pão na padaria")).toBeVisible();
+ await expect(tour.getByText("Montado para confirmar")).toBeVisible();
+ await expect(tour.getByRole("button",{name:"Pular"})).toBeVisible();
+ await print("tour-3-voz");
+ await tour.getByRole("button",{name:"Voltar"}).click();
+ await expect(tour.getByRole("heading",{name:"Suas contas num lugar só"})).toBeVisible();
+ await tour.getByRole("button",{name:"Próximo"}).click();
+ await tour.getByRole("button",{name:"Próximo"}).click();
+ await expect(tour.getByRole("heading",{name:"Transfira sem complicação"})).toBeVisible();
  await expect(tour.getByRole("progressbar")).toHaveAttribute("aria-valuenow","4");
+ await expect(tour.getByRole("button",{name:"Pular"})).toBeVisible();
+ await expect(tour.getByRole("button",{name:"Próximo"})).toHaveCount(0);
+ await print("tour-4-transferir");
  const marca=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/me/tour"&&response.request().method()==="PATCH");
- await tour.getByRole("button",{name:"Criar minha primeira conta"}).click();
+ await tour.getByRole("button",{name:"Começar"}).click();
  expect((await marca).status()).toBe(200);
  await expect(tour).toHaveCount(0);
- await expect(page.getByRole("heading",{name:/Contas|Conta principal/}).first()).toBeVisible();
  // Outro aparelho (contexto novo, sem nada guardado): a marca está na conta, então o tour não volta.
  const outro=await browser.newContext();
  const segunda=await outro.newPage();
@@ -302,7 +322,7 @@ test("tour do primeiro acesso: 4 passos, final leva a criar conta, não repete e
  await segunda.getByRole("menuitem",{name:"Perfil"}).click();
  await segunda.getByRole("button",{name:"Ver tour de novo"}).click();
  await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toBeVisible();
- await segunda.getByRole("button",{name:"Fechar tour"}).click();
+ await segunda.getByRole("button",{name:"Pular"}).click();
  await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toHaveCount(0);
  await outro.close();
 });
@@ -313,7 +333,7 @@ test("tour: Pular tour encerra e nunca mais aparece",async({page},info)=>{
  const tour=page.getByRole("dialog",{name:"Tour do FinanFlow"});
  await expect(tour).toBeVisible();
  const marca=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/me/tour"&&response.request().method()==="PATCH");
- await tour.getByRole("button",{name:"Pular tour"}).click();
+ await tour.getByRole("button",{name:"Pular"}).click();
  expect((await marca).status()).toBe(200);
  await expect(tour).toHaveCount(0);
  await page.reload();

@@ -1,0 +1,8 @@
+/* logo oficial (igual em todas as telas e no card de entrada) */
+.ff-logo-oficial { display: inline-flex; align-items: center; gap: 10px; }
+.ff-logo-oficial img { display: block; }
+.ff-logo-texto { display: grid; line-height: 1.05; text-align: left; }
+.ff-logo-texto strong { font-size: 1.7rem; color: #0F1B4D; font-weight: 800; letter-spacing: -.02em; }
+.ff-logo-texto strong b { color: #C9A24A; font-weight: 800; }
+.ff-logo-texto small { font-size: .72rem; color: #5B6385; margin-top: 2px; }
+

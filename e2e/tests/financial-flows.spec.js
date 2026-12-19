@@ -201,7 +201,7 @@ test("Contas: criar só escolhendo o banco (sem campo de nome), aviso de banco r
  await expect(stone.locator(".multi-account-icon img")).toHaveAttribute("src","/bancos/197.png");
  await expect.poll(()=>stone.locator("img").evaluate((img)=>img.complete&&img.naturalWidth>0)).toBe(true);
  // Conta sem banco continua com a bolinha da inicial.
- const semBanco=page.locator(".multi-account-card").filter({hasText:"Principal"});
+ const semBanco=page.locator(".multi-account-card").filter({has:page.locator(".multi-account-icon:not(.has-logo)")}).first(); // a conta nova (Stone) nasce principal com o interruptor ligado
  await expect(semBanco.locator(".multi-account-icon img")).toHaveCount(0);await expect(semBanco.locator(".multi-account-icon")).toHaveText("C");
  // Outra conta do mesmo banco: pede confirmação e só cria depois (nome 'Stone 2', PF e CNPJ).
  await page.getByRole("button",{name:/Nova conta/}).click();

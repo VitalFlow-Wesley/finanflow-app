@@ -38,7 +38,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const [month, setMonth] = useState(currentMonth);
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({ name: "", balance: "", kind: "corrente", bankCode: "" });
+  const [form, setForm] = useState({ name: "", balance: "", kind: "corrente", bankCode: "", principal: true });
   const [formError, setFormError] = useState("");
   const [dupConfirm, setDupConfirm] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -113,8 +113,9 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     if (!confirmed && active.some((account) => account.bankCode === code)) { setDupConfirm(true); return; }
     const name = accountNameFor(code, accounts);
     run(async () => {
-      await api(base, { method: "POST", body: JSON.stringify({ name, balance, kind: form.kind || "corrente", bankCode: code }) });
-      setForm({ name: "", balance: "", kind: "corrente", bankCode: "" });
+      const created = await api(base, { method: "POST", body: JSON.stringify({ name, balance, kind: form.kind || "corrente", bankCode: code }) });
+      if (form.principal !== false && created?.account && !created.account.isPrimary) await api(`${base}/${created.account._id}/primary`, { method: "POST", body: JSON.stringify({}) });
+      setForm({ name: "", balance: "", kind: "corrente", bankCode: "", principal: true });
       setCreating(false);
       setDupConfirm(false);
     }, `Conta ${name} criada.`);
@@ -330,7 +331,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <div><span className="eyebrow">Suas contas</span><h2>Contas</h2></div>
           <div className="multi-head-actions">
             <button type="button" className="multi-transfer-btn" disabled={busy || !onTransfer} onClick={() => onTransfer?.()}><ArrowLeftRight size={16} aria-hidden="true" /> Transferência</button>
-            <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => { setCreating((open) => !open); setEditing(null); setDeleting(null); setFormError(""); setDupConfirm(false); setForm({ name: "", balance: "", kind: "corrente", bankCode: "" }); }}><Plus size={16} aria-hidden="true" /> Nova conta</button>
+            <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => { setCreating((open) => !open); setEditing(null); setDeleting(null); setFormError(""); setDupConfirm(false); setForm({ name: "", balance: "", kind: "corrente", bankCode: "", principal: true }); }}><Plus size={16} aria-hidden="true" /> Nova conta</button>
           </div>
         </div>
         <button type="button" className="multi-requests-btn" onClick={() => setRequestsOpen(true)}><ArrowLeftRight size={16} aria-hidden="true" /> Pedidos de transferência{pendingRequests ? <span className="multi-requests-badge" aria-label={`${pendingRequests} pendente(s)`}>{pendingRequests}</span> : null}<ChevronRight size={16} aria-hidden="true" /></button>
@@ -343,7 +344,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         </div>
         {creating && (
           <FormScreen title="Nova conta" subtitle="Escolha o seu banco" onClose={() => setCreating(false)} label="Fechar nova conta">
-            <NewAccountForm form={form} setForm={setForm} busy={busy} saved={savedCreate} onSubmit={submitCreate} onCancel={() => setCreating(false)} error={formError} duplicateOf={dupConfirm ? `do ${bankName(form.bankCode)}` : ""} onConfirmDuplicate={() => submitCreate(null, true)} onCancelDuplicate={() => setDupConfirm(false)} />
+            <NewAccountForm principalLocked={active.length === 0} form={form} setForm={setForm} busy={busy} saved={savedCreate} onSubmit={submitCreate} onCancel={() => setCreating(false)} error={formError} duplicateOf={dupConfirm ? `do ${bankName(form.bankCode)}` : ""} onConfirmDuplicate={() => submitCreate(null, true)} onCancelDuplicate={() => setDupConfirm(false)} />
           </FormScreen>
         )}
       </section>

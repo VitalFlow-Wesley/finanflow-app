@@ -219,7 +219,9 @@ export default function App() {
   const hasChoice = Boolean(principalSummary) && activeAccountCount > 1;
   const balanceView = principalSummary ? (hasChoice ? balanceViewChoice : "principal") : "total";
   const chooseBalanceView = (view) => { setBalanceViewChoice(view); try { localStorage.setItem(balanceViewKey, view); } catch { /* sem armazenamento: vale só nesta sessão */ } };
-  const tourOpen = tourReplay || (user?.tourSeen === false && !tourDone);
+  // Tour: só na primeira entrada (marca "visto" fica na conta, vale em qualquer aparelho) e só para quem ainda não tem conta/lançamento de verdade.
+  const hasRealAccount = transactions.length > 0 || accounts.some((account) => account.userCreated || Number(account.balance) > 0);
+  const tourOpen = tourReplay || (Boolean(user) && (dataReady || !activeSpaceId) && !tourDone && !hasRealAccount && user.tourSeen === false);
   const needsFirstAccount = Boolean(user) && multiAccount && dataReady && accounts.length === 0 && !tourOpen && Boolean(activeSpaceId);
   const hasData = accounts.length > 0 || transactions.length > 0;
 
@@ -349,7 +351,7 @@ export default function App() {
   }, []);
 
   // Tour do primeiro acesso: a marca "visto" fica na conta; "Ver tour de novo" só reabre, sem apagar a marca.
-  function closeTour(action) {
+  function closeTour() {
     setTourDone(true);
     setTourReplay(false);
     if (user && user.tourSeen === false) {
@@ -357,8 +359,6 @@ export default function App() {
         .then((data) => { localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); })
         .catch(() => undefined);
     }
-    if (action === "account") setActiveMenu("Contas");
-    if (action === "launch") { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }
   }
 
   async function installApp() {
@@ -1034,7 +1034,7 @@ export default function App() {
         {undoEntry && <div className="undo-bar" role="status"><span>Lançamento criado: {undoEntry.label}</span><button type="button" onClick={undoLastEntry} disabled={loading}>Desfazer</button></div>}
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
       </section>
-      {(tourReplay || (user.tourSeen === false && !tourDone)) && <Suspense fallback={null}><Tour hasAccount={transactions.length > 0 || accounts.some((account) => account.userCreated || Number(account.balance) > 0)} onClose={() => closeTour()} onFinish={closeTour} /></Suspense>}
+      {tourOpen && <Suspense fallback={null}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
       {needsFirstAccount && <Suspense fallback={null}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
       <BottomBar activeMenu={activeMenu} go={setActiveMenu} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>

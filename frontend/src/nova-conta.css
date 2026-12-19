@@ -1,0 +1,32 @@
+/* Card de "Nova conta" (dentro do app e na primeira conta): claro, centralizado, interruptor verde. Lazy, com o formulário. */
+html body .nova-conta-card:not(#_) { display: grid; gap: 16px; width: 100%; max-width: 460px; box-sizing: border-box; margin-inline: auto; padding: 24px 22px; border-radius: 28px; background: #fff !important; border: 1px solid #EDEFF7 !important; box-shadow: 0 18px 44px rgba(15,27,77,.1) !important; color: #0F1B4D; }
+html body #root .form-screen:has(.nova-conta-card):not(#_) { background: radial-gradient(120% 50% at 100% 0, rgba(201,162,74,.14), transparent 55%), linear-gradient(180deg, #fff, #F3F5FB); }
+html body #root .form-screen:has(.nova-conta-card) .form-screen-head:not(#_) { background: transparent; }
+html body #root .form-screen:has(.nova-conta-card) .form-screen-body:not(#_) { min-height: calc(100dvh - 140px); justify-content: center; }
+html body #root .form-screen .nova-conta-card:not(#_) { max-width: 460px !important; margin: 0 auto !important; padding: 24px 22px !important; border-radius: 28px !important; background: #fff !important; box-shadow: 0 18px 44px rgba(15,27,77,.1) !important; border: 1px solid #EDEFF7 !important; }
+.nova-conta-card .bank-picker-label, .nova-conta-card label { color: #0F1B4D; font-weight: 700; }
+.nova-conta-card .bank-picker-btn { border-radius: 16px !important; min-height: 58px !important; }
+html body .nova-conta-card .nc-principal:not(#_) { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 16px; background: #EEF1F8; }
+html body .nova-conta-card .nc-principal > span:not(#_) { display: grid; gap: 2px; } html body .nova-conta-card .nc-principal strong:not(#_) { font-size: 1.1rem; color: #0F1B4D; } html body .nova-conta-card .nc-principal small:not(#_) { color: #5B6385; font-weight: 500; font-size: .95rem; }
+html body #root .nova-conta-card input.nc-switch:not(#_):not(#__), html body .nova-conta-card input.nc-switch:not(#_):not(#__) { -webkit-appearance: none; appearance: none; flex: 0 0 auto; width: 52px !important; min-width: 52px; height: 30px !important; min-height: 30px !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 999px !important; cursor: pointer; background-color: #9AA3B2 !important; background-image: radial-gradient(circle, #fff 0 11px, transparent 11.5px) !important; background-size: 26px 26px !important; background-repeat: no-repeat !important; background-position: 2px 50% !important; box-shadow: none !important; }
+html body #root .nova-conta-card input.nc-switch:not(#_):not(#__):checked, html body .nova-conta-card input.nc-switch:not(#_):not(#__):checked { background-color: #1FA85A !important; background-position: calc(100% - 2px) 50% !important; }
+html body .nova-conta-card input.nc-switch:disabled:not(#_):not(#__) { opacity: .85; cursor: default; }
+html body .nova-conta-card input.nc-switch:focus-visible:not(#_):not(#__) { outline: 3px solid #E8C873; outline-offset: 2px; }
+html body .nova-conta-card .multi-account-form-actions:not(#_) { display: grid; gap: 12px; }
+html body .nova-conta-card .multi-account-form-actions button:not(#_) { min-height: 56px; border-radius: 999px; font-weight: 800; font-size: 1.1rem; }
+html body #root .nova-conta-card .multi-account-form-actions button:not(.ghost-button):not(#_), html body .nova-conta-card .multi-account-form-actions button:not(.ghost-button):not(#_) { background: linear-gradient(180deg, #14297A, #0A1B58) !important; background-image: linear-gradient(180deg, #14297A, #0A1B58) !important; color: #fff !important; border: 0 !important; box-shadow: 0 10px 22px rgba(15,27,77,.25), inset 0 -2px 0 rgba(232,200,115,.55) !important; }
+html body #root .nova-conta-card .multi-account-form-actions button.ghost-button:not(#_), html body .nova-conta-card .multi-account-form-actions button.ghost-button:not(#_) { background: #EAEDF6 !important; color: #0F1B4D !important; border: 1px solid #DDE1EF !important; box-shadow: none !important; }
+@media (prefers-reduced-motion: no-preference) { html body .nova-conta-card input.nc-switch:not(#_):not(#__) { transition: background-color .18s, background-position .18s; } }
+/* A camada escura legada pinta campos e textos com !important: aqui o card claro vale de novo. */
+html body #root .nova-conta-card :is(label, .bank-picker-label, .nc-principal strong, .multi-account-form label) { color: #0F1B4D !important; }
+html body #root .nova-conta-card .nc-principal small { color: #5B6385 !important; }
+html body #root .nova-conta-card :is(input:not(.nc-switch), select) { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #D8DDEB !important; border-radius: 16px !important; min-height: 56px; box-shadow: none !important; }
+html body #root .nova-conta-card :is(input:not(.nc-switch))::placeholder { color: #8A91AB !important; }
+html body #root .nova-conta-card .bank-picker .bank-picker-btn { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #D8DDEB !important; }
+html body #root .nova-conta-card .bank-picker .bank-picker-btn span, html body #root .nova-conta-card .bank-picker .bank-picker-btn svg { color: #0F1B4D !important; }
+html body #root .nova-conta-card .bank-picker-panel, html body #root .nova-conta-card .bank-picker-panel * { color: #0F1B4D !important; }
+html body #root .nova-conta-card .bank-picker-panel { background: #fff !important; }
+html body #root .nova-conta-card .ff-logo-texto strong { color: #0F1B4D !important; } html body #root .nova-conta-card .ff-logo-texto strong b { color: #C9A24A !important; } html body #root .nova-conta-card .ff-logo-texto small { color: #5B6385 !important; }
+html body #root .nova-conta-card input.nc-switch:disabled:not(#_):not(#__) { opacity: 1 !important; }
+html body #root .nova-conta-card .first-account-seguro, html body #root .nova-conta-card .first-account-seguro * { color: #7A8199 !important; }
+html body #root .nova-conta-card .first-account-logout { color: #5B6385 !important; }

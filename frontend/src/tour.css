@@ -1,16 +1,91 @@
-/* Tour do primeiro acesso: carregado só com o componente (fora do bundle inicial). */
-html body #root .tour-overlay { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(8, 14, 40, .78); }
-html body #root .tour-card { position: relative; width: min(100%, 380px); box-sizing: border-box; padding: 26px 22px 22px; border-radius: 24px; background: #0F1B4D; border: 1px solid rgba(201,162,74,.35); color: #fff; display: grid; gap: 10px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
-html body #root .tour-progress { position: absolute; top: 0; left: 0; right: 0; display: flex; gap: 4px; padding: 12px 56px 0 22px; }
-html body #root .tour-progress i { flex: 1; height: 4px; border-radius: 4px; background: rgba(201,162,74,.35); }
-html body #root .tour-progress i.on { background: #C9A24A; }
-html body #root .tour-card button.tour-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0 !important; border-radius: 50%; background: transparent !important; color: #D9D2BE !important; box-shadow: none !important; cursor: pointer; }
-html body #root .tour-icon { width: 60px; height: 60px; margin-top: 12px; border-radius: 18px; display: grid; place-items: center; background: #1B2A6B; color: #C9A24A; }
-html body #root .tour-card h2 { margin: 6px 0 0; font-size: 1.7rem; line-height: 1.15; color: #fff; }
-html body #root .tour-card .tour-sub { color: #C9A24A; font-size: 1.02rem; }
-html body #root .tour-card p { margin: 2px 0 8px; color: #E6E1D0; line-height: 1.5; font-size: .98rem; }
-html body #root .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-html body #root .tour-card button.tour-skip { min-height: 44px; padding: 0 6px; border: 0 !important; background: transparent !important; color: #D9D2BE !important; box-shadow: none !important; font-size: .95rem; cursor: pointer; }
-html body #root .tour-card button.tour-main { min-height: 48px; padding: 0 26px; border: 0 !important; border-radius: 14px; background: #C9A24A !important; color: #0F1B4D !important; font-weight: 800; font-size: 1rem; box-shadow: none !important; cursor: pointer; }
-html body #root .tour-card button.tour-final { width: 100%; margin-top: 4px; }
-html body #root .tour-card button:focus-visible { outline: 2px solid rgba(255, 255, 255, .55); outline-offset: 2px; }
+/* Tour de boas-vindas (claro, marinho/dourado). Carregado só com o componente, fora do bundle inicial. */
+html body .tour-overlay:not(#_) { position: fixed; inset: 0; z-index: 200; display: grid; justify-items: center; overflow-y: auto; background: radial-gradient(120% 60% at 100% 0, rgba(201,162,74,.16), transparent 55%), radial-gradient(90% 50% at 0 100%, rgba(27,42,107,.09), transparent 60%), linear-gradient(180deg, #FFFFFF, #F3F5FB); color: #0F1B4D; }
+html body .tour-card:not(#_) { width: min(100%, 560px); min-height: 100dvh; box-sizing: border-box; padding: 16px 22px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+html body .tour-top:not(#_) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+html body .tour-pular:not(#_) { min-height: 44px; padding: 0 6px; border: 0 !important; background: transparent !important; color: #5B6385 !important; font-size: 1rem; font-weight: 700; box-shadow: none !important; cursor: pointer; }
+html body .tour-corpo:not(#_) { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding-top: 6px; }
+html body .tour-corpo h2:not(#_) { margin: 4px 0 0; font-size: clamp(2rem, 8.4vw, 2.7rem); line-height: 1.06; letter-spacing: -.02em; color: #0F1B4D; font-weight: 800; }
+html body .tour-corpo > p:not(#_) { margin: 0 0 6px; color: #5B6385; font-size: 1.08rem; line-height: 1.45; max-width: 30ch; }
+html body .tour-progress:not(#_) { display: flex; justify-content: center; align-items: center; gap: 9px; padding: 6px 0; }
+html body .tour-progress i:not(#_) { width: 10px; height: 10px; border-radius: 10px; background: #C9CFE3; }
+html body .tour-progress i.on:not(#_) { width: 38px; background: linear-gradient(90deg, #C9A24A, #E8C873); }
+html body .tour-actions:not(#_) { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr); gap: 12px; align-items: center; }
+html body .tour-actions button:not(#_) { min-height: 56px; border-radius: 999px; font-size: 1.1rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+html body .tour-actions .tour-voltar:not(#_) { background: #EAEDF6 !important; color: #3A4672 !important; border: 0 !important; box-shadow: none !important; }
+html body .tour-actions .tour-main:not(#_) { grid-column: 2; background: linear-gradient(180deg, #14297A, #0A1B58) !important; color: #fff !important; border: 0 !important; box-shadow: 0 10px 22px rgba(15,27,77,.28), inset 0 -2px 0 rgba(232,200,115,.55) !important; }
+html body .tour-card button:focus-visible:not(#_) { outline: 3px solid #E8C873; outline-offset: 2px; }
+
+/* desenhos de exemplo */
+.tour-demo { position: relative; margin: auto 0; padding-top: 14px; }
+.tour-saldo { position: relative; overflow: hidden; border-radius: 24px; padding: 22px 22px 20px; min-height: 210px; color: #fff; background: linear-gradient(150deg, #1B2A6B, #0A1648 70%); box-shadow: 0 18px 38px rgba(15,27,77,.3); border: 1px solid rgba(232,200,115,.45); display: grid; align-content: start; gap: 10px; }
+.tour-saldo > span { display: inline-flex; align-items: center; gap: 8px; color: #D5DBF2; font-size: 1.05rem; }
+.tour-saldo > strong { font-size: clamp(2.2rem, 10vw, 3rem); letter-spacing: -.03em; color: #fff; }
+.tour-saldo > em { font-style: normal; align-self: start; justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); color: #E9F7EE; font-weight: 700; font-size: .95rem; margin-top: 18px; }
+.tour-saldo > svg { position: absolute; right: 0; bottom: 0; width: 62%; height: 55%; opacity: .9; }
+.tour-chip { position: absolute; display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 16px; background: #fff; box-shadow: 0 10px 24px rgba(15,27,77,.18); color: #0F1B4D; }
+.tour-chip i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; }
+.tour-chip b { display: grid; font-size: .9rem; line-height: 1.25; }
+.tour-chip small { font-size: .88rem; color: #3A4672; font-weight: 600; }
+.tour-chip-up { top: -16px; right: -4px; } .tour-chip-up i { background: #DDF4E6; color: #1FA85A; }
+.tour-chip-down { bottom: -18px; left: -4px; } .tour-chip-down i { background: #FBE0DD; color: #D93B30; }
+
+.tour-demo-contas { display: grid; gap: 14px; padding: 4px 0; }
+.tour-conta { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1px solid #E6E9F4; box-shadow: 0 6px 16px rgba(15,27,77,.07); }
+.tour-conta > span:not(.tour-bank) { display: grid; min-width: 0; flex: 1; } .tour-conta strong { color: #0F1B4D; font-size: 1.1rem; } .tour-conta small { color: #5B6385; font-size: .98rem; }
+.tour-grip { color: #B7BDD3; flex: none; }
+.tour-bank { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: #0F1B4D; color: #fff; font-weight: 800; overflow: hidden; border: 1px solid #E6E9F4; }
+.tour-bank.has-logo { background: #fff; } .tour-bank img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.tour-principal { font-style: normal; display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 12px; background: linear-gradient(180deg, #F6E2A8, #E8C873); border: 1px solid #C9A24A; color: #0F1B4D; font-weight: 800; font-size: .88rem; }
+.tour-conta.is-drag { transform: rotate(-2deg) translateX(-6px) scale(1.03); border: 1.5px solid #C9A24A; box-shadow: 0 18px 30px rgba(15,27,77,.2); }
+.tour-conta.is-drag .tour-grip { color: #0F1B4D; }
+
+.tour-demo-voz { display: grid; gap: 12px; }
+.tour-balao { position: relative; width: 72%; padding: 16px 18px; border-radius: 22px 22px 22px 6px; background: linear-gradient(150deg, #1B2A6B, #0A1648); color: #fff; box-shadow: 0 14px 28px rgba(15,27,77,.25); }
+.tour-balao p { margin: 0 0 8px; font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+.tour-onda { display: flex; align-items: center; gap: 4px; height: 24px; } .tour-onda i { width: 4px; border-radius: 3px; background: #E8C873; height: 40%; } .tour-onda i:nth-child(2n) { height: 80%; } .tour-onda i:nth-child(3n) { height: 60%; }
+.tour-mic { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; color: #fff; background: radial-gradient(circle at 35% 30%, #F3D88B, #C9A24A); box-shadow: 0 0 0 10px rgba(201,162,74,.14), 0 0 0 22px rgba(201,162,74,.08), 0 10px 22px rgba(15,27,77,.25); }
+.tour-lanc { padding: 16px 18px; border-radius: 20px; background: #fff; border: 1px solid #E6E9F4; box-shadow: 0 10px 24px rgba(15,27,77,.1); }
+.tour-criado { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #EEF1F8; color: #0F1B4D; font-weight: 700; font-size: .92rem; } .tour-criado svg { color: #1FA85A; }
+.tour-lanc dl { margin: 10px 0 0; display: grid; gap: 10px; } .tour-lanc dt { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: #5B6385; } .tour-lanc dd { margin: 2px 0 0; font-weight: 800; color: #0F1B4D; font-size: 1.1rem; } .tour-valor { font-size: 1.5rem !important; }
+.tour-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px solid #E6E9F4; }
+.tour-lanc dl > div:not(:last-child) { padding-bottom: 10px; border-bottom: 1px solid #E6E9F4; }
+
+.tour-demo-transf { display: grid; gap: 18px; justify-items: center; }
+.tour-par { position: relative; display: grid; gap: 14px; width: 100%; }
+.tour-par .tour-conta-b { margin-left: 18%; }
+.tour-valor-chip { justify-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px; background: #fff; border: 1.5px solid #E8C873; box-shadow: 0 8px 18px rgba(15,27,77,.14); font-weight: 800; color: #0F1B4D; font-size: 1.2rem; }
+.tour-valor-chip i { font-style: normal; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #C9A24A; color: #fff; font-size: .8rem; }
+.tour-fake-confirmar { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 62%; padding: 16px 28px; border-radius: 999px; background: linear-gradient(180deg, #2FD275, #1FA85A); color: #fff; font-weight: 800; font-size: 1.3rem; box-shadow: 0 12px 24px rgba(31,168,90,.35); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-corpo { animation: tour-entra .32s ease-out 1; }
+  .tour-conta.is-drag { animation: tour-flutua 2.4s ease-in-out infinite; }
+  .tour-mic { animation: tour-pulsa 2s ease-in-out infinite; }
+  html body .tour-progress i:not(#_) { transition: width .25s ease, background-color .25s; }
+}
+@keyframes tour-entra { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes tour-flutua { 50% { transform: rotate(-2deg) translate(-6px, -4px) scale(1.03); } }
+@keyframes tour-pulsa { 50% { transform: scale(1.06); } }
+
+@media (min-width: 900px) {
+  html body .tour-card:not(#_) { width: 600px; padding-top: 36px; justify-content: center; min-height: 100dvh; }
+}
+
+/* A camada escura legada pinta textos de creme com !important: aqui as cores do tour valem de novo. */
+html body #root .tour-card .ff-logo-texto strong { color: #0F1B4D !important; } html body #root .tour-card .ff-logo-texto strong b { color: #C9A24A !important; } html body #root .tour-card .ff-logo-texto small { color: #5B6385 !important; }
+html body #root .tour-card .tour-corpo h2 { color: #0F1B4D !important; } html body #root .tour-card .tour-corpo > p { color: #5B6385 !important; }
+html body #root .tour-card .tour-saldo, html body #root .tour-card .tour-saldo > strong, html body #root .tour-card .tour-saldo > em { color: #fff !important; } html body #root .tour-card .tour-saldo > span { color: #D5DBF2 !important; }
+html body #root .tour-card .tour-chip b, html body #root .tour-card .tour-chip small { color: #0F1B4D !important; } html body #root .tour-card .tour-chip-up i { color: #1FA85A !important; } html body #root .tour-card .tour-chip-down i { color: #D93B30 !important; }
+html body #root .tour-card .tour-conta strong { color: #0F1B4D !important; } html body #root .tour-card .tour-conta small { color: #5B6385 !important; } html body #root .tour-card .tour-principal { color: #0F1B4D !important; }
+html body #root .tour-card .tour-bank { width: 52px !important; height: 52px !important; min-width: 52px; border-radius: 50% !important; overflow: hidden; background: #fff !important; } html body #root .tour-card .tour-bank img { width: 100% !important; height: 100% !important; max-width: none; object-fit: contain; }
+html body #root .tour-card .tour-balao, html body #root .tour-card .tour-balao p { color: #fff !important; } html body #root .tour-card .tour-mic { color: #fff !important; }
+html body #root .tour-card .tour-criado { color: #0F1B4D !important; } html body #root .tour-card .tour-lanc dt { color: #5B6385 !important; } html body #root .tour-card .tour-lanc dd { color: #0F1B4D !important; }
+html body #root .tour-card .tour-valor-chip { color: #0F1B4D !important; } html body #root .tour-card .tour-valor-chip i { color: #fff !important; }
+html body #root .tour-card .tour-fake-confirmar { color: #fff !important; }
+html body #root .tour-card .tour-pular { color: #5B6385 !important; }
+html body #root img.ff-mark, html body img.ff-mark { background: transparent !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
+html body .first-account-card .ff-logo-texto strong { color: #0F1B4D !important; } html body .first-account-card .ff-logo-texto strong b { color: #C9A24A !important; } html body .first-account-card .ff-logo-texto small { color: #5B6385 !important; }
+html body .first-account-card h2 { color: #0F1B4D !important; } html body .first-account-card p.first-account-sub { color: #5B6385 !important; }
+
+/* O aviso "Acesso realizado com sucesso" não pode tampar o título: durante o tour ele fica escondido. */
+html body:has(.tour-overlay) #root .floating-message { display: none !important; }

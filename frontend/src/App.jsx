@@ -539,7 +539,7 @@ export default function App() {
     try {
       const existing = editingGoalId ? transactions.find((item) => item._id === editingGoalId) : null;
       const path = existing ? `/api/spaces/${activeSpaceId}/transactions/${existing._id}` : `/api/spaces/${activeSpaceId}/transactions`;
-      await api(path, { method: existing ? "PUT" : "POST", body: JSON.stringify({ type: "meta", description, amount, date: existing?.date || today, category: "Planejamento", status: "pago", recurrence: "none", installmentCount: 1, accountId: existing?.accountId || null, responsibleName: firstName }) });
+      await api(path, { method: existing ? "PUT" : "POST", body: JSON.stringify({ type: "meta", description, amount, goalTarget: Number(goalForm.target) > 0 ? Number(goalForm.target) : undefined, date: existing?.date || today, category: "Planejamento", status: "pago", recurrence: "none", installmentCount: 1, accountId: existing?.accountId || null, responsibleName: firstName }) });
       setGoalForm({ description: "", amount: "" });
       setEditingGoalId("");
       await loadSpaceData(activeSpaceId);
@@ -558,7 +558,7 @@ export default function App() {
     const monthlyLimit = Number(buyForm.monthlyLimit);
     if (!item) return setMessage("Informe o que deseja comprar.");
     if (!Number.isFinite(total) || total <= 0 || total > MAX_MONEY) return setMessage("Informe o valor total da compra.");
-    if (!Number.isFinite(monthlyLimit) || monthlyLimit <= 0 || monthlyLimit > MAX_MONEY) return setMessage("Informe quanto pode guardar por mês.");
+    if (!Number.isFinite(monthlyLimit) || monthlyLimit <= 0 || monthlyLimit > MAX_MONEY) return setMessage("Informe o prazo em meses.");
     setLoading(true);
     try {
       await api(`/api/spaces/${activeSpaceId}/purchase-plans`, { method: "POST", body: JSON.stringify({ item, total, monthlyLimit }) });
@@ -587,7 +587,7 @@ export default function App() {
 
   function editGoal(goal) {
     setEditingGoalId(goal._id);
-    setGoalForm({ description: goal.description || "", amount: String(goal.amount || "") });
+    setGoalForm({ description: goal.description || "", amount: String(goal.amount || ""), target: goal.goalTarget ? String(goal.goalTarget) : "" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1020,7 +1020,7 @@ export default function App() {
           ? <Suspense fallback={<Esqueleto rotulo="Carregando contas..." />}><MultiAccounts userId={user?.id || user?._id} hideValues={hideValues} onToggleHide={toggleValuePrivacy} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}
         {activeMenu === "Planejamento" && debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => openDebtPlan(false)}><DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly /></PlanningGuard>}
-        {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
+        {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento monthKey={selectedMonthKey} onMonth={setSelectedMonthKey} monthChoices={monthOptions().map((item) => ({ value: item.key, label: item.label }))} openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
         {activeMenu === "Assistente" && platformFeatures.assistente === true && <Suspense fallback={<Esqueleto rotulo="Carregando assistente..." />}><Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} /></Suspense>}
         {activeMenu === "Configurações" && <Config logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} />}
@@ -1290,18 +1290,18 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
     ? coupleMembers.map((member) => member.firstName || String(member.name || "Pessoa").split(/\s+/)[0]).join(" e ")
     : String(coupleSpace?.name || "Casal").split("&").map((name) => name.trim().split(/\s+/)[0]).join(" e ");
   return (
-    <section className={`hero ${activeMenu === "Configurações" ? "settings-hero" : ""}${["Início", "Lançamentos", "Contas"].includes(activeMenu) ? " hero-home" : ""}`}>
+    <section className={`hero ${activeMenu === "Configurações" ? "settings-hero" : ""}${["Início", "Lançamentos", "Contas", "Planejamento", "Relatórios"].includes(activeMenu) ? " hero-home" : ""}`}>
       <div className="hero-copy">
         {isCouple && coupleMembers.length ? <span className="couple-avatars" aria-label={`Participantes: ${coupleName}`}>{coupleMembers.map((member) => <Avatar key={member.id || member.name} name={member.firstName || member.name} photo={member.profilePhoto} size="large" />)}</span> : <Avatar name={firstName} photo={user?.profilePhoto} size="large" />}
         <div>
         <span className="eyebrow">{isCouple ? "Controle financeiro compartilhado" : "Controle financeiro individual"}</span>
-        <h1>{activeMenu === "Lançamentos" || activeMenu === "Contas" ? activeMenu : isCouple ? coupleName : `Olá, ${firstName}!`}</h1>
+        <h1>{["Lançamentos", "Contas", "Planejamento", "Relatórios"].includes(activeMenu) ? activeMenu : isCouple ? coupleName : `Olá, ${firstName}!`}</h1>
         <p>
           {activeMenu === "Configurações"
             ? <><span>Gerencie suas configurações e mantenha tudo</span><span>sob controle com segurança e tranquilidade.</span></>
             : isCouple
             ? <><span>Você está no espaço do casal.</span><span>Organize as finanças compartilhadas com tranquilidade.</span></>
-            : activeMenu === "Início" ? <span>Vamos cuidar do seu dinheiro hoje?</span> : activeMenu === "Lançamentos" ? <span>Seu extrato do mês</span> : activeMenu === "Contas" ? <span>Saldo de cada conta</span> : <><span>Você está no modo individual.</span><span>Gerencie suas finanças com foco e tranquilidade.</span></>}
+            : activeMenu === "Planejamento" ? <><span>Metas e reservas</span><span>Organize seus objetivos e cuide do seu futuro</span></> : activeMenu === "Início" ? <span>Vamos cuidar do seu dinheiro hoje?</span> : activeMenu === "Lançamentos" ? <span>Seu extrato do mês</span> : activeMenu === "Contas" ? <span>Saldo de cada conta</span> : <><span>Você está no modo individual.</span><span>Gerencie suas finanças com foco e tranquilidade.</span></>}
         </p>
         </div>
       </div>

@@ -13,6 +13,7 @@ import OrionBrand from "./OrionBrand.jsx";
 import PurchaseCheck from "./PurchaseCheck.jsx";
 import "./planejar-compra.css";
 import "./telas-escuras.css";
+import "./planejamento-relatorios.css";
 import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage, DebtPlanReport } from "./app-parts.jsx";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, money, moneyOrWaiting, monthDate, monthLabel, api, today, isAnyTransfer } from "./app-shared.js";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
@@ -86,11 +87,15 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
   const categoryColors = ["#079365", "#f3a62b", "#ef6b62", "#3978d4", "#8b61cc", "#36b7a0", "#cf5fa8"];
   let categoryCursor = 0;
   const categoryGradient = categories.length && totalOutflow > 0 ? `conic-gradient(${categories.slice(0, 7).map((item, index) => { const start = categoryCursor; categoryCursor += (item.amount / totalOutflow) * 100; return `${categoryColors[index]} ${start}% ${categoryCursor}%`; }).join(",")})` : "#edf4f0";
-  const linePoints = evolution.map((item, index) => {
-    const x = evolution.length === 1 ? 150 : 18 + (index * 264) / (evolution.length - 1);
-    const y = 112 - (Math.max(0, item.net) / Math.max(1, ...evolution.map((row) => Math.max(0, row.net)))) * 88;
-    return `${x},${y}`;
-  }).join(" ");
+  const chartNets = evolution.map((item) => item.net);
+  const chartMax = Math.max(0, ...chartNets);
+  const chartMin = Math.min(0, ...chartNets);
+  const chartRange = Math.max(chartMax - chartMin, 1);
+  const chartY = (value) => 108 - ((value - chartMin) / chartRange) * 84;
+  const chartX = (index) => (evolution.length === 1 ? 160 : 32 + (index * 256) / (evolution.length - 1));
+  const chartZero = chartY(0);
+  const chartPath = chartNets.map((value, index) => `${index ? "L" : "M"} ${chartX(index)} ${chartY(value)}`).join(" ");
+  const chartCompact = (value) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
   function exportCsv() {
     const rows = [["Data", "Tipo", "Descrição", "Categoria", "Responsável", "Status", "Origem do saldo", "Valor"], ...transactions.filter((item) => inRange(item, startMonth, endMonth)).map((item) => [item.date, item.type, item.description, item.category, item.responsibleName || "", item.status, isMealTransaction(item) ? "Vale-refeição" : "Conta principal", Number(item.amount || 0).toFixed(2).replace(".", ",")])];
@@ -138,7 +143,7 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
       {activeMode === "couple" && <section className="panel report-people"><div className="report-section-head"><div><span className="eyebrow">Modo casal</span><h2>Movimentações por pessoa</h2></div><small>Somas combinadas no resumo acima</small></div>{people.length ? <div className="report-people-grid">{people.map((person) => <article key={person.name}><span className="contributor-avatar">{person.name.slice(0, 1).toUpperCase()}</span><strong>{person.name.split(/\s+/)[0]}</strong><dl><div><dt>Receitas</dt><dd>{money(person.income)}</dd></div><div><dt>Saídas</dt><dd>{money(person.outflow)}</dd></div><div><dt>Resultado líquido</dt><dd className={person.income - person.outflow < 0 ? "negative" : ""}>{money(person.income - person.outflow)}</dd></div><div><dt>Participação nas saídas</dt><dd>{totalOutflow ? `${((person.outflow / totalOutflow) * 100).toFixed(1).replace(".", ",")}%` : "0%"}</dd></div></dl></article>)}</div> : <Empty title="Ainda não há movimentações do casal" text="Os lançamentos de cada pessoa aparecerão separados aqui." />}</section>}
 
       <section className="reports-grid report-primary-charts">
-        <article className="panel report-line-card"><div className="report-section-head"><div><span className="eyebrow">Evolução financeira</span><h2>Resultado ao longo do período</h2></div><small>Receitas menos saídas</small></div>{realized.length ? <svg className="report-line-chart" viewBox="0 0 300 140" role="img" aria-label="Gráfico de evolução do resultado"><path d="M18 112H282 M18 68H282 M18 24H282" className="report-chart-grid"/><polyline points={linePoints} className="report-chart-area"/><polyline points={linePoints} className="report-chart-line"/>{evolution.map((item,index)=>{const [x,y]=linePoints.split(" ")[index].split(",");return <g key={item.key}><circle cx={x} cy={y} r="3.5"/><text x={x} y="132" textAnchor="middle">{item.label.split(" ")[0]}</text></g>})}</svg> : <Empty title="Sem dados para este período" text="A evolução aparecerá conforme houver lançamentos." />}</article>
+        <article className="panel report-line-card"><div className="report-section-head"><div><span className="eyebrow">Evolução financeira</span><h2>Resultado ao longo do período</h2></div><small>Receitas menos saídas</small></div>{realized.length ? <svg className="report-line-chart" viewBox="0 0 300 145" role="img" aria-label="Gráfico de evolução do resultado: verde acima de zero, vermelho abaixo"><defs><clipPath id="rptUp"><rect x="0" y="0" width="300" height={chartZero} /></clipPath><clipPath id="rptDown"><rect x="0" y={chartZero} width="300" height="145" /></clipPath></defs><path d="M28 24H292 M28 66H292 M28 108H292" className="report-chart-grid" /><line x1="28" y1={chartZero} x2="292" y2={chartZero} className="report-chart-zero" /><text x="2" y="27" className="report-chart-label">{chartCompact(chartMax)}</text><text x="2" y="111" className="report-chart-label">{chartCompact(chartMin)}</text>{[["up", "rptUp"], ["down", "rptDown"]].map(([tone, clip]) => <g key={tone} clipPath={`url(#${clip})`} className={`report-chart-${tone}`}><path d={chartPath} className="report-chart-trace" />{evolution.map((item, index) => <circle key={item.key} cx={chartX(index)} cy={chartY(item.net)} r="3.6" />)}</g>)}{evolution.map((item, index) => <text key={item.key} x={chartX(index)} y="136" textAnchor="middle" className="report-chart-month">{item.label.split(" ")[0]}</text>)}</svg> : <Empty title="Sem dados para este período" text="A evolução aparecerá conforme houver lançamentos." />}</article>
 
         <article className="panel report-evolution"><div className="report-section-head"><div><span className="eyebrow">Comparativo mensal</span><h2>Receitas x despesas</h2></div><small>Valores realizados</small></div>{realized.length ? <div className="report-bars">{evolution.map((item) => <div className="report-month" key={item.key}><div className="report-bar-pair"><i className="income" style={{ height: `${Math.max(4, (item.income / maxEvolution) * 100)}%` }} title={`Receitas: ${money(item.income)}`} /><i className="outflow" style={{ height: `${Math.max(4, (item.outflow / maxEvolution) * 100)}%` }} title={`Saídas: ${money(item.outflow)}`} /></div><strong>{item.label.split(" ")[0]}</strong><small className={item.net < 0 ? "negative" : ""}>{money(item.net)}</small></div>)}</div> : <Empty title="Sem dados para este período" text="Os gráficos serão formados conforme você registrar lançamentos." />}</article>
       </section>
@@ -472,111 +477,139 @@ export function Casal({ coupleSpace, coupleReady, coupleInvite, createCouple, go
   );
 }
 
-export function Planejamento({ openDebtPlan, api, spaceId, summary, hasData, buyForm, setBuyForm, purchasePlans, savePurchasePlan, deletePurchasePlan, transactions, goalForm, setGoalForm, saveGoal, editGoal, deleteGoal, editingGoalId, cancelGoalEdit, loading, activeMode, currentUserId, reserve }) {
+export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPlan, api, spaceId, summary, hasData, buyForm, setBuyForm, purchasePlans, savePurchasePlan, deletePurchasePlan, transactions, goalForm, setGoalForm, saveGoal, editGoal, deleteGoal, editingGoalId, cancelGoalEdit, loading, activeMode, currentUserId, reserve }) {
   const goals = transactions.filter((item) => item.type === "meta" && item.status === "pago");
+  const [goalFormOpen, setGoalFormOpen] = useState(false);
+  const formVisible = goalFormOpen || Boolean(editingGoalId);
+  const receitas = Number(summary.received || 0) + Number(summary.income || 0);
+  const despesas = Number(summary.paidExpenses || 0) + Number(summary.expenses || 0) + Number(summary.paidDebt || 0) + Number(summary.debt || 0);
+  const sobra = receitas - despesas;
+  const sobraPct = receitas > 0 ? Math.max(0, Math.min(100, (sobra / receitas) * 100)) : 0;
   return (
     <>
+      <div className="plan-month"><DashboardSelect compact label="Mês do planejamento" icon={CalendarDays} value={monthKey} onChange={onMonth} options={monthChoices} /></div>
       <section id="metas-reservas" className="panel planning-wallet">
         <div className="panel-head">
-          <div><span className="eyebrow">Dinheiro separado</span><h2>Metas, reservas e sonhos</h2><p>Valores separados deixam a conta principal, mas continuam sendo seus.</p></div>
+          <div><h2>Metas e reservas</h2><p>Valores separados deixam a conta principal, mas continuam sendo seus.</p></div>
+          {!formVisible && <button type="button" className="text-action" onClick={() => setGoalFormOpen(true)}>Nova meta</button>}
         </div>
-        <form className="goal-form" onSubmit={saveGoal}>
+        {formVisible && <form className="goal-form" onSubmit={async (event) => { await saveGoal(event); setGoalFormOpen(false); }}>
           <label>Nome da meta<input value={goalForm.description} onChange={(event) => setGoalForm({ ...goalForm, description: event.target.value })} placeholder="Ex: reserva, viagem, casa" maxLength={160} required /></label>
+          <label>Valor da meta<MoneyInput value={goalForm.target ?? ""} onValue={(target) => setGoalForm({ ...goalForm, target })} /></label>
           <label>Valor a separar<MoneyInput value={goalForm.amount} onValue={(amount) => setGoalForm({ ...goalForm, amount })} required /></label>
           <button disabled={loading}>{loading ? "Salvando..." : editingGoalId ? "Salvar alteração" : "Separar dinheiro"}</button>
-          {editingGoalId && <button type="button" className="ghost-button goal-cancel-edit" onClick={cancelGoalEdit}>Cancelar edição</button>}
-        </form>
+          <button type="button" className="ghost-button goal-cancel-edit" onClick={() => { cancelGoalEdit(); setGoalFormOpen(false); }}>Cancelar</button>
+        </form>}
         <div className="planning-total"><span>Total separado</span><strong>{money(summary.savedGoals)}</strong></div>
         {goals.length ? <div className="goal-wallet-grid">{goals.map((goal) => {
           const isOwner = String(goal.createdBy || "") === String(currentUserId || "");
           const responsible = String(goal.responsibleName || "Responsável").trim().split(/\s+/)[0];
-          return <article key={goal._id}><span className="goal-icon"><ShieldCheck size={19} aria-hidden="true" /></span><div><strong>{goal.description || "Objetivo"}</strong><small>{activeMode === "couple" ? `${responsible} · ` : ""}Objetivo protegido</small></div><em>{money(goal.amount)}</em>{isOwner && <span className="goal-actions"><button type="button" className="ghost-button" disabled={loading} onClick={() => editGoal(goal)}>Editar</button><button type="button" className="danger-button" disabled={loading} onClick={() => deleteGoal(goal)}>Excluir</button></span>}</article>;
+          const target = Number(goal.goalTarget || 0);
+          const pct = target > 0 ? Math.min(100, Math.round((Number(goal.amount || 0) / target) * 100)) : null;
+          return <article key={goal._id} className="goal-card"><span className="goal-icon"><ShieldCheck size={19} aria-hidden="true" /></span><div className="goal-name"><strong>{goal.description || "Objetivo"}</strong><small>{activeMode === "couple" ? `${responsible} · ` : ""}{target > 0 ? `Meta: ${money(target)}` : "Sem valor da meta. Toque em Editar."}</small></div>{pct !== null ? <div className="goal-bar" role="img" aria-label={`${pct}% da meta`}><i style={{ width: `${pct}%` }} /></div> : <div className="goal-bar goal-bar-empty" aria-hidden="true"><i style={{ width: "0%" }} /></div>}<span className="goal-saved"><small>Guardado</small><b>{money(goal.amount)}</b></span><span className="goal-pct">{pct !== null ? `${pct}%` : "—"}</span>{isOwner && <span className="goal-actions"><button type="button" className="ghost-button" disabled={loading} onClick={() => editGoal(goal)}>Editar</button><button type="button" className="danger-button" disabled={loading} onClick={() => deleteGoal(goal)}>Excluir</button></span>}</article>;
         })}</div> : <div className="planning-empty"><ShieldCheck size={26} aria-hidden="true" /><span><strong>Nenhum valor separado ainda</strong><small>Crie uma reserva, um sonho ou outro objetivo.</small></span></div>}
       </section>
-      <PurchaseCheck transactions={transactions} balance={summary.balance} reserve={reserve} hasData={hasData} onPlan={(plan) => { setBuyForm({ ...buyForm, ...plan }); document.getElementById("planejar-compra")?.scrollIntoView?.({ block: "start" }); }} />
-      <section className="grid-two">
-        <div id="planejar-compra"><Decision buyForm={buyForm} setBuyForm={setBuyForm} ready={hasData} free={summary.free} transactions={transactions} plans={purchasePlans} savePlan={savePurchasePlan} deletePlan={deletePurchasePlan} loading={loading} activeMode={activeMode} currentUserId={currentUserId} reserve={reserve} /></div>
-        <section className="panel">
-          <div className="panel-head">
-            <div>
-              <span className="eyebrow">Resumo do mês</span>
-              <h2>Para entender o que pode fazer</h2>
-            </div>
+      <PurchaseCheck transactions={transactions} balance={summary.balance} reserve={reserve} hasData={hasData} onPlan={(plan) => { setBuyForm({ ...buyForm, ...plan, months: String(Math.max(1, Math.ceil(Number(plan.total) / Math.max(0.01, Number(plan.monthlyLimit))))) }); document.getElementById("planejar-compra")?.scrollIntoView?.({ block: "start" }); }} />
+      <div id="planejar-compra"><Decision buyForm={buyForm} setBuyForm={setBuyForm} ready={hasData} free={summary.free} transactions={transactions} plans={purchasePlans} savePlan={savePurchasePlan} deletePlan={deletePurchasePlan} loading={loading} activeMode={activeMode} currentUserId={currentUserId} reserve={reserve} /></div>
+      <CategoryLimits api={api} spaceId={spaceId} transactions={transactions} monthKey={monthKey} />
+      <section className="plan-summary" aria-label="Resumo do mês">
+        <h2>Resumo do mês</h2>
+        <div className="plan-summary-card">
+          <div className="plan-summary-cols">
+            <span><small>Receitas</small><strong>{moneyOrWaiting(receitas, hasData)}</strong></span>
+            <span><small>Despesas previstas</small><strong>{moneyOrWaiting(despesas, hasData)}</strong></span>
+            <span><small>Sobra projetada</small><strong className={sobra < 0 ? "neg" : "gold"}>{moneyOrWaiting(sobra, hasData)}</strong></span>
           </div>
-          <div className="summary-list">
-            <DataRow label="Receitas pendentes" description="Ainda não recebidas" value={moneyOrWaiting(summary.income, hasData)} />
-            <DataRow label="Receitas já recebidas" description="Entradas confirmadas" value={moneyOrWaiting(summary.received, hasData)} />
-            <DataRow label="Despesas pendentes" description="Ainda não pagas" value={moneyOrWaiting(summary.expenses, hasData)} />
-            <DataRow label="Despesas já pagas" description="Saídas confirmadas" value={moneyOrWaiting(summary.paidExpenses, hasData)} />
-            <DataRow label="Dívidas pendentes" description="Ainda não quitadas" value={moneyOrWaiting(summary.debt, hasData)} />
-            <DataRow label="Objetivos pendentes" description="Valores ainda planejados" value={moneyOrWaiting(summary.goals, hasData)} />
-            <DataRow className="highlight-row" label="Disponível após compromissos" description="Após compromissos e reserva" value={moneyOrWaiting(summary.free, hasData)} />
-          </div>
-        </section>
+          <div className="plan-summary-bar" role="img" aria-label={`Sobra de ${Math.round(sobraPct)}% da renda`}><i style={{ width: `${sobraPct}%` }} /></div>
+          <p>{!hasData ? "Aguardando dados." : receitas <= 0 ? "Sem receitas previstas neste mês." : sobra < 0 ? "As despesas previstas passam das receitas deste mês." : `Sobram ${Math.round(sobraPct)}% da sua renda prevista.`}</p>
+        </div>
       </section>
       <PlanningGuard resetKey={spaceId} title="Não foi possível mostrar o plano de dívidas"><DebtPlanPage api={api} spaceId={spaceId} currentUserId={currentUserId} embedded openMonthly={openDebtPlan} /></PlanningGuard>
     </>
   );
 }
 
+// Limites mensais por categoria: o limite fica no servidor (por espaço); o gasto é o que já foi pago no mês escolhido.
+function CategoryLimits({ api, spaceId, transactions, monthKey }) {
+  const [limits, setLimits] = useState([]);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ category: "", limit: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    api(`/api/spaces/${spaceId}/category-limits`).then((data) => { if (alive) setLimits(Array.isArray(data?.limits) ? data.limits : []); }).catch(() => { if (alive) setLimits([]); });
+    return () => { alive = false; };
+  }, [api, spaceId]);
+  const spent = new Map();
+  transactions.forEach((item) => { if ((item.type === "despesa" || item.type === "divida") && item.status === "pago" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === monthKey) spent.set(item.category || "Outro", (spent.get(item.category || "Outro") || 0) + Number(item.amount || 0)); });
+  const limitOf = new Map(limits.map((item) => [item.category, Number(item.limit)]));
+  const names = Array.from(new Set([...limitOf.keys(), ...spent.keys()]));
+  const rows = names.map((name) => ({ name, spent: spent.get(name) || 0, limit: limitOf.get(name) || 0 })).sort((a, b) => (b.limit > 0) - (a.limit > 0) || b.spent - a.spent);
+  const known = Array.from(new Set(transactions.filter((item) => item.type === "despesa" || item.type === "divida").map((item) => item.category).filter(Boolean)));
+  async function save(category, limit) {
+    const value = Number(limit);
+    if (!category.trim()) return setError("Escolha a categoria.");
+    if (!Number.isFinite(value) || value <= 0) return setError("Informe um limite maior que zero.");
+    setBusy(true); setError("");
+    try {
+      const data = await api(`/api/spaces/${spaceId}/category-limits`, { method: "PUT", body: JSON.stringify({ category: category.trim(), limit: value }) });
+      setLimits((current) => [...current.filter((item) => item.category !== data.limit.category), data.limit]);
+      setDraft({ category: "", limit: "" });
+    } catch (failure) { setError(failure.message); } finally { setBusy(false); }
+  }
+  async function remove(category) {
+    setBusy(true); setError("");
+    try { await api(`/api/spaces/${spaceId}/category-limits/${encodeURIComponent(category)}`, { method: "DELETE" }); setLimits((current) => current.filter((item) => item.category !== category)); } catch (failure) { setError(failure.message); } finally { setBusy(false); }
+  }
+  return (
+    <section className="panel category-limits" aria-labelledby="category-limits-title">
+      <div className="panel-head"><div><h2 id="category-limits-title">Limites por categoria</h2><p>Quanto já foi gasto no mês em cada categoria.</p></div><button type="button" className="text-action" onClick={() => { setEditing(!editing); setError(""); }}>{editing ? "Concluir" : "Ajustar"}</button></div>
+      {rows.length ? <ul className="limit-list">{rows.map((row) => {
+        const pct = row.limit > 0 ? Math.round((row.spent / row.limit) * 100) : null;
+        const tone = pct === null ? "" : pct >= 100 ? "over" : pct >= 80 ? "warn" : "ok";
+        return <li key={row.name} className={`limit-row ${tone}`}><span className="limit-name">{row.name}</span><span className="limit-values">{row.limit > 0 ? <>{money(row.spent)} de {money(row.limit)}</> : <>{money(row.spent)} · sem limite</>}</span>{pct !== null && <><div className="goal-bar" role="img" aria-label={`${pct}% do limite`}><i style={{ width: `${Math.min(100, pct)}%` }} /></div><span className="limit-pct">{pct}%</span></>}</li>;
+      })}</ul> : <div className="planning-empty"><ChartPie size={26} aria-hidden="true" /><span><strong>Nenhum gasto neste mês</strong><small>Use Ajustar para definir um limite.</small></span></div>}
+      {editing && <form className="limit-form" onSubmit={(event) => { event.preventDefault(); save(draft.category, draft.limit); }}>
+        <label>Categoria<input list="limit-categories" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} placeholder="Ex: Alimentação" maxLength={50} required /></label>
+        <datalist id="limit-categories">{known.map((name) => <option key={name} value={name} />)}</datalist>
+        <label>Limite do mês<MoneyInput value={draft.limit} onValue={(limit) => setDraft({ ...draft, limit })} required /></label>
+        <button disabled={busy}>{busy ? "Salvando..." : "Salvar limite"}</button>
+        {limits.length > 0 && <ul className="limit-saved">{limits.map((item) => <li key={item.category}><span>{item.category}: {money(item.limit)}</span><button type="button" className="ghost-button" disabled={busy} onClick={() => setDraft({ category: item.category, limit: String(item.limit) })}>Editar</button><button type="button" className="danger-button" disabled={busy} onClick={() => remove(item.category)}>Remover</button></li>)}</ul>}
+      </form>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
 function Decision({ buyForm, setBuyForm, ready, free, transactions, plans, savePlan, deletePlan, loading, activeMode, currentUserId, reserve }) {
-  const monthlyHistory = Array.from(transactions.reduce((map, item) => {
-    if (item.type === "meta" || isAnyTransfer(item)) return map;
-    const month = String(item.date || "").slice(0, 7);
-    if (!/^\d{4}-\d{2}$/.test(month)) return map;
-    const row = map.get(month) || { income: 0, commitments: 0 };
-    const amount = Number(item.amount || 0);
-    if (item.type === "receita") row.income += amount;
-    if (item.type === "despesa" || item.type === "divida") row.commitments += amount;
-    map.set(month, row);
-    return map;
-  }, new Map()).entries()).filter(([month]) => month <= currentMonthKey).sort(([left], [right]) => right.localeCompare(left)).slice(0, 3);
-  const availableHistory = monthlyHistory.map(([, row]) => Math.max(0, row.income - row.commitments - Number(reserve || 0)));
-  const fallback = Math.max(0, Number(free || 0));
-  const safeMinimum = availableHistory.length ? Math.min(...availableHistory) : fallback;
-  const safeMaximum = availableHistory.length ? availableHistory.reduce((sum, value) => sum + value, 0) / availableHistory.length : fallback;
-  const planCount = Math.max(1, plans.length);
-  const minimumPerPlan = safeMinimum / planCount;
-  const maximumPerPlan = safeMaximum / planCount;
+  const setBuy = (patch) => {
+    const next = { ...buyForm, ...patch };
+    const total = Number(next.total);
+    const months = Math.floor(Number(next.months));
+    next.monthlyLimit = total > 0 && months > 0 ? String(Math.ceil((total / months) * 100) / 100) : "";
+    setBuyForm(next);
+  };
+  const previewMonthly = Number(buyForm.monthlyLimit) > 0 ? Number(buyForm.monthlyLimit) : 0;
+  const forecast = (months) => new Date(new Date().getFullYear(), new Date().getMonth() + months, 1).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(" de ", "/").replace(".", "");
   return (
     <section className="panel purchase-planner">
-      <div className="panel-head">
-        <div>
-          <span className="eyebrow">Decisão financeira</span>
-          <h2>Planejar uma compra</h2>
-          <p>Descubra quanto guardar por mês e quando poderá comprar.</p>
-        </div>
-      </div>
+      <div className="panel-head"><div><h2>Planejar compra</h2><p>Descubra quanto guardar por mês e quando poderá comprar.</p></div></div>
       <form className="buy-grid purchase-plan-form" onSubmit={savePlan}>
-        <label>Compra<input value={buyForm.item} onChange={(e) => setBuyForm({ ...buyForm, item: e.target.value })} placeholder="Ex: geladeira" /></label>
-        <label>Valor total<MoneyInput value={buyForm.total} onValue={(total) => setBuyForm({ ...buyForm, total })} /></label>
-        <label>Quanto posso guardar por mês<MoneyInput value={buyForm.monthlyLimit} onValue={(monthlyLimit) => setBuyForm({ ...buyForm, monthlyLimit })} /></label>
+        <label>Compra<input value={buyForm.item} onChange={(e) => setBuy({ item: e.target.value })} placeholder="Ex: geladeira" /></label>
+        <label>Valor total<MoneyInput value={buyForm.total} onValue={(total) => setBuy({ total })} /></label>
+        <label>Prazo (meses)<input type="number" min="1" max="120" step="1" inputMode="numeric" value={buyForm.months ?? ""} onChange={(e) => setBuy({ months: e.target.value })} placeholder="Ex: 6" /></label>
         <button disabled={loading}>{loading ? "Salvando..." : "Adicionar ao planejamento"}</button>
       </form>
-      <div className="purchase-capacity">
-        {ready && monthlyHistory.length < 2 ? (
-          <>
-            <span><small>Estimativa por compra</small><strong>{money(maximumPerPlan)}</strong></span>
-            <p role="note">Base insuficiente: com {monthlyHistory.length || 0} {monthlyHistory.length === 1 ? "mês" : "meses"} de histórico ainda não dá para separar um mínimo seguro de um máximo recomendado. Use este valor só como referência; com pelo menos 2 meses de lançamentos mostramos os dois limites.</p>
-          </>
-        ) : (
-          <>
-            <span><small>Mínimo seguro por compra</small><strong>{ready ? money(minimumPerPlan) : "Aguardando dados"}</strong></span>
-            <span><small>Máximo recomendado</small><strong>{ready ? money(maximumPerPlan) : "Aguardando dados"}</strong></span>
-            <p>Baseado em {monthlyHistory.length || 0} {monthlyHistory.length === 1 ? "mês" : "meses"} do seu histórico. Com mais objetivos, o valor disponível é dividido entre todos.</p>
-          </>
-        )}
-      </div>
+      {previewMonthly > 0 && <p className="plan-preview" role="note">Valor por mês: <strong>{money(previewMonthly)}</strong> · Previsão: <strong>{forecast(Math.floor(Number(buyForm.months)))}</strong></p>}
       {plans.length > 0 ? <div className="purchase-plan-list">{plans.map((plan) => {
-        const fairShare = Math.max(0, maximumPerPlan);
-        const monthly = Math.min(Number(plan.monthlyLimit || 0), fairShare || Number(plan.monthlyLimit || 0));
+        const monthly = Number(plan.monthlyLimit || 0);
         const months = monthly > 0 ? Math.ceil(Number(plan.total || 0) / monthly) : null;
-        const target = months ? new Date(new Date().getFullYear(), new Date().getMonth() + months, 1).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(" de ", "/") : "Sem previsão";
         const owner = String(plan.createdBy || "") === String(currentUserId || "");
         return <article className="purchase-plan-card" key={plan._id}>
           <span className="purchase-plan-icon"><ShoppingCart size={20} aria-hidden="true" /></span>
-          <div className="purchase-plan-copy"><strong>{plan.item}</strong><small>{activeMode === "couple" ? `${String(plan.responsibleName || "Responsável").split(/\s+/)[0]} · ` : ""}Meta de {money(plan.total)}</small><div className="purchase-plan-progress"><i style={{ width: `${Math.min(100, (monthly / Number(plan.total || 1)) * 100)}%` }} /></div></div>
-          <div className="purchase-plan-result"><strong>{months ? `${months} ${months === 1 ? "mês" : "meses"}` : "—"}</strong><small>{money(monthly)}/mês · previsão {target}</small></div>
+          <div className="purchase-plan-copy"><strong>{plan.item}</strong><small>{activeMode === "couple" ? `${String(plan.responsibleName || "Responsável").split(/\s+/)[0]} · ` : ""}{money(plan.total)}{months ? ` • em ${months} ${months === 1 ? "mês" : "meses"}` : ""}</small></div>
+          <div className="purchase-plan-result"><span className="plan-chip">{money(monthly)} <small>por mês</small></span><small>{months ? `Previsão: ${forecast(months)}` : "Sem previsão"}</small></div>
           {owner && <SegurarBotao className="purchase-plan-delete" disabled={loading} onConfirm={() => deletePlan(plan)} aria-label={`Excluir planejamento ${plan.item} (segure para confirmar)`}><Trash2 size={17} /></SegurarBotao>}
         </article>;
       })}</div> : <div className="decision-box ok">Adicione a primeira compra para ver o prazo estimado.</div>}

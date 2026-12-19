@@ -2,7 +2,7 @@ import { MfaCredential } from "./mfa.js";
 import mongoose from "mongoose";
 
 export async function deleteUserData(models, userId) {
-  const { User, Space, Member, Account, Transaction, PurchasePlan, Invite, DebtPlan, AuditLog, BackupSnapshot, MerchantCategoryMap, Subscription, CouponUsage, SupportTicket, AdminNote, AdminAudit, Session, AssistantLog, AssistantUsage } = models;
+  const { User, Space, Member, Account, Transaction, PurchasePlan, CategoryLimit, Invite, DebtPlan, AuditLog, BackupSnapshot, MerchantCategoryMap, Subscription, CouponUsage, SupportTicket, AdminNote, AdminAudit, Session, AssistantLog, AssistantUsage } = models;
   await mongoose.connection.transaction(async session => {
     const memberships = await Member.find({ userId }).session(session).lean();
     const owned = await Space.find({ ownerId: userId }).session(session).lean();
@@ -12,7 +12,7 @@ export async function deleteUserData(models, userId) {
       if (!space) continue;
       const remaining = await Member.find({ spaceId: id, userId: { $ne: userId } }).session(session).lean();
       if (space.type === "individual" || !remaining.length) {
-        for (const Model of [Transaction, PurchasePlan, Account, Invite, Member, DebtPlan, AuditLog, BackupSnapshot]) await Model.deleteMany({ spaceId: id }, { session });
+        for (const Model of [Transaction, PurchasePlan, CategoryLimit, Account, Invite, Member, DebtPlan, AuditLog, BackupSnapshot].filter(Boolean)) await Model.deleteMany({ spaceId: id }, { session });
         await Space.deleteOne({ _id: id }, { session });
       } else {
         await Member.deleteMany({ spaceId: id, userId }, { session });

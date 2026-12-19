@@ -216,6 +216,7 @@ const transactionSchema = new mongoose.Schema(
     installmentNumber: { type: Number, min: 1, max: 120 },
     installmentCount: { type: Number, min: 1, max: 120 },
     totalAmount: { type: Number, min: 0.01, max: 1000000000000 },
+    goalTarget: { type: Number, min: 0.01, max: 1000000000000 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     responsibleName: { type: String, default: "Individual", maxlength: 80 },
     requestId: { type: String, maxlength: 80 },
@@ -339,6 +340,18 @@ const transferRequestSchema = new mongoose.Schema(
 );
 const TransferRequest = mongoose.model("TransferRequest", transferRequestSchema);
 const PurchasePlan = mongoose.model("PurchasePlan", purchasePlanSchema);
+// Limite mensal de gasto por categoria (Planejamento). Um limite por categoria em cada espaço.
+const categoryLimitSchema = new mongoose.Schema(
+  {
+    spaceId: { type: mongoose.Schema.Types.ObjectId, ref: "Space", required: true },
+    category: { type: String, required: true, trim: true, maxlength: 50 },
+    limit: { type: Number, required: true, min: 0.01, max: 1000000000000 },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  },
+  { timestamps: true }
+);
+categoryLimitSchema.index({ spaceId: 1, category: 1 }, { unique: true });
+const CategoryLimit = mongoose.model("CategoryLimit", categoryLimitSchema);
 const Invite = mongoose.model("Invite", inviteSchema);
 const AuditLog = mongoose.model("AuditLog", auditLogSchema);
 const BackupSnapshot = mongoose.model("BackupSnapshot", backupSnapshotSchema);
@@ -712,6 +725,7 @@ function transactionInput(body, accountId, user) {
     reminderDays: reminderDaysList(body?.reminderDays),
     createdBy: user._id,
     responsibleName: optionalText(body?.responsibleName, user.name, 80),
+    ...(body?.type === "meta" && body?.goalTarget !== undefined && body?.goalTarget !== null && body?.goalTarget !== "" ? { goalTarget: moneyValue(body.goalTarget, { label: "Valor da meta", min: 0.01 }) } : {}),
   };
 }
 
@@ -1097,7 +1111,7 @@ app.patch("/api/me/password", auth, async (req, res) => {
   }
 });
 
-const deleteAccount = userId => deleteUserData({User,Space,Member,Account,Transaction,PurchasePlan,Invite,DebtPlan,AuditLog,BackupSnapshot,MerchantCategoryMap,Subscription,CouponUsage,SupportTicket,AdminNote,AdminAudit,Session,AssistantLog,AssistantUsage},userId);
+const deleteAccount = userId => deleteUserData({User,Space,Member,Account,Transaction,PurchasePlan,CategoryLimit,Invite,DebtPlan,AuditLog,BackupSnapshot,MerchantCategoryMap,Subscription,CouponUsage,SupportTicket,AdminNote,AdminAudit,Session,AssistantLog,AssistantUsage},userId);
 app.delete("/api/me", auth, async (req,res) => {
   if(ADMIN_EMAILS.has(String(req.user.email).toLowerCase()))return res.status(403).json({message:"O administrador principal não pode excluir a própria conta."});
   await deleteAccount(req.user._id);
@@ -1138,7 +1152,7 @@ const featureAvailable = key => async (req,res,next) => {
   if(flag && (!flag.active || flag.audience === "ADMINS" && req.user.role === "USER" || flag.audience === "PREMIUM" && req.user.planCode !== "PREMIUM" || flag.audience === "TEST_GROUP" && req.user.trialStatus !== "ACTIVE"))return res.status(403).json({message:"Este recurso está desativado ou indisponível para sua conta."});
   next();
 };
-app.use("/api/spaces/:spaceId/purchase-plans",auth,featureAvailable("planejamento"));
+app.use(["/api/spaces/:spaceId/purchase-plans","/api/spaces/:spaceId/category-limits"],auth,featureAvailable("planejamento"));
 app.use(["/api/spaces/:spaceId/debt-plan","/api/spaces/:spaceId/debts"],auth,featureAvailable("planejamento"));
 app.post("/api/spaces/couple", auth, featureAvailable("modo_casal"), async (req, res) => {
   try {
@@ -1239,6 +1253,7 @@ app.delete("/api/spaces/:spaceId/members/me", auth, asyncHandler(async (req, res
       Transaction.deleteMany({ spaceId: space._id }),
       Account.deleteMany({ spaceId: space._id }),
       PurchasePlan.deleteMany({ spaceId: space._id }),
+      CategoryLimit.deleteMany({ spaceId: space._id }),
       Space.deleteOne({ _id: space._id }),
     ]);
   }
@@ -1445,6 +1460,33 @@ app.delete("/api/spaces/:spaceId/purchase-plans/:planId", auth, asyncHandler(asy
   if (!plan) return res.status(404).json({ message: "Planejamento não encontrado." });
   if (String(plan.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou este planejamento pode excluí-lo." });
   await plan.deleteOne();
+  res.json({ ok: true });
+}));
+
+app.get("/api/spaces/:spaceId/category-limits", auth, asyncHandler(async (req, res) => {
+  if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+  const viewIds = await spaceViewIds(req.params.spaceId);
+  res.json({ limits: await CategoryLimit.find({ spaceId: { $in: viewIds } }).sort({ category: 1 }) });
+}));
+
+// Define (ou troca) o limite mensal de uma categoria. Um limite por categoria em cada espaço.
+app.put("/api/spaces/:spaceId/category-limits", auth, asyncHandler(async (req, res) => {
+  if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+  const category = requiredText(req.body?.category, "Categoria", 50);
+  const limit = moneyValue(req.body?.limit, { label: "Limite", min: 0.01 });
+  const writeSpaceId = await userWriteSpaceId(req.params.spaceId, req.user._id);
+  const item = await CategoryLimit.findOneAndUpdate(
+    { spaceId: writeSpaceId, category },
+    { $set: { limit }, $setOnInsert: { createdBy: req.user._id } },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+  );
+  res.json({ limit: item });
+}));
+
+app.delete("/api/spaces/:spaceId/category-limits/:category", auth, asyncHandler(async (req, res) => {
+  if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+  const viewIds = await spaceViewIds(req.params.spaceId);
+  await CategoryLimit.deleteMany({ spaceId: { $in: viewIds }, category: String(req.params.category || "").slice(0, 50) });
   res.json({ ok: true });
 }));
 
@@ -1782,6 +1824,7 @@ app.put("/api/spaces/:spaceId/transactions/:transactionId", auth, async (req, re
     const obsoleteFields = recurrence === "monthly"
       ? { installmentNumber: 1, installmentCount: 1, totalAmount: 1, reminderDate: 1 }
       : grouped ? { reminderDate: 1 } : { seriesId: 1, reminderDate: 1 };
+    if (first.goalTarget === undefined) obsoleteFields.goalTarget = 1;
     const transaction = await Transaction.findByIdAndUpdate(existing._id, { $set: first, $unset: obsoleteFields }, { new: true, runValidators: true });
     if (documents.length) await Transaction.insertMany(documents);
     await recordAudit({ spaceId: existing.spaceId, user: req.user, action: "update", entityType: "transaction", entityId: transaction._id, summary: `Lançamento atualizado: ${transaction.description}`, before: previous, after: [transaction, ...documents] });
@@ -1847,6 +1890,7 @@ app.delete("/api/spaces/:spaceId/reset", auth, asyncHandler(async (req, res) => 
   const snapshot = await createSpaceSnapshot(req.params.spaceId, req.user, "before_reset");
   await Transaction.deleteMany({ spaceId: req.params.spaceId });
   await PurchasePlan.deleteMany({ spaceId: req.params.spaceId });
+  await CategoryLimit.deleteMany({ spaceId: req.params.spaceId });
   await Account.deleteMany({ spaceId: req.params.spaceId });
   if (space?.type === "couple") {
     await Account.create({ spaceId: req.params.spaceId, name: "Conta conjunta", ownerName: "Casal", balance: 0 });

@@ -86,3 +86,6 @@ html body #root .tour-card .tour-pular { color: #5B6385 !important; }
 html body #root img.ff-mark, html body img.ff-mark { background: transparent !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
 html body .first-account-card .ff-logo-texto strong { color: #0F1B4D !important; } html body .first-account-card .ff-logo-texto strong b { color: #C9A24A !important; } html body .first-account-card .ff-logo-texto small { color: #5B6385 !important; }
 html body .first-account-card h2 { color: #0F1B4D !important; } html body .first-account-card p.first-account-sub { color: #5B6385 !important; }
+
+/* O aviso "Acesso realizado com sucesso" não pode tampar o título: durante o tour ele fica escondido. */
+html body:has(.tour-overlay) #root .floating-message { display: none !important; }

@@ -274,12 +274,15 @@ test("cartão do Início: rótulo Saldo total, Receitas/Despesas, e o nome Saldo
 test("tour do primeiro acesso: 4 telas, Voltar/Próximo/Começar, não repete em outro aparelho e reabre nas Configurações",async({page,browser},info)=>{
  const project=info.project.name;
  const tag=project==="mobile"?"celular":"pc";
- let esperou=false;const print=async nome=>{if(process.env.PRINTS_DIR){await page.evaluate(()=>document.querySelectorAll(".floating-message").forEach(n=>n.remove()));await page.waitForTimeout(600);esperou=true;await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-${nome}.png`});}};
+ let esperou=false;const print=async nome=>{if(process.env.PRINTS_DIR){await page.waitForTimeout(esperou?600:1500);esperou=true;await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-${nome}.png`});}};
  await login(page,email(project,"tour"),"/");
  const tour=page.getByRole("dialog",{name:"Tour do FinanFlow"});
  await expect(tour).toBeVisible();
  await expect(tour.getByText("Suas finanças em fluxo")).toBeVisible();
  await expect(tour.getByRole("heading",{name:"Bem-vindo ao FinanFlow"})).toBeVisible();
+ await expect(page.locator(".floating-message")).toBeHidden();
+ const topo=await tour.getByRole("heading",{name:"Bem-vindo ao FinanFlow"}).boundingBox();
+ expect(topo.y).toBeGreaterThanOrEqual(0);
  await expect(tour.getByText("Suas finanças organizadas, sem complicação.")).toBeVisible();
  await expect(tour.getByRole("progressbar")).toHaveAttribute("aria-valuenow","1");
  await expect(tour.getByRole("button",{name:"Voltar"})).toHaveCount(0);
@@ -290,6 +293,7 @@ test("tour do primeiro acesso: 4 telas, Voltar/Próximo/Começar, não repete em
  await expect(tour.getByRole("heading",{name:"Suas contas num lugar só"})).toBeVisible();
  await expect(tour.getByText("Escolha o banco e a conta nasce pronta. Arraste pra mudar a ordem.")).toBeVisible();
  await expect(tour.getByText("Suas finanças em fluxo")).toHaveCount(0);
+ for(const marca of await tour.locator(".tour-bank").all()){const caixa=await marca.boundingBox();expect(Math.abs(caixa.width-caixa.height)).toBeLessThan(1);expect(caixa.width).toBeGreaterThan(40);await expect(marca.locator("img")).toHaveJSProperty("complete",true);}
  expect(await tour.getByRole("button",{name:"Pular"}).boundingBox()).toEqual(posPular);
  await print("tour-2-contas");
  await tour.getByRole("button",{name:"Próximo"}).click();

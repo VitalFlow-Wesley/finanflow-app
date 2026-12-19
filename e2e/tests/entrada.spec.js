@@ -58,7 +58,7 @@ test("cadastro no mesmo visual, troca deslizando entre entrar e criar conta", as
   await expect(page.getByRole("button", { name: /Continuar com Google/ })).toBeVisible();
 });
 
-test("entrada e cadastro cabem numa tela só, sem rolagem, em celulares e no PC", async ({ page }) => {
+for (const fonte of ["padrão", "larga"]) test(`entrada e cadastro cabem numa tela só, sem rolagem, em celulares e no PC (fonte ${fonte})`, async ({ page }) => {
   await page.route("**/api/auth/providers", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ google: true }) }));
   await page.addInitScript(() => { localStorage.setItem("finanflow_last_method", "google"); });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -67,6 +67,8 @@ test("entrada e cadastro cabem numa tela só, sem rolagem, em celulares e no PC"
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await expect(page.getByRole("button", { name: /Continuar com Google/ })).toBeVisible();
+    // fonte larga: simula aparelhos sem a fonte do app (texto mais largo)
+    if (fonte === "larga") await page.addStyleTag({ content: "html body #root .ent-shell, html body #root .ent-shell * { font-family: 'DejaVu Sans', Verdana, sans-serif !important; }" });
     const cabe = async () => page.evaluate(() => ({ alto: document.documentElement.scrollHeight - window.innerHeight, largo: document.documentElement.scrollWidth - window.innerWidth }));
     const a = await cabe();
     expect(a.alto, `entrar ${width}x${height} rolagem vertical`).toBeLessThanOrEqual(0);

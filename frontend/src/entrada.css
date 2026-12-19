@@ -44,8 +44,8 @@ html body #root .ent-shell .ent-field input:not(#_)::placeholder { color: #B4BDE
 html body #root .ent-shell .ent-field input:not(#_):-webkit-autofill { -webkit-text-fill-color: #F6EAD6; box-shadow: 0 0 0 40px #0F1B4D inset !important; caret-color: #F6EAD6; }
 html body #root .ent-shell button.ent-eye:not(#_) { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; margin-right: -8px; padding: 0; border: 0; border-radius: 50%; background: transparent !important; color: #C8D0F0 !important; box-shadow: none !important; }
 
-.ent-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; white-space: nowrap; }
-html body #root .ent-shell .remember-me { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; margin: 0; font-size: clamp(12px, calc(var(--u) * 1.75), 15px) !important; font-weight: 500; color: #F6EAD6; cursor: pointer; }
+.ent-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; white-space: nowrap; }
+html body #root .ent-shell .remember-me { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; margin: 0; font-size: clamp(11px, min(calc(var(--u) * 1.75), 3.3vw), 15px) !important; font-weight: 500; color: #F6EAD6; cursor: pointer; }
 html body #root .ent-shell .remember-me span { color: #F6EAD6; font-size: inherit !important; white-space: nowrap; }
 html body #root .ent-shell button.ent-link:not(#_) { display: inline; width: auto; min-height: 0 !important; height: auto; padding: 0; border: 0; background: none !important; color: #E8C873 !important; font: inherit; font-size: 1.05rem !important; font-weight: 600; box-shadow: none !important; text-transform: none; letter-spacing: 0; cursor: pointer; }
 
@@ -61,7 +61,7 @@ html body #root .ent-shell button.ent-google-btn:not(#_) span { color: #0F1B4D; 
 html body #root .ent-shell button.ent-google-btn:not(#_):disabled { opacity: .75; }
 .ent-last { position: absolute; right: 12px; top: -10px; padding: 2px 11px; border-radius: 999px; background: linear-gradient(180deg, #F1D68C, #C9A24A); color: #0F1B4D; font-size: clamp(11px, calc(var(--u) * 1.7), 13.5px); font-style: normal; font-weight: 700; box-shadow: 0 4px 14px rgba(232, 200, 115, .4); }
 .ent-switch { margin: 2px 0 0; text-align: center; font-size: clamp(14px, calc(var(--u) * 2.2), 18px); color: #F6EAD6; }
-html body #root .ent-shell .ent-row button.ent-link:not(#_) { font-size: clamp(12px, calc(var(--u) * 1.75), 15px) !important; white-space: nowrap; flex: 0 0 auto; }
+html body #root .ent-shell .ent-row button.ent-link:not(#_) { font-size: clamp(11px, min(calc(var(--u) * 1.75), 3.3vw), 15px) !important; white-space: nowrap; flex: 0 0 auto; }
 html body #root .ent-shell .ent-switch button.ent-link:not(#_) { font-size: clamp(14px, calc(var(--u) * 2.2), 18px) !important; }
 .ent-msg { width: 100%; margin-top: 8px; padding: 8px 12px; border: 1px solid #C9A24A; border-radius: 14px; background: rgba(201, 162, 74, .12); color: #F6EAD6; font-size: .9rem; line-height: 1.35; }
 .ent-legal { margin: calc(var(--u) * 1.6) 0 0; text-align: center; color: #C8CFEA; font-size: clamp(11.5px, calc(var(--u) * 1.8), 15px); line-height: 1.4; }

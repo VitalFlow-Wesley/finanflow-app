@@ -18,7 +18,6 @@ async function entrar(page, context, info, tipo = "finance") {
 
 test("chave 'Lembrar de mim' estica ao tocar e fica verde ligada", async ({ page }, info) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Continuar com e-mail" }).click();
   const chave = page.getByRole("checkbox", { name: /Lembrar de mim/ });
   await expect(chave).toBeChecked();
   await page.waitForTimeout(1500);

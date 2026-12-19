@@ -10,7 +10,6 @@ async function confirmaSenha(page){
 }
 async function login(page,address,path="/admin"){
  await page.goto(path);
- await page.getByRole("button",{name:"Continuar com e-mail"}).click();
  await page.getByRole("textbox",{name:"E-mail",exact:true}).fill(address);
  await page.getByLabel("Senha",{exact:true}).fill(password);
  const readyRequests=[];
@@ -152,7 +151,7 @@ test("Entrar com Google mostra estado de carregamento até a configuração cheg
 test("tela de login limpa: sem textos extras e sem '(Motivo: ...)'",async({page})=>{
  await page.goto("/");
  await expect(page.getByRole("button",{name:/Continuar com Google/})).toBeVisible();
- await expect(page.getByRole("button",{name:/Continuar com e-mail/})).toBeVisible();
+ await expect(page.getByRole("textbox",{name:"E-mail",exact:true})).toBeVisible();
  await expect(page.getByText(/Com o Google, o FinanFlow recebe/)).toHaveCount(0);
  await expect(page.getByText(/Não vale para contas administrativas/)).toHaveCount(0);
  await expect(page.getByText(/Motivo:/)).toHaveCount(0);
@@ -165,22 +164,24 @@ test("tela de entrada: benefícios, botões, formulário de e-mail e cadastro na
  await page.goto("/");
  for(const text of ["Fale o gasto, ele entra sozinho","Contas do casal no mesmo lugar","Veja pra onde seu dinheiro vai"])await expect(page.getByText(text,{exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:/Continuar com Google/})).toContainText("Último usado");
- await expect(page.getByRole("button",{name:/Continuar com e-mail/})).not.toContainText("Último usado");
- await expect(page.getByRole("textbox")).toHaveCount(0);
- await expect(page.getByRole("button",{name:/^Entrar$|^Criar conta$/}).first()).toBeVisible();
- await expect(page.getByRole("link",{name:"Termos de Uso"})).toHaveAttribute("href","/termos");
- await expect(page.getByRole("link",{name:"Política de Privacidade"})).toHaveAttribute("href","/privacidade");
- await page.getByRole("button",{name:/Continuar com e-mail/}).click();
  await expect(page.getByRole("textbox",{name:"E-mail",exact:true})).toBeVisible();
  await expect(page.getByLabel("Senha",{exact:true})).toBeVisible();
+ await expect(page.getByRole("checkbox",{name:/Lembrar de mim/})).toBeChecked();
  await expect(page.getByRole("button",{name:"Esqueci minha senha"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Voltar"}).click();
+ await expect(page.getByText("ou continue com")).toBeVisible();
+ await expect(page.getByText(/Bem-vindo/)).toHaveCount(0);
+ await expect(page.getByRole("link",{name:"Termos de Uso"})).toHaveAttribute("href","/termos");
+ await expect(page.getByRole("link",{name:"Política de Privacidade"})).toHaveAttribute("href","/privacidade");
  await page.getByRole("button",{name:"Criar conta",exact:true}).click();
+ await expect(page.getByLabel("Senha",{exact:true})).toHaveCount(1);
  for(const name of ["Nome","E-mail"])await expect(page.getByRole("textbox",{name,exact:true})).toBeVisible();
  await expect(page.getByLabel("Senha",{exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Criar conta e entrar",exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Entrar",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Criar conta e entrar",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Continuar com Google"})).toBeVisible();
 });
 
 test("Continuar com Google usa o fluxo que cria a conta na primeira vez e só entra nas seguintes",async({page})=>{
@@ -195,6 +196,7 @@ test("Continuar com Google usa o fluxo que cria a conta na primeira vez e só en
 test("cadastro por e-mail abre sem caixa de aceite: o texto 'Ao continuar' vale como aceite e o formulário envia o aceite",async({page})=>{
  await page.goto("/");
  await page.getByRole("button",{name:"Criar conta",exact:true}).click();
+ await expect(page.getByLabel("Senha",{exact:true})).toHaveCount(1);
  await expect(page.getByRole("checkbox")).toHaveCount(0);
  const envio=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/auth/register"&&request.method()==="POST");
  await page.getByRole("textbox",{name:"Nome",exact:true}).fill("Pessoa Teste");
@@ -210,7 +212,6 @@ test("reabrir o app logado: carregamento neutro enquanto a sessão é conferida,
  await page.reload();
  await expect(page.getByRole("status").filter({hasText:"Carregando"})).toBeAttached();
  await expect(page.getByRole("button",{name:"Continuar com Google"})).toHaveCount(0);
- await expect(page.getByRole("button",{name:"Continuar com e-mail"})).toHaveCount(0);
  liberar();
  await expect(page.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible({timeout:20000});
  await expect(page.getByRole("button",{name:"Continuar com Google"})).toHaveCount(0);

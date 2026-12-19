@@ -10,7 +10,7 @@ test("Sessão persistente: o app abre já logado depois de fechar e abrir de nov
  const reopen=async state=>{const context=await browser.newContext({...info.project.use,storageState:state});const page=await context.newPage();await page.goto("/");return {context,page};};
  // 1) Entra com e-mail e senha (o "Lembrar de mim" já vem marcado) e fecha tudo.
  const first=await browser.newContext({...info.project.use});const page=await first.newPage();
- await page.goto("/");await page.getByRole("button",{name:"Continuar com e-mail"}).click();
+ await page.goto("/");
  await expect(page.getByRole("checkbox",{name:/Lembrar de mim/})).toBeChecked();
  await page.getByRole("textbox",{name:"E-mail",exact:true}).fill(`${info.project.name}.user@example.test`);
  await page.getByLabel("Senha",{exact:true}).fill(password);
@@ -22,24 +22,24 @@ test("Sessão persistente: o app abre já logado depois de fechar e abrir de nov
  expect(cookie.expires-Date.now()/1000).toBeGreaterThan(29*86400);
  // 2) Abre de novo: já entra logado, sem pedir login.
  const second=await reopen(saved);
- await expect(logado(second.page)).toBeVisible();await expect(second.page.getByRole("button",{name:"Continuar com e-mail"})).toHaveCount(0);
+ await expect(logado(second.page)).toBeVisible();await expect(second.page.getByRole("button",{name:"Entrar",exact:true})).toHaveCount(0);
  await second.page.waitForTimeout(3500);await shot(second.page,`${tag}-2-reaberto-ja-logado`);
  // 3) Sair de verdade: a sessão cai no servidor e o próximo acesso pede login.
  await logado(second.page).click();
  await second.page.getByRole("button",{name:/Sair da conta/}).or(second.page.getByRole("menuitem",{name:"Sair da conta",exact:true})).click();
- await expect(second.page.getByRole("button",{name:"Continuar com e-mail"})).toBeVisible();
+ await expect(second.page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
  const afterLogout=await second.context.storageState();await second.context.close();
  const third=await reopen(afterLogout);
- await expect(third.page.getByRole("button",{name:"Continuar com e-mail"})).toBeVisible();await expect(logado(third.page)).toHaveCount(0);
+ await expect(third.page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();await expect(logado(third.page)).toHaveCount(0);
  await third.page.waitForTimeout(3000);await shot(third.page,`${tag}-3-depois-de-sair-pede-login`);await third.context.close();
  // O cookie antigo foi revogado no servidor: copiá-lo de volta não entra.
  const stolen=await reopen(saved);
- await expect(stolen.page.getByRole("button",{name:"Continuar com e-mail"})).toBeVisible();await stolen.context.close();
+ await expect(stolen.page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();await stolen.context.close();
 });
 
 test("Administração pede a senha na hora, sem derrubar a sessão do app",async({page},info)=>{
  const tag=info.project.name==="mobile"?"celular":"pc";
- await page.goto("/");await page.getByRole("button",{name:"Continuar com e-mail"}).click();
+ await page.goto("/");
  await page.getByRole("textbox",{name:"E-mail",exact:true}).fill(`${info.project.name}.owner@example.test`);
  await page.getByLabel("Senha",{exact:true}).fill(password);
  await page.getByRole("button",{name:"Entrar",exact:true}).click();
@@ -69,7 +69,7 @@ test("Configurações: conta sem senha vê 'Criar senha' (sem senha atual); com 
  let hasPassword=false,sent=null;
  await page.route("**/api/me/password-status",route=>route.fulfill({json:{hasPassword}}));
  await page.route("**/api/me/password",route=>{if(route.request().method()!=="PATCH")return route.continue();sent=route.request().postDataJSON();return route.fulfill({json:{ok:true,message:"Senha criada. Entre novamente."}});});
- await page.goto("/");await page.getByRole("button",{name:"Continuar com e-mail"}).click();
+ await page.goto("/");
  await page.getByRole("textbox",{name:"E-mail",exact:true}).fill(`${info.project.name}.user@example.test`);
  await page.getByLabel("Senha",{exact:true}).fill(password);
  await page.getByRole("button",{name:"Entrar",exact:true}).click();
@@ -91,7 +91,7 @@ test("Administração, conta do Google: pede para confirmar pelo Google e não m
  let started=false;
  await page.route("**/api/auth/admin-reauth",route=>route.request().method()==="GET"?route.fulfill({json:{verified:false,hasPassword:false,hasGoogle:true}}):route.continue());
  await page.route("**/api/auth/admin-reauth/google",route=>{started=true;return route.fulfill({json:{url:"http://127.0.0.1:5392/?confirmado-no-google"}});});
- await page.goto("/");await page.getByRole("button",{name:"Continuar com e-mail"}).click();
+ await page.goto("/");
  await page.getByRole("textbox",{name:"E-mail",exact:true}).fill(`${info.project.name}.owner@example.test`);
  await page.getByLabel("Senha",{exact:true}).fill(password);
  await page.getByRole("button",{name:"Entrar",exact:true}).click();
@@ -107,7 +107,7 @@ test("Administração, conta do Google: pede para confirmar pelo Google e não m
 
 test("Lembrar de mim: interruptor cinza desligado e verde ligado (nasce verde)",async({page},info)=>{
  const tag=info.project.name==="mobile"?"celular":"pc";
- await page.goto("/");await page.getByRole("button",{name:"Continuar com e-mail"}).click();
+ await page.goto("/");
  const box=page.getByRole("checkbox",{name:/Lembrar de mim/});
  const cor=()=>box.evaluate(el=>getComputedStyle(el).backgroundColor);
  await expect(box).toBeChecked();await expect.poll(cor).toBe("rgb(31, 168, 90)");

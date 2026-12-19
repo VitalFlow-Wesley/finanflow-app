@@ -37,7 +37,7 @@ html body #root .report-kpi.negative strong, html body #root .report-kpi.negativ
 html body #root .hero-quick .round-action .round-icon { background: #151C45 !important; border: 2px solid #DBB673 !important; color: #F2D9A3 !important; box-shadow: none !important; }
 html body #root .hero-quick .round-action.primary .round-icon { background: #DBB673 !important; color: #0F1535 !important; border-color: #DBB673 !important; }
 html body #root .hero-quick .round-action .round-label { color: #F6EAD6 !important; }
-html body #root button.login-primary, html body #root .form button[type="submit"], html body #root .transaction-form-panel button[type="submit"], html body #root .initial-balance-form button, html body #root button.text-action, html body #root .login-shell .login-sheet button.login-primary { background: #DBB673 !important; color: #0F1535 !important; border-color: #DBB673 !important; }
+html body #root .form button[type="submit"], html body #root .transaction-form-panel button[type="submit"], html body #root .initial-balance-form button, html body #root button.text-action { background: #DBB673 !important; color: #0F1535 !important; border-color: #DBB673 !important; }
 
 /* Cartões, listas, campos */
 html body #root .panel, html body #root .hero-dues, html body #root .home-hero .hero-dues, html body #root .recent-panel, html body #root .quick-start, html body #root .stat-card { background: #151C45 !important; border: 1.5px solid #A07A33 !important; box-shadow: none !important; color: #F6EAD6 !important; }
@@ -69,14 +69,6 @@ html body #root .icon-close, html body #root button.icon-close { background: #1D
   html body #root .bottom-bar .bb.bb-new > small { color: #F6EAD6 !important; }
 }
 
-/* Login */
-html body #root .login-shell, html body #root .login-hero { background: #0F1535 !important; color: #F6EAD6 !important; }
-html body #root .login-logo strong, html body #root .login-hero li, html body #root .login-hero h1, html body #root .login-hero p { color: #F6EAD6 !important; }
-html body #root .login-hero li svg { background: #DBB673 !important; color: #0F1535 !important; }
-html body #root .login-sheet, html body #root .login-shell .login-sheet { background: #151C45 !important; border-top: 1.5px solid #DBB673 !important; color: #F6EAD6 !important; }
-html body #root .login-sheet label, html body #root .login-sheet p, html body #root .login-sheet small, html body #root .login-sheet span { color: #F6EAD6 !important; }
-html body #root button.login-secondary, html body #root .login-shell .login-sheet button.login-secondary { background: transparent !important; border: 1.5px solid #DBB673 !important; color: #F6EAD6 !important; }
-html body #root .login-link, html body #root .login-sheet a, html body #root .login-shell .login-sheet .login-link, html body #root .login-shell .login-sheet button.login-link { color: #F2D9A3 !important; }
 
 /* Contas: "Saldo total" legível */
 html body #root .multi-accounts-total span, html body #root .multi-accounts-total small { color: #CBBFA4 !important; }
@@ -88,9 +80,6 @@ html body .voice-help, html body .voice-help * { background-color: transparent; 
 html body .voice-help { background: #151C45 !important; color: #F6EAD6 !important; }
 
 /* ajustes de especificidade */
-html body #root .login-shell .login-sheet button.login-primary, html body #root .login-shell .login-sheet button.login-primary span, html body #root .login-shell .login-sheet button.login-primary strong { color: #0F1535 !important; }
-html body #root .login-shell .login-sheet a, html body #root .login-shell .login-sheet .legal a, html body #root .login-shell .login-sheet p a { color: #F2D9A3 !important; }
-html body #root .login-shell .login-sheet button.login-secondary, html body #root .login-shell .login-sheet button.login-secondary span { color: #F6EAD6 !important; background: transparent !important; }
 
 /* painéis claros restantes (Lançamentos, Planejamento, Contas) */
 html body #root .recent-summary, html body #root .flow-total, html body #root .planning-empty, html body #root .data-row, html body #root .decision-box, html body #root .planning-cta, html body #root .multi-accounts-total { background: #1D2656 !important; color: #F6EAD6 !important; border-color: #A07A33 !important; }
@@ -153,14 +142,6 @@ html body #root .profile-menu-action.logout, html body #root .profile-menu-actio
 /* foto do perfil no topo da home: maior */
 @media (max-width: 720px) { html body #root .sidebar .profile-menu-trigger > .user-avatar, html body #root .profile-menu-trigger > .user-avatar { width: 54px !important; height: 54px !important; font-size: 1.1rem !important; } }
 
-/* login no computador: tudo agrupado e centralizado na tela (celular continua com a folha embaixo) */
-@media (min-width: 721px) {
-  html body #root .login-shell { justify-content: center !important; align-items: center !important; padding: 32px 24px !important; background: radial-gradient(circle at 50% 38%, #1B2457 0%, #0F1535 62%) !important; }
-  html body #root .login-shell .login-hero { flex: 0 0 auto !important; align-items: center !important; justify-content: flex-start !important; max-width: 480px !important; padding: 0 0 26px !important; background: transparent !important; }
-  html body #root .login-shell .login-logo { margin-bottom: 20px !important; }
-  html body #root .login-shell .login-hero ul { justify-items: start !important; }
-  html body #root .login-shell .login-sheet { flex: 0 0 auto !important; margin: 0 auto !important; max-width: 480px !important; padding: 28px !important; border: 1.5px solid #DBB673 !important; border-radius: 28px !important; box-shadow: 0 24px 60px rgba(4, 8, 30, .55) !important; }
-}
 
 /* Configurações: o cartão "Acesso do assistente" ocupa a linha inteira da grade (sem isso ficava numa coluna estreita e cobria o cartão de proteção) */
 html body #root .settings-premium-grid > .assistant-access { grid-column: 1 / -1 !important; }
@@ -169,11 +150,6 @@ html body #root .settings-premium-grid > .assistant-access { grid-column: 1 / -1
 html body #root .sidebar-accounts, html body #root .home-side, html body #root .desk-kpis, html body #root .transaction-table-head, html body #root .transaction-row .transaction-account { display: none !important; }
 
 /* Polimento (abertura, entrada e barra inferior): marinho e dourado, sem mudar a lógica */
-html body #root .login-shell .login-sheet button.login-primary { background: linear-gradient(180deg, #E9CE98, #DBB673) !important; box-shadow: 0 8px 22px rgba(219, 182, 115, .26), inset 0 1px 0 rgba(255, 255, 255, .4); transition: transform .15s, box-shadow .15s; }
-html body #root .login-shell .login-sheet button.login-primary:active, html body #root .login-shell .login-sheet button.login-secondary:active { transform: scale(.985); }
-html body #root .login-sheet input:not([type="checkbox"]):focus { outline: 0 !important; border-color: #F2D9A3 !important; box-shadow: 0 0 0 3px rgba(219, 182, 115, .3) !important; }
-html body #root .login-sheet .password-toggle { background: transparent !important; color: #DBB673 !important; }
-html body #root .login-sheet .password-toggle:hover { background: rgba(219, 182, 115, .14) !important; }
 .ff-splash-word { position: absolute; left: 50%; top: calc(100% + 22px); transform: translateX(-50%); color: #F6EAD6; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; animation: ff-word .5s ease .25s both; }
 @keyframes ff-word { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 /* Interruptor "Lembrar de mim": cinza desligado, verde ligado (mesmo componente em qualquer tela) */

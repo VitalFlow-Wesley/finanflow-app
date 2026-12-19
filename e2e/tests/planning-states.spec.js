@@ -29,7 +29,7 @@ test("Planejamento abre com dados reais, com e sem histórico, sem exceção", a
   const seen = watch(page);
   await open(page, context, info);
   await openPlanning(page);
-  await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
+  await expect(page.getByText("Metas e reservas").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: /dívidas/i }).first()).toBeVisible();
   expect(seen.errors).toEqual([]);
   // Receitas e despesas em vários meses pela API real; a tela precisa continuar abrindo.
@@ -43,7 +43,7 @@ test("Planejamento abre com dados reais, com e sem histórico, sem exceção", a
   }
   await page.reload();
   await openPlanning(page);
-  await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
+  await expect(page.getByText("Metas e reservas").first()).toBeVisible();
   await expect(page.getByText("Base insuficiente")).toHaveCount(0);
   expect(seen.errors).toEqual([]);
 });
@@ -58,7 +58,7 @@ test("formato inesperado do plano de dívidas mostra aviso com caminho de volta,
     await route.fulfill({ response, json: body });
   }));
   await openPlanning(page);
-  await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
+  await expect(page.getByText("Metas e reservas").first()).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "Não foi possível mostrar o plano de dívidas" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tentar novamente" }).first()).toBeVisible();
   const technical = seen.logs.filter(text => text.includes("planning_render_failed"));
@@ -68,6 +68,6 @@ test("formato inesperado do plano de dívidas mostra aviso com caminho de volta,
 test("falha da API do plano de dívidas mostra o erro e mantém o resto do Planejamento", async ({ page, context }, info) => {
   await open(page, context, info, () => context.route("**/api/spaces/*/debt-plan", route => route.fulfill({ status: 500, json: { message: "Erro interno." } })));
   await openPlanning(page);
-  await expect(page.getByRole("heading", { name: "Metas, reservas e sonhos" })).toBeVisible();
+  await expect(page.getByText("Metas e reservas").first()).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: /Erro interno/ })).toBeVisible();
 });

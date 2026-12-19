@@ -1,0 +1,186 @@
+/* Etapa 3: Planejamento e Relatórios no modelo claro marinho/dourado (mesma camada do Início, Lançamentos e Contas).
+   Só aparência. Carrega junto com as telas (lazy), fora da abertura do app. */
+:root { --pr-navy: #0F1B4D; --pr-navy2: #1B2A6B; --pr-gold: #D1A64B; --pr-line: #E6DFCC; --pr-soft: #5B6385; --pr-green: #1FA85A; --pr-red: #D93B30; --pr-cream: #FBF6E8; }
+/* o cabeçalho da tela já diz Planejamento/Relatórios: sem repetir o texto de apoio nem o título interno */
+html body #root:has(.reports-page) .main-content.main-content .hero.hero-home .hero-copy p:not(#_) { display: none !important; }
+html body #root:has(.planning-wallet) .main-content.main-content .hero.hero-home .balance-focus:not(#_) { display: none !important; }
+html body #root:has(.planning-wallet) .main-content.main-content .hero.hero-home .hero-copy p:not(#_) { color: var(--pr-soft) !important; }
+html body #root:has(.reports-page) .main-content.main-content .reports-toolbar > div:first-child:not(#_) { display: none !important; }
+html body #root:has(.reports-page) .main-content.main-content .reports-toolbar:not(#_) { justify-content: flex-start !important; }
+html body #root:has(.reports-page) .main-content.main-content .reports-actions:not(#_) { width: 100% !important; justify-content: flex-start !important; flex-wrap: wrap !important; gap: 10px !important; }
+
+/* ===== campos e botões (os dois lugares) ===== */
+html body #root:has(.hero-home) .main-content.main-content :is(.goal-form, .pc-form, .purchase-plan-form, .debt-plan-form) :is(input, select, textarea):not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1px solid #D5CDB6 !important; border-radius: 14px !important; min-height: 48px !important; box-shadow: none !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.goal-form, .pc-form, .purchase-plan-form) :is(input, select)::placeholder { color: #8A90A8 !important; opacity: 1 !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.goal-form, .pc-form, .purchase-plan-form) label:not(#_) { color: var(--pr-navy) !important; font-weight: 700 !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.goal-form, .pc-form, .purchase-plan-form) button:not(.ghost-button):not(#_) { background: var(--pr-navy) !important; color: #F2D9A3 !important; border: 1px solid var(--pr-gold) !important; border-radius: 999px !important; min-height: 48px !important; font-weight: 800 !important; box-shadow: 0 8px 18px rgba(15, 27, 77, .2) !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.goal-form, .pc-form, .purchase-plan-form) button:disabled:not(#_) { opacity: .55 !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-cancel-edit:not(#_), html body #root:has(.hero-home) .main-content.main-content .pc-plan:not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1.5px solid var(--pr-navy) !important; border-radius: 999px !important; font-weight: 700 !important; }
+
+/* ===== barra de progresso: marinho com detalhe dourado ===== */
+html body #root:has(.hero-home) .main-content.main-content :is(.goal-bar, .purchase-plan-progress):not(#_) { height: 10px !important; border-radius: 999px !important; background: #E9E5D6 !important; overflow: hidden !important; display: block !important; width: 100% !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.goal-bar, .purchase-plan-progress) > i:not(#_) { display: block !important; height: 100% !important; border-radius: 999px !important; background: linear-gradient(90deg, var(--pr-navy) 0%, var(--pr-navy2) 82%, var(--pr-gold) 100%) !important; border-right: 3px solid var(--pr-gold) !important; box-sizing: border-box !important; min-width: 6px; }
+
+/* ===== Planejamento: seletor do mês ===== */
+html body #root:has(.hero-home) .main-content.main-content .plan-month { display: flex; justify-content: flex-end; margin: 14px 0 12px; }
+html body #root:has(.hero-home) .main-content.main-content .plan-month .dashboard-select:not(#_), html body #root:has(.hero-home) .main-content.main-content .plan-month .dashboard-select > button:not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1px solid #D5CDB6 !important; border-radius: 999px !important; }
+html body #root:has(.hero-home) .main-content.main-content .plan-month * :not(#_) { color: var(--pr-navy) !important; }
+
+/* ===== Planejamento: metas e reservas ===== */
+html body #root:has(.hero-home) .main-content.main-content .planning-total:not(#_) { background: var(--pr-cream) !important; border: 1px solid var(--pr-gold) !important; border-radius: 18px !important; box-shadow: none !important; }
+html body #root:has(.hero-home) .main-content.main-content .planning-total *:not(#_) { color: var(--pr-navy) !important; opacity: 1 !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-wallet-grid:not(#_) { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; gap: 12px !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card:not(#_) { display: grid !important; grid-template-columns: 46px minmax(0, 1fr) auto !important; grid-template-areas: "icon name name" "icon bar bar" "icon saved pct" "actions actions actions" !important; align-items: center !important; gap: 6px 12px !important; padding: 14px 16px !important; background: #fff !important; border: 1px solid var(--pr-line) !important; border-radius: 20px !important; box-shadow: 0 6px 16px rgba(15, 27, 77, .07) !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-icon:not(#_) { grid-area: icon !important; align-self: start !important; display: grid !important; place-items: center !important; width: 46px !important; height: 46px !important; border-radius: 50% !important; background: var(--pr-navy) !important; border: 1px solid var(--pr-gold) !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-icon svg { color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-name:not(#_) { grid-area: name !important; display: grid !important; gap: 2px !important; min-width: 0 !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-name strong:not(#_) { color: var(--pr-navy) !important; font-size: 1.04rem !important; overflow-wrap: anywhere !important; white-space: normal !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-name small:not(#_) { color: var(--pr-soft) !important; font-size: .84rem !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-bar:not(#_) { grid-area: bar !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-saved:not(#_) { grid-area: saved !important; display: grid !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-saved small:not(#_) { color: var(--pr-soft) !important; font-size: .7rem !important; text-transform: uppercase !important; letter-spacing: .08em !important; font-weight: 700 !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-saved b:not(#_) { color: var(--pr-navy) !important; font-size: 1.1rem !important; font-weight: 800 !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-pct:not(#_) { grid-area: pct !important; color: #8A6414 !important; font-weight: 800 !important; font-size: 1.05rem !important; align-self: end !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-actions:not(#_) { grid-area: actions !important; display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-actions button:not(#_) { min-height: 40px !important; background: #fff !important; color: var(--pr-navy) !important; border: 1.5px solid var(--pr-navy) !important; border-radius: 999px !important; font-weight: 700 !important; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card .goal-actions button.danger-button:not(#_) { color: var(--pr-red) !important; border-color: var(--pr-red) !important; }
+html body #root:has(.hero-home) .main-content.main-content .planning-empty:not(#_) { background: var(--pr-cream) !important; border: 1px dashed var(--pr-gold) !important; border-radius: 18px !important; }
+html body #root:has(.hero-home) .main-content.main-content .planning-empty *:not(#_) { color: var(--pr-navy) !important; }
+html body #root:has(.hero-home) .main-content.main-content .planning-wallet .panel-head .text-action:not(#_), html body #root:has(.hero-home) .main-content.main-content .category-limits .panel-head .text-action:not(#_) { color: #8A6414 !important; font-weight: 800 !important; background: transparent !important; }
+
+/* ===== Posso comprar?: cartão marinho ===== */
+html body #root:has(.hero-home) .main-content.main-content .purchase-check:not(#_) { background: linear-gradient(135deg, #1B2A6B, #0F1B4D) !important; border: 1px solid rgba(209, 166, 75, .6) !important; box-shadow: 0 10px 24px rgba(15, 27, 77, .25) !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check :is(h2, p, label, small, span, strong, li, summary):not(#_) { color: #F6EAD6 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-head-icon:not(#_) { display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important; border-radius: 50% !important; background: rgba(242, 217, 163, .14) !important; border: 1px solid rgba(242, 217, 163, .5) !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-head-icon svg { color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .panel-head:not(#_) { display: flex !important; align-items: center !important; gap: 12px !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-form input:not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1px solid transparent !important; border-radius: 14px !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-form .pc-value input:not(#_) { font-size: 1.5rem !important; font-weight: 800 !important; min-height: 56px !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-form button:not(#_) { background: var(--pr-gold) !important; color: var(--pr-navy) !important; border: 0 !important; box-shadow: none !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-result:not(#_) { background: transparent !important; border: 0 !important; padding: 0 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-verdict:not(#_) { background: rgba(255, 255, 255, .08) !important; border: 1px solid rgba(242, 217, 163, .4) !important; border-radius: 16px !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-verdict strong:not(#_) { color: #fff !important; font-size: 1.1rem !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-answer { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-answer span { display: grid; gap: 2px; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-answer small:not(#_) { color: #D5CDB8 !important; font-size: .8rem !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-answer strong:not(#_) { color: #F2D9A3 !important; font-size: 1.25rem !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-answer strong.neg:not(#_) { color: #FFB3A8 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-more summary:not(#_) { cursor: pointer !important; font-weight: 700 !important; color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-numbers span:not(#_), html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-checks li:not(#_) { background: rgba(255, 255, 255, .07) !important; border: 1px solid rgba(242, 217, 163, .25) !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-numbers strong:not(#_) { color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-numbers strong.neg:not(#_) { color: #FFB3A8 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-plan:not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 0 !important; border-radius: 999px !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-plan *:not(#_) { color: var(--pr-navy) !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-check .pc-badge:not(#_) { color: #F2D9A3 !important; }
+
+/* ===== Planejar compra ===== */
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-form { grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) !important; }
+html body #root:has(.hero-home) .main-content.main-content .plan-preview:not(#_) { background: var(--pr-cream) !important; border: 1px solid var(--pr-line) !important; border-radius: 14px !important; padding: 10px 14px !important; margin: 0 !important; color: var(--pr-navy) !important; }
+html body #root:has(.hero-home) .main-content.main-content .plan-preview strong:not(#_) { color: var(--pr-navy) !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-card:not(#_) { background: #fff !important; border: 1px solid var(--pr-line) !important; border-radius: 20px !important; box-shadow: 0 6px 16px rgba(15, 27, 77, .06) !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-copy > strong:not(#_) { color: var(--pr-navy) !important; font-size: 1.05rem !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.purchase-plan-copy > small, .purchase-plan-result > small):not(#_) { color: var(--pr-soft) !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-result:not(#_) { display: grid !important; gap: 4px !important; justify-items: end !important; text-align: right !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-result .plan-chip:not(#_) { display: inline-flex !important; gap: 5px !important; align-items: baseline !important; background: var(--pr-cream) !important; border: 1px solid var(--pr-gold) !important; border-radius: 999px !important; padding: 4px 12px !important; color: var(--pr-navy) !important; font-weight: 800 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-result .plan-chip small:not(#_) { color: var(--pr-soft) !important; font-weight: 600 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-icon:not(#_) { background: var(--pr-navy) !important; color: #F2D9A3 !important; border: 1px solid var(--pr-gold) !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-icon svg { color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-delete:not(#_) { background: #fff !important; color: var(--pr-red) !important; border: 1.5px solid var(--pr-red) !important; border-radius: 50% !important; }
+html body #root:has(.hero-home) .main-content.main-content .purchase-plan-delete svg { color: var(--pr-red) !important; }
+html body #root:has(.hero-home) .main-content.main-content .decision-box:not(#_) { background: var(--pr-cream) !important; color: var(--pr-navy) !important; border: 1px solid var(--pr-line) !important; }
+
+/* ===== Limites por categoria ===== */
+html body #root:has(.hero-home) .main-content.main-content .limit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+html body #root:has(.hero-home) .main-content.main-content .limit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name values" "bar pct"; gap: 6px 12px; align-items: center; }
+html body #root:has(.hero-home) .main-content.main-content .limit-name:not(#_) { grid-area: name; color: var(--pr-navy) !important; font-weight: 700 !important; overflow-wrap: anywhere; }
+html body #root:has(.hero-home) .main-content.main-content .limit-values:not(#_) { grid-area: values; color: var(--pr-soft) !important; font-size: .88rem !important; text-align: right; }
+html body #root:has(.hero-home) .main-content.main-content .limit-row .goal-bar:not(#_) { grid-area: bar !important; }
+html body #root:has(.hero-home) .main-content.main-content .limit-pct:not(#_) { grid-area: pct; color: var(--pr-navy) !important; font-weight: 800 !important; min-width: 3.2ch; text-align: right; }
+html body #root:has(.hero-home) .main-content.main-content .limit-row.warn .goal-bar > i:not(#_) { background: linear-gradient(90deg, #8A6414, var(--pr-gold)) !important; }
+html body #root:has(.hero-home) .main-content.main-content .limit-row.over .goal-bar > i:not(#_) { background: var(--pr-red) !important; border-right-color: var(--pr-red) !important; }
+html body #root:has(.hero-home) .main-content.main-content .limit-row.over .limit-pct:not(#_) { color: var(--pr-red) !important; }
+html body #root:has(.hero-home) .main-content.main-content .limit-form { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--pr-line); }
+html body #root:has(.hero-home) .main-content.main-content .limit-form label:not(#_) { color: var(--pr-navy) !important; font-weight: 700 !important; }
+html body #root:has(.hero-home) .main-content.main-content .limit-form :is(input):not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1px solid #D5CDB6 !important; border-radius: 14px !important; min-height: 48px !important; }
+html body #root:has(.hero-home) .main-content.main-content .limit-form > button:not(#_) { background: var(--pr-navy) !important; color: #F2D9A3 !important; border: 1px solid var(--pr-gold) !important; border-radius: 999px !important; min-height: 48px !important; font-weight: 800 !important; }
+html body #root:has(.hero-home) .main-content.main-content .limit-saved { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+html body #root:has(.hero-home) .main-content.main-content .limit-saved li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+html body #root:has(.hero-home) .main-content.main-content .limit-saved li > span:not(#_) { flex: 1 1 140px; color: var(--pr-navy) !important; font-weight: 700 !important; }
+html body #root:has(.hero-home) .main-content.main-content .limit-saved button:not(#_) { min-height: 38px !important; background: #fff !important; color: var(--pr-navy) !important; border: 1.5px solid var(--pr-navy) !important; border-radius: 999px !important; padding-inline: 14px !important; }
+html body #root:has(.hero-home) .main-content.main-content .limit-saved button.danger-button:not(#_) { color: var(--pr-red) !important; border-color: var(--pr-red) !important; }
+html body #root:has(.hero-home) .main-content.main-content .category-limits .form-error:not(#_) { color: var(--pr-red) !important; font-weight: 700 !important; }
+
+/* ===== Resumo do mês: cartão marinho ===== */
+html body #root:has(.hero-home) .main-content.main-content .plan-summary { margin: 6px 0 14px; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary > h2:not(#_) { color: var(--pr-navy) !important; margin: 0 0 8px !important; font-size: 1.25rem !important; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-card:not(#_) { background: linear-gradient(135deg, #1B2A6B, #0F1B4D) !important; border: 1px solid rgba(209, 166, 75, .6) !important; border-radius: 22px !important; padding: 18px !important; box-shadow: 0 10px 24px rgba(15, 27, 77, .25) !important; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-cols span { display: grid; gap: 4px; min-width: 0; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-cols small:not(#_) { color: #D5CDB8 !important; font-size: .82rem !important; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-cols strong:not(#_) { color: #fff !important; font-size: 1.2rem !important; font-weight: 800 !important; overflow-wrap: anywhere !important; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-cols strong.gold:not(#_) { color: #F2D9A3 !important; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-cols strong.neg:not(#_) { color: #FFB3A8 !important; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .16); overflow: hidden; margin: 14px 0 10px; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #8A6414, #E8C873); border-radius: 999px; min-width: 4px; }
+html body #root:has(.hero-home) .main-content.main-content .plan-summary-card > p:not(#_) { margin: 0 !important; color: #F6EAD6 !important; font-size: .92rem !important; }
+
+/* ===== Relatórios ===== */
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action:not(#_) { background: var(--pr-navy) !important; color: #F2D9A3 !important; border: 1px solid var(--pr-gold) !important; border-radius: 999px !important; min-height: 44px !important; font-weight: 800 !important; box-shadow: none !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action.secondary:not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1.5px solid var(--pr-navy) !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action :is(svg, span):not(#_) { color: inherit !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions :is(.dashboard-select, .dashboard-select > button):not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1px solid #D5CDB6 !important; border-radius: 999px !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select * :not(#_) { color: var(--pr-navy) !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-period:not(#_) { background: var(--pr-cream) !important; border: 1px solid var(--pr-line) !important; border-radius: 14px !important; box-shadow: none !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-period *:not(#_) { color: var(--pr-navy) !important; opacity: 1 !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-funds-note:not(#_) { background: #fff !important; border: 1px solid var(--pr-line) !important; border-radius: 14px !important; padding: 12px 14px !important; font-size: .92rem !important; color: var(--pr-navy) !important; }
+/* cartões de resumo: só o aro colorido; números na cor normal */
+html body #root:has(.hero-home) .main-content.main-content .report-summary-grid:not(#_) { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 14px !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-kpi:not(#_) { background: #fff !important; border: 2.5px solid var(--pr-line) !important; border-radius: 20px !important; box-shadow: 0 6px 16px rgba(15, 27, 77, .06) !important; padding: 16px !important; min-width: 0 !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-kpi::before, html body #root:has(.hero-home) .main-content.main-content .report-kpi::after { display: none !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-kpi.income:not(#_), html body #root:has(.hero-home) .main-content.main-content .report-kpi.balance:not(.negative):not(#_) { border-color: var(--pr-green) !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.report-kpi.expense, .report-kpi.debt, .report-kpi.balance.negative):not(#_) { border-color: var(--pr-red) !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-kpi strong:not(#_), html body #root:has(.hero-home) .main-content.main-content .report-kpi.negative strong:not(#_) { color: var(--pr-navy) !important; font-size: 1.35rem !important; overflow-wrap: anywhere !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-kpi span:not(#_) { color: var(--pr-soft) !important; font-weight: 700 !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-kpi small:not(#_) { color: var(--pr-soft) !important; }
+/* gráfico de evolução (verde acima de zero, vermelho abaixo) */
+html body #root:has(.hero-home) .main-content.main-content .report-primary-charts:not(#_) { display: grid !important; grid-template-columns: 1fr !important; gap: 14px !important; }
+@media screen { html body #root:has(.hero-home) .main-content.main-content .report-line-card:not(#_) { display: block !important; } }
+.report-line-chart { width: 100%; height: clamp(190px, 26vw, 250px); display: block; }
+.report-line-chart .report-chart-grid { stroke: #E6DFCC; stroke-width: 1; fill: none; }
+.report-line-chart .report-chart-zero { stroke: #9AA0B8; stroke-width: 1; stroke-dasharray: 3 3; }
+.report-line-chart .report-chart-label { fill: #5B6385; font-size: 8px; font-weight: 700; }
+.report-line-chart .report-chart-month { fill: #0F1B4D; font-size: 9px; font-weight: 700; }
+.report-line-chart .report-chart-trace { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.report-line-chart .report-chart-up .report-chart-trace { stroke: #1FA85A; }
+.report-line-chart .report-chart-up circle { fill: #1FA85A; stroke: #fff; stroke-width: 1.5; }
+.report-line-chart .report-chart-down .report-chart-trace { stroke: #D93B30; }
+.report-line-chart .report-chart-down circle { fill: #D93B30; stroke: #fff; stroke-width: 1.5; }
+html body #root:has(.hero-home) .main-content.main-content .report-bars small:not(#_), html body #root:has(.hero-home) .main-content.main-content .report-bars small.negative:not(#_) { color: var(--pr-navy) !important; font-weight: 700 !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-donut:not(#_)::before { background: #fff !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-donut *:not(#_) { color: var(--pr-navy) !important; }
+html body #root:has(.hero-home) .main-content.main-content .category-report-list :is(strong, em):not(#_) { color: var(--pr-navy) !important; font-style: normal !important; }
+html body #root:has(.hero-home) .main-content.main-content .largest-expense-list em:not(#_) { color: var(--pr-navy) !important; font-style: normal !important; font-weight: 800 !important; }
+html body #root:has(.hero-home) .main-content.main-content .expense-rank:not(#_) { background: var(--pr-gold) !important; color: var(--pr-navy) !important; }
+
+/* ===== celular: nada cortado ===== */
+@media (max-width: 900px) {
+  html body #root:has(.hero-home) .main-content.main-content .report-summary-grid:not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 720px) {
+  html body #root:has(.hero-home) .main-content.main-content .purchase-plan-form { grid-template-columns: 1fr !important; }
+  html body #root:has(.hero-home) .main-content.main-content .plan-summary-cols strong:not(#_) { font-size: clamp(.85rem, 3.7vw, 1.1rem) !important; }
+  html body #root:has(.hero-home) .main-content.main-content .goal-wallet-grid:not(#_) { grid-template-columns: 1fr !important; }
+  html body #root:has(.hero-home) .main-content.main-content .report-kpi:not(#_) { padding: 12px !important; }
+  html body #root:has(.hero-home) .main-content.main-content .report-kpi strong:not(#_) { font-size: 1.12rem !important; }
+  html body #root:has(.hero-home) .main-content.main-content .report-kpi small:not(#_) { font-size: .72rem !important; }
+}
+
+/* plano de dívidas (dentro do Planejamento): campo claro */
+html body #root:has(.hero-home) .main-content.main-content .dp-settings :is(input, select):not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1px solid #D5CDB6 !important; border-radius: 14px !important; min-height: 48px !important; }
+html body #root:has(.hero-home) .main-content.main-content .dp-settings button:not(#_) { background: var(--pr-navy) !important; color: #F2D9A3 !important; border: 1px solid var(--pr-gold) !important; border-radius: 999px !important; min-height: 48px !important; font-weight: 800 !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-donut > span strong:not(#_) { font-size: clamp(.62rem, 2.2vw, .85rem) !important; white-space: nowrap !important; }
+
+/* Período anterior: linhas claras (o legado pintava de marinho com letra escura) */
+html body #root:has(.hero-home) .main-content.main-content .report-comparison .comparison-list > *:not(#_) { background: #fff !important; border: 1px solid #E3DCC6 !important; box-shadow: none !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-comparison .comparison-list *:not(#_) { color: var(--pr-navy) !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-comparison .comparison-list small:not(#_), html body #root:has(.hero-home) .main-content.main-content .report-comparison .comparison-list p:not(#_) { color: #4A5170 !important; }

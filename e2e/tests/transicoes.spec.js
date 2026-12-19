@@ -73,7 +73,7 @@ test("excluir planejamento exige segurar: toque rápido não apaga, segurar apag
   const bloco = page.locator("#planejar-compra");
   await bloco.getByLabel("Compra", { exact: true }).fill("Geladeira transição");
   await money(bloco.getByLabel("Valor total", { exact: true }), "300000");
-  await money(bloco.getByLabel("Quanto posso guardar por mês"), "50000");
+  await bloco.getByLabel("Prazo (meses)").fill("6");
   await bloco.getByRole("button", { name: "Adicionar ao planejamento" }).click();
   const botao = page.getByRole("button", { name: /Excluir planejamento Geladeira transição/ });
   await expect(botao).toBeVisible();

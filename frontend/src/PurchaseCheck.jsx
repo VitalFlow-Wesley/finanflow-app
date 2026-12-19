@@ -17,16 +17,18 @@ export default function PurchaseCheck({ transactions, balance, reserve, hasData,
   const change = (patch) => { setForm({ ...form, ...patch }); setAsked(null); };
   return (
     <section className="panel purchase-check" aria-labelledby="purchase-check-title">
-      <div className="panel-head"><div><span className="eyebrow">Antes de comprar</span><h2 id="purchase-check-title">Posso comprar?</h2><p>Veja o impacto no mês, na reserva e nas contas antes do salário. É só uma estimativa e não impede a compra.</p></div></div>
+      <div className="panel-head"><span className="pc-head-icon" aria-hidden="true"><ShoppingCart size={22} /></span><div><h2 id="purchase-check-title">Posso comprar?</h2><p>Descubra se cabe no seu orçamento. É só uma estimativa e não impede a compra.</p></div></div>
       <form className="pc-form" onSubmit={submit}>
         <label>O que você quer comprar<input value={form.item} onChange={(event) => change({ item: event.target.value })} placeholder="Ex: geladeira" maxLength={80} /></label>
-        <label>Valor total<MoneyInput value={form.total} onValue={(total) => change({ total })} required /></label>
+        <label className="pc-value">Valor do item<MoneyInput value={form.total} onValue={(total) => change({ total })} required /></label>
         <label>Em quantas parcelas<input type="number" value={form.installments} onChange={(event) => change({ installments: event.target.value })} min="1" max={MAX_INSTALLMENTS} step="1" inputMode="numeric" required /></label>
         <button type="submit" disabled={!hasData}>{hasData ? "Analisar compra" : "Aguardando dados"}</button>
       </form>
       {result?.ready && (
         <div className="pc-result" role="region" aria-label="Resultado da análise de compra" aria-live="polite">
           <p className={`pc-verdict pc-${result.verdict}`}><strong>{result.verdictText}</strong><span>{form.item ? `${form.item}: ` : ""}{result.purchase.installments}x de {money(result.purchase.installment)}</span></p>
+          <p className="pc-answer"><span><small>Sobra após a compra</small><strong className={result.freeAfterFirst < 0 ? "neg" : ""}>{money(result.freeAfterFirst)}</strong></span>{Number(balance) > 0 && <span><small>Compromete do saldo</small><strong>{Math.round((result.purchase.total / Number(balance)) * 100)}%</strong></span>}</p>
+          <details className="pc-more"><summary>Ver detalhes</summary>
           <div className="pc-numbers">
             <span><small>Sobra no mês depois da 1ª parcela</small><strong className={result.freeAfterFirst < 0 ? "neg" : ""}>{money(result.freeAfterFirst)}</strong></span>
             <span><small>Saldo antes da próxima entrada</small><strong className={result.cashBeforeIncome < 0 ? "neg" : ""}>{money(result.cashBeforeIncome)}</strong></span>
@@ -35,6 +37,7 @@ export default function PurchaseCheck({ transactions, balance, reserve, hasData,
           </div>
           <ul className="pc-checks">{result.checks.map((check) => { const Icon = ICON[check.status]; return <li key={check.id} className={`pc-${check.status}`}><Icon size={19} aria-hidden="true" /><span><strong><span className="pc-badge">{LABEL[check.status]}: </span>{check.title}</strong><small>{check.detail}</small></span></li>; })}</ul>
           <p className="pc-note" role="note">{result.note}{result.historyMonths < 2 ? " Com pouco histórico, as projeções dos próximos meses são menos precisas." : ""}</p>
+          </details>
           {onPlan && <button type="button" className="ghost-button pc-plan" onClick={() => onPlan({ item: form.item || "Compra", total: String(result.purchase.total), monthlyLimit: String(Math.max(0.01, Math.floor(result.safeInstallment * 100) / 100)) })}><ShoppingCart size={17} aria-hidden="true" /> Adicionar ao planejamento</button>}
         </div>
       )}

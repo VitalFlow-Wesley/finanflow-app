@@ -29,6 +29,7 @@ const Relatorios = screen("Relatorios");
 const Config = screen("Config");
 const Casal = screen("Casal");
 const Planejamento = screen("Planejamento");
+const AuthScreen = lazy(() => import("./Entrada.jsx"));
 const FormScreen = lazy(() => import("./FormScreen.jsx"));
 const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
 const AdminApp = lazy(() => import("./AdminGate.jsx"));
@@ -933,7 +934,7 @@ export default function App() {
   }
 
   if (!user) {
-    return <AuthScreen pendingInvite={pendingInvite} authMode={authMode} setAuthMode={setAuthMode} authForm={authForm} setAuthForm={setAuthForm} handleAuth={handleAuth} loading={loading} message={message} setMessage={setMessage} />;
+    return <Suspense fallback={<div className="boot-loading" role="status" aria-live="polite"><span className="boot-spinner" aria-hidden="true" /><span className="boot-sr">Carregando…</span></div>}><AuthScreen pendingInvite={pendingInvite} authMode={authMode} setAuthMode={setAuthMode} authForm={authForm} setAuthForm={setAuthForm} handleAuth={handleAuth} loading={loading} message={message} setMessage={setMessage} /></Suspense>;
   }
 
   if (user.mfaRequired || securityOpen) return <Suspense fallback={<p role="status">Carregando segurança...</p>}><MfaPanel api={api} user={user} challenge={user.mfaRequired} onUser={next => { localStorage.setItem("finanflow_user", JSON.stringify(next)); setUser(next); }} onClose={() => setSecurityOpen(false)} onLogout={logout} /></Suspense>;
@@ -1087,136 +1088,6 @@ function VerifyEmailScreen({ token, onComplete }) {
   const [message, setMessage] = useState("");
   useEffect(() => { api("/api/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) }).then((data) => { setState("success"); setMessage(data.message); }).catch((error) => { setState("error"); setMessage(error.message); }); }, [token]);
   return <main className="auth-page"><section className="auth-card"><span className="eyebrow">Segurança da conta</span><h1>{state === "confirming" ? "Confirmando…" : state === "success" ? "E-mail confirmado" : "Não foi possível confirmar"}</h1><p>{message || "Validando seu link de segurança."}</p><a className="auth-submit verify-return" href="/" onClick={onComplete}>{state === "success" ? "Continuar para o FinanFlow" : "Voltar ao FinanFlow"}</a></section></main>;
-}
-
-const GOOGLE_SVG = <svg className="google-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.22-.2-1.75H12v3.49h5.37c-.11.87-.72 2.18-2.08 3.06l-.02.12 3.02 2.29.21.02c1.93-1.74 3.05-4.31 3.05-7.23Z"/><path fill="#34A853" d="M12 21.5c2.63 0 4.84-.85 6.45-2.31l-3.07-2.43c-.82.56-1.92.95-3.38.95a5.86 5.86 0 0 1-5.54-3.97l-.12.01-3.14 2.38-.04.11A9.75 9.75 0 0 0 12 21.5Z"/><path fill="#FBBC05" d="M6.46 13.74A5.72 5.72 0 0 1 6.15 12c0-.61.11-1.2.3-1.74v-.13L3.27 7.71l-.11.05A9.5 9.5 0 0 0 2.5 12c0 1.52.37 2.96.66 4.24l3.3-2.5Z"/><path fill="#EA4335" d="M12 6.29c1.84 0 3.08.78 3.79 1.42l2.76-2.64C16.83 3.5 14.63 2.5 12 2.5a9.75 9.75 0 0 0-8.84 5.26l3.3 2.5A5.86 5.86 0 0 1 12 6.29Z"/></svg>;
-
-function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthForm, handleAuth, loading, message, setMessage }) {
-  const [view, setView] = useState("home");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showRecovery, setShowRecovery] = useState(false);
-  const [recoveryEmail, setRecoveryEmail] = useState(authForm.email || "");
-  const [recoveryLoading, setRecoveryLoading] = useState(false);
-  const [recoveryMessage, setRecoveryMessage] = useState("");
-  const [googleAvailable, setGoogleAvailable] = useState(null);
-  let lastMethod = "";
-  try { lastMethod = localStorage.getItem("finanflow_last_method") || ""; } catch { /* sem armazenamento */ }
-
-  useEffect(() => { api("/api/auth/providers").then((data) => setGoogleAvailable(Boolean(data.google))).catch(() => setGoogleAvailable(false)); }, []);
-
-  function go(next) {
-    setShowPassword(false);
-    setMessage("");
-    setView(next);
-    setAuthMode(next === "register" ? "register" : "login");
-    if (next === "register") setAuthForm((form) => ({ ...form, acceptLegal: true }));
-  }
-
-  function continueWithGoogle() {
-    if (!googleAvailable) { setMessage("O login com Google está sendo configurado. Use e-mail e senha por enquanto."); return; }
-    const baseUrl = import.meta.env.DEV ? (API_URL || window.location.origin) : "https://finanflow-api.onrender.com";
-    // Com intent=register o servidor cria a conta na primeira vez e apenas entra nas seguintes.
-    window.location.assign(baseUrl + "/api/auth/google?intent=register");
-  }
-
-  function forgotPassword() {
-    setRecoveryEmail(authForm.email || "");
-    setRecoveryMessage("");
-    setShowRecovery(true);
-  }
-
-  async function requestPasswordReset(event) {
-    event.preventDefault();
-    setRecoveryLoading(true);
-    setRecoveryMessage("");
-    try {
-      const data = await api("/api/auth/forgot-password", { method: "POST", body: JSON.stringify({ email: recoveryEmail }) });
-      setRecoveryMessage(data.message);
-    } catch (error) {
-      setRecoveryMessage(error.message);
-    } finally {
-      setRecoveryLoading(false);
-    }
-  }
-
-  const passwordField = (isLogin) => (
-    <div className="password-field">
-      <label htmlFor="auth-password">Senha</label>
-      <span className="password-input">
-        <input id="auth-password" aria-label="Senha" value={authForm.password} onChange={(event) => setAuthForm({ ...authForm, password: event.target.value })} placeholder={isLogin ? "Sua senha" : "Mínimo 12 caracteres"} type={showPassword ? "text" : "password"} autoComplete={isLogin ? "current-password" : "new-password"} required minLength={isLogin ? 1 : 12} maxLength={128} />
-        <button className="password-toggle" type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} title={showPassword ? "Ocultar senha" : "Mostrar senha"}>
-          {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
-        </button>
-      </span>
-    </div>
-  );
-
-  return (
-    <main className="login-shell">
-      <section className="login-hero">
-        <div className="login-logo">
-          <FinanFlowMark size={52} />
-          <strong>Finan<b>Flow</b></strong>
-          <span>Suas finanças em fluxo</span>
-        </div>
-        <ul>
-          <li><Check size={18} aria-hidden="true" />Fale o gasto, ele entra sozinho</li>
-          <li><Check size={18} aria-hidden="true" />Contas do casal no mesmo lugar</li>
-          <li><Check size={18} aria-hidden="true" />Veja pra onde seu dinheiro vai</li>
-        </ul>
-      </section>
-      <section className="login-sheet">
-        {pendingInvite && <div className="invite-warning">Você recebeu um convite para o FinanFlow Casal. Entre ou crie sua conta para aceitar.</div>}
-        {view !== "home" && <button type="button" className="login-back" onClick={() => go("home")}><ArrowLeft size={18} aria-hidden="true" />Voltar</button>}
-        {view === "home" && <>
-          <button type="button" className="login-primary" onClick={continueWithGoogle} disabled={loading || googleAvailable === null}>
-            {GOOGLE_SVG}
-            <span>{googleAvailable === null ? "Aguarde, conectando..." : "Continuar com Google"}</span>
-            {lastMethod === "google" && <em className="login-last">Último usado</em>}
-          </button>
-          <button type="button" className="login-secondary" onClick={() => go("email")}>
-            <Mail size={20} aria-hidden="true" />
-            <span>Continuar com e-mail</span>
-            {lastMethod === "email" && <em className="login-last">Último usado</em>}
-          </button>
-          <p className="login-first">Primeira vez aqui? <button type="button" className="login-link" onClick={() => go("register")}>Criar conta</button></p>
-        </>}
-        {view === "email" && <form className="form login-form" onSubmit={handleAuth}>
-          <h2>Entrar com e-mail</h2>
-          <label>E-mail<input value={authForm.email} onChange={(event) => setAuthForm({ ...authForm, email: event.target.value })} placeholder="seuemail@exemplo.com" type="email" autoComplete="email" required maxLength={254} /></label>
-          {passwordField(true)}
-          <label className="remember-me"><input type="checkbox" checked={authForm.remember !== false} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim neste dispositivo por 30 dias</span></label>
-          <button className="auth-forgot" type="button" onClick={forgotPassword}>Esqueci minha senha</button>
-          <button className="login-primary" disabled={loading}>{loading ? "Aguarde..." : "Entrar"}</button>
-        </form>}
-        {view === "register" && <form className="form login-form" onSubmit={handleAuth}>
-          <h2>Criar conta</h2>
-          <label>Nome<input value={authForm.name} onChange={(event) => setAuthForm({ ...authForm, name: event.target.value })} placeholder="Seu nome" autoComplete="name" required maxLength={80} /></label>
-          <label>E-mail<input value={authForm.email} onChange={(event) => setAuthForm({ ...authForm, email: event.target.value })} placeholder="seuemail@exemplo.com" type="email" autoComplete="email" required maxLength={254} /></label>
-          {passwordField(false)}
-          <button className="login-primary" disabled={loading}>{loading ? "Aguarde..." : "Criar conta e entrar"}</button>
-          <p className="login-first">Já tem conta? <button type="button" className="login-link" onClick={() => go("email")}>Entrar</button></p>
-        </form>}
-        {message && <div className="status-box" role="status" aria-live="polite">{message}</div>}
-        <p className="login-legal">Ao continuar, você aceita os <a href="/termos" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noreferrer">Política de Privacidade</a>.</p>
-      </section>
-      {showRecovery && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowRecovery(false); }}>
-          <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="recovery-title">
-            <button className="modal-close" type="button" onClick={() => setShowRecovery(false)} aria-label="Fechar recuperação" title="Fechar"><X size={20} aria-hidden="true" /></button>
-            <span className="eyebrow">Segurança da conta</span>
-            <h2 id="recovery-title">Recuperar senha</h2>
-            <p>Informe seu e-mail. Se ele estiver cadastrado, enviaremos um link de confirmação válido por 30 minutos.</p><p className="auth-help">Não chegou? Confira a caixa de spam, aguarde alguns minutos e peça um novo link (cada pedido novo invalida o anterior). Se continuar sem receber, fale com o suporte pelo e-mail da conta.</p>
-            <form className="form" onSubmit={requestPasswordReset}>
-              <label>E-mail da conta<input type="email" value={recoveryEmail} onChange={(event) => setRecoveryEmail(event.target.value)} placeholder="seuemail@exemplo.com" required maxLength={254} autoComplete="email" /></label>
-              <button disabled={recoveryLoading}>{recoveryLoading ? "Enviando..." : "Enviar link de recuperação"}</button>
-            </form>
-            {recoveryMessage && <div className="status-box" role="status" aria-live="polite">{recoveryMessage}</div>}
-          </section>
-        </div>
-      )}
-    </main>
-  );
 }
 
 function ResetPasswordScreen({ token, onComplete }) {

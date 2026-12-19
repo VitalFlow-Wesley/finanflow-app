@@ -9,7 +9,6 @@ import "./green-wallet-theme.css";
 import "./premium-redesign.css";
 import "./accounts.css";
 import "./assistant.css";
-import "./login.css";
 import "./feedback.css";
 import "./repaginacao.css";
 import "./identidade.css";

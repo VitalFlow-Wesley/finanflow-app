@@ -12,8 +12,12 @@ async function shot(page, info, nome) {
  await page.screenshot({ path: `${dir}/${info.project.name === "mobile" ? "celular" : "pc"}-${nome}.png` });
 }
 async function trocar(page, nome) {
- await page.getByRole("button", { name: "Abrir menu do perfil", exact: true }).click();
- await page.getByRole("menuitemradio", { name: new RegExp(`^${nome}`) }).click();
+ await expect(async () => {
+  const lembrete = page.getByRole("button", { name: "Fechar lembrete", exact: true });
+  if (await lembrete.isVisible().catch(() => false)) await lembrete.click();
+  await page.getByRole("button", { name: "Abrir menu do perfil", exact: true }).click({ timeout: 3000 });
+  await page.getByRole("menuitemradio", { name: new RegExp(`^${nome}`) }).click({ timeout: 3000 });
+ }).toPass({ timeout: 30000 });
 }
 
 test("trocar de modo (casal e individual) não pisca a tela de criar conta", async ({ browser, page, context }, info) => {

@@ -50,14 +50,14 @@ test("assistente lança, edita e exclui; lixeira mostra quem apagou e restaura; 
  expect(nova.status, JSON.stringify(nova.body)).toBe(201);
  const { ctx, fazer } = await assistente(nova.body.key);
  try {
-  const feito = await fazer("transactions", { type: "despesa", description: "Café lançado errado", amount: 48, date: `${month()}-12`, category: "Alimentação", status: "pago", requestId: `lix-${info.project.name}-${Date.now()}` });
+  const feito = await fazer("transactions", { type: "despesa", description: "Café", amount: 48, date: `${month()}-12`, category: "Alimentação", status: "pago", requestId: `lix-${info.project.name}-${Date.now()}` });
   expect(feito.status, JSON.stringify(feito.body)).toBe(201);
   const id = feito.body.transaction.id;
-  expect((await fazer(`transactions/${id}`, { amount: 4.8, description: "Café corrigido" }, "PATCH")).status).toBe(200);
+  expect((await fazer(`transactions/${id}`, { amount: 4.8, description: "Café da manhã" }, "PATCH")).status).toBe(200);
 
   // o lançamento mostra quem editou por último
   await page.reload(); await irParaLancamentos(page);
-  const linha = page.locator(".transaction-row", { hasText: "Café corrigido" });
+  const linha = page.locator(".transaction-row", { hasText: "Café da manhã" });
   await expect(linha).toBeVisible();
   await expect(linha.getByText(/Editado por Assistente/)).toBeVisible();
   await shot(page, info, "lancamento-editado-pelo-assistente");
@@ -66,7 +66,7 @@ test("assistente lança, edita e exclui; lixeira mostra quem apagou e restaura; 
   expect((await fazer(`transactions/${id}`, undefined, "DELETE")).status).toBe(200);
   await page.reload(); await abrirConfig(page);
   await page.getByRole("button", { name: /^Lixeira/ }).click();
-  const item = page.locator(".aj-trash-item", { hasText: "Café corrigido" });
+  const item = page.locator(".aj-trash-item", { hasText: "Café da manhã" });
   await expect(item).toBeVisible();
   await expect(item.getByText(/Excluído por Assistente \(Javis/)).toBeVisible();
   await shot(page, info, "lixeira");
@@ -77,9 +77,9 @@ test("assistente lança, edita e exclui; lixeira mostra quem apagou e restaura; 
   await expect(item.getByRole("button", { name: "✓ Pronto" })).toHaveAttribute("data-acao", "done");
   await expect.poll(() => item.getByRole("button", { name: "✓ Pronto" }).evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 700 }).toBe("rgb(31, 168, 90)");
   await shot(page, info, "lixeira-restaurar-verde", { crescer: false });
-  await expect(page.locator(".aj-trash-item", { hasText: "Café corrigido" })).toHaveCount(0, { timeout: 10000 });
+  await expect(page.locator(".aj-trash-item", { hasText: "Café da manhã" })).toHaveCount(0, { timeout: 10000 });
   await page.reload(); await irParaLancamentos(page);
-  await expect(page.locator(".transaction-row", { hasText: "Café corrigido" })).toBeVisible();
+  await expect(page.locator(".transaction-row", { hasText: "Café da manhã" })).toBeVisible();
 
   // tela Acesso do assistente: o dono liga/desliga editar e excluir
   await abrirConfig(page);
@@ -94,7 +94,7 @@ test("assistente lança, edita e exclui; lixeira mostra quem apagou e restaura; 
   await page.locator("label.aa-toggle", { hasText: /Excluir lançamentos/ }).click();
   await expect(excluir).toBeChecked();
   await expect.poll(async () => (await fazer(`transactions/${id}`, undefined, "DELETE")).status).toBe(200);
-  await expect.poll(async () => ((await call(page.request, `/api/spaces/${fixture.spaceId}/trash`)).body.items || []).some((row) => row.description === "Café corrigido")).toBe(true);
+  await expect.poll(async () => ((await call(page.request, `/api/spaces/${fixture.spaceId}/trash`)).body.items || []).some((row) => row.description === "Café da manhã")).toBe(true);
  } finally {
   await ctx.dispose();
   const chaves = (await call(page.request, "/api/assistant-keys")).body?.keys || [];
@@ -107,7 +107,7 @@ test("saldo negativo com o menos colado e botão verde ao concluir salvar e excl
  const fixture = await actor(info.project.name, "finance");
  await useActor(context, fixture);
  await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (b) => { await b.click(); });
- const grande = await call(page.request, `/api/spaces/${fixture.spaceId}/transactions`, transaction({ description: "Compra que negativa", amount: 9999999.49, status: "pago", date: `${month()}-05` }));
+ const grande = await call(page.request, `/api/spaces/${fixture.spaceId}/transactions`, transaction({ description: "Notebook", amount: 9999999.49, status: "pago", date: `${month()}-05` }));
  expect(grande.status, JSON.stringify(grande.body)).toBe(201);
  try {
   await page.goto("/");
@@ -126,7 +126,7 @@ test("saldo negativo com o menos colado e botão verde ao concluir salvar e excl
   await page.getByRole("button", { name: /Lançamento manual/ }).click();
   const form = page.locator("form.transaction-form-panel");
   await form.getByRole("combobox", { name: "Tipo", exact: true }).selectOption("despesa");
-  await form.getByLabel("Descrição", { exact: true }).fill("Verde ao salvar");
+  await form.getByLabel("Descrição", { exact: true }).fill("Almoço");
   await fillMoney(form.getByLabel("Valor", { exact: true }), "12.34");
   await form.getByLabel("Data / vencimento", { exact: true }).fill(br(`${month()}-10`));
   await form.getByRole("combobox", { name: "Categoria", exact: true }).selectOption("Moradia");
@@ -140,7 +140,7 @@ test("saldo negativo com o menos colado e botão verde ao concluir salvar e excl
   await expect(form).not.toBeVisible({ timeout: 10000 });
 
   // botão verde ao excluir (e o valor negativo da saída fica com o menos depois do cifrão)
-  const linha = page.locator(".transaction-row", { hasText: "Verde ao salvar" });
+  const linha = page.locator(".transaction-row", { hasText: "Almoço" });
   await expect(linha).toBeVisible();
   await expect(linha.locator(".transaction-value em")).toHaveText(/^R\$\s-12,34$/);
   await linha.getByRole("button", { name: "Excluir", exact: true }).click();
@@ -163,6 +163,6 @@ test("saldo negativo com o menos colado e botão verde ao concluir salvar e excl
   await expect(linha).toHaveCount(0);
  } finally {
   const itens = (await call(page.request, `/api/spaces/${fixture.spaceId}/transactions`)).body?.transactions || [];
-  for (const item of itens.filter((t) => t.description === "Compra que negativa")) await call(page.request, `/api/spaces/${fixture.spaceId}/transactions/${item._id}`, undefined, "DELETE");
+  for (const item of itens.filter((t) => t.description === "Notebook")) await call(page.request, `/api/spaces/${fixture.spaceId}/transactions/${item._id}`, undefined, "DELETE");
  }
 });

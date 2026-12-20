@@ -3,8 +3,9 @@ import MoneyInput from "./MoneyInput.jsx";
 import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, ChevronDown, CircleDollarSign, FileText, HandCoins, Plus, RefreshCw, ShieldCheck, Target, TriangleAlert, WalletCards } from "lucide-react";
 import "./debt-plan.css";
 import "./debt-plan-status.css";
+import { formatBRL } from "./brl.js";
 
-const money = cents => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const money = cents => formatBRL(Number(cents || 0) / 100);
 const dateLabel = month => month ? new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`)) : "Sem previsão";
 const strategies = { recommended: "Recomendado pelo FinanFlow", avalanche: "Avalanche", snowball: "Bola de neve" };
 const statuses = { ACTIVE: "Em dia", OVERDUE: "Atrasada", NEGATIVE_LISTED: "Negativada", PROTESTED: "Protestada", ACTIVE_DEBT: "Inscrita em dívida ativa", NEGOTIATED: "Negociada", PAID: "Quitada" };

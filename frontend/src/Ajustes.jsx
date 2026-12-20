@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Bell, Camera, Check, ChevronRight, Copy, Crown, 
 import { Avatar, ConfirmationModal, PasswordInput } from "./app-parts.jsx";
 import { api, money } from "./app-shared.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
+import { WHO } from "./who.js";
 import MoneyInput from "./MoneyInput.jsx";
 import "./ajustes.css";
 
@@ -189,6 +190,29 @@ export function Config({ view = "hub", assistantAccess = false, logoutEverywhere
   }
   useEffect(() => { if (page === "historico") loadHistory(); }, [activeSpaceId, page]);
 
+  // Lixeira: lançamentos excluídos (por você ou pelo assistente). Restaurar devolve o lançamento à lista.
+  const [trash, setTrash] = useState(null);
+  const [trashMessage, setTrashMessage] = useState("");
+  const [restoring, setRestoring] = useState("");
+  const [restoredId, setRestoredId] = useState("");
+  async function loadTrash() {
+    if (!activeSpaceId) return;
+    try { setTrash((await api(`/api/spaces/${activeSpaceId}/trash`)).items || []); }
+    catch (error) { setTrashMessage(error.message); setTrash([]); }
+  }
+  useEffect(() => { if (page === "lixeira") loadTrash(); }, [activeSpaceId, page]);
+  async function restoreTrashItem(item) {
+    setRestoring(item.id); setTrashMessage("");
+    try {
+      await api(`/api/spaces/${activeSpaceId}/history/${item.id}/restore`, { method: "POST" });
+      setRestoredId(item.id);
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      await Promise.all([loadTrash(), refreshSpaceData()]);
+      setTrashMessage("Lançamento restaurado. Ele voltou para a lista.");
+    } catch (error) { setTrashMessage(error.message); }
+    finally { setRestoring(""); setRestoredId(""); }
+  }
+
   async function restoreHistoryItem(item) {
     setHistoryMessage("Restaurando...");
     try {
@@ -275,6 +299,7 @@ export function Config({ view = "hub", assistantAccess = false, logoutEverywhere
         <Row icon={Download} tone="blue" title="Aplicativo" text={isInstalled ? "FinanFlow instalado" : "Instalar na tela inicial"} onClick={() => go("app")} />
         <Row icon={Play} tone="gold" title="Tour" text="Conheça os recursos do app" badge="Novo" onClick={replayTour} />
         <Row icon={History} tone="grey" title="Histórico" text="Alterações e recuperação" onClick={() => go("historico")} />
+        <Row icon={Trash2} tone="red" title="Lixeira" text="Lançamentos excluídos, com opção de restaurar" onClick={() => go("lixeira")} />
         {assistantAccess && <Row icon={LockKeyhole} tone="blue" title="Acesso do assistente" text="Chaves de leitura" onClick={() => go("assistente")} />}
       </Group>
       <Group title="Geral">
@@ -358,10 +383,26 @@ export function Config({ view = "hub", assistantAccess = false, logoutEverywhere
       <section className="aj-card">
         <p>Veja quem alterou os dados. Lançamentos apagados podem ser recuperados por aqui.</p>
         <div className="aj-history">
-          {history.slice(0, 10).map((item) => <div key={item._id}><span><strong>{item.summary}</strong><small>{item.userName} • {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.createdAt))}</small></span>{item.restorable && <button type="button" className="aj-pill" onClick={() => restoreHistoryItem(item)}>Restaurar</button>}</div>)}
+          {history.slice(0, 10).map((item) => <div key={item._id}><span><strong>{item.summary}</strong><small>{item.actor ? WHO[item.actor.kind] : item.userName} • {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.createdAt))}</small></span>{item.canRestore && <button type="button" className="aj-pill" onClick={() => restoreHistoryItem(item)}>Restaurar</button>}</div>)}
           {!history.length && <small>Nenhuma alteração registrada ainda.</small>}
         </div>
         {historyMessage && <small className="aj-note" role="status">{historyMessage}</small>}
+      </section>
+    </>;
+  } else if (page === "lixeira") {
+    content = <>
+      <Head title="Lixeira" sub="Nada some de vez: restaure o que precisar" onBack={back} />
+      <section className="aj-card">
+        <p>Lançamentos excluídos ficam aqui. Você vê quem excluiu: você, a outra pessoa do casal ou o assistente.</p>
+        <div className="aj-trash">
+          {trash === null && <small>Carregando...</small>}
+          {trash?.map((item) => <div key={item.id} className="aj-trash-item">
+            <span><strong>{item.description}{item.count > 1 ? ` (+${item.count - 1})` : ""}</strong><small>{item.amount !== undefined ? `${money(item.amount)} · ` : ""}{item.date ? `${item.date.split("-").reverse().join("/")} · ` : ""}{item.category || ""}</small><small className={`aj-who is-${item.deletedBy.kind}`}>Excluído por {WHO[item.deletedBy.kind]}{item.deletedBy.kind === "assistente" && item.deletedBy.name ? ` (${item.deletedBy.name})` : ""} · {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.deletedAt))}</small></span>
+            <button type="button" className="aj-pill" disabled={Boolean(restoring)} data-acao={restoredId === item.id ? "done" : restoring === item.id ? "working" : undefined} onClick={() => restoreTrashItem(item)}>{restoredId === item.id ? "✓ Pronto" : restoring === item.id ? "Restaurando..." : "Restaurar"}</button>
+          </div>)}
+          {trash?.length === 0 && <small>A lixeira está vazia.</small>}
+        </div>
+        {trashMessage && <small className="aj-note" role="status">{trashMessage}</small>}
       </section>
     </>;
   } else if (page === "assistente") {

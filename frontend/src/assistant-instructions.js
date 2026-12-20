@@ -2,6 +2,7 @@
 const WRITE_LINES = {
   create: "- POST /transactions — cria lançamento: {type: \"despesa\"|\"receita\", description, amount, date: \"AAAA-MM-DD\", category?, status?: \"pago\"|\"pendente\", accountId?, requestId?}. Use sempre um requestId único por pedido para não duplicar.",
   edit_own: "- PATCH /transactions/:id — só corrige lançamento criado por você (description, amount, date, category, status, notes, paymentMethod).",
+  delete_own: "- DELETE /transactions/:id — exclui só lançamento criado por você; ele vai para a lixeira do app e eu posso restaurar. Só exclua quando eu pedir.",
   import_batch: "- POST /transactions/batch — {confirmed: true, transactions: [...]}, até 50, tudo ou nada. Só depois de o usuário conferir a lista."
 };
 
@@ -34,10 +35,12 @@ export function buildAssistantInstructions({ baseUrl, permissions = ["read"], sc
     ] : ["- Esta chave não tem permissão de leitura."]),
     "",
     "ESCRITA",
-    ...(["create", "edit_own", "import_batch"].some(can) ? ["create", "edit_own", "import_batch"].filter(can).map((permission) => WRITE_LINES[permission]) : ["- Esta chave não pode lançar nem editar nada."]),
+    ...(["create", "edit_own", "delete_own", "import_batch"].some(can) ? ["create", "edit_own", "delete_own", "import_batch"].filter(can).map((permission) => WRITE_LINES[permission]) : ["- Esta chave não pode lançar nem editar nada."]),
     "",
     "REGRAS QUE NUNCA MUDAM",
-    "- Nunca apague lançamento, conta ou qualquer dado. Essa API não permite e você não deve tentar.",
+    ...(can("delete_own")
+      ? ["- Só exclua um lançamento que você mesmo criou e somente quando eu pedir. Ele vai para a lixeira e eu posso restaurar. Nunca apague conta nem outros dados."]
+      : ["- Nunca apague lançamento, conta ou qualquer dado. Essa API não permite e você não deve tentar."]),
     "- Nunca troque senha, e-mail, plano ou permissões, nem peça isso.",
     "- Nunca acesse dados de outro usuário nem tente outra chave. Só os dados desta chave.",
     "- Antes de lançar, repita o que entendeu (valor, descrição, data, categoria) e só envie depois do meu sim, exceto quando eu pedir claramente para lançar na hora.",

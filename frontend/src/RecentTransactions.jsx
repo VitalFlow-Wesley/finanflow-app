@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Briefcase, Car, CircleDollarSign, CreditCard, Fuel, Gamepad2, GraduationCap, Gift, HandCoins, HeartPulse, House, Landmark, PawPrint, ReceiptText, RotateCcw, ShoppingBag, ShoppingCart, TrendingUp, Tv, Users, Utensils, Wallet, Zap } from "lucide-react";
 import { Empty } from "./app-parts.jsx";
-import { isAnyTransfer, money } from "./app-shared.js";
+import { isAnyTransfer, money, moneyNegative } from "./app-shared.js";
 import "./recentes.css";
 
 // Ícone e cor por categoria: cores reais, e só cai no genérico quando a categoria não tem ícone próprio.
@@ -42,7 +42,7 @@ export default function RecentTransactions({ transactions, setActiveMenu, select
               <article className={`recent-item ${item.type}`} key={item._id}>
                 <span className="recent-icon" style={{ "--ri-fg": fg, "--ri-bg": bg }}><Icon size={22} aria-hidden="true" /></span>
                 <span className="recent-copy"><strong>{item.description}</strong><small>{activeMode === "couple" && <b>{item.responsibleName || "Casal"} · </b>}{item.category} · {item.status === "pago" ? income ? "recebido" : "pago" : "pendente"} · <span className="nw">{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(`${item.date}T12:00:00`)).replace(".", "")}</span></small></span>
-                <span className="recent-amount"><span className={`recent-arrow ${income ? "in" : "out"}`} aria-hidden="true">{income ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}</span><strong className="recent-value">{income ? "+" : "−"}{money(item.amount)}</strong></span>
+                <span className="recent-amount"><span className={`recent-arrow ${income ? "in" : "out"}`} aria-hidden="true">{income ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}</span><strong className="recent-value">{income ? `+${money(item.amount)}` : moneyNegative(item.amount)}</strong></span>
               </article>
             );
           })}

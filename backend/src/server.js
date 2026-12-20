@@ -224,6 +224,11 @@ const transactionSchema = new mongoose.Schema(
     reminderDays: { type: [Number], default: undefined },
     origin: { type: String, enum: ["app", "assistente"], default: "app" },
     assistantKeyId: { type: mongoose.Schema.Types.ObjectId },
+    // Última edição: quem (pessoa ou assistente) e quando. O rótulo dono/parceiro é calculado na leitura.
+    lastEditedByKind: { type: String, enum: ["pessoa", "assistente"] },
+    lastEditedByUserId: { type: mongoose.Schema.Types.ObjectId },
+    lastEditedByName: { type: String, maxlength: 80 },
+    lastEditedAt: { type: Date },
   },
   { timestamps: true }
 );
@@ -271,6 +276,9 @@ const auditLogSchema = new mongoose.Schema(
     entityType: { type: String, enum: ["transaction", "account", "space", "transfer_request"], required: true },
     entityId: { type: String, default: "", maxlength: 80 },
     summary: { type: String, required: true, maxlength: 180 },
+    // Quem fez: uma pessoa (userId) ou o assistente (com o nome da chave). O rótulo dono/parceiro é calculado na leitura.
+    actorKind: { type: String, enum: ["pessoa", "assistente"], default: "pessoa" },
+    actorName: { type: String, maxlength: 80 },
     before: { type: mongoose.Schema.Types.Mixed },
     after: { type: mongoose.Schema.Types.Mixed },
     restoredAt: { type: Date },
@@ -600,11 +608,25 @@ function plainDocument(value) {
   return typeof value.toObject === "function" ? value.toObject() : value;
 }
 
-async function recordAudit({ spaceId, user, action, entityType, entityId = "", summary, before, after }) {
+
+// Rótulo de quem agiu, do ponto de vista de quem está vendo: "assistente", "dono" (a própria pessoa) ou "parceiro".
+function actorLabel({ kind, userId, name }, viewerId) {
+  if (kind === "assistente") return { kind: "assistente", name: name || "Assistente" };
+  return { kind: String(userId) === String(viewerId) ? "dono" : "parceiro", name: name || "" };
+}
+const editedByPerson = (user) => ({ lastEditedByKind: "pessoa", lastEditedByUserId: user._id, lastEditedByName: String(user.name || "").split(/\s+/)[0].slice(0, 80), lastEditedAt: new Date() });
+function transactionForViewer(transaction, viewerId) {
+  const plain = typeof transaction.toObject === "function" ? transaction.toObject() : { ...transaction };
+  const { lastEditedByKind, lastEditedByUserId, lastEditedByName, ...rest } = plain;
+  return lastEditedByKind ? { ...rest, lastEditedByKind, lastEditedByName, editedBy: { ...actorLabel({ kind: lastEditedByKind, userId: lastEditedByUserId, name: lastEditedByName }, viewerId), at: plain.lastEditedAt } } : rest;
+}
+async function recordAudit({ spaceId, user, action, entityType, entityId = "", summary, before, after, actorKind = "pessoa", actorName }) {
   return AuditLog.create({
     spaceId,
     userId: user._id,
     userName: String(user.name || "Usuário").split(/\s+/)[0],
+    actorKind,
+    ...(actorName ? { actorName: String(actorName).slice(0, 80) } : {}),
     action,
     entityType,
     entityId: String(entityId || ""),
@@ -1424,7 +1446,8 @@ app.get("/api/spaces/:spaceId/transactions", auth, asyncHandler(async (req, res)
   if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
   const viewIds = await spaceViewIds(req.params.spaceId);
   await Promise.all(viewIds.map((spaceId) => extendRecurringTransactions(spaceId)));
-  res.json({ transactions: await Transaction.find({ spaceId: { $in: viewIds } }).sort({ date: -1, createdAt: -1 }) });
+  const rows = await Transaction.find({ spaceId: { $in: viewIds } }).sort({ date: -1, createdAt: -1 });
+  res.json({ transactions: rows.map((row) => transactionForViewer(row, req.user._id)) });
 }));
 
 app.get("/api/spaces/:spaceId/purchase-plans", auth, asyncHandler(async (req, res) => {
@@ -1562,7 +1585,7 @@ app.post("/api/spaces/:spaceId/transactions/:transactionId/cancel-recurrence", a
   const toRemove = rows.filter((row) => row.status === "pendente" && row.date >= selected.date);
   await Transaction.deleteMany({ _id: { $in: toRemove.map((row) => row._id) } });
   await Transaction.updateMany({ spaceId: selected.spaceId, seriesId: selected.seriesId }, { $set: { recurrence: "none" } });
-  await recordAudit({ spaceId: selected.spaceId, user: req.user, action: "update", entityType: "transaction", entityId: selected._id, summary: `Recorrência cancelada: ${selected.description}`, before: toRemove });
+  await recordAudit({ spaceId: selected.spaceId, user: req.user, action: "delete", entityType: "transaction", entityId: selected._id, summary: `Lançamento excluído: ${selected.description} (recorrência cancelada)`.slice(0, 180), before: toRemove });
   res.json({ ok: true, removed: toRemove.length, kept: rows.length - toRemove.length });
 }));
 
@@ -1818,7 +1841,7 @@ app.put("/api/spaces/:spaceId/transactions/:transactionId", auth, async (req, re
       ? { installmentNumber: 1, installmentCount: 1, totalAmount: 1, reminderDate: 1 }
       : grouped ? { reminderDate: 1 } : { seriesId: 1, reminderDate: 1 };
     if (first.goalTarget === undefined) obsoleteFields.goalTarget = 1;
-    const transaction = await Transaction.findByIdAndUpdate(existing._id, { $set: first, $unset: obsoleteFields }, { new: true, runValidators: true });
+    const transaction = await Transaction.findByIdAndUpdate(existing._id, { $set: { ...first, ...editedByPerson(req.user) }, $unset: obsoleteFields }, { new: true, runValidators: true });
     if (documents.length) await Transaction.insertMany(documents);
     await recordAudit({ spaceId: existing.spaceId, user: req.user, action: "update", entityType: "transaction", entityId: transaction._id, summary: `Lançamento atualizado: ${transaction.description}`, before: previous, after: [transaction, ...documents] });
     res.json({ transaction });
@@ -1852,11 +1875,28 @@ app.delete("/api/spaces/:spaceId/transactions/:transactionId", auth, asyncHandle
   res.json({ ok: true });
 }));
 
+// Lixeira: tudo o que foi excluído (por você ou pelo assistente) fica aqui e pode ser restaurado. Nada some de vez.
+app.get("/api/spaces/:spaceId/trash", auth, asyncHandler(async (req, res) => {
+  if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+  const viewIds = await spaceViewIds(req.params.spaceId);
+  const rows = await AuditLog.find({ spaceId: { $in: [...viewIds, req.params.spaceId] }, userId: req.user._id, action: "delete", entityType: "transaction", restoredAt: { $exists: false } }).sort({ createdAt: -1 }).limit(200).lean();
+  const items = rows.map((row) => {
+    const snapshots = (Array.isArray(row.before) ? row.before : [row.before]).filter(Boolean);
+    const main = snapshots.find((item) => String(item._id) === String(row.entityId)) || snapshots[0] || {};
+    return {
+      id: String(row._id), description: main.description || row.summary.replace("Lançamento excluído: ", ""), amount: main.amount, type: main.type, date: main.date, category: main.category,
+      count: snapshots.length, deletedAt: row.createdAt,
+      deletedBy: actorLabel({ kind: row.actorKind, userId: row.userId, name: row.actorName || row.userName }, req.user._id),
+    };
+  });
+  res.json({ items });
+}));
+
 app.get("/api/spaces/:spaceId/history", auth, asyncHandler(async (req, res) => {
   if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
   const viewIds = await spaceViewIds(req.params.spaceId);
   const history = await AuditLog.find({ spaceId: { $in: [...viewIds, req.params.spaceId] } }).sort({ createdAt: -1 }).limit(50).lean();
-  res.json({ history: history.map(({ before, after, ...item }) => ({ ...item, canRestore: item.action === "delete" && item.entityType === "transaction" && !item.restoredAt })) });
+  res.json({ history: history.map(({ before, after, ...item }) => ({ ...item, actor: actorLabel({ kind: item.actorKind, userId: item.userId, name: item.actorName || item.userName }, req.user._id), canRestore: item.action === "delete" && item.entityType === "transaction" && !item.restoredAt })) });
 }));
 
 app.post("/api/spaces/:spaceId/history/:auditId/restore", auth, asyncHandler(async (req, res) => {

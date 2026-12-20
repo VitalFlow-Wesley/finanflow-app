@@ -22,3 +22,9 @@ test("só descreve a escrita que a chave permite", () => {
   const couple = buildAssistantInstructions({ baseUrl: "https://x.test", permissions: ["read"], scope: "couple" });
   assert.match(couple, /espaço de casal/);
 });
+test("com permissão de excluir, descreve o DELETE e a lixeira", () => {
+  const text = buildAssistantInstructions({ baseUrl: "https://x.test", permissions: ["read", "create", "delete_own"] });
+  assert.match(text, /DELETE \/transactions\/:id/);
+  assert.match(text, /lixeira/);
+  assert.equal(text.includes("Nunca apague lançamento"), false);
+});

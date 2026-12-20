@@ -10,13 +10,13 @@ import { createTransactionForm, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
 import { duplicateToForm, findLikelyDuplicate, lastTransaction, suggestFromHistory } from "./quick-entry.js";
 import { getCoupleMenuState } from "./space-menu.js";
-import { API_URL, MAX_MONEY, countLabel, currentMonthKey, getApiUrl, money, moneyOrWaiting, monthDate, monthLabel, readStoredUser, api, today, isAnyTransfer, isPersonTransfer } from "./app-shared.js";
+import { API_URL, MAX_MONEY, countLabel, currentMonthKey, getApiUrl, money, moneyNegative, moneyOrWaiting, monthDate, monthLabel, readStoredUser, api, today, isAnyTransfer, isPersonTransfer } from "./app-shared.js";
 import FinanFlowMark from "./FinanFlowMark.jsx";
 import { signalAppReady } from "./Splash.jsx";
 import OrionBrand from "./OrionBrand.jsx";
-import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
+import { EditedBy, Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
 import { accountOptions, calculateAccountBalances, defaultAccountId, calculatePrincipalSummary } from "./account-balances.js";
-import { flashSaved, useSaved } from "./saved-flash.js";
+import { flashSaved, pause, useSaved } from "./saved-flash.js";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
 import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
 import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
@@ -587,7 +587,9 @@ export default function App() {
       setGoalForm({ description: "", amount: "" });
       setEditingGoalId("");
       await loadSpaceData(activeSpaceId);
+      flashSaved("goal");
       setMessage(existing ? "Meta atualizada." : "Dinheiro separado para o planejamento.");
+      return true;
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -608,6 +610,7 @@ export default function App() {
       await api(`/api/spaces/${activeSpaceId}/purchase-plans`, { method: "POST", body: JSON.stringify({ item, total, monthlyLimit }) });
       setBuyForm({ item: "", total: "", monthlyLimit: "" });
       await loadSpaceData(activeSpaceId);
+      flashSaved("plan");
       setMessage("Objetivo de compra adicionado ao planejamento.");
     } catch (error) {
       setMessage(error.message);
@@ -647,8 +650,9 @@ export default function App() {
       await api(`/api/spaces/${activeSpaceId}/transactions/${goal._id}`, { method: "DELETE" });
       if (editingGoalId === goal._id) { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }
       await loadSpaceData(activeSpaceId);
+      flashSaved("confirm", 900); await pause(900);
       setGoalToDelete(null);
-      setMessage("Meta excluída e valor devolvido ao saldo.");
+      setMessage("Meta excluída e valor devolvido ao saldo. Está na Lixeira, em Configurações.");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -735,8 +739,9 @@ export default function App() {
     try {
       await api(`/api/spaces/${activeSpaceId}/transactions/${transaction._id}`, { method: "DELETE" });
       await loadSpaceData(activeSpaceId);
+      flashSaved("confirm", 900); await pause(900);
       setTransactionToDelete(null);
-      setMessage("Lançamento excluído.");
+      setMessage("Lançamento excluído. Está na Lixeira, em Configurações, caso precise restaurar.");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -1089,7 +1094,7 @@ export default function App() {
         {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago", ok: true }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { const item = payConfirm; setPayConfirm(null); await markTransactionPaid(item); }} />}
         {transferChoiceOpen && <Suspense fallback={null}><TransferChoice accounts={accounts} api={api} setMessage={setMessage} onChanged={() => loadSpaceData(activeSpaceId)} onClose={() => setTransferChoiceOpen(false)} onOwn={() => { setTransferChoiceOpen(false); setTransferOpen(true); }} /></Suspense>}
         {transferOpen && <Suspense fallback={null}><TransferModal accounts={accounts} transactions={transactions} loading={loading} onClose={() => setTransferOpen(false)} onSave={saveTransfer} /></Suspense>}
-        {transactionToDelete && <ConfirmationModal confirmation={{ eyebrow: "Excluir lançamento", title: `Excluir “${transactionToDelete.description}”?`, description: transactionToDelete.type === "transferencia" ? `A transferência de ${money(transactionToDelete.amount)} será desfeita: o valor volta para a conta de origem e sai da conta de destino.` : `${transactionToDelete.type === "receita" ? "A receita de" : "O valor de"} ${money(transactionToDelete.amount)} será removido do seu histórico.`, note: transactionToDelete.seriesId && transactionToDelete.recurrence === "monthly" ? "Esta é uma conta fixa. Os meses pendentes, inclusive os próximos, serão excluídos; os meses já pagos ficam no histórico." : transactionToDelete.seriesId && Number(transactionToDelete.installmentCount || 1) > 1 ? `Este lançamento faz parte de um parcelamento. Todas as ${transactionToDelete.installmentCount} parcelas serão excluídas.` : "Somente este lançamento será excluído. Essa ação ficará registrada no histórico de segurança.", confirmLabel: "Excluir lançamento" }} loading={loading} close={() => setTransactionToDelete(null)} confirm={confirmDeleteTransaction} />}
+        {transactionToDelete && <ConfirmationModal confirmation={{ eyebrow: "Excluir lançamento", title: `Excluir “${transactionToDelete.description}”?`, description: transactionToDelete.type === "transferencia" ? `A transferência de ${money(transactionToDelete.amount)} será desfeita: o valor volta para a conta de origem e sai da conta de destino.` : `${transactionToDelete.type === "receita" ? "A receita de" : "O valor de"} ${money(transactionToDelete.amount)} será removido do seu histórico.`, note: transactionToDelete.seriesId && transactionToDelete.recurrence === "monthly" ? "Esta é uma conta fixa. Os meses pendentes, inclusive os próximos, serão excluídos; os meses já pagos ficam no histórico." : transactionToDelete.seriesId && Number(transactionToDelete.installmentCount || 1) > 1 ? `Este lançamento faz parte de um parcelamento. Todas as ${transactionToDelete.installmentCount} parcelas serão excluídas.` : "Somente este lançamento será excluído. Ele vai para a Lixeira (Configurações), onde dá para restaurar.", confirmLabel: "Excluir lançamento" }} loading={loading} close={() => setTransactionToDelete(null)} confirm={confirmDeleteTransaction} />}
         {goalToDelete && <ConfirmationModal confirmation={{ eyebrow: "Dinheiro separado", title: `Excluir “${goalToDelete.description}”?`, description: `${money(goalToDelete.amount)} serão retirados desta meta e voltarão ao seu saldo disponível.`, note: "Os demais objetivos e lançamentos não serão alterados.", confirmLabel: "Excluir meta" }} loading={loading} close={() => setGoalToDelete(null)} confirm={confirmDeleteGoal} />}
         {undoEntry && <div className="undo-bar" role="status"><span>Lançamento criado: {undoEntry.label}</span><button type="button" onClick={undoLastEntry} disabled={loading}>Desfazer</button></div>}
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
@@ -1236,7 +1241,7 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
       <div className={`balance-focus ${hasNegativeBalance ? "negative" : ""}`}>
         <div className="saldo-card">
           <div className="saldo-label"><span>Saldo total</span><button type="button" className="saldo-eye" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={14} /> : <Eye size={14} />}</button></div>
-          <strong className={`saldo-value${hasData ? "" : " no-data"}`} data-money>{!hasData ? "Aguardando dados" : hideValues ? MASK : summary.balance < 0 ? <><span aria-hidden="true">−</span>{money(Math.abs(summary.balance))}</> : money(summary.balance)}</strong>
+          <strong className={`saldo-value${hasData ? "" : " no-data"}${hasData && !hideValues && money(summary.balance).length > 13 ? " is-long" : ""}${hasData && !hideValues && money(summary.balance).length > 15 ? " is-longer" : ""}`} data-money>{!hasData ? "Aguardando dados" : hideValues ? MASK : money(summary.balance)}</strong>
           {hasNegativeBalance && <small className="saldo-warn">Atenção: o saldo está negativo.</small>}
           {(monthPct !== null || balanceView) && <div className="saldo-trend">
             {monthPct !== null && <span className="saldo-pct" data-money>{hideValues ? MASK : <>{monthPct < 0 ? "−" : "+"} {Math.abs(monthPct).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% este mês</>} <TrendingUp size={14} aria-hidden="true" /></span>}
@@ -1509,12 +1514,13 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
             <article className={`transaction-row ${item.type} pending-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id}>
               <div className="transaction-main">
                 <strong>{item.description}</strong>
+                <EditedBy item={item} />
                 {activeMode === "couple" && <span className="transaction-owner"><UserRound size={12} aria-hidden="true" />{item.responsibleName || "Casal"}</span>}
                 <span className="transaction-category">{item.type === "transferencia" ? `Transferência · ${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : isPersonTransfer(item) ? `Transferência entre pessoas · ${accountNameOf(item)}` : item.category}{item.fundingSource === "meal" ? " · vale-refeição" : ""}{item.recurrence === "monthly" ? " · fixa mensal" : ""}{Number(item.installmentCount || 1) > 1 ? ` · parcela ${item.installmentNumber}/${item.installmentCount}` : ""}</span>
                 <span className="transaction-date">Vence em {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</span>
               </div>
               <span className="transaction-account">{accountNameOf(item)}</span>
-              <div className="transaction-value"><b className="transaction-status pending">Pendente</b><em>{item.type === "receita" ? "+" : "−"}{money(item.amount)}</em>{Number(item.installmentCount || 1) > 1 && <small>Total {money(seriesTotals.get(transactionSeriesKey(item)) ?? item.totalAmount)}</small>}</div>
+              <div className="transaction-value"><b className="transaction-status pending">Pendente</b><em>{item.type === "receita" ? `+${money(item.amount)}` : moneyNegative(item.amount)}</em>{Number(item.installmentCount || 1) > 1 && <small>Total {money(seriesTotals.get(transactionSeriesKey(item)) ?? item.totalAmount)}</small>}</div>
               <div className="row-actions">
                 {item.type !== "transferencia" && !isPersonTransfer(item) && <button type="button" className={`quick-settle${item.type === "receita" ? "" : " pagar"}`} disabled={loading} onClick={() => onSettle(item)}>{item.type === "receita" ? "Receber" : "Pagar"}</button>}
                 <button type="button" className="ghost-button" disabled={loading} onClick={() => editTransaction(item)}>Editar</button>
@@ -1526,9 +1532,9 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
             {!!completedTransactions.length && <div className="transaction-group-title completed-title"><span>Pagos e recebidos</span><small>Concluídos</small></div>}
             {completedTransactions.map((item) => (
             <article className={`transaction-row ${item.type} completed-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id}>
-              <div className="transaction-main"><strong>{item.description}</strong>{activeMode === "couple" && <span className="transaction-owner"><UserRound size={12} aria-hidden="true" />{item.responsibleName || "Casal"}</span>}<span className="transaction-category">{item.type === "transferencia" ? `Transferência · ${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : isPersonTransfer(item) ? `Transferência entre pessoas · ${accountNameOf(item)}` : item.category}{item.fundingSource === "meal" ? " · vale-refeição" : ""}{item.recurrence === "monthly" ? " · fixa mensal" : ""}{Number(item.installmentCount || 1) > 1 ? ` · parcela ${item.installmentNumber}/${item.installmentCount}` : ""}</span><span className="transaction-date">{item.type === "receita" ? "Recebido" : "Pago"} em {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</span></div>
+              <div className="transaction-main"><strong>{item.description}</strong><EditedBy item={item} />{activeMode === "couple" && <span className="transaction-owner"><UserRound size={12} aria-hidden="true" />{item.responsibleName || "Casal"}</span>}<span className="transaction-category">{item.type === "transferencia" ? `Transferência · ${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : isPersonTransfer(item) ? `Transferência entre pessoas · ${accountNameOf(item)}` : item.category}{item.fundingSource === "meal" ? " · vale-refeição" : ""}{item.recurrence === "monthly" ? " · fixa mensal" : ""}{Number(item.installmentCount || 1) > 1 ? ` · parcela ${item.installmentNumber}/${item.installmentCount}` : ""}</span><span className="transaction-date">{item.type === "receita" ? "Recebido" : "Pago"} em {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</span></div>
               <span className="transaction-account">{item.type === "transferencia" ? `${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : accountNameOf(item)}</span>
-              <div className="transaction-value"><b className={`transaction-status completed ${item.type === "transferencia" || isPersonTransfer(item) ? "transfer" : item.type === "receita" ? "received" : "paid"}`}>{item.type === "transferencia" ? "Transferido" : item.type === "transferencia_recebida" ? "Recebida" : item.type === "transferencia_enviada" ? "Enviada" : item.type === "receita" ? "Recebido" : "Pago"}</b><em>{item.type === "transferencia" ? "⇄ " : item.type === "receita" || item.type === "transferencia_recebida" ? "+" : "−"}{money(item.amount)}</em>{Number(item.installmentCount || 1) > 1 && <small>Total {money(seriesTotals.get(transactionSeriesKey(item)) ?? item.totalAmount)}</small>}</div>
+              <div className="transaction-value"><b className={`transaction-status completed ${item.type === "transferencia" || isPersonTransfer(item) ? "transfer" : item.type === "receita" ? "received" : "paid"}`}>{item.type === "transferencia" ? "Transferido" : item.type === "transferencia_recebida" ? "Recebida" : item.type === "transferencia_enviada" ? "Enviada" : item.type === "receita" ? "Recebido" : "Pago"}</b><em>{item.type === "transferencia" ? "⇄ " : item.type === "receita" || item.type === "transferencia_recebida" ? "+" : ""}{item.type === "receita" || item.type === "transferencia_recebida" || item.type === "transferencia" ? money(item.amount) : moneyNegative(item.amount)}</em>{Number(item.installmentCount || 1) > 1 && <small>Total {money(seriesTotals.get(transactionSeriesKey(item)) ?? item.totalAmount)}</small>}</div>
               <div className="row-actions">{item.type !== "transferencia" && !isPersonTransfer(item) && <><button type="button" className="ghost-button" disabled={loading} onClick={() => editTransaction(item)}>Editar</button><button type="button" className="ghost-button" disabled={loading} onClick={() => duplicateTransaction(item)}>Duplicar</button></>}{!isPersonTransfer(item) && <button type="button" className="danger-button inline-danger" disabled={loading} onClick={() => deleteTransaction(item)}>Excluir</button>}</div>
             </article>))}
           </> : <Empty title="Nenhum lançamento neste mês" text="Use Novo lançamento para cadastrar receitas, despesas ou dívidas." />}
@@ -1567,9 +1573,9 @@ function Contas({ accounts, setAccounts, updateAccount, summary, activeMode, loa
         <div className="account-flow-list">
           <div><span>Saldo inicial</span><strong>{money(summary.baseBalance)}</strong></div>
           <div className="positive"><span>Receitas recebidas</span><strong>+ {money(summary.totalReceived)}</strong></div>
-          <div className="negative"><span>Despesas pagas</span><strong>− {money(summary.totalPaidExpenses)}</strong></div>
-          <div className="negative"><span>Dívidas pagas</span><strong>− {money(summary.totalPaidDebt)}</strong></div>
-          <div className="reserved"><span>Separado para objetivos</span><strong>− {money(summary.savedGoals)}</strong></div>
+          <div className="negative"><span>Despesas pagas</span><strong>{moneyNegative(summary.totalPaidExpenses)}</strong></div>
+          <div className="negative"><span>Dívidas pagas</span><strong>{moneyNegative(summary.totalPaidDebt)}</strong></div>
+          <div className="reserved"><span>Separado para objetivos</span><strong>{moneyNegative(summary.savedGoals)}</strong></div>
           <div className="flow-total"><span>Saldo atual</span><strong>{money(summary.balance)}</strong></div>
         </div>
       </section>
@@ -1726,7 +1732,7 @@ function CoupleContributions({ transactions, selectedMonthKey }) {
           <article key={person.name}>
             <span className="contributor-avatar"><UserRound size={17} aria-hidden="true" /></span>
             <div><strong>{person.name}</strong><small>{person.count} {person.count === 1 ? "lançamento" : "lançamentos"} neste mês</small></div>
-            <dl><div><dt>Entradas</dt><dd>+{money(person.income)}</dd></div><div><dt>Saídas</dt><dd>−{money(person.outflow)}</dd></div></dl>
+            <dl><div><dt>Entradas</dt><dd>+{money(person.income)}</dd></div><div><dt>Saídas</dt><dd>{moneyNegative(person.outflow)}</dd></div></dl>
           </article>
         ))}
       </div>

@@ -7,6 +7,7 @@ import { buildAssistantInstructions } from "./assistant-instructions.js";
 export default function AssistantAccess({ api, hasCouple = false }) {
   const [data, setData] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false), [scope, setScope] = useState("individual");
+  const [permBusy, setPermBusy] = useState("");
   const [fresh, setFresh] = useState(null), [copied, setCopied] = useState(false), [freshInfo, setFreshInfo] = useState(null), [copiedGuide, setCopiedGuide] = useState(false), [log, setLog] = useState(null);
   const load = () => api("/api/assistant-keys").then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
@@ -23,6 +24,11 @@ export default function AssistantAccess({ api, hasCouple = false }) {
     if (!window.confirm(`Revogar a chave "${item.name}"? O assistente perde o acesso na hora.`)) return;
     setError("");
     try { await api(`/api/assistant-keys/${item.id}`, { method: "DELETE" }); await load(); } catch (e) { setError(e.message); }
+  }
+  async function setPermission(item, permission, value) {
+    setError(""); setPermBusy(`${item.id}:${permission}`);
+    try { await api(`/api/assistant-keys/${item.id}/permissions`, { method: "PATCH", body: JSON.stringify({ [permission]: value }) }); await load(); }
+    catch (e) { setError(e.message); } finally { setPermBusy(""); }
   }
   async function renew(item) {
     setError("");
@@ -45,7 +51,7 @@ export default function AssistantAccess({ api, hasCouple = false }) {
   return (
     <section className="settings-card assistant-access" aria-label="Acesso do assistente">
       <h2>Acesso do assistente</h2>
-      <p>Gere uma chave para um assistente (como o Javis) ler seus dados e lançar por você, <strong>só com as permissões que você marcar</strong>. Ele nunca troca senha, apaga conta nem mexe em plano. Você pode revogar quando quiser.</p>
+      <p>Gere uma chave para um assistente (como o Javis) ler seus dados e lançar por você, <strong>só com as permissões que você marcar</strong>. Se ele lançar errado, pode corrigir: editar e excluir ficam com você para ligar ou desligar, e o que ele excluir vai para a Lixeira. Ele nunca troca senha, apaga conta nem mexe em plano. Você pode revogar quando quiser.</p>
       {fresh && <div className="aa-fresh" role="alert">
         <strong>Copie agora: esta chave não será mostrada de novo.</strong>
         <code>{fresh}</code>
@@ -58,7 +64,9 @@ export default function AssistantAccess({ api, hasCouple = false }) {
         Toque em Renovar para gerar uma nova; a antiga continua no registro.
       </p>}
       {active.length > 0 && <ul className="aa-list">{active.map((item) => (
-        <li key={item.id}><div><strong>{item.name}</strong><small>{item.hint} · {item.scope === "couple" ? "Espaço do casal" : "Só os meus dados"} · {item.permissions.map((p) => data.permissions[p]).join("; ")}</small><small className={item.state === "ativa" ? undefined : "aa-state"}>{item.state === "vencida" ? "Validade encerrada" : `Vence em ${daysLeft(item)} dia(s)`}{item.state === "vencendo" ? " — renove" : ""}</small><small>{item.lastUsedAt ? `Último uso: ${new Date(item.lastUsedAt).toLocaleString("pt-BR")} (${item.uses} chamadas)` : "Ainda não usada"}</small></div><div className="aa-actions"><button type="button" className="aa-renew" onClick={() => renew(item)}>Renovar</button><button type="button" className="aa-revoke" onClick={() => revoke(item)}>Revogar</button></div></li>
+        <li key={item.id}><div><strong>{item.name}</strong><small>{item.hint} · {item.scope === "couple" ? "Espaço do casal" : "Só os meus dados"} · {item.permissions.map((p) => data.permissions[p]).join("; ")}</small><small className={item.state === "ativa" ? undefined : "aa-state"}>{item.state === "vencida" ? "Validade encerrada" : `Vence em ${daysLeft(item)} dia(s)`}{item.state === "vencendo" ? " — renove" : ""}</small><small>{item.lastUsedAt ? `Último uso: ${new Date(item.lastUsedAt).toLocaleString("pt-BR")} (${item.uses} chamadas)` : "Ainda não usada"}</small>{item.state !== "vencida" && <div className="aa-perms" role="group" aria-label={`Permissões de corrigir da chave ${item.name}`}>
+          {[["edit_own", "Editar lançamentos"], ["delete_own", "Excluir lançamentos (vão para a lixeira)"]].map(([perm, label]) => <label key={perm} className="aa-toggle"><input type="checkbox" role="switch" checked={item.permissions.includes(perm)} disabled={permBusy === `${item.id}:${perm}`} onChange={(event) => setPermission(item, perm, event.target.checked)} /><span className="aa-switch" aria-hidden="true"><i /></span><span>{label}</span></label>)}
+        </div>}</div><div className="aa-actions"><button type="button" className="aa-renew" onClick={() => renew(item)}>Renovar</button><button type="button" className="aa-revoke" onClick={() => revoke(item)}>Revogar</button></div></li>
       ))}</ul>}
       <form onSubmit={create}>
         <label>Nome da chave<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>

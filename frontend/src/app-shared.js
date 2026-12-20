@@ -1,4 +1,5 @@
 import { localToday } from "./form-state.js";
+import { formatBRL, formatBRLNegative } from "./brl.js";
 
 export function getApiUrl() {
   return import.meta.env.DEV ? (import.meta.env.VITE_API_URL || "") : "";
@@ -15,8 +16,9 @@ export const MAX_MONEY = 1_000_000_000_000;
 export const countLabel = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 export function money(value) {
-  return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return formatBRL(value);
 }
+export const moneyNegative = formatBRLNegative;
 
 export function moneyOrWaiting(value, hasData) {
   return hasData ? money(value) : "Aguardando dados";

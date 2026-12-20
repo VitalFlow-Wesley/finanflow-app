@@ -3,7 +3,9 @@
 
 /* 1. Botão que vira progresso e volta verde "Pronto" (Salvar lançamento, Enviar pedido, Aceitar, Confirmar) */
 html body button[data-acao]:not(#_):not(#__) { position: relative; overflow: hidden; }
-html body button[data-acao="done"]:not(#_):not(#__), html body button[data-acao="done"]:disabled:not(#_):not(#__) { background: #1FA85A !important; color: #fff !important; border-color: #1FA85A !important; opacity: 1 !important; }
+/* Concluído é sempre verde vivo, em qualquer tela (4 níveis de id para vencer as camadas de tema antigas). */
+html body button[data-acao="done"]:not(#_):not(#__):not(#___):not(#____), html body button[data-acao="done"]:disabled:not(#_):not(#__):not(#___):not(#____) { background: #1FA85A !important; background-image: none !important; color: #fff !important; border-color: #1FA85A !important; opacity: 1 !important; box-shadow: 0 8px 18px rgba(31, 168, 90, .28) !important; }
+html body button[data-acao="done"]:not(#_):not(#__):not(#___):not(#____) svg { color: #fff !important; }
 html body button[data-acao="working"]:not(#_):not(#__)::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(232, 200, 115, .55), transparent); transform: translateX(-100%); }
 @media (prefers-reduced-motion: no-preference) {
   html body button[data-acao="working"]:not(#_):not(#__)::after { animation: ff-progresso 1s ease-in-out infinite; }

@@ -1,4 +1,5 @@
 // Análise de compra por regras locais (sem IA, sem rede). Tudo é explicável e nada aqui bloqueia a compra.
+import { formatBRL } from "./brl.js";
 // Premissas, todas mostradas ao usuário: a 1ª parcela cai no mês da compra; meses futuros contam o que já está
 // lançado e, onde faltar lançamento, o valor típico dos últimos meses.
 const cents = (value) => Math.round(Number(value || 0) * 100);
@@ -129,7 +130,7 @@ export function analyzePurchase({ total, installments, today, transactions = [],
 }
 
 function format(centsValue) {
-  return reais(centsValue).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return formatBRL(reais(centsValue));
 }
 function monthLabelOf(key) {
   const [year, month] = key.split("-").map(Number);

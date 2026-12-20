@@ -119,6 +119,23 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     res.json({ item: publicKey(key) });
   }));
 
+  // O dono liga/desliga, numa chave que já existe, só as permissões de corrigir (editar e excluir). As demais não mudam aqui.
+  app.patch("/api/assistant-keys/:id/permissions", auth, wrap(async (req, res) => {
+    if (!(await enabledFor(req.user))) return res.status(404).json({ message: "Recurso indisponível." });
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Chave não encontrada." });
+    const toggles = ["edit_own", "delete_own"];
+    const unknown = Object.keys(req.body || {}).filter((field) => !toggles.includes(field) || typeof req.body[field] !== "boolean");
+    if (unknown.length || !Object.keys(req.body || {}).length) throw new InputError("Envie edit_own e/ou delete_own como verdadeiro ou falso.");
+    const key = await AssistantKey.findOne({ _id: req.params.id, userId: req.user._id, revokedAt: { $exists: false } });
+    if (!key) return res.status(404).json({ message: "Chave não encontrada ou já revogada." });
+    const next = new Set(key.permissions);
+    for (const field of toggles) if (req.body[field] !== undefined) (req.body[field] ? next.add(field) : next.delete(field));
+    key.permissions = [...next];
+    await key.save();
+    await AssistantKeyLog.create({ keyId: key._id, userId: req.user._id, origin: "usuario", action: "key.permissions", status: 200, summary: `Permissões de ${key.name}: ${key.permissions.join(", ")}`.slice(0, 240) });
+    res.json({ item: publicKey(key) });
+  }));
+
   app.get("/api/assistant-keys/log", auth, wrap(async (req, res) => {
     const rows = await AssistantKeyLog.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50).lean();
     res.json({ log: rows.map((row) => ({ at: row.createdAt, origin: row.origin, action: row.action, status: row.status, summary: row.summary, entityIds: row.entityIds })) });
@@ -211,7 +228,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const accountId = await normalizeAccountIdForSpace(body?.accountId, key.spaceId, user.name, { multi: await multiAccountOn(user) });
     const input = transactionInput(body, accountId, user);
     const document = await Transaction.create({ ...input, spaceId: key.spaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "assistente", assistantKeyId: key._id, ...(body?.requestId ? { requestId: String(body.requestId).slice(0, 80) } : {}) });
-    await recordAudit({ spaceId: key.spaceId, user, action: "create", entityType: "transaction", entityId: document._id, summary: `Assistente criou: ${input.description}`.slice(0, 180), after: document });
+    await recordAudit({ spaceId: key.spaceId, user, action: "create", entityType: "transaction", entityId: document._id, summary: `Assistente criou: ${input.description}`.slice(0, 180), actorKind: "assistente", actorName: key.name, after: document });
     return { document };
   }
 
@@ -234,10 +251,25 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const input = transactionInput(merged, existing.accountId, req.keyUser);
     const before = existing.toObject();
     for (const field of EDITABLE_FIELDS) existing[field] = input[field];
+    Object.assign(existing, { lastEditedByKind: "assistente", lastEditedByName: req.key.name, lastEditedAt: new Date() });
+    existing.lastEditedByUserId = undefined;
     await existing.save();
-    await recordAudit({ spaceId: req.key.spaceId, user: req.keyUser, action: "update", entityType: "transaction", entityId: existing._id, summary: `Assistente editou: ${existing.description}`.slice(0, 180), before, after: existing });
+    await recordAudit({ spaceId: req.key.spaceId, user: req.keyUser, action: "update", entityType: "transaction", entityId: existing._id, summary: `Assistente editou: ${existing.description}`.slice(0, 180), actorKind: "assistente", actorName: req.key.name, before, after: existing });
     await record(req, 200, `Lançamento editado: ${existing.description}`, [existing._id]);
     res.json({ transaction: publicTransaction(existing) });
+  }));
+
+  // Excluir: só lançamento criado pelo assistente e fora de série. Vai para a lixeira (restaurável pelo dono no app).
+  app.delete("/api/assistant-api/v1/transactions/:id", keyAuth("delete_own"), wrap(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
+    const existing = await Transaction.findOne({ _id: req.params.id, spaceId: req.key.spaceId });
+    if (!existing) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
+    if (existing.origin !== "assistente") return res.status(403).json({ code: "not_assistant_created", message: "O assistente só pode excluir lançamentos criados por ele." });
+    if (existing.seriesId) return res.status(409).json({ code: "series_locked", message: "Lançamentos parcelados ou recorrentes só podem ser excluídos no app." });
+    await recordAudit({ spaceId: req.key.spaceId, user: req.keyUser, action: "delete", entityType: "transaction", entityId: existing._id, summary: `Lançamento excluído: ${existing.description}`.slice(0, 180), actorKind: "assistente", actorName: req.key.name, before: existing });
+    await Transaction.deleteOne({ _id: existing._id });
+    await record(req, 200, `Lançamento enviado para a lixeira: ${existing.description}`, [existing._id]);
+    res.json({ ok: true, trashed: true, id: String(existing._id) });
   }));
 
   // Lote conferido: o assistente só envia depois de mostrar a lista a você (confirmed:true).

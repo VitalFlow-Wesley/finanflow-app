@@ -16,7 +16,7 @@ test("looksLikeKey recusa lixo e tokens de sessão", () => {
 test("permissões: só as conhecidas, sem repetição, ao menos uma", () => {
   assert.deepEqual(normalizePermissions(["read", "read", "create"]), ["read", "create"]);
   for (const bad of [[], ["admin"], ["read", "delete_account"], "read", null, undefined]) assert.equal(normalizePermissions(bad), null);
-  assert.deepEqual(Object.keys(KEY_PERMISSIONS), ["read", "create", "edit_own", "import_batch"]);
+  assert.deepEqual(Object.keys(KEY_PERMISSIONS), ["read", "create", "edit_own", "delete_own", "import_batch"]);
   assert.equal(hasPermission({ permissions: ["read"] }, "create"), false);
   assert.equal(hasPermission({ permissions: ["read"] }, "read"), true);
 });

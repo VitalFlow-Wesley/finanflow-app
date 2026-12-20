@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { Send, ShieldCheck, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Mic, Send, ShieldCheck, Sparkles } from "lucide-react";
+import { voiceSupported } from "./voice-access.js";
 import FinanFlowMark from "./FinanFlowMark.jsx";
 import "./assistente.css";
 
 // Chat do assistente financeiro (só aparece com a chave "assistente" ligada). Só consulta dados.
 // O histórico fica apenas nesta tela (memória do navegador) e nunca é gravado.
 const MAX_CHARS = 2000;
-const SUGGESTIONS = ["Quanto posso gastar sem apertar o mês?", "Quanto gastei por categoria este mês?", "Posso comprar algo de R$ 1.200 em 6 vezes?"];
+const SUGGESTIONS = ["Como economizar este mês?", "Onde estão meus maiores gastos?", "Quanto posso gastar?", "Dicas para minha meta"];
 
 export default function Assistant({ api, spaceId }) {
   const [status, setStatus] = useState(null);
@@ -15,6 +16,26 @@ export default function Assistant({ api, spaceId }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const endRef = useRef(null);
+  const [listening, setListening] = useState(false);
+  const recognition = useRef(null);
+  const canSpeak = useMemo(() => voiceSupported(), []);
+  useEffect(() => () => { try { recognition.current?.abort(); } catch { /* já parou */ } }, []);
+
+  // Ditado pelo próprio navegador (nenhum áudio vai ao servidor): só preenche o campo; o envio continua sendo o toque em Enviar.
+  function dictate() {
+    if (listening) { try { recognition.current?.stop(); } catch { /* já parou */ } return; }
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) return;
+    setError("");
+    try {
+      const instance = new Recognition();
+      instance.lang = "pt-BR"; instance.interimResults = true; instance.continuous = false;
+      instance.onresult = (event) => setText(Array.from(event.results).map((result) => result[0]?.transcript || "").join(" ").trim());
+      instance.onerror = (event) => { setListening(false); setError(event.error === "not-allowed" || event.error === "service-not-allowed" ? "O microfone foi negado. Digite sua dúvida no campo." : "Não consegui ouvir. Tente de novo ou digite sua dúvida."); };
+      instance.onend = () => setListening(false);
+      recognition.current = instance; setListening(true); instance.start();
+    } catch { setListening(false); setError("Não consegui usar o microfone. Digite sua dúvida no campo."); }
+  }
 
   useEffect(() => { api("/api/assistant/status").then(setStatus).catch(() => setStatus({ available: false, reason: "error" })); }, []);
   useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages, busy]);
@@ -63,7 +84,6 @@ export default function Assistant({ api, spaceId }) {
       <header className="ast-head">
         <span className="ast-mark" aria-hidden="true"><Sparkles size={26} /></span>
         <div><h1>Assistente Finan<b>Flow</b></h1><p>Tire dúvidas e receba dicas para suas finanças. Só consulta seus dados e não altera nada.</p></div>
-        <em className="ast-online">Online</em>
       </header>
       <div className="ast-log" role="log" aria-live="polite" aria-label="Conversa">
         {!messages.length && <p className="ast-empty">Pergunte sobre suas finanças. Confira os números importantes.</p>}
@@ -78,6 +98,7 @@ export default function Assistant({ api, spaceId }) {
       <form className="ast-form" onSubmit={(event) => { event.preventDefault(); send(); }}>
         <label className="sr-only" htmlFor="assistant-input">Sua pergunta</label>
         <textarea id="assistant-input" rows={1} maxLength={MAX_CHARS} value={text} placeholder="Digite sua dúvida..." onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} />
+        {canSpeak && <button type="button" className={`ast-mic${listening ? " is-on" : ""}`} aria-label={listening ? "Parar de ouvir" : "Falar sua dúvida"} aria-pressed={listening} onClick={dictate}><Mic size={20} aria-hidden="true" /></button>}
         <button type="submit" className="ast-send" disabled={busy || !text.trim()} aria-label="Enviar"><Send size={20} aria-hidden="true" /></button>
       </form>
       <button type="button" className="assistant-revoke" disabled={busy} onClick={() => setConsent(false)}>Revogar consentimento</button>

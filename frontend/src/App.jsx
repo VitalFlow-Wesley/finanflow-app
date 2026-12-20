@@ -977,6 +977,13 @@ export default function App() {
               <span className="nav-label-short">{shortLabel}</span>
             </button>
           ))}
+          {[["Configurações", Settings, ["Configurações"]], ["Perfil", UserRound, ["Perfil"]], ["Espaço do casal", HeartHandshake, ["Casal"]]].filter(([label, , menus]) => label === "Configurações" || menus.includes(activeMenu)).map(([label, Icon, menus]) => (
+            <button key={label} className={menus.includes(activeMenu) ? "active" : ""} onClick={() => setActiveMenu(menus[0])} aria-label={label} aria-current={menus.includes(activeMenu) ? "page" : undefined}>
+              <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
+              <span className="nav-label-full">{label}</span>
+              <span className="nav-label-short">{label === "Configurações" ? "Config." : label === "Espaço do casal" ? "Casal" : label}</span>
+            </button>
+          ))}
         </nav>
 
         <SidebarAccounts accounts={accounts} transactions={transactions} onOpen={() => setActiveMenu("Contas")} />

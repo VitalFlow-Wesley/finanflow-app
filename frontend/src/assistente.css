@@ -53,3 +53,7 @@ html body #root .ast button.ast-send:not(#_), html body #root .ast button.ast-se
 html body #root .ast button.ast-send-wide:not(#_) { color: #fff !important; }
 html body #root .ast .ast-card:not(#_) p, html body #root .ast .ast-card:not(#_) h2 { color: #0F1B4D !important; }
 html body #root .ast .ast-suggest strong:not(#_) { color: #0F1B4D !important; }
+@media (max-width: 720px) { html body #root .ast:not(#_) { padding-bottom: calc(132px + env(safe-area-inset-bottom)) !important; } }
+html body #root .ast button.ast-mic { flex: none; display: grid; place-items: center; width: 52px; min-height: 52px !important; height: 52px !important; padding: 0 !important; border-radius: 50% !important; background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9CFE3 !important; box-shadow: none !important; cursor: pointer; }
+html body #root .ast button.ast-mic.is-on { background: #1FA85A !important; border-color: #1FA85A !important; color: #fff !important; }
+html body #root .ast button.ast-mic:not(#_) svg { color: inherit !important; }

@@ -35,14 +35,15 @@ function resizeProfilePhoto(file) {
 
 const TONES = { navy: "aj-i-navy", gold: "aj-i-gold", blue: "aj-i-blue", lilac: "aj-i-lilac", green: "aj-i-green", grey: "aj-i-grey", red: "aj-i-red" };
 
-function Row({ icon: Icon, tone = "navy", title, text, badge, onClick, href }) {
+function Row({ icon: Icon, tone = "navy", title, text, badge, onClick, href, switchOn }) {
   const body = <>
     <span className={`aj-icon ${TONES[tone]}`} aria-hidden="true"><Icon size={22} /></span>
     <span className="aj-row-text"><strong>{title}</strong><small>{text}</small></span>
     {badge && <em className="aj-badge">{badge}</em>}
+    {switchOn !== undefined && <span className={`aj-switch${switchOn ? " is-on" : ""}`} aria-hidden="true"><i /></span>}
     <ChevronRight size={20} className="aj-chev" aria-hidden="true" />
   </>;
-  return href ? <a className="aj-row" href={href}>{body}</a> : <button type="button" className="aj-row" onClick={onClick}>{body}</button>;
+  return href ? <a className="aj-row" href={href}>{body}</a> : <button type="button" className="aj-row" onClick={onClick} aria-label={switchOn !== undefined ? `${title}: ${switchOn ? "ligado" : "desligado"}. ${text}` : undefined}>{body}</button>;
 }
 
 function Head({ title, sub, onBack }) {
@@ -245,7 +246,7 @@ export function Config({ view = "hub", assistantAccess = false, logoutEverywhere
   }
 
   const visiblePhoto = pendingPhoto || photoPreview;
-  const plan = user?.planCode === "PREMIUM" ? "Conta Premium" : "Plano gratuito";
+  const plan = { PREMIUM: "Conta Premium", PLUS: "Conta Plus" }[user?.planCode] || "";
   const coupleText = coupleReady ? "Espaço do casal ativo" : coupleSpace ? "Convite pendente" : "Compartilhe metas e gastos";
   const Face = ({ size = "large" }) => visiblePhoto ? <span className={`aj-avatar ${size}`}><img src={visiblePhoto} alt="Foto de perfil" /></span> : <span className={`aj-avatar ${size}`}><Avatar name={firstName} size="large" /></span>;
   const ProfileCard = ({ pencil = false }) => (
@@ -254,7 +255,7 @@ export function Config({ view = "hub", assistantAccess = false, logoutEverywhere
         <Face />
         {pencil && <button type="button" className="aj-pencil" aria-label="Trocar foto" onClick={() => photoInputRef.current?.click()}><Pencil size={15} aria-hidden="true" /></button>}
       </span>
-      <span className="aj-profile-text"><strong>{user?.name || firstName}</strong><small>{email}</small><em className="aj-plan"><Crown size={14} aria-hidden="true" />{plan}</em></span>
+      <span className="aj-profile-text"><strong>{user?.name || firstName}</strong><small>{email}</small>{plan && <em className="aj-plan"><Crown size={14} aria-hidden="true" />{plan}</em>}</span>
     </div>
   );
   const input = <input ref={photoInputRef} className="visually-hidden" type="file" accept="image/*" onChange={selectPhoto} />;
@@ -268,7 +269,7 @@ export function Config({ view = "hub", assistantAccess = false, logoutEverywhere
         <Row icon={UserRound} tone="navy" title="Perfil" text="Dados pessoais e foto" onClick={() => setActiveMenu("Perfil")} />
         <Row icon={ShieldCheck} tone="grey" title="Segurança" text="Senha e dispositivos" onClick={() => go("seguranca")} />
         <Row icon={ShieldHalf} tone="gold" title="Proteção financeira" text="Valor mínimo que deve ficar livre" onClick={() => go("protecao")} />
-        <Row icon={HeartHandshake} tone="lilac" title="Modo casal" text={coupleText} onClick={() => setActiveMenu("Casal")} />
+        <Row icon={HeartHandshake} tone="lilac" title="Modo casal" text={coupleText} switchOn={Boolean(coupleReady)} onClick={() => setActiveMenu("Casal")} />
       </Group>
       <Group title="Preferências">
         <Row icon={Download} tone="blue" title="Aplicativo" text={isInstalled ? "FinanFlow instalado" : "Instalar na tela inicial"} onClick={() => go("app")} />
@@ -441,9 +442,10 @@ export function Casal({ user, coupleSpace, coupleReady, coupleInvite, createCoup
         <div className="aj-hero">
           <span className="aj-pair" aria-hidden="true">
             <span className="aj-ring">{mine}</span>
-            <span className={`aj-ring is-partner${partner ? "" : " is-empty"}`}>{partner ? <Avatar name={partner.firstName || partner.name} photo={partner.profilePhoto} /> : "--"}</span>
+            <span className={`aj-ring is-partner${partner ? "" : " is-empty"}`}>{partner ? <Avatar name={partner.name || partner.firstName} photo={partner.profilePhoto} /> : "--"}</span>
             <span className="aj-heart-badge"><Heart size={16} fill="currentColor" /></span>
           </span>
+          {partner && <span className="aj-names">{user?.name || firstName} <Heart size={12} aria-hidden="true" /> {partner.name || partner.firstName}</span>}
           <h2>{coupleReady ? "Vocês estão juntos" : "Juntos é mais fácil"}</h2>
           <p>{title === "Modo casal ainda não criado" ? "Compartilhe saldos, acompanhe gastos e avance nas metas do casal em tempo real." : coupleReady ? "O espaço compartilhado está disponível para as duas pessoas." : "O espaço só libera lançamentos compartilhados depois que a outra pessoa aceitar."}</p>
         </div>

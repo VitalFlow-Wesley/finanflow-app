@@ -138,3 +138,14 @@ html body #root .aj button.aj-cta:not(#_), html body #root .aj button.aj-cta:not
 html body #root .aj .aj-ring.is-empty:not(#_) { color: #0F1B4D !important; }
 html body #root .aj .aj-card:not(#_) h2, html body #root .aj .aj-head:not(#_) h1 { color: #0F1B4D !important; }
 html body #root .aj .aj-badge:not(#_) { color: #7A5A12 !important; background: #F8EBC8 !important; }
+/* Interruptor do Modo casal: reflete o estado real (ligado = casal vinculado). */
+html body #root .aj .aj-switch { flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; background: #C9CFE3; transition: background .2s ease; }
+html body #root .aj .aj-switch i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(15,27,77,.3); transition: transform .2s ease; }
+html body #root .aj .aj-switch.is-on { background: #1FA85A; }
+html body #root .aj .aj-switch.is-on i { transform: translateX(20px); }
+@media (prefers-reduced-motion: reduce) { html body #root .aj .aj-switch, html body #root .aj .aj-switch i { transition: none; } }
+html body #root .aj .aj-names { display: inline-flex; align-items: center; gap: 8px; color: #E8C873; font-weight: 700; font-size: 1.02rem; }
+html body #root .aj .aj-names:not(#_) { color: #E8C873 !important; }
+/* Celular: o fim da tela fica acima da barra inferior fixa. */
+@media (max-width: 720px) { html body #root .aj:not(#_) { padding-bottom: calc(132px + env(safe-area-inset-bottom)) !important; } }
+html body #root .aj .aj-names { flex-wrap: wrap; justify-content: center; font-size: .95rem; }

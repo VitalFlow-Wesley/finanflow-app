@@ -134,6 +134,7 @@ export default function App() {
   const [securityOpen, setSecurityOpen] = useState(false);
   const [tourDone, setTourDone] = useState(false);
   const [dataReady, setDataReady] = useState(false);
+  const [switchingSpace, setSwitchingSpace] = useState(false);
   const [tourReplay, setTourReplay] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authForm, setAuthForm] = useState({ name: "", email: "", password: "", acceptLegal: false });
@@ -247,7 +248,7 @@ export default function App() {
   // Tour: só na primeira entrada (marca "visto" fica na conta, vale em qualquer aparelho) e só para quem ainda não tem conta/lançamento de verdade.
   const hasRealAccount = transactions.length > 0 || accounts.some((account) => account.userCreated || Number(account.balance) > 0);
   const tourOpen = tourReplay || (Boolean(user) && (dataReady || !activeSpaceId) && !tourDone && !hasRealAccount && user.tourSeen === false);
-  const needsFirstAccount = Boolean(user) && multiAccount && dataReady && accounts.length === 0 && !tourOpen && Boolean(activeSpaceId);
+  const needsFirstAccount = Boolean(user) && multiAccount && dataReady && !switchingSpace && accounts.length === 0 && !tourOpen && Boolean(activeSpaceId);
   const hasData = accounts.length > 0 || transactions.length > 0;
 
   function toggleValuePrivacy() {
@@ -807,9 +808,12 @@ export default function App() {
       setAccounts([]);
       setTransactions([]);
       setActiveMenu("Início");
+      setSwitchingSpace(true);
       await loadSpaceData(refreshedCouple._id);
     } catch (error) {
       setMessage(error.message);
+    } finally {
+      setSwitchingSpace(false);
     }
   }
 
@@ -822,10 +826,13 @@ export default function App() {
     setAccounts([]);
     setTransactions([]);
     setActiveMenu("Início");
+    setSwitchingSpace(true);
     try {
       if (selected) await loadSpaceData(selected);
     } catch (error) {
       setMessage(error.message);
+    } finally {
+      setSwitchingSpace(false);
     }
   }
 
@@ -871,6 +878,7 @@ export default function App() {
     setAccounts([]);
     setTransactions([]);
     setDataReady(false);
+    setSwitchingSpace(false);
     setTourDone(false);
     setTourReplay(false);
     setActiveMode("individual");
@@ -1099,6 +1107,7 @@ export default function App() {
         {undoEntry && <div className="undo-bar" role="status"><span>Lançamento criado: {undoEntry.label}</span><button type="button" onClick={undoLastEntry} disabled={loading}>Desfazer</button></div>}
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
       </section>
+      {switchingSpace && !tourOpen && <BootLoading cover />}
       {tourOpen && <Suspense fallback={<BootLoading cover />}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
       {needsFirstAccount && <Suspense fallback={<BootLoading cover />}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
       <BottomBar activeMenu={activeMenu} go={setActiveMenu} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />

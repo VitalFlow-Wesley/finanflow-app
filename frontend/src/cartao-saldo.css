@@ -76,3 +76,5 @@ html body #root .transactions-period .dashboard-select-menu:not(#_) button.selec
 html body #root .transactions-period .dashboard-select-menu:not(#_) button.selected svg{color:#C9A24A!important;stroke:#C9A24A!important}
 @media(min-width:721px){html body #root .main-content .transaction-table-head:not(#_),html body #root .main-content .transaction-statement .transaction-row:not(#_){grid-template-columns:104px minmax(0,1.8fr) minmax(0,1.2fr) minmax(0,.9fr) 126px 270px!important}}
 html body #root .main-content .transaction-statement .row-actions .quick-settle.pagar:not(#_){background:#D93B30!important;border-color:#B52E25!important}
+/* Excluir começa vermelho (ação de apagar); o verde só vem no "✓ Pronto" (data-acao="done", em transicoes.css). */
+html body .confirmation-actions .confirmation-danger:not(.confirmation-ok):not([data-acao="done"]):not(#_):not(#__):not(#___) { color: #fff !important; background: #D93B30 !important; background-image: none !important; border: 1px solid #B3261E !important; box-shadow: 0 8px 18px rgba(217, 59, 48, .28) !important; }

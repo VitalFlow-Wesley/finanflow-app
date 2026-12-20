@@ -146,7 +146,15 @@ test("saldo negativo com o menos colado e botão verde ao concluir salvar e excl
   await linha.getByRole("button", { name: "Excluir", exact: true }).click();
   const aviso = page.getByRole("alertdialog");
   await expect(aviso).toBeVisible();
-  await aviso.locator(".confirmation-danger").click();
+  // antes de concluir, o botão de excluir é VERMELHO (ação de apagar)
+  const botaoExcluir = aviso.locator(".confirmation-danger");
+  const corBotao = async () => (await botaoExcluir.evaluate((el) => getComputedStyle(el).backgroundColor)).match(/\d+/g).slice(0, 3).map(Number);
+  const [vr, vg, vb] = await corBotao();
+  expect(vr, `vermelho antes de concluir (rgb ${vr},${vg},${vb})`).toBeGreaterThan(150);
+  expect(vg).toBeLessThan(90);
+  expect(vb).toBeLessThan(90);
+  await shot(page, info, "botao-excluir-vermelho", { crescer: false });
+  await botaoExcluir.click();
   const feitoExcluir = aviso.getByRole("button", { name: "✓ Pronto" });
   await expect(feitoExcluir).toBeVisible();
   await expect.poll(() => feitoExcluir.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 700 }).toBe("rgb(31, 168, 90)");

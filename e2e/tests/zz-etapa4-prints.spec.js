@@ -7,7 +7,14 @@ async function shot(page, info, nome) {
  if (!dir) return;
  fs.mkdirSync(dir, { recursive: true });
  await page.waitForTimeout(700);
- await page.screenshot({ path: `${dir}/${info.project.name === "mobile" ? "celular" : "pc"}-${nome}.png`, fullPage: true });
+ // Página inteira sem sobrepor as barras fixas: a janela cresce até a altura da tela (topo e rodapé ficam nos lugares certos).
+ const largura = page.viewportSize().width, original = page.viewportSize().height;
+ const altura = await page.evaluate(() => Math.max(document.documentElement.scrollHeight, window.innerHeight));
+ await page.setViewportSize({ width: largura, height: Math.max(original, altura) });
+ await page.evaluate(() => window.scrollTo(0, 0));
+ await page.waitForTimeout(500);
+ await page.screenshot({ path: `${dir}/${info.project.name === "mobile" ? "celular" : "pc"}-${nome}.png` });
+ await page.setViewportSize({ width: largura, height: original });
 }
 async function abrirMenu(page, item) {
  // O lembrete de vencimentos pode fechar o menu: fecha o lembrete e repete até a tela abrir.

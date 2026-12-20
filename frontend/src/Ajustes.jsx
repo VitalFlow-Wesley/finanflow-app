@@ -285,7 +285,7 @@ export function Config({ view = "hub", assistantAccess = false, logoutEverywhere
     </>;
   } else if (page === "perfil") {
     content = <>
-      <Head title="Perfil" sub="Gerencie seus dados e preferências" onBack={stack.length > 1 ? back : null} />
+      <Head title="Perfil" sub="Gerencie seus dados e preferências" onBack={stack.length > 1 ? back : () => setActiveMenu("Configurações")} />
       <section className="aj-card aj-profile-card is-static">
         <ProfileCard pencil />
         {input}

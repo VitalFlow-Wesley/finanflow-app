@@ -340,7 +340,8 @@ test("configurações: salvar proteção vira '✓ Salvo' por cerca de 1 segundo
  const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
  await page.goto("/");
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
- await page.getByRole("menuitem",{name:"Perfil"}).click();
+ await page.getByRole("menuitem",{name:"Configurações"}).click();
+ await page.getByRole("button",{name:/^Proteção financeira/}).click();
  const botao=page.getByRole("button",{name:/Salvar proteção|✓ Salvo/});
  await page.getByRole("button",{name:"Salvar proteção"}).click();
  await expect(page.getByRole("button",{name:"✓ Salvo"})).toBeVisible();
@@ -461,7 +462,8 @@ test("acesso do assistente: gera chave mostrada uma vez e revoga",async({page,co
  const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
  await page.goto("/");
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
- await page.getByRole("menuitem",{name:"Perfil"}).click();
+ await page.getByRole("menuitem",{name:"Configurações"}).click();
+ await page.getByRole("button",{name:/^Acesso do assistente/}).click();
  const painel=page.getByRole("region",{name:"Acesso do assistente"});
  await expect(painel).toBeVisible();
  await expect(painel.getByRole("button",{name:"Gerar chave"})).toBeDisabled();

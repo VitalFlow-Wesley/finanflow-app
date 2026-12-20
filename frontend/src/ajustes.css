@@ -1,0 +1,151 @@
+/* Etapa 4: Configurações, Perfil e Espaço do casal (claro, marinho/dourado). Carregado só com Ajustes.jsx (lazy).
+   html body #root .aj = html body #root .aj (a camada escura legada usa !important; aqui a especificidade e o !important vencem). */
+html body #root .aj { max-width: 720px; margin: 0 auto; padding: 4px 0 28px; color: #0F1B4D; }
+html body #root .aj .aj-page { display: grid; gap: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  html body #root .aj .aj-page { animation: aj-in .28s ease-out 1; }
+  html body #root .aj .aj-row { transition: transform .12s ease, background-color .15s ease; }
+  html body #root .aj .aj-chev { transition: transform .15s ease; }
+  html body #root .aj .aj-row:hover .aj-chev, html body #root .aj .aj-profile-card:hover .aj-chev { transform: translateX(3px); }
+  html body #root .aj button.aj-main, html body #root .aj button.aj-outline, html body #root .aj button.aj-cta, html body #root .aj button.aj-logout, html body #root .aj button.aj-pill { transition: transform .12s ease, box-shadow .15s ease; }
+  html body #root .aj .aj-pencil { animation: aj-pulse 2.6s ease-in-out infinite; }
+}
+@keyframes aj-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes aj-pulse { 50% { box-shadow: 0 0 0 6px rgba(201,162,74,.22); } }
+
+html body #root .aj .aj-head { display: flex; align-items: center; gap: 12px; padding: 2px 0 2px; }
+html body #root .aj .aj-head > div { min-width: 0; }
+html body #root .aj .aj-head h1 { margin: 0; color: #0F1B4D; font-size: clamp(1.75rem, 6.6vw, 2.2rem); line-height: 1.1; letter-spacing: -.02em; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+html body #root .aj .aj-head p { margin: 4px 0 0; color: #5B6385; font-size: 1.02rem; line-height: 1.4; }
+html body #root .aj .aj-heart { color: #C9A24A; fill: #E8C873; flex: none; }
+html body #root .aj button.aj-back { flex: none; display: grid; place-items: center; width: 46px; min-height: 46px !important; height: 46px !important; padding: 0 !important; border-radius: 50% !important; background: #fff !important; color: #0F1B4D !important; border: 1px solid #E6E9F4 !important; box-shadow: 0 6px 16px rgba(15,27,77,.1) !important; cursor: pointer; }
+html body #root .aj button.aj-back:active { transform: scale(.92); }
+
+html body #root .aj .aj-card { background: #fff; border: 1px solid #E6E9F4; border-radius: 22px; box-shadow: 0 10px 26px rgba(15,27,77,.07); padding: 16px 18px; display: grid; gap: 12px; color: #0F1B4D; }
+html body #root .aj .aj-card p, html body #root .aj .aj-card small, html body #root .aj .aj-card label { color: #5B6385; margin: 0; line-height: 1.45; font-size: 1rem; }
+html body #root .aj .aj-card-title { margin: 0; display: flex; align-items: center; gap: 10px; color: #0F1B4D; font-size: 1.18rem; font-weight: 800; }
+html body #root .aj .aj-card-title svg { color: #C9A24A; flex: none; }
+html body #root .aj .aj-note, html body #root .aj .aj-status { color: #3A4672; font-size: .98rem; }
+html body #root .aj .aj-status { padding: 10px 14px; border-radius: 14px; background: #EEF1F8; font-weight: 600; }
+
+html body #root .aj button.aj-profile-card { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; cursor: pointer; min-height: 0 !important; background: #fff !important; color: #0F1B4D !important; border: 1px solid #E6E9F4 !important; border-radius: 22px !important; padding: 16px 18px !important; }
+html body #root .aj .aj-profile-card.is-static { cursor: default; }
+html body #root .aj .aj-profile { display: flex; align-items: center; gap: 16px; min-width: 0; }
+html body #root .aj .aj-avatar-wrap { position: relative; flex: none; }
+html body #root .aj .aj-avatar { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: #0F1B4D; border: 3px solid #C9A24A; box-shadow: 0 6px 16px rgba(15,27,77,.18); }
+html body #root .aj .aj-avatar.small { width: 64px; height: 64px; }
+html body #root .aj .aj-avatar img, html body #root .aj .aj-avatar .user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html body #root .aj .aj-avatar .user-avatar { width: 100% !important; height: 100% !important; display: grid; place-items: center; background: #0F1B4D !important; color: #E8C873 !important; font-size: 1.7rem !important; font-weight: 700; border: 0 !important; border-radius: 0 !important; }
+html body #root .aj button.aj-pencil { position: absolute; right: -2px; bottom: -2px; width: 32px; min-height: 32px !important; height: 32px !important; padding: 0 !important; display: grid; place-items: center; border-radius: 50% !important; background: #0F1B4D !important; color: #fff !important; border: 2px solid #fff !important; cursor: pointer; }
+html body #root .aj .aj-profile-text { display: grid; gap: 3px; min-width: 0; }
+html body #root .aj .aj-profile-text strong { color: #0F1B4D; font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; }
+html body #root .aj .aj-profile-text small { color: #5B6385; font-size: 1rem; overflow-wrap: anywhere; }
+html body #root .aj .aj-plan { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 5px 12px; border-radius: 999px; background: #F8EBC8; color: #7A5A12; font-style: normal; font-weight: 700; font-size: .9rem; }
+html body #root .aj .aj-photo-bar { grid-template-columns: 1fr auto; align-items: center; }
+html body #root .aj .aj-photo-bar span { color: #0F1B4D; font-weight: 700; }
+
+html body #root .aj .aj-group { display: grid; gap: 8px; }
+html body #root .aj .aj-group h2 { margin: 8px 0 0 4px; color: #0F1B4D; font-size: 1.2rem; font-weight: 800; }
+html body #root .aj .aj-group h2::after { content: ""; display: block; width: 26px; height: 3px; border-radius: 3px; margin-top: 4px; background: #C9A24A; }
+html body #root .aj .aj-list { background: #fff; border: 1px solid #E6E9F4; border-radius: 22px; box-shadow: 0 10px 26px rgba(15,27,77,.07); overflow: hidden; display: grid; }
+html body #root .aj .aj-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 74px !important; padding: 12px 16px !important; text-align: left; text-decoration: none; cursor: pointer; background: #fff !important; color: #0F1B4D !important; border: 0 !important; border-radius: 0 !important; border-top: 1px solid #EEF0F7 !important; box-shadow: none !important; font-weight: 400; }
+html body #root .aj .aj-list > .aj-row:first-child { border-top: 0 !important; }
+html body #root .aj .aj-row:hover { background: #FBF8EF !important; }
+html body #root .aj .aj-row:active { transform: scale(.985); }
+html body #root .aj .aj-row.is-static { cursor: default; } html body #root .aj .aj-row.is-static:hover { background: #fff !important; } html body #root .aj .aj-row.is-static:active { transform: none; }
+html body #root .aj .aj-row-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+html body #root .aj .aj-row-text strong { color: #0F1B4D; font-size: 1.1rem; line-height: 1.2; }
+html body #root .aj .aj-row-text small { color: #5B6385; font-size: .97rem; line-height: 1.3; }
+html body #root .aj .aj-chev { flex: none; color: #8A92B0; }
+html body #root .aj .aj-badge { flex: none; font-style: normal; font-weight: 800; font-size: .9rem; padding: 6px 14px; border-radius: 999px; background: #F8EBC8; color: #7A5A12; }
+html body #root .aj .aj-row.is-danger .aj-row-text strong { color: #B3261E; }
+html body #root .aj .aj-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; }
+html body #root .aj .aj-i-navy { background: #0F1B4D; color: #fff; } html body #root .aj .aj-i-gold { background: #F6E2A8; color: #7A5A12; } html body #root .aj .aj-i-blue { background: #DCE6FA; color: #1B2A6B; }
+html body #root .aj .aj-i-lilac { background: #E9E0F7; color: #5B3FA0; } html body #root .aj .aj-i-green { background: #D6F0E0; color: #14683B; } html body #root .aj .aj-i-grey { background: #E8EBF4; color: #1B2A6B; } html body #root .aj .aj-i-red { background: #FBE0DD; color: #B3261E; }
+
+html body #root .aj button.aj-main, html body #root .aj a.aj-main { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px !important; padding: 0 22px !important; border-radius: 999px !important; border: 0 !important; background: linear-gradient(180deg, #14297A, #0A1B58) !important; color: #fff !important; font-size: 1.08rem !important; font-weight: 800 !important; cursor: pointer; box-shadow: 0 10px 22px rgba(15,27,77,.26), inset 0 -2px 0 rgba(232,200,115,.55) !important; }
+html body #root .aj button.aj-main:disabled { opacity: .55; cursor: not-allowed; }
+html body #root .aj button.aj-main:active, html body #root .aj button.aj-outline:active, html body #root .aj button.aj-cta:active, html body #root .aj button.aj-logout:active, html body #root .aj button.aj-pill:active { transform: scale(.97); }
+html body #root .aj button.aj-main.saved-pulse { background: #0a5a40 !important; }
+html body #root .aj button.aj-outline { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px !important; padding: 0 22px !important; border-radius: 999px !important; background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #0F1B4D !important; font-size: 1.06rem !important; font-weight: 800 !important; cursor: pointer; box-shadow: none !important; }
+html body #root .aj button.aj-pill { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px !important; padding: 0 16px !important; border-radius: 999px !important; background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9CFE3 !important; font-size: .98rem !important; font-weight: 700 !important; cursor: pointer; box-shadow: none !important; }
+html body #root .aj button.aj-pill.is-ok { background: #DDF4E6 !important; border-color: #1FA85A !important; color: #14683B !important; }
+html body #root .aj button.aj-pill:disabled { opacity: .5; }
+html body #root .aj button.aj-logout { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px !important; border-radius: 999px !important; background: #FDE7E4 !important; color: #B3261E !important; border: 1.5px solid #F3B9B2 !important; font-size: 1.08rem !important; font-weight: 800 !important; cursor: pointer; box-shadow: none !important; }
+html body #root .aj button.aj-link-danger { display: inline-flex; align-items: center; gap: 6px; justify-self: center; min-height: 36px !important; background: transparent !important; border: 0 !important; color: #B3261E !important; font-weight: 700; box-shadow: none !important; cursor: pointer; }
+
+html body #root .aj .aj-id { background: #FBF6E6; border-color: #EBD9A6; }
+html body #root .aj .aj-id-label { color: #7A5A12; font-weight: 800; font-size: .84rem; letter-spacing: .08em; text-transform: uppercase; }
+html body #root .aj .aj-id-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+html body #root .aj output.aj-id-value { flex: 1 1 140px; color: #0F1B4D; font-size: 1.45rem; font-weight: 800; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+
+html body #root .aj .aj-form { display: grid; gap: 12px; }
+html body #root .aj .aj-form label, html body #root .aj label.aj-field { display: grid; gap: 6px; color: #0F1B4D !important; font-weight: 700; font-size: .98rem; }
+html body #root .aj .aj-form fieldset { display: grid; gap: 12px; border: 0; padding: 0; margin: 0; min-width: 0; }
+html body #root .aj input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), html body #root .aj select, html body #root .aj textarea { min-height: 52px !important; padding: 0 16px !important; border-radius: 16px !important; background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9CFE3 !important; font-size: 1.05rem !important; box-shadow: none !important; width: 100%; box-sizing: border-box; }
+html body #root .aj textarea { padding: 12px 16px !important; min-height: 120px !important; }
+html body #root .aj input[readonly] { background: #F3F5FB !important; color: #5B6385 !important; }
+html body #root .aj input::placeholder, html body #root .aj textarea::placeholder { color: #7A829E !important; opacity: 1 !important; }
+html body #root .aj input:focus, html body #root .aj select:focus, html body #root .aj textarea:focus { border-color: #C9A24A !important; box-shadow: 0 0 0 3px rgba(201,162,74,.28) !important; }
+html body #root .aj .password-field { display: grid; gap: 6px; } html body #root .aj .password-field label { color: #0F1B4D !important; font-weight: 700; }
+html body #root .aj .password-input { position: relative; display: block; } html body #root .aj .password-input input { padding-right: 56px !important; }
+html body #root .aj button.password-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 42px; min-height: 42px !important; height: 42px !important; padding: 0 !important; border-radius: 50% !important; background: transparent !important; color: #0F1B4D !important; border: 0 !important; box-shadow: none !important; display: grid; place-items: center; }
+html body #root .aj .aj-edit-photo { display: grid; gap: 10px; justify-items: center; }
+html body #root .aj .aj-verify { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #F8EBC8; color: #7A5A12; }
+html body #root .aj .aj-verify.is-ok { background: #DDF4E6; color: #14683B; }
+html body #root .aj .aj-verify span { display: grid; flex: 1; gap: 2px; } html body #root .aj .aj-verify strong { color: inherit; } html body #root .aj .aj-verify small { color: inherit !important; opacity: .9; }
+html body #root .aj .aj-history { display: grid; } html body #root .aj .aj-history > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid #EEF0F7; } html body #root .aj .aj-history span { display: grid; gap: 2px; min-width: 0; } html body #root .aj .aj-history strong { color: #0F1B4D; }
+html body #root .aj .aj-tickets { display: grid; gap: 8px; } html body #root .aj .aj-tickets span { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: #F3F5FB; } html body #root .aj .aj-tickets strong { color: #0F1B4D; }
+html body #root .aj .aj-actions { margin-top: 4px; }
+html body #root .aj .aj-foot { margin: 6px 0 0; text-align: center; color: #5B6385; font-size: .94rem; }
+
+/* Espaço do casal */
+html body #root .aj .aj-hero { position: relative; overflow: hidden; border-radius: 26px; padding: 24px 20px 22px; text-align: center; color: #fff; background: radial-gradient(120% 90% at 100% 0, rgba(201,162,74,.28), transparent 55%), linear-gradient(150deg, #1B2A6B, #0A1648 72%); border: 1px solid rgba(232,200,115,.4); box-shadow: 0 18px 38px rgba(15,27,77,.28); display: grid; justify-items: center; gap: 8px; }
+html body #root .aj .aj-hero h2 { margin: 6px 0 0; color: #fff !important; font-size: 1.55rem; font-weight: 800; }
+html body #root .aj .aj-hero p { margin: 0; max-width: 32ch; color: #D5DBF2 !important; font-size: 1.02rem; line-height: 1.45; }
+html body #root .aj .aj-pair { position: relative; display: flex; align-items: center; padding-bottom: 6px; }
+html body #root .aj .aj-ring { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; overflow: hidden; border: 3px solid #C9A24A; background: #14297A; color: #fff; font-size: 1.8rem; font-weight: 600; box-shadow: 0 8px 18px rgba(0,0,0,.25); }
+html body #root .aj .aj-ring + .aj-ring { margin-left: -16px; }
+html body #root .aj .aj-ring.is-empty { background: #F3F5FB; color: #0F1B4D; border-style: dashed; border-color: #C9CFE3; }
+html body #root .aj .aj-ring .user-avatar { width: 100% !important; height: 100% !important; display: grid; place-items: center; background: #14297A !important; color: #E8C873 !important; font-size: 1.8rem !important; border: 0 !important; border-radius: 0 !important; }
+html body #root .aj .aj-ring .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+html body #root .aj .aj-heart-badge { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #C9A24A; color: #fff; border: 3px solid #fff; }
+html body #root .aj button.aj-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px !important; padding: 0 12px 0 26px !important; border-radius: 999px !important; border: 0 !important; background: linear-gradient(100deg, #0F1B4D, #1B2A6B 70%, #3A3260) !important; color: #fff !important; font-size: 1.12rem !important; font-weight: 800 !important; cursor: pointer; box-shadow: 0 12px 24px rgba(15,27,77,.3), inset 0 -2px 0 rgba(232,200,115,.55) !important; }
+html body #root .aj button.aj-cta span { color: #fff; } html body #root .aj button.aj-cta i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.16); border: 1px solid rgba(232,200,115,.6); }
+html body #root .aj button.aj-cta.is-wait { opacity: .6; cursor: not-allowed; }
+html body #root .aj .aj-invite { border: 1.5px dashed #C9A24A; background: #F3F5FB; }
+html body #root .aj .aj-link { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 16px; background: #fff; border: 1px solid #E6E9F4; } html body #root .aj .aj-link span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #0F1B4D; font-size: .98rem; }
+html body #root .aj .aj-link button { flex: none; width: 40px; min-height: 40px !important; height: 40px !important; padding: 0 !important; display: grid; place-items: center; border-radius: 12px !important; background: #F8EBC8 !important; color: #7A5A12 !important; border: 0 !important; box-shadow: none !important; }
+@media (min-width: 900px) {
+  html body #root .aj { padding-top: 12px; }
+}
+/* Cores que regras legadas (com !important) sobrescreviam: sobe a especificidade com :not(#_). */
+html body #root .aj .aj-avatar .user-avatar:not(#_), html body #root .aj .aj-ring .user-avatar:not(#_) { color: #E8C873 !important; }
+html body #root .aj .aj-plan:not(#_) { color: #7A5A12 !important; background: #F8EBC8 !important; }
+html body #root .aj .aj-plan:not(#_) svg { color: #7A5A12 !important; }
+html body #root .aj .aj-i-navy:not(#_), html body #root .aj .aj-i-navy:not(#_) svg { color: #fff !important; }
+html body #root .aj .aj-i-gold:not(#_), html body #root .aj .aj-i-gold:not(#_) svg { color: #7A5A12 !important; }
+html body #root .aj .aj-i-blue:not(#_), html body #root .aj .aj-i-blue:not(#_) svg { color: #1B2A6B !important; }
+html body #root .aj .aj-i-lilac:not(#_), html body #root .aj .aj-i-lilac:not(#_) svg { color: #5B3FA0 !important; }
+html body #root .aj .aj-i-green:not(#_), html body #root .aj .aj-i-green:not(#_) svg { color: #14683B !important; }
+html body #root .aj .aj-i-grey:not(#_), html body #root .aj .aj-i-grey:not(#_) svg { color: #3A4672 !important; }
+html body #root .aj .aj-i-red:not(#_), html body #root .aj .aj-i-red:not(#_) svg { color: #B3261E !important; }
+html body #root .aj .aj-chev:not(#_) { color: #5B6385 !important; }
+html body #root .aj .aj-hero h2:not(#_) { color: #fff !important; }
+html body #root .aj .aj-hero p:not(#_) { color: #D5DBF2 !important; }
+html body #root .aj .aj-heart-badge:not(#_), html body #root .aj .aj-heart-badge:not(#_) svg { color: #fff !important; }
+html body #root .aj button.aj-cta:not(#_), html body #root .aj button.aj-cta:not(#_) span, html body #root .aj button.aj-cta:not(#_) svg { color: #fff !important; }
+html body #root .aj .aj-ring.is-empty:not(#_) { color: #0F1B4D !important; }
+html body #root .aj .aj-card:not(#_) h2, html body #root .aj .aj-head:not(#_) h1 { color: #0F1B4D !important; }
+html body #root .aj .aj-badge:not(#_) { color: #7A5A12 !important; background: #F8EBC8 !important; }
+/* Interruptor do Modo casal: reflete o estado real (ligado = casal vinculado). */
+html body #root .aj .aj-switch { flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; background: #C9CFE3; transition: background .2s ease; }
+html body #root .aj .aj-switch i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(15,27,77,.3); transition: transform .2s ease; }
+html body #root .aj .aj-switch.is-on { background: #1FA85A; }
+html body #root .aj .aj-switch.is-on i { transform: translateX(20px); }
+@media (prefers-reduced-motion: reduce) { html body #root .aj .aj-switch, html body #root .aj .aj-switch i { transition: none; } }
+html body #root .aj .aj-names { display: inline-flex; align-items: center; gap: 8px; color: #E8C873; font-weight: 700; font-size: 1.02rem; }
+html body #root .aj .aj-names:not(#_) { color: #E8C873 !important; }
+/* Celular: o fim da tela fica acima da barra inferior fixa. */
+@media (max-width: 720px) { html body #root .aj:not(#_) { padding-bottom: calc(132px + env(safe-area-inset-bottom)) !important; } }
+html body #root .aj .aj-names { flex-wrap: wrap; justify-content: center; font-size: .95rem; }

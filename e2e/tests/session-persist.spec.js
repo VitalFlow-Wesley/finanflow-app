@@ -76,7 +76,8 @@ test("Configurações: conta sem senha vê 'Criar senha' (sem senha atual); com 
  await expect(logado(page)).toBeVisible();
  const close=page.getByRole("button",{name:"Fechar lembrete",exact:true});if(await close.isVisible().catch(()=>false))await close.click();
  if(page.viewportSize().width<=720)await page.getByRole("button",{name:"Configurações",exact:true}).first().click();
- else{await logado(page).first().click();await page.getByRole("menuitem",{name:"Perfil",exact:true}).click();}
+ else{await logado(page).first().click();await page.getByRole("menuitem",{name:"Configurações",exact:true}).click();}
+ await page.getByRole("button",{name:/^Segurança/}).click();
  const criar=page.getByRole("button",{name:"Criar senha",exact:true});
  await criar.scrollIntoViewIfNeeded();
  await expect(criar).toBeVisible();await expect(page.getByLabel("Senha atual")).toHaveCount(0);

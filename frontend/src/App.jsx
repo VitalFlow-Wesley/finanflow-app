@@ -24,10 +24,10 @@ import commitmentsCalendarIcon from "./assets/financial-icons/commitments-calend
 import safeShieldIcon from "./assets/financial-icons/safe-shield.webp";
 // Telas pesadas e fora da abertura do app: carregam sob demanda para manter o bundle inicial leve.
 const Esqueleto = ({ rotulo = "Carregando..." }) => <div className="skeleton-list" role="status" aria-busy="true" aria-label={rotulo}>{[0, 1, 2].map((i) => <div key={i} className="skeleton-row" aria-hidden="true" />)}</div>;
-const screen = (name) => { const Lazy = lazy(() => import("./Screens.jsx").then((module) => ({ default: module[name] }))); return (props) => <Suspense fallback={<Esqueleto />}><Lazy {...props} /></Suspense>; };
+const screen = (name, load = () => import("./Screens.jsx")) => { const Lazy = lazy(() => load().then((module) => ({ default: module[name] }))); return (props) => <Suspense fallback={<Esqueleto />}><Lazy {...props} /></Suspense>; };
 const Relatorios = screen("Relatorios");
-const Config = screen("Config");
-const Casal = screen("Casal");
+const Config = screen("Config", () => import("./Ajustes.jsx"));
+const Casal = screen("Casal", () => import("./Ajustes.jsx"));
 const Planejamento = screen("Planejamento");
 const AuthScreen = lazy(() => import("./Entrada.jsx"));
 const FormScreen = lazy(() => import("./FormScreen.jsx"));
@@ -62,14 +62,14 @@ const menu = [
 
 function BottomBar({ activeMenu, go, openNew }) {
   const on = (label) => activeMenu === label ? " active" : "";
-  const slot = { "Início": 0, "Lançamentos": 1, "Contas": 3, "Configurações": 4 }[activeMenu];
+  const slot = { "Início": 0, "Lançamentos": 1, "Contas": 3, "Configurações": 4, "Perfil": 4 }[activeMenu];
   return <nav className="bottom-bar" aria-label="Navegação principal">
     {slot !== undefined && <i className="bb-slide" aria-hidden="true" style={{ transform: `translateX(${slot * 100}%)` }} />}
     <button type="button" className={"bb" + on("Início")} onClick={() => go("Início")}><House size={22} aria-hidden="true" /><span>Início</span></button>
     <button type="button" className={"bb" + on("Lançamentos")} onClick={() => go("Lançamentos")}><ListChecks size={22} aria-hidden="true" /><span>Lançamentos</span></button>
     <button type="button" className="bb bb-new" aria-label="Adicionar novo lançamento" onClick={openNew}><span><Plus size={28} strokeWidth={3} aria-hidden="true" /></span><small>Novo</small></button>
     <button type="button" className={"bb" + on("Contas")} onClick={() => go("Contas")}><Wallet size={22} aria-hidden="true" /><span>Contas</span></button>
-    <button type="button" className={"bb" + on("Configurações")} onClick={() => go("Configurações")}><Settings size={22} aria-hidden="true" /><span>Configurações</span></button>
+    <button type="button" className={"bb" + (activeMenu === "Configurações" || activeMenu === "Perfil" ? " active" : "")} onClick={() => go("Configurações")}><Settings size={22} aria-hidden="true" /><span>Configurações</span></button>
   </nav>;
 }
 
@@ -977,6 +977,13 @@ export default function App() {
               <span className="nav-label-short">{shortLabel}</span>
             </button>
           ))}
+          {[["Configurações", Settings, ["Configurações"]], ["Perfil", UserRound, ["Perfil"]], ["Espaço do casal", HeartHandshake, ["Casal"]]].filter(([label, , menus]) => label === "Configurações" || menus.includes(activeMenu)).map(([label, Icon, menus]) => (
+            <button key={label} className={menus.includes(activeMenu) ? "active" : ""} onClick={() => setActiveMenu(menus[0])} aria-label={label} aria-current={menus.includes(activeMenu) ? "page" : undefined}>
+              <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
+              <span className="nav-label-full">{label}</span>
+              <span className="nav-label-short">{label === "Configurações" ? "Config." : label === "Espaço do casal" ? "Casal" : label}</span>
+            </button>
+          ))}
         </nav>
 
         <SidebarAccounts accounts={accounts} transactions={transactions} onOpen={() => setActiveMenu("Contas")} />
@@ -986,7 +993,8 @@ export default function App() {
           {profileMenuOpen && (
             <section className="profile-space-menu" role="menu" aria-label="Alternar espaço financeiro">
               <div className="profile-menu-head"><Avatar name={user.name} photo={user.profilePhoto} /><span><strong>{firstName}</strong><small>Espaço atual</small></span></div>
-              <button type="button" className="profile-menu-action" role="menuitem" onClick={() => { setProfileMenuOpen(false); setActiveMenu("Configurações"); }}><UserRound size={18} aria-hidden="true" />Perfil</button>
+              <button type="button" className="profile-menu-action" role="menuitem" onClick={() => { setProfileMenuOpen(false); setActiveMenu("Perfil"); }}><UserRound size={18} aria-hidden="true" />Perfil</button>
+              <button type="button" className="profile-menu-action" role="menuitem" onClick={() => { setProfileMenuOpen(false); setActiveMenu("Configurações"); }}><Settings size={18} aria-hidden="true" />Configurações</button>
               {coupleMenuState.enabled && <>
                 <span className="profile-menu-label">Meus espaços</span>
                 <button type="button" className={`profile-space-option ${activeMode === "individual" ? "active" : ""}`} role="menuitemradio" aria-checked={activeMode === "individual"} onClick={() => { setProfileMenuOpen(false); goToIndividual(); }}>
@@ -1021,7 +1029,7 @@ export default function App() {
       <section className="main-content">
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        {activeMenu === "Contas" && multiAccount ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={(activeMenu === "Início" || activeMenu === "Lançamentos") && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && (activeMenu === "Início" || activeMenu === "Lançamentos") ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />}
+        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={(activeMenu === "Início" || activeMenu === "Lançamentos") && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && (activeMenu === "Início" || activeMenu === "Lançamentos") ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />}
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos onSettle={setPayConfirm} cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
@@ -1031,8 +1039,8 @@ export default function App() {
         {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento monthKey={selectedMonthKey} onMonth={setSelectedMonthKey} monthChoices={monthOptions().map((item) => ({ value: item.key, label: item.label }))} openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
         {activeMenu === "Assistente" && platformFeatures.assistente === true && <Suspense fallback={<Esqueleto rotulo="Carregando assistente..." />}><Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} /></Suspense>}
-        {activeMenu === "Configurações" && <Config logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} />}
-        {activeMenu === "Casal" && <Casal coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
+        {(activeMenu === "Configurações" || activeMenu === "Perfil") && <Config key={activeMenu} view={activeMenu === "Perfil" ? "perfil" : "hub"} logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} />}
+        {activeMenu === "Casal" && <Casal user={user} setActiveMenu={setActiveMenu} coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago", ok: true }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { const item = payConfirm; setPayConfirm(null); await markTransactionPaid(item); }} />}
         {transferChoiceOpen && <Suspense fallback={null}><TransferChoice accounts={accounts} api={api} setMessage={setMessage} onChanged={() => loadSpaceData(activeSpaceId)} onClose={() => setTransferChoiceOpen(false)} onOwn={() => { setTransferChoiceOpen(false); setTransferOpen(true); }} /></Suspense>}
@@ -1168,16 +1176,14 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
     ? coupleMembers.map((member) => member.firstName || String(member.name || "Pessoa").split(/\s+/)[0]).join(" e ")
     : String(coupleSpace?.name || "Casal").split("&").map((name) => name.trim().split(/\s+/)[0]).join(" e ");
   return (
-    <section className={`hero ${activeMenu === "Configurações" ? "settings-hero" : ""}${["Início", "Lançamentos", "Contas", "Planejamento", "Relatórios"].includes(activeMenu) ? " hero-home" : ""}`}>
+    <section className={`hero${["Início", "Lançamentos", "Contas", "Planejamento", "Relatórios"].includes(activeMenu) ? " hero-home" : ""}`}>
       <div className="hero-copy">
         {isCouple && coupleMembers.length ? <span className="couple-avatars" aria-label={`Participantes: ${coupleName}`}>{coupleMembers.map((member) => <Avatar key={member.id || member.name} name={member.firstName || member.name} photo={member.profilePhoto} size="large" />)}</span> : <Avatar name={firstName} photo={user?.profilePhoto} size="large" />}
         <div>
         <span className="eyebrow">{isCouple ? "Controle financeiro compartilhado" : "Controle financeiro individual"}</span>
         <h1>{["Lançamentos", "Contas", "Planejamento", "Relatórios"].includes(activeMenu) ? activeMenu : isCouple ? coupleName : `Olá, ${firstName}!`}</h1>
         <p>
-          {activeMenu === "Configurações"
-            ? <><span>Gerencie suas configurações e mantenha tudo</span><span>sob controle com segurança e tranquilidade.</span></>
-            : isCouple
+          {isCouple
             ? <><span>Você está no espaço do casal.</span><span>Organize as finanças compartilhadas com tranquilidade.</span></>
             : activeMenu === "Planejamento" ? <><span>Metas e reservas</span><span>Organize seus objetivos e cuide do seu futuro</span></> : activeMenu === "Início" ? <span>Vamos cuidar do seu dinheiro hoje?</span> : activeMenu === "Lançamentos" ? <span>Seu extrato do mês</span> : activeMenu === "Contas" ? <span>Saldo de cada conta</span> : <><span>Você está no modo individual.</span><span>Gerencie suas finanças com foco e tranquilidade.</span></>}
         </p>

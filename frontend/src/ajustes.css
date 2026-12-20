@@ -66,7 +66,7 @@ html body #root .aj .aj-i-lilac { background: #E9E0F7; color: #5B3FA0; } html bo
 html body #root .aj button.aj-main, html body #root .aj a.aj-main { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px !important; padding: 0 22px !important; border-radius: 999px !important; border: 0 !important; background: linear-gradient(180deg, #14297A, #0A1B58) !important; color: #fff !important; font-size: 1.08rem !important; font-weight: 800 !important; cursor: pointer; box-shadow: 0 10px 22px rgba(15,27,77,.26), inset 0 -2px 0 rgba(232,200,115,.55) !important; }
 html body #root .aj button.aj-main:disabled { opacity: .55; cursor: not-allowed; }
 html body #root .aj button.aj-main:active, html body #root .aj button.aj-outline:active, html body #root .aj button.aj-cta:active, html body #root .aj button.aj-logout:active, html body #root .aj button.aj-pill:active { transform: scale(.97); }
-html body #root .aj button.aj-main.saved-pulse { background: #0a5a40 !important; }
+html body #root .aj button.aj-main.saved-pulse { background: #1FA85A !important; color: #fff !important; }
 html body #root .aj button.aj-outline { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px !important; padding: 0 22px !important; border-radius: 999px !important; background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #0F1B4D !important; font-size: 1.06rem !important; font-weight: 800 !important; cursor: pointer; box-shadow: none !important; }
 html body #root .aj button.aj-pill { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px !important; padding: 0 16px !important; border-radius: 999px !important; background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9CFE3 !important; font-size: .98rem !important; font-weight: 700 !important; cursor: pointer; box-shadow: none !important; }
 html body #root .aj button.aj-pill.is-ok { background: #DDF4E6 !important; border-color: #1FA85A !important; color: #14683B !important; }
@@ -164,3 +164,14 @@ html body #root .aj .aj-page > * { min-width: 0; max-width: 100%; box-sizing: bo
 html body #root .aj .aj-link { min-width: 0; max-width: 100%; }
 html body #root .aj .aj-link span { min-width: 0; }
 html body #root .aj .aj-invite small { overflow-wrap: anywhere; }
+
+/* Lixeira */
+html body #root .aj .aj-trash { display: grid; }
+html body #root .aj .aj-trash-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF0F7; }
+html body #root .aj .aj-trash-item > span { display: grid; gap: 3px; min-width: 0; }
+html body #root .aj .aj-trash-item strong { color: #0F1B4D; overflow-wrap: anywhere; }
+html body #root .aj .aj-trash-item small { color: #5B6385 !important; font-size: .95rem; }
+html body #root .aj .aj-trash-item .aj-who { font-weight: 800; color: #0F1B4D !important; }
+html body #root .aj .aj-trash-item .aj-who.is-assistente { color: #7A5A12 !important; }
+html body #root .aj .aj-trash-item button.aj-pill { flex: none; }
+html body #root .aj button.aj-pill[data-acao="done"]:not(#_) { background: #1FA85A !important; border-color: #1FA85A !important; color: #fff !important; }

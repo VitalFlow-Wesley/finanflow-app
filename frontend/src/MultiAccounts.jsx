@@ -10,13 +10,14 @@ import "./contas-modelo.css";
 import { Eye, EyeOff, GripVertical, ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
 import { isMealTransaction } from "./finance.js";
-import { flashSaved, useSaved } from "./saved-flash.js";
+import { flashSaved, pause, useSaved } from "./saved-flash.js";
+import { formatBRL } from "./brl.js";
 const TransferRequests = lazy(() => import("./TransferRequests.jsx"));
 
 // Tela de Contas do recurso Multiconta (só aparece com a chave ligada, no modo individual).
 const MAX_ACCOUNTS = 6;
 const DOTS = ["#8A2BE2", "#E67E22", "#1A73E8", "#2E7D5B", "#C0392B", "#D1A64B"];
-const money = (value) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const money = formatBRL;
 const KINDS = [["corrente", "Conta corrente"], ["poupanca", "Poupança"], ["cartao", "Cartão"], ["investimento", "Investimento"], ["dinheiro", "Dinheiro"], ["outro", "Outro"]];
 const ICONS = { banco: Landmark, carteira: Wallet, cartao: CreditCard, cofre: PiggyBank, moeda: Coins, grafico: TrendingUp };
 const ICON_NAMES = [["banco", "Banco"], ["carteira", "Carteira"], ["cartao", "Cartão"], ["cofre", "Cofre"], ["moeda", "Moeda"], ["grafico", "Gráfico"]];
@@ -32,6 +33,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const hide = (text) => (hideValues ? "••••" : text);
   const savedCreate = useSaved("account-create");
   const savedEdit = useSaved("account-edit");
+  const savedDelete = useSaved("account-delete");
   const cardRefs = useRef(new Map());
   const [selectedId, setSelectedId] = useState(null);
   const [statementOpen, setStatementOpen] = useState(false);
@@ -138,6 +140,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   function confirmDelete(account) {
     run(async () => {
       await api(`${base}/${account._id}`, { method: "DELETE", body: JSON.stringify({ confirmName: deleting.confirm }) });
+      flashSaved("account-delete", 900); await pause(900);
       setDeleting(null);
       setSelectedId(null);
     }, `Conta ${account.name} excluída.`);
@@ -245,7 +248,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         </div>
         {statementOpen && (statement.length ? (
           <ul className="multi-statement" aria-label="Extrato da conta">
-            {statement.map((item) => <li key={item._id}><span>{String(item.date || "").slice(0, 10).split("-").reverse().join("/")}</span><strong>{item.description}</strong><em data-money>{(item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? "+" : "-"}{hide(money(item.amount))}</em></li>)}
+            {statement.map((item) => <li key={item._id}><span>{String(item.date || "").slice(0, 10).split("-").reverse().join("/")}</span><strong>{item.description}</strong><em data-money>{(item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? "+" : ""}{hide((item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? money(item.amount) : formatBRL(-Math.abs(Number(item.amount || 0))))}</em></li>)}
           </ul>
         ) : <p className="multi-account-note">Nenhum lançamento nesta conta.</p>)}
         <div className="multi-account-tiles">
@@ -295,7 +298,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             <p><strong>Excluir a conta {account.name}?</strong> Ela está vazia (sem lançamentos e sem saldo), então nada será perdido.</p>
             <label>Digite o nome da conta para confirmar<input value={deleting.confirm} onChange={(event) => setDeleting({ ...deleting, confirm: event.target.value })} autoComplete="off" /></label>
             <div className="multi-account-form-actions">
-              <button type="button" className="danger-button" disabled={busy || !sameName(deleting.confirm, account.name)} onClick={() => confirmDelete(account)}>{busy ? "Excluindo..." : "Excluir definitivamente"}</button>
+              <button type="button" className="danger-button" disabled={busy || !sameName(deleting.confirm, account.name)} data-acao={savedDelete ? "done" : busy ? "working" : undefined} onClick={() => confirmDelete(account)}>{savedDelete ? "✓ Pronto" : busy ? "Excluindo..." : "Excluir definitivamente"}</button>
               <button type="button" className="ghost-button" onClick={() => setDeleting(null)}>Cancelar</button>
             </div>
           </div>

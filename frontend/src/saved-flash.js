@@ -19,3 +19,6 @@ export function useSaved(key) {
     () => false,
   );
 }
+
+// Espera curta para a pessoa ver o botão verde "Pronto" antes de a janela/formulário fechar.
+export const pause = (ms = 900) => new Promise((resolve) => setTimeout(resolve, ms));

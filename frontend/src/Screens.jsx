@@ -17,7 +17,7 @@ import "./planejamento-relatorios.css";
 import { Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage, DebtPlanReport } from "./app-parts.jsx";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, money, moneyOrWaiting, monthDate, monthLabel, api, today, isAnyTransfer } from "./app-shared.js";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
-import { flashSaved, useSaved } from "./saved-flash.js";
+import { flashSaved, pause, useSaved } from "./saved-flash.js";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
 import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
 import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
@@ -168,6 +168,7 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
 export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPlan, api, spaceId, summary, hasData, buyForm, setBuyForm, purchasePlans, savePurchasePlan, deletePurchasePlan, transactions, goalForm, setGoalForm, saveGoal, editGoal, deleteGoal, editingGoalId, cancelGoalEdit, loading, activeMode, currentUserId, reserve }) {
   const goals = transactions.filter((item) => item.type === "meta" && item.status === "pago");
   const [goalFormOpen, setGoalFormOpen] = useState(false);
+  const savedGoal = useSaved("goal");
   const formVisible = goalFormOpen || Boolean(editingGoalId);
   const receitas = Number(summary.received || 0) + Number(summary.income || 0);
   const despesas = Number(summary.paidExpenses || 0) + Number(summary.expenses || 0) + Number(summary.paidDebt || 0) + Number(summary.debt || 0);
@@ -181,11 +182,11 @@ export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPla
           <div><h2>Metas e reservas</h2><p>Valores separados deixam a conta principal, mas continuam sendo seus.</p></div>
           {!formVisible && <button type="button" className="text-action" onClick={() => setGoalFormOpen(true)}>Nova meta</button>}
         </div>
-        {formVisible && <form className="goal-form" onSubmit={async (event) => { await saveGoal(event); setGoalFormOpen(false); }}>
+        {formVisible && <form className="goal-form" onSubmit={async (event) => { const ok = await saveGoal(event); if (ok) await pause(900); setGoalFormOpen(false); }}>
           <label>Nome da meta<input value={goalForm.description} onChange={(event) => setGoalForm({ ...goalForm, description: event.target.value })} placeholder="Ex: reserva, viagem, casa" maxLength={160} required /></label>
           <label>Valor da meta<MoneyInput value={goalForm.target ?? ""} onValue={(target) => setGoalForm({ ...goalForm, target })} /></label>
           <label>Valor a separar<MoneyInput value={goalForm.amount} onValue={(amount) => setGoalForm({ ...goalForm, amount })} required /></label>
-          <button disabled={loading}>{loading ? "Salvando..." : editingGoalId ? "Salvar alteração" : "Separar dinheiro"}</button>
+          <button disabled={loading} data-acao={savedGoal ? "done" : loading ? "working" : undefined}>{savedGoal ? "✓ Pronto" : loading ? "Salvando..." : editingGoalId ? "Salvar alteração" : "Separar dinheiro"}</button>
           <button type="button" className="ghost-button goal-cancel-edit" onClick={() => { cancelGoalEdit(); setGoalFormOpen(false); }}>Cancelar</button>
         </form>}
         <div className="planning-total"><span>Total separado</span><strong>{money(summary.savedGoals)}</strong></div>
@@ -223,6 +224,7 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ category: "", limit: "" });
   const [busy, setBusy] = useState(false);
+  const savedLimit = useSaved("limit");
   const [error, setError] = useState("");
   useEffect(() => {
     let alive = true;
@@ -244,6 +246,7 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
       const data = await api(`/api/spaces/${spaceId}/category-limits`, { method: "PUT", body: JSON.stringify({ category: category.trim(), limit: value }) });
       setLimits((current) => [...current.filter((item) => item.category !== data.limit.category), data.limit]);
       setDraft({ category: "", limit: "" });
+      flashSaved("limit");
     } catch (failure) { setError(failure.message); } finally { setBusy(false); }
   }
   async function remove(category) {
@@ -262,7 +265,7 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
         <label>Categoria<input list="limit-categories" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} placeholder="Ex: Alimentação" maxLength={50} required /></label>
         <datalist id="limit-categories">{known.map((name) => <option key={name} value={name} />)}</datalist>
         <label>Limite do mês<MoneyInput value={draft.limit} onValue={(limit) => setDraft({ ...draft, limit })} required /></label>
-        <button disabled={busy}>{busy ? "Salvando..." : "Salvar limite"}</button>
+        <button disabled={busy} data-acao={savedLimit ? "done" : busy ? "working" : undefined}>{savedLimit ? "✓ Pronto" : busy ? "Salvando..." : "Salvar limite"}</button>
         {limits.length > 0 && <ul className="limit-saved">{limits.map((item) => <li key={item.category}><span>{item.category}: {money(item.limit)}</span><button type="button" className="ghost-button" disabled={busy} onClick={() => setDraft({ category: item.category, limit: String(item.limit) })}>Editar</button><button type="button" className="danger-button" disabled={busy} onClick={() => remove(item.category)}>Remover</button></li>)}</ul>}
       </form>}
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -271,6 +274,7 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
 }
 
 function Decision({ buyForm, setBuyForm, ready, free, transactions, plans, savePlan, deletePlan, loading, activeMode, currentUserId, reserve }) {
+  const savedPlan = useSaved("plan");
   const setBuy = (patch) => {
     const next = { ...buyForm, ...patch };
     const total = Number(next.total);
@@ -287,7 +291,7 @@ function Decision({ buyForm, setBuyForm, ready, free, transactions, plans, saveP
         <label>Compra<input value={buyForm.item} onChange={(e) => setBuy({ item: e.target.value })} placeholder="Ex: geladeira" /></label>
         <label>Valor total<MoneyInput value={buyForm.total} onValue={(total) => setBuy({ total })} /></label>
         <label>Prazo (meses)<input type="number" min="1" max="120" step="1" inputMode="numeric" value={buyForm.months ?? ""} onChange={(e) => setBuy({ months: e.target.value })} placeholder="Ex: 6" /></label>
-        <button disabled={loading}>{loading ? "Salvando..." : "Adicionar ao planejamento"}</button>
+        <button disabled={loading} data-acao={savedPlan ? "done" : loading ? "working" : undefined}>{savedPlan ? "✓ Pronto" : loading ? "Salvando..." : "Adicionar ao planejamento"}</button>
       </form>
       {previewMonthly > 0 && <p className="plan-preview" role="note">Valor por mês: <strong>{money(previewMonthly)}</strong> · Previsão: <strong>{forecast(Math.floor(Number(buyForm.months)))}</strong></p>}
       {plans.length > 0 ? <div className="purchase-plan-list">{plans.map((plan) => {

@@ -351,3 +351,52 @@ test("transferência entre contas próprias: a API do assistente debita a origem
   assert.equal(month.body.receitas ?? 0, 0, "transferência não é receita");
   assert.equal(month.body.despesas ?? 0, 0, "transferência não é despesa");
 });
+
+test("assistente lança, edita e exclui; vai para a lixeira com quem apagou e volta ao restaurar", async () => {
+  await setFlag(true, "ALL");
+  const made = await newKey(alice, ["read", "create", "edit_own"], "Javis lixeira");
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const key = made.body.key, keyId = made.body.item.id;
+  const created = await api(key, "transactions", { type: "despesa", description: "Lançado errado", amount: 99, date: today, category: "Outro", status: "pago", requestId: "lixeira-1" });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const id = created.body.transaction.id;
+  // sem a permissão de excluir: recusado
+  assert.equal((await api(key, `transactions/${id}`, undefined, "DELETE")).status, 403);
+  // o dono liga "excluir" na tela; só edit_own/delete_own podem ser alterados assim
+  assert.equal((await request(`/api/assistant-keys/${keyId}/permissions`, alice.cookie, { read: false }, "PATCH")).status, 400);
+  assert.equal((await request(`/api/assistant-keys/${keyId}/permissions`, bob.cookie, { delete_own: true }, "PATCH")).status, 404, "chave de outra pessoa");
+  const on = await request(`/api/assistant-keys/${keyId}/permissions`, alice.cookie, { delete_own: true }, "PATCH");
+  assert.equal(on.status, 200, JSON.stringify(on.body));
+  assert.ok(on.body.item.permissions.includes("delete_own"));
+  // edita: aparece "editado pelo assistente"
+  assert.equal((await api(key, `transactions/${id}`, { amount: 12.5, description: "Corrigido" }, "PATCH")).status, 200);
+  const listed = (await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie)).body.transactions.find((item) => item._id === id);
+  assert.equal(listed.editedBy.kind, "assistente");
+  assert.equal(listed.editedBy.name, "Javis lixeira");
+  // exclui: some da lista, vai para a lixeira
+  const del = await api(key, `transactions/${id}`, undefined, "DELETE");
+  assert.equal(del.status, 200, JSON.stringify(del.body));
+  assert.equal((await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie)).body.transactions.some((item) => item._id === id), false);
+  const trash = (await request(`/api/spaces/${aliceSpace}/trash`, alice.cookie)).body.items;
+  const item = trash.find((row) => row.description === "Corrigido");
+  assert.ok(item, JSON.stringify(trash));
+  assert.equal(item.deletedBy.kind, "assistente");
+  assert.equal(item.deletedBy.name, "Javis lixeira");
+  assert.equal(item.amount, 12.5);
+  assert.equal((await request(`/api/spaces/${bobSpace}/trash`, bob.cookie)).body.items.some((row) => row.description === "Corrigido"), false, "lixeira é de cada um");
+  // restaura: volta à lista e sai da lixeira
+  const back = await request(`/api/spaces/${aliceSpace}/history/${item.id}/restore`, alice.cookie, {});
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.equal((await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie)).body.transactions.some((row) => row._id === id && row.description === "Corrigido"), true);
+  assert.equal((await request(`/api/spaces/${aliceSpace}/trash`, alice.cookie)).body.items.some((row) => row.id === item.id), false);
+  // exclusão pelo app (dono) também vai para a lixeira, marcada como "dono"; lançamento do app o assistente não apaga
+  const mine = (await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie)).body.transactions.find((row) => row.description === "Aluguel de teste");
+  assert.equal((await api(key, `transactions/${mine._id}`, undefined, "DELETE")).status, 403, "só o que o assistente criou");
+  assert.equal((await request(`/api/spaces/${aliceSpace}/transactions/${mine._id}`, alice.cookie, undefined, "DELETE")).status, 200);
+  const trash2 = (await request(`/api/spaces/${aliceSpace}/trash`, alice.cookie)).body.items.find((row) => row.description === "Aluguel de teste");
+  assert.equal(trash2.deletedBy.kind, "dono");
+  assert.equal((await request(`/api/spaces/${aliceSpace}/history/${trash2.id}/restore`, alice.cookie, {})).status, 200);
+  // desliga: volta a recusar
+  await request(`/api/assistant-keys/${keyId}/permissions`, alice.cookie, { delete_own: false }, "PATCH");
+  assert.equal((await api(key, `transactions/${id}`, undefined, "DELETE")).status, 403);
+});

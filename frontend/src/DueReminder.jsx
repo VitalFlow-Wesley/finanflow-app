@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { CalendarClock, X } from "lucide-react";
 import { daysUntil, noticeLabel } from "./due-notices.js";
+import { formatBRL } from "./brl.js";
 
 const today = new Date().toLocaleDateString("en-CA");
-const money = (value) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const money = formatBRL;
 
 // Aviso de vencimentos da tela inicial. Carregado sob demanda para não pesar no início do app.
 export default function DueReminder({ transactions, open, setOpen, markPaid, snooze, loading, currentUserId, activeMode, justPaid = [], weekText = "" }) {

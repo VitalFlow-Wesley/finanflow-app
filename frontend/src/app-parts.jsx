@@ -11,6 +11,7 @@ import OrionBrand from "./OrionBrand.jsx";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, money, moneyOrWaiting, monthDate, monthLabel, api, today } from "./app-shared.js";
 import { accountOptions, defaultAccountId } from "./account-balances.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
+import { whoLabel } from "./who.js";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
 import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
 import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
@@ -40,6 +41,7 @@ export function Avatar({ name, photo = "", size = "small" }) {
 export function ConfirmationModal({ confirmation, loading, close, confirm }) {
   // Ações destrutivas pedem para digitar uma palavra: confirmação em duas etapas (ler + digitar).
   const [typed, setTyped] = useState("");
+  const done = useSaved("confirm");
   const required = confirmation.typeToConfirm || "";
   const locked = Boolean(required) && typed.trim().toUpperCase() !== required.toUpperCase();
   return (
@@ -49,7 +51,7 @@ export function ConfirmationModal({ confirmation, loading, close, confirm }) {
         <span className="confirmation-icon" aria-hidden="true"><ReceiptText size={25} /></span><span className="eyebrow">{confirmation.eyebrow}</span><h2 id="confirmation-title">{confirmation.title}</h2><p id="confirmation-description">{confirmation.description}</p>
         <div className="confirmation-note"><ShieldCheck size={18} aria-hidden="true" /><span>{confirmation.note}</span></div>
         {required && <label className="confirmation-type">Para continuar, digite <strong>{required}</strong><input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="characters" disabled={loading} /></label>}
-        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className={`confirmation-danger${confirmation.ok ? " confirmation-ok" : ""}`} disabled={loading || locked} onClick={confirm}>{loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
+        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className={`confirmation-danger${confirmation.ok ? " confirmation-ok" : ""}`} data-acao={done ? "done" : loading ? "working" : undefined} disabled={loading || locked} onClick={confirm}>{done ? "✓ Pronto" : loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
       </section>
     </div>
   );
@@ -100,4 +102,13 @@ export function PasswordInput({ id, label, value, onChange, visible, toggle, aut
       </span>
     </div>
   );
+}
+
+// Quem lançou pelo assistente e quem editou por último (dono, parceiro ou assistente).
+export function EditedBy({ item }) {
+  const edited = item.editedBy;
+  const byAssistant = item.origin === "assistente";
+  if (!edited && !byAssistant) return null;
+  const when = edited?.at ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(edited.at)) : "";
+  return <small className={`transaction-edited${(edited?.kind || "assistente") === "assistente" ? " is-assistant" : ""}`}>{edited ? `Editado por ${whoLabel(edited)}${when ? ` em ${when}` : ""}` : "Lançado pelo assistente"}</small>;
 }

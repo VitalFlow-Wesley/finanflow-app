@@ -2,7 +2,7 @@
 
 /* 1. Botão pulsa uma vez e vira "✓ Salvo" */
 @keyframes saved-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
-html body #root button.saved-pulse { animation: saved-pulse .35s ease-out 1; background: #0a5a40 !important; color: #fff !important; }
+html body #root button.saved-pulse:not(#_):not(#__) { animation: saved-pulse .35s ease-out 1; background: #1FA85A !important; background-image: none !important; color: #fff !important; border-color: #1FA85A !important; }
 
 /* 2. Esqueleto enquanto a lista carrega; item otimista ainda sem confirmação do servidor */
 @keyframes skeleton-shine { to { background-position: -200% 0; } }
@@ -44,3 +44,7 @@ html body #root .boot-loading .boot-sr{position:absolute;width:1px;height:1px;ov
 
 /* Barra inferior: marcador dourado que desliza entre as abas (a transição fica no CSS lazy transicoes.css) */
 html body #root .bottom-bar .bb-slide { position: absolute; top: 0; left: 0; width: 20%; height: 3px; pointer-events: none; background: linear-gradient(90deg, transparent 0 30%, #C9A24A 30% 70%, transparent 70% 100%); border-radius: 3px; }
+
+/* Quem lançou/editou o lançamento */
+html body #root .transaction-edited:not(#_) { display: block; margin-top: 2px; font-size: .8rem; font-weight: 700; color: #5B6385 !important; }
+html body #root .transaction-edited.is-assistant:not(#_) { color: #7A5A12 !important; }

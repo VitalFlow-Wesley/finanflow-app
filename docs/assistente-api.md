@@ -21,6 +21,7 @@ assistente* e aparece uma única vez.
 | `read` | ler contas, categorias, lançamentos e resumos |
 | `create` | criar lançamento |
 | `edit_own` | editar lançamento **criado pelo assistente** |
+| `delete_own` | excluir lançamento **criado pelo assistente** (vai para a lixeira, restaurável no app) |
 | `import_batch` | importar lote já conferido (`confirmed: true`) |
 
 **Nunca possível com a chave** (as rotas não existem): trocar senha, apagar conta ou usuário, acessar
@@ -41,6 +42,7 @@ Leitura (`read`), sempre só do espaço individual do dono da chave:
 Escrita:
 - `POST /transactions` (`create`) — `{type, description, amount, date, category?, status?, accountId?, requestId?}`. `requestId` evita duplicar.
 - `PATCH /transactions/:id` (`edit_own`) — só campos `description, amount, date, category, status, notes, paymentMethod`, e só em lançamento com origem `assistente` e fora de série/parcelamento.
+- `DELETE /transactions/:id` (`delete_own`) — só lançamento com origem `assistente` e fora de série. **Não apaga de vez:** vai para a lixeira (Configurações → Lixeira), registrado como feito pelo assistente, e o dono restaura. O dono liga/desliga editar e excluir numa chave existente em Configurações → Acesso do assistente (`PATCH /api/assistant-keys/:id/permissions`, `{edit_own?, delete_own?}`).
 - `POST /transactions/batch` (`import_batch`) — `{confirmed: true, transactions: [...]}`, até 50, **tudo ou nada**.
 
 ## Auditoria, limites e erros

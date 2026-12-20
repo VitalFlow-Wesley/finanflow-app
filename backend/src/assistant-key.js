@@ -10,6 +10,7 @@ export const KEY_PERMISSIONS = Object.freeze({
   read: "Ler contas, categorias, lançamentos e resumos",
   create: "Criar lançamentos",
   edit_own: "Editar lançamentos criados pelo assistente",
+  delete_own: "Excluir lançamentos criados pelo assistente (vão para a lixeira e dá para restaurar)",
   import_batch: "Importar lote de lançamentos já conferidos"
 });
 

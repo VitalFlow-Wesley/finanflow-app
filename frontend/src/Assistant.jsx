@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Send, ShieldCheck, Sparkles } from "lucide-react";
+import FinanFlowMark from "./FinanFlowMark.jsx";
+import "./assistente.css";
 
 // Chat do assistente financeiro (só aparece com a chave "assistente" ligada). Só consulta dados.
 // O histórico fica apenas nesta tela (memória do navegador) e nunca é gravado.
@@ -40,41 +42,43 @@ export default function Assistant({ api, spaceId }) {
     } finally { setBusy(false); }
   }
 
-  if (!status) return <section className="assistant-panel" aria-busy="true"><p>Carregando…</p></section>;
-  if (!status.available) return <section className="assistant-panel"><h2>Assistente indisponível</h2><p>{status.reason === "unconfigured" ? "O assistente ainda não foi configurado." : "O assistente não está disponível no momento."}</p></section>;
+  if (!status) return <section className="ast" aria-busy="true"><p className="ast-card">Carregando…</p></section>;
+  if (!status.available) return <section className="ast"><div className="ast-card"><h2>Assistente indisponível</h2><p>{status.reason === "unconfigured" ? "O assistente ainda não foi configurado." : "O assistente não está disponível no momento."}</p></div></section>;
 
   if (!status.consent?.accepted) {
     return (
-      <section className="assistant-panel" aria-labelledby="assistant-consent-title">
-        <h2 id="assistant-consent-title"><ShieldCheck size={22} aria-hidden="true" /> Antes de começar</h2>
-        <div className="assistant-consent-text">{String(status.consent?.text || "").split("\n").map((line, index) => <p key={index}>{line}</p>)}</div>
-        {error && <p className="assistant-error" role="alert">{error}</p>}
-        <button type="button" className="primary" disabled={busy} onClick={() => setConsent(true)}>Li e aceito</button>
+      <section className="ast" aria-labelledby="assistant-consent-title">
+        <div className="ast-card">
+          <h2 id="assistant-consent-title"><ShieldCheck size={22} aria-hidden="true" /> Antes de começar</h2>
+          <div className="assistant-consent-text">{String(status.consent?.text || "").split("\n").map((line, index) => <p key={index}>{line}</p>)}</div>
+          {error && <p className="assistant-error" role="alert">{error}</p>}
+          <button type="button" className="ast-send-wide" disabled={busy} onClick={() => setConsent(true)}>Li e aceito</button>
+        </div>
       </section>
     );
   }
 
   return (
-    <section className="assistant-panel" aria-label="Assistente financeiro">
-      <header className="assistant-head">
-        <h2><Sparkles size={22} aria-hidden="true" /> Assistente</h2>
-        <p>Consulta os seus dados do FinanFlow. Não altera nada. Confira os números importantes.</p>
+    <section className="ast" aria-label="Assistente financeiro">
+      <header className="ast-head">
+        <span className="ast-mark" aria-hidden="true"><Sparkles size={26} /></span>
+        <div><h1>Assistente Finan<b>Flow</b></h1><p>Tire dúvidas e receba dicas para suas finanças. Só consulta seus dados e não altera nada.</p></div>
+        <em className="ast-online">Online</em>
       </header>
-      <div className="assistant-log" role="log" aria-live="polite" aria-label="Conversa">
-        {!messages.length && (
-          <div className="assistant-suggestions">
-            {SUGGESTIONS.map((suggestion) => <button type="button" key={suggestion} disabled={busy} onClick={() => send(suggestion)}>{suggestion}</button>)}
-          </div>
-        )}
-        {messages.map((item, index) => <div key={index} className={`assistant-msg ${item.role}`}><span className="sr-only">{item.role === "user" ? "Você: " : "Assistente: "}</span>{item.content}</div>)}
-        {busy && <div className="assistant-msg assistant" role="status">Consultando seus dados…</div>}
+      <div className="ast-log" role="log" aria-live="polite" aria-label="Conversa">
+        {!messages.length && <p className="ast-empty">Pergunte sobre suas finanças. Confira os números importantes.</p>}
+        {messages.map((item, index) => item.role === "user"
+          ? <div key={index} className="ast-msg user"><span className="sr-only">Você: </span>{item.content}</div>
+          : <div key={index} className="ast-row"><span className="ast-face" aria-hidden="true"><FinanFlowMark size={26} /></span><div className="ast-msg assistant"><span className="sr-only">Assistente: </span>{item.content}</div></div>)}
+        {busy && <div className="ast-row"><span className="ast-face" aria-hidden="true"><FinanFlowMark size={26} /></span><div className="ast-msg assistant is-typing" role="status">Consultando seus dados<i /><i /><i /></div></div>}
         <div ref={endRef} />
       </div>
+      <div className="ast-suggest"><strong>Sugestões rápidas</strong><div>{SUGGESTIONS.map((suggestion) => <button type="button" key={suggestion} disabled={busy} onClick={() => send(suggestion)}>{suggestion}</button>)}</div></div>
       {error && <p className="assistant-error" role="alert">{error}</p>}
-      <form className="assistant-form" onSubmit={(event) => { event.preventDefault(); send(); }}>
+      <form className="ast-form" onSubmit={(event) => { event.preventDefault(); send(); }}>
         <label className="sr-only" htmlFor="assistant-input">Sua pergunta</label>
-        <textarea id="assistant-input" rows={2} maxLength={MAX_CHARS} value={text} placeholder="Pergunte sobre suas finanças" onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} />
-        <button type="submit" className="primary" disabled={busy || !text.trim()} aria-label="Enviar"><Send size={18} aria-hidden="true" /></button>
+        <textarea id="assistant-input" rows={1} maxLength={MAX_CHARS} value={text} placeholder="Digite sua dúvida..." onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} />
+        <button type="submit" className="ast-send" disabled={busy || !text.trim()} aria-label="Enviar"><Send size={20} aria-hidden="true" /></button>
       </form>
       <button type="button" className="assistant-revoke" disabled={busy} onClick={() => setConsent(false)}>Revogar consentimento</button>
     </section>

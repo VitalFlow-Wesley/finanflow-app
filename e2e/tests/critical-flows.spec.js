@@ -324,8 +324,8 @@ test("tour do primeiro acesso: 4 telas, Voltar/Próximo/Começar, não repete em
  await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toHaveCount(0);
  // Revisão pelas Configurações.
  await segunda.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
- await segunda.getByRole("menuitem",{name:"Perfil"}).click();
- await segunda.getByRole("button",{name:"Ver tour de novo"}).click();
+ await segunda.getByRole("menuitem",{name:"Configurações"}).click();
+ await segunda.getByRole("button",{name:/^Tour/}).click();
  await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toBeVisible();
  await segunda.getByRole("button",{name:"Pular"}).click();
  await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toHaveCount(0);

@@ -1,0 +1,55 @@
+/* Assistente no modelo claro marinho/dourado (lazy, só com Assistant.jsx). html body #root .ast = html body #root .ast */
+html body #root .ast { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; padding: 4px 0 28px; color: #0F1B4D; }
+html body #root .ast .ast-card { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: #fff; border: 1px solid #E6E9F4; box-shadow: 0 10px 26px rgba(15,27,77,.07); }
+html body #root .ast .ast-card h2 { margin: 0; display: flex; align-items: center; gap: 8px; color: #0F1B4D; font-size: 1.25rem; }
+html body #root .ast .ast-card p { margin: 0; color: #3A4672; line-height: 1.5; }
+html body #root .ast .ast-head { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid #E6E9F4; }
+html body #root .ast .ast-head > div { flex: 1; min-width: 0; }
+html body #root .ast .ast-mark { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: linear-gradient(150deg, #1B2A6B, #0A1648); color: #E8C873; box-shadow: 0 8px 18px rgba(15,27,77,.25); }
+html body #root .ast .ast-head h1 { margin: 0; color: #0F1B4D; font-size: clamp(1.35rem, 5vw, 1.7rem); font-weight: 800; letter-spacing: -.01em; }
+html body #root .ast .ast-head h1 b { color: #C9A24A; }
+html body #root .ast .ast-head p { margin: 3px 0 0; color: #5B6385; font-size: .98rem; line-height: 1.35; }
+html body #root .ast .ast-online { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #EEF1F8; color: #14683B; font-style: normal; font-weight: 700; font-size: .92rem; }
+html body #root .ast .ast-online::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #C9A24A; }
+html body #root .ast .ast-log { display: flex; flex-direction: column; gap: 14px; min-height: 240px; max-height: 52vh; overflow-y: auto; padding: 4px 2px; }
+html body #root .ast .ast-empty { margin: auto; text-align: center; color: #5B6385; max-width: 30ch; }
+html body #root .ast .ast-row { display: flex; align-items: flex-end; gap: 10px; }
+html body #root .ast .ast-face { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #fff; border: 2px solid #C9A24A; overflow: hidden; }
+html body #root .ast .ast-face img { width: 100%; height: 100%; object-fit: cover; }
+html body #root .ast .ast-msg { max-width: min(86%, 520px); padding: 12px 16px; border-radius: 20px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; font-size: 1.04rem; }
+html body #root .ast .ast-msg.user { align-self: flex-end; background: linear-gradient(150deg, #1B2A6B, #0A1648); color: #fff; border-bottom-right-radius: 6px; box-shadow: 0 8px 18px rgba(15,27,77,.22); }
+html body #root .ast .ast-msg.assistant { background: #fff; color: #0F1B4D; border: 1px solid #E6E9F4; border-bottom-left-radius: 6px; box-shadow: 0 8px 18px rgba(15,27,77,.07); }
+html body #root .ast .ast-msg.is-typing i { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: #C9A24A; }
+@media (prefers-reduced-motion: no-preference) {
+  html body #root .ast .ast-msg { animation: ast-in .25s ease-out 1; }
+  html body #root .ast .ast-msg.is-typing i { animation: ast-dot 1s ease-in-out infinite; } html body #root .ast .ast-msg.is-typing i:nth-child(2) { animation-delay: .15s; } html body #root .ast .ast-msg.is-typing i:nth-child(3) { animation-delay: .3s; }
+  html body #root .ast button.ast-send { transition: transform .12s ease; }
+}
+@keyframes ast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ast-dot { 50% { transform: translateY(-4px); opacity: .5; } }
+html body #root .ast .ast-suggest { display: grid; gap: 8px; }
+html body #root .ast .ast-suggest strong { color: #0F1B4D; font-size: 1.05rem; }
+html body #root .ast .ast-suggest > div { display: flex; flex-wrap: wrap; gap: 8px; }
+html body #root .ast .ast-suggest button { min-height: 44px !important; padding: 8px 16px !important; border-radius: 999px !important; background: #fff !important; color: #0F1B4D !important; border: 1px solid #E6E9F4 !important; box-shadow: 0 4px 10px rgba(15,27,77,.06) !important; font-size: .98rem !important; font-weight: 600 !important; text-align: left; cursor: pointer; }
+html body #root .ast .ast-suggest button:active { transform: scale(.97); }
+html body #root .ast .ast-form { display: flex; align-items: center; gap: 10px; }
+html body #root .ast .ast-form textarea { flex: 1; min-height: 56px !important; max-height: 140px; padding: 16px 20px !important; border-radius: 999px !important; background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9CFE3 !important; font-size: 1.04rem !important; resize: none; box-shadow: 0 4px 10px rgba(15,27,77,.05) !important; box-sizing: border-box; }
+html body #root .ast .ast-form textarea::placeholder { color: #7A829E !important; opacity: 1 !important; }
+html body #root .ast .ast-form textarea:focus { border-color: #C9A24A !important; box-shadow: 0 0 0 3px rgba(201,162,74,.28) !important; }
+html body #root .ast button.ast-send { flex: none; display: grid; place-items: center; width: 56px; min-height: 56px !important; height: 56px !important; padding: 0 !important; border-radius: 50% !important; border: 0 !important; background: linear-gradient(150deg, #14297A, #0A1B58) !important; color: #E8C873 !important; box-shadow: 0 10px 22px rgba(15,27,77,.28), inset 0 -2px 0 rgba(232,200,115,.55) !important; cursor: pointer; }
+html body #root .ast button.ast-send:disabled { opacity: .5; }
+html body #root .ast button.ast-send-wide { min-height: 54px !important; border-radius: 999px !important; border: 0 !important; background: linear-gradient(180deg, #14297A, #0A1B58) !important; color: #fff !important; font-weight: 800 !important; font-size: 1.06rem !important; box-shadow: 0 10px 22px rgba(15,27,77,.26), inset 0 -2px 0 rgba(232,200,115,.55) !important; cursor: pointer; }
+html body #root .ast .assistant-error { margin: 0; color: #B3261E; font-weight: 600; }
+html body #root .ast button.assistant-revoke { justify-self: start; min-height: 44px !important; background: none !important; border: 0 !important; box-shadow: none !important; color: #5B6385 !important; text-decoration: underline; cursor: pointer; }
+html body #root .ast .assistant-consent-text p { margin: 0 0 8px; }
+@media (max-width: 600px) { html body #root .ast .ast-log { max-height: 44vh; min-height: 180px; } html body #root .ast .ast-msg { max-width: 92%; } }
+html body #root .ast .ast-mark:not(#_), html body #root .ast .ast-mark:not(#_) svg { color: #E8C873 !important; }
+html body #root .ast .ast-online:not(#_) { color: #14683B !important; background: #E3F5EA !important; }
+html body #root .ast .ast-head h1:not(#_) { color: #0F1B4D !important; } html body #root .ast .ast-head h1:not(#_) b { color: #C9A24A !important; }
+html body #root .ast .ast-head p:not(#_) { color: #5B6385 !important; }
+html body #root .ast .ast-msg.user:not(#_) { color: #fff !important; }
+html body #root .ast .ast-msg.assistant:not(#_) { color: #0F1B4D !important; }
+html body #root .ast button.ast-send:not(#_), html body #root .ast button.ast-send:not(#_) svg { color: #E8C873 !important; }
+html body #root .ast button.ast-send-wide:not(#_) { color: #fff !important; }
+html body #root .ast .ast-card:not(#_) p, html body #root .ast .ast-card:not(#_) h2 { color: #0F1B4D !important; }
+html body #root .ast .ast-suggest strong:not(#_) { color: #0F1B4D !important; }

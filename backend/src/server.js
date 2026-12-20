@@ -1239,24 +1239,17 @@ app.delete("/api/spaces/:spaceId/members/me", auth, asyncHandler(async (req, res
   const membership = await Member.findOne({ userId: req.user._id, spaceId: req.params.spaceId }).populate("spaceId");
   if (!membership?.spaceId || membership.spaceId.type !== "couple") return res.status(404).json({ message: "Espaço do casal não encontrado." });
   const space = membership.spaceId;
-  const otherMember = await Member.findOne({ spaceId: space._id, userId: { $ne: req.user._id } });
   await recordAudit({ spaceId: space._id, user: req.user, action: "settings", entityType: "space", entityId: space._id, summary: `${req.user.name.split(/\s+/)[0]} saiu do espaço do casal`, before: membership });
-  await Member.deleteOne({ _id: membership._id });
-  if (otherMember) {
-    if (String(space.ownerId) === String(req.user._id)) {
-      await Space.updateOne({ _id: space._id }, { ownerId: otherMember.userId });
-      await Member.updateOne({ _id: otherMember._id }, { role: "owner" });
-    }
-  } else {
-    await Promise.all([
-      Invite.deleteMany({ spaceId: space._id }),
-      Transaction.deleteMany({ spaceId: space._id }),
-      Account.deleteMany({ spaceId: space._id }),
-      PurchasePlan.deleteMany({ spaceId: space._id }),
-      CategoryLimit.deleteMany({ spaceId: space._id }),
-      Space.deleteOne({ _id: space._id }),
-    ]);
-  }
+  // O vínculo do casal desfaz para os dois lados: ninguém fica preso no espaço antigo.
+  await Promise.all([
+    Member.deleteMany({ spaceId: space._id }),
+    Invite.deleteMany({ spaceId: space._id }),
+    Transaction.deleteMany({ spaceId: space._id }),
+    Account.deleteMany({ spaceId: space._id }),
+    PurchasePlan.deleteMany({ spaceId: space._id }),
+    CategoryLimit.deleteMany({ spaceId: space._id }),
+    Space.deleteOne({ _id: space._id }),
+  ]);
   res.json({ ok: true });
 }));
 

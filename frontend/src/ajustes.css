@@ -156,3 +156,11 @@ html body #root .aj select:not(#_) { background-color: #fff !important; }
 html body #root .aj button.aj-main:disabled:not(#_) { background: #E4E6EE !important; color: #8A90A6 !important; border: 1px solid #D3D6E2 !important; box-shadow: none !important; cursor: not-allowed !important; opacity: 1 !important; }
 html body #root .aj button.aj-main:disabled:not(#_) svg { color: #8A90A6 !important; }
 html body #root .aj button.aj-main:disabled:not(#_):active { transform: none !important; }
+
+/* Nada vaza da largura (convite com link longo no celular) */
+html body #root .aj { min-width: 0; box-sizing: border-box; }
+html body #root .aj .aj-page { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+html body #root .aj .aj-page > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+html body #root .aj .aj-link { min-width: 0; max-width: 100%; }
+html body #root .aj .aj-link span { min-width: 0; }
+html body #root .aj .aj-invite small { overflow-wrap: anywhere; }

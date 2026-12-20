@@ -410,9 +410,10 @@ const SHARE_FEATURES = [
   { icon: ShieldCheck, tone: "lilac", title: "Mais transparência", text: "Transações e gastos sempre visíveis" },
 ];
 
-export function Casal({ user, coupleSpace, coupleReady, coupleInvite, createCouple, goToCouple, refreshCoupleStatus, setMessage, firstName, loading, setActiveMenu }) {
+export function Casal({ user, coupleSpace, coupleReady, coupleInvite, createCouple, leaveCoupleSpace, refreshCoupleStatus, setMessage, firstName, loading, setActiveMenu }) {
   const [partnerName, setPartnerName] = useState("");
   const [asking, setAsking] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
   const [copied, setCopied] = useState(false);
   const code = coupleInvite?.code || "";
   const link = code ? `${window.location.origin}/convite-casal?code=${code}&from=${encodeURIComponent(firstName)}` : "";
@@ -451,7 +452,7 @@ export function Casal({ user, coupleSpace, coupleReady, coupleInvite, createCoup
         </div>
         <div className="aj-list">{SHARE_FEATURES.map(({ icon, tone, title: t, text }) => <div className="aj-row is-static" key={t}><span className={`aj-icon ${TONES[tone]}`} aria-hidden="true">{(() => { const I = icon; return <I size={22} />; })()}</span><span className="aj-row-text"><strong>{t}</strong><small>{text}</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></div>)}</div>
 
-        {coupleReady && <button type="button" className="aj-cta" onClick={goToCouple}><span>Entrar no espaço compartilhado</span><i><ArrowRight size={20} aria-hidden="true" /></i></button>}
+        {coupleReady && <button type="button" className="aj-logout" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Espaço do casal", title: "Sair do espaço compartilhado?", description: "Você deixa de ver e alterar os dados compartilhados com a outra pessoa. Seus dados individuais continuam preservados.", note: "Se quiserem voltar a compartilhar, é só criar um novo convite.", confirmLabel: "Sair do espaço", action: leaveCoupleSpace })}><LogOut size={18} aria-hidden="true" />Sair do espaço compartilhado</button>}
         {coupleSpace && !coupleReady && <button type="button" className="aj-cta is-wait" disabled><span>Aguardando aceite</span><i><ArrowRight size={20} aria-hidden="true" /></i></button>}
         {!coupleSpace && !asking && <button type="button" className="aj-cta" onClick={() => setAsking(true)}><span>Criar convite do casal</span><i><ArrowRight size={20} aria-hidden="true" /></i></button>}
 
@@ -479,6 +480,7 @@ export function Casal({ user, coupleSpace, coupleReady, coupleInvite, createCoup
         )}
         <p className="aj-foot">Vocês continuam com controle individual das suas contas.</p>
       </div>
+      {confirmation && <ConfirmationModal confirmation={confirmation} loading={loading} close={() => setConfirmation(null)} confirm={async () => { const action = confirmation.action; setConfirmation(null); if (action) await action(); }} />}
     </section>
   );
 }

@@ -141,7 +141,30 @@ export default function App() {
   const [activeMenu, setActiveMenu] = useState(() => window.location.pathname === "/planejamento/dividas" ? "Planejamento" : "Início");
   const [debtPlanOpen, setDebtPlanOpen] = useState(() => window.location.pathname === "/planejamento/dividas");
   const openDebtPlan = (open) => { setDebtPlanOpen(open); window.history.pushState({}, "", open ? "/planejamento/dividas" : "/"); };
-  useEffect(() => { const onPop = () => { bumpRoute(); setDebtPlanOpen(window.location.pathname === "/planejamento/dividas"); setActiveMenu("Planejamento"); }; window.addEventListener("popstate", onPop); return () => window.removeEventListener("popstate", onPop); }, []);
+  // Termos e Privacidade abrem dentro do app (sem recarregar): voltar é instantâneo e o app segue no mesmo ponto.
+  const legalOpen = useRef(false);
+  useEffect(() => {
+    const isLegal = (path) => path === "/termos" || path === "/privacidade";
+    const onPop = () => {
+      if (legalOpen.current || isLegal(window.location.pathname)) { legalOpen.current = isLegal(window.location.pathname); bumpRoute(); return; }
+      bumpRoute(); setDebtPlanOpen(window.location.pathname === "/planejamento/dividas"); setActiveMenu("Planejamento");
+    };
+    const onClick = (event) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (link.target && link.target !== "_self")) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin || !isLegal(url.pathname)) return;
+      event.preventDefault();
+      if (legalOpen.current) window.history.replaceState(window.history.state, "", url.pathname); else window.history.pushState({ legalPushed: true }, "", url.pathname);
+      legalOpen.current = true; window.scrollTo(0, 0); bumpRoute();
+    };
+    window.addEventListener("popstate", onPop); document.addEventListener("click", onClick);
+    return () => { window.removeEventListener("popstate", onPop); document.removeEventListener("click", onClick); };
+  }, []);
+  const closeLegal = () => {
+    if (legalOpen.current && window.history.state?.legalPushed) { window.history.back(); return; }
+    legalOpen.current = false; window.history.replaceState({}, "", "/"); window.scrollTo(0, 0); bumpRoute();
+  };
   const [activeMode, setActiveMode] = useState(() => localStorage.getItem(ACTIVE_MODE_KEY) === "couple" ? "couple" : "individual");
   const [spaces, setSpaces] = useState([]);
   const [activeSpaceId, setActiveSpaceId] = useState("");
@@ -892,9 +915,6 @@ export default function App() {
     }
   }
 
-  if (["/privacidade", "/termos"].includes(window.location.pathname)) {
-    return <LegalPage type={window.location.pathname === "/privacidade" ? "privacy" : "terms"} />;
-  }
 
   if (window.location.pathname === "/status") return <StatusPage />;
 
@@ -932,6 +952,11 @@ export default function App() {
 
   const sessionReady = Boolean(user) || (meChecked && googleChecked);
   useEffect(() => { if (sessionReady) signalAppReady(); }, [sessionReady]);
+
+  // Depois de todos os hooks: o app pode abrir e fechar Termos/Privacidade sem remontar.
+  if (["/privacidade", "/termos"].includes(window.location.pathname)) {
+    return <LegalPage type={window.location.pathname === "/privacidade" ? "privacy" : "terms"} onBack={closeLegal} />;
+  }
 
   if (!user && !(meChecked && googleChecked)) {
     return <BootLoading />;
@@ -1040,7 +1065,7 @@ export default function App() {
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
         {activeMenu === "Assistente" && platformFeatures.assistente === true && <Suspense fallback={<Esqueleto rotulo="Carregando assistente..." />}><Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} /></Suspense>}
         {(activeMenu === "Configurações" || activeMenu === "Perfil") && <Config key={activeMenu} view={activeMenu === "Perfil" ? "perfil" : "hub"} logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} />}
-        {activeMenu === "Casal" && <Casal user={user} setActiveMenu={setActiveMenu} coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} goToCouple={goToCouple} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
+        {activeMenu === "Casal" && <Casal user={user} setActiveMenu={setActiveMenu} coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} leaveCoupleSpace={leaveCoupleSpace} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago", ok: true }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { const item = payConfirm; setPayConfirm(null); await markTransactionPaid(item); }} />}
         {transferChoiceOpen && <Suspense fallback={null}><TransferChoice accounts={accounts} api={api} setMessage={setMessage} onChanged={() => loadSpaceData(activeSpaceId)} onClose={() => setTransferChoiceOpen(false)} onOwn={() => { setTransferChoiceOpen(false); setTransferOpen(true); }} /></Suspense>}
@@ -1057,22 +1082,22 @@ export default function App() {
   );
 }
 
-function LegalPage({ type }) {
+function LegalPage({ type, onBack }) {
   const privacy = type === "privacy";
   return (
     <main className="legal-page"><article className="legal-document">
-      <a className="legal-back" href="/">← Voltar ao FinanFlow</a>
-      <span className="eyebrow">FinanFlow · versão 12/12/2026</span>
+      <a className="legal-back" href="/" onClick={(event) => { if (onBack) { event.preventDefault(); onBack(); } }}>← Voltar ao FinanFlow</a>
+      <span className="eyebrow">FinanFlow · versão 20/12/2026</span>
       <h1>{privacy ? "Política de Privacidade" : "Termos de Uso"}</h1>
       <p className="legal-lead">{privacy ? "Esta política explica, em linguagem simples, como tratamos seus dados pessoais e financeiros conforme a LGPD." : "Estes termos definem as regras para usar o FinanFlow com segurança e transparência."}</p>
       {privacy ? <>
         <h2>1. Dados tratados</h2><p>Tratamos nome, e-mail, foto opcional, credenciais protegidas, lançamentos financeiros, contas, metas, preferências, registros de segurança e dados do espaço compartilhado que você decidir criar. Ao entrar com o Google, recebemos apenas nome, e-mail e foto de perfil; nunca recebemos sua senha do Google nem acesso a outros dados dele.</p>
         <h2>2. Para que usamos</h2><p>Os dados são usados para autenticar seu acesso, prestar as funções do aplicativo, sincronizar dispositivos, gerar relatórios, recuperar sua conta, prevenir fraude e atender solicitações.</p>
-        <h2>3. Compartilhamento e operadores</h2><p>Usamos fornecedores de infraestrutura e comunicação, como Vercel (site), Render (servidor), MongoDB (banco de dados) e Resend (e-mails). Eles recebem somente o necessário para operar o serviço. O assistente financeiro está desligado; se for ativado, as perguntas e os resultados das consultas necessárias serão processados pela Anthropic, empresa que desenvolve o Claude, como prestadora do serviço de inteligência artificial, possivelmente em servidores fora do Brasil, somente com o seu consentimento específico, que você pode revogar a qualquer momento. No modo casal, os dados do espaço compartilhado ficam visíveis aos integrantes aceitos.</p>
+        <h2>3. Compartilhamento e operadores</h2><p>Usamos fornecedores de infraestrutura e comunicação, como Vercel (site), Render (servidor), MongoDB (banco de dados) e Resend (e-mails). Eles recebem somente o necessário para operar o serviço. O Assistente financeiro, que aparece na tela Assistente do app, só consulta seus dados e não altera nada. Ele só fica disponível quando liberado para a sua conta e só funciona depois do seu consentimento específico, que você pode revogar a qualquer momento na própria tela. Quando você o usa, as suas perguntas e os resultados das consultas necessárias são processados pela Anthropic, empresa que desenvolve o Claude, como prestadora do serviço de inteligência artificial, possivelmente em servidores fora do Brasil. Sem o seu consentimento, nada é enviado. No modo casal, os dados do espaço compartilhado ficam visíveis aos integrantes aceitos.</p>
         <h2>4. Armazenamento e segurança</h2><p>Aplicamos autenticação, senhas com hash, controle de acesso, limitação de tentativas e comunicação HTTPS. Nenhum sistema é infalível; por isso, não compartilhe sua senha e mantenha seu dispositivo protegido.</p>
         <h2>5. Seus direitos</h2><p>Você pode acessar e exportar dados, corrigir o perfil, sair do modo casal e excluir a conta nas Configurações. Também pode solicitar confirmação, revisão, portabilidade ou informação sobre o tratamento.</p>
         <h2>6. Retenção</h2><p>Conservamos dados enquanto a conta estiver ativa ou pelo período necessário ao serviço, à segurança e a obrigações legais. Ao excluir a conta, removemos os dados vinculados, salvo retenção legal indispensável.</p>
-        <h2>7. Contato</h2><p>Para dúvidas ou solicitações de privacidade, use o canal de suporte divulgado pelo FinanFlow. Nunca envie sua senha ou dados bancários completos.</p>
+        <h2>7. Contato</h2><p>Para dúvidas ou solicitações de privacidade, use a tela Suporte do app (Configurações → Suporte → Fale conosco). Nunca envie sua senha ou dados bancários completos.</p>
       </> : <>
         <h2>1. O serviço</h2><p>O FinanFlow ajuda a registrar receitas, despesas, dívidas, metas, lembretes e informações compartilhadas. Ele é uma ferramenta de organização e não substitui orientação contábil, jurídica ou de investimentos.</p>
         <h2>2. Sua conta</h2><p>O FinanFlow é destinado apenas a maiores de 18 anos; ao criar uma conta, você declara ter 18 anos ou mais. Forneça informações corretas, proteja sua senha e avise sobre uso não autorizado. Você responde pelos lançamentos e pelas decisões tomadas com base neles.</p>

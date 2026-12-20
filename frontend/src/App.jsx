@@ -357,6 +357,25 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [activeMenu, coupleSpace?._id, coupleReady]);
 
+  // Se a outra pessoa sair, o espaço do casal deixa de existir: este lado volta sozinho ao individual.
+  useEffect(() => {
+    if (!user || !coupleReady || !coupleSpace?._id) return undefined;
+    let stopped = false;
+    const check = async () => {
+      try {
+        const data = await api("/api/spaces");
+        if (stopped || (data.spaces || []).some((space) => space.type === "couple")) return;
+        setCoupleInvite(null);
+        await loadSpaces("individual");
+        setMessage("A outra pessoa saiu do espaço do casal. Você já pode aceitar um novo convite.");
+      } catch { /* tenta de novo no próximo ciclo */ }
+    };
+    const timer = window.setInterval(check, 15000);
+    const onVisible = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { stopped = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+  }, [user?.id, coupleReady, coupleSpace?._id]);
+
   useEffect(() => {
     const handleInstallPrompt = (event) => {
       event.preventDefault();

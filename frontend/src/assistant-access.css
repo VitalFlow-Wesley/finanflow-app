@@ -1,20 +1,30 @@
-html body #root .assistant-access{display:grid;gap:12px}
-html body #root .assistant-access p,html body #root .assistant-access small{color:#5b6472;line-height:1.45}
-html body #root .assistant-access small{display:block;font-size:.8rem;overflow-wrap:anywhere}
-html body #root .assistant-access form{display:grid;gap:10px}
-html body #root .assistant-access fieldset{border:1px solid #d7e4de;border-radius:14px;padding:10px 12px;display:grid;gap:8px}
-html body #root .assistant-access label.aa-check{display:flex!important;flex-direction:row!important;gap:10px!important;align-items:flex-start!important;font-weight:500}
-html body #root .assistant-access label.aa-check input{width:20px!important;height:20px;min-height:0!important;margin:2px 0 0!important;flex:none}
-html body #root .assistant-access .aa-fresh{border:2px solid #08734c;background:#e8f7f0;border-radius:14px;padding:12px;display:grid;gap:8px}
-html body #root .assistant-access .aa-fresh code{display:block;overflow-wrap:anywhere;user-select:all;font-size:.85rem}
-html body #root .assistant-access .aa-fresh div{display:flex;gap:8px;flex-wrap:wrap}
-html body #root .assistant-access .aa-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-html body #root .assistant-access .aa-list li{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid #d7e4de;border-radius:14px;padding:10px 12px}
-html body #root .assistant-access .aa-revoke{background:#fdf2f2!important;color:#b42318!important;border:1px solid #f1b5b0!important;min-height:44px;border-radius:12px;padding:8px 12px}
-html body #root .assistant-access .aa-link{background:transparent!important;color:#08734c!important;box-shadow:none!important;border:0!important;text-decoration:underline;min-height:44px}
-html body #root .assistant-access .aa-error{color:#b42318}
-html body #root .assistant-access .aa-log{margin:0;padding-left:18px;display:grid;gap:6px}
-html body #root .assistant-access .aa-warn{background:#fff6e5;border:1px solid #f0c36d;border-radius:12px;padding:10px 12px;color:#7a4b00}
-html body #root .assistant-access .aa-state{color:#b54708;font-weight:700}
-html body #root .assistant-access .aa-actions{display:grid;gap:6px;flex:none}
-html body #root .assistant-access .aa-renew{background:#e8f7f0!important;color:#08734c!important;border:1px solid #08734c!important;min-height:44px;border-radius:12px;padding:8px 12px;box-shadow:none!important}
+/* Acesso do assistente no padrão claro (cartão branco, texto marinho). Dentro de .aj. */
+html body #root .aj .assistant-access:not(#_) { display: grid; gap: 14px; padding: 18px; border-radius: 22px; background: #fff !important; border: 1px solid #E6E9F4 !important; box-shadow: 0 10px 26px rgba(15,27,77,.07) !important; color: #0F1B4D; }
+html body #root .aj .assistant-access h2:not(#_) { margin: 0; color: #0F1B4D !important; font-size: 1.25rem; }
+html body #root .aj .assistant-access p:not(#_) { margin: 0; color: #2E3A66 !important; line-height: 1.5; font-size: 1rem; }
+html body #root .aj .assistant-access p strong:not(#_) { color: #0F1B4D !important; }
+html body #root .aj .assistant-access small:not(#_) { display: block; color: #4A5578 !important; font-size: .9rem; line-height: 1.4; overflow-wrap: anywhere; }
+html body #root .aj .assistant-access form { display: grid; gap: 14px; }
+html body #root .aj .assistant-access form > label:not(.aa-check):not(#_) { display: grid; gap: 6px; color: #0F1B4D !important; font-weight: 700; }
+html body #root .aj .assistant-access fieldset:not(#_) { margin: 0; border: 1.5px solid #D5DAEA !important; border-radius: 16px; padding: 12px 14px 14px; display: grid; gap: 10px; background: #F8F9FD; }
+html body #root .aj .assistant-access legend:not(#_) { padding: 0 8px; color: #0F1B4D !important; font-weight: 800; font-size: 1rem; }
+html body #root .aj .assistant-access label.aa-check:not(#_) { display: flex !important; flex-direction: row !important; gap: 12px !important; align-items: flex-start !important; color: #0F1B4D !important; font-weight: 600; font-size: 1rem !important; line-height: 1.4; }
+html body #root .aj .assistant-access label.aa-check input { width: 22px !important; height: 22px !important; min-height: 0 !important; margin: 1px 0 0 !important; flex: none; accent-color: #0F1B4D; padding: 0 !important; }
+html body #root .aj .assistant-access form button[type="submit"]:not(#_) { min-height: 54px !important; border-radius: 999px !important; border: 0 !important; background: linear-gradient(180deg, #14297A, #0A1B58) !important; color: #fff !important; font-weight: 800 !important; font-size: 1.04rem !important; box-shadow: 0 10px 22px rgba(15,27,77,.26), inset 0 -2px 0 rgba(232,200,115,.55) !important; cursor: pointer; }
+html body #root .aj .assistant-access form button[type="submit"]:disabled:not(#_) { background: #E4E6EE !important; color: #8A90A6 !important; box-shadow: none !important; cursor: not-allowed; }
+html body #root .aj .assistant-access .aa-fresh:not(#_) { border: 2px solid #C9A24A; background: #FBF3DC; border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
+html body #root .aj .assistant-access .aa-fresh strong:not(#_) { color: #0F1B4D !important; }
+html body #root .aj .assistant-access .aa-fresh code { display: block; overflow-wrap: anywhere; user-select: all; font-size: .9rem; color: #0F1B4D; background: #fff; border: 1px solid #E6E9F4; border-radius: 12px; padding: 10px 12px; }
+html body #root .aj .assistant-access .aa-fresh div { display: flex; gap: 8px; flex-wrap: wrap; }
+html body #root .aj .assistant-access .aa-fresh button:not(#_) { min-height: 44px !important; border-radius: 999px !important; background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9CFE3 !important; padding: 0 16px !important; font-weight: 700 !important; box-shadow: none !important; }
+html body #root .aj .assistant-access .aa-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+html body #root .aj .assistant-access .aa-list li:not(#_) { display: flex; gap: 12px; justify-content: space-between; align-items: center; border: 1px solid #E6E9F4; border-radius: 16px; padding: 12px 14px; background: #F8F9FD; }
+html body #root .aj .assistant-access .aa-list li strong:not(#_) { color: #0F1B4D !important; }
+html body #root .aj .assistant-access .aa-actions { display: grid; gap: 8px; flex: none; }
+html body #root .aj .assistant-access .aa-renew:not(#_) { background: #E8F7EF !important; color: #14683B !important; border: 1px solid #1FA85A !important; min-height: 44px; border-radius: 12px !important; padding: 8px 14px; box-shadow: none !important; font-weight: 700; }
+html body #root .aj .assistant-access .aa-revoke:not(#_) { background: #FDF2F2 !important; color: #B42318 !important; border: 1px solid #F1B5B0 !important; min-height: 44px; border-radius: 12px !important; padding: 8px 14px; box-shadow: none !important; font-weight: 700; }
+html body #root .aj .assistant-access .aa-link:not(#_) { justify-self: start; background: transparent !important; color: #0F1B4D !important; box-shadow: none !important; border: 0 !important; text-decoration: underline; min-height: 44px; font-weight: 700; }
+html body #root .aj .assistant-access .aa-error:not(#_) { color: #B42318 !important; font-weight: 600; }
+html body #root .aj .assistant-access .aa-log { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: #2E3A66; }
+html body #root .aj .assistant-access .aa-warn:not(#_) { background: #FFF6E5; border: 1px solid #F0C36D; border-radius: 12px; padding: 10px 12px; color: #7A4B00 !important; }
+html body #root .aj .assistant-access .aa-state:not(#_) { color: #B54708 !important; font-weight: 700; }

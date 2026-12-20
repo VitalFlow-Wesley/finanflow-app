@@ -118,7 +118,7 @@ test("Espaço do casal com parceiro vinculado e Modo casal ligado", async ({ pag
   await page.getByRole("button", { name: /^Modo casal/ }).click();
   await expect(page.getByRole("region", { name: "Espaço do casal" })).toBeVisible();
   await expect(page.locator(".aj-ring.is-empty")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Entrar no espaço compartilhado" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sair do espaço compartilhado" })).toBeVisible();
   await conferirNavegacao(page, info, "Espaço do casal");
   await shot(page, info, "16-casal-com-parceiro");
  } finally { await parceiro.close(); }

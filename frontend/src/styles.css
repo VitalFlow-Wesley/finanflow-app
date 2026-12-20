@@ -689,3 +689,6 @@ button:disabled {
     padding-bottom: 0;
   }
 }
+/* Termos e Privacidade (fundo marinho): links em dourado, legíveis. */
+html body #root .legal-document a:not(#_), html body #root .legal-document .legal-back:not(#_), html body #root .legal-document footer a:not(#_) { color: #E8C873 !important; font-weight: 700; text-decoration-color: rgba(232,200,115,.6); }
+html body #root .legal-document a:not(#_):hover { color: #FFF3CC !important; }

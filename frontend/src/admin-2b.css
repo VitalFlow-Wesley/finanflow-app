@@ -81,12 +81,6 @@ html body main.admin-shell:not(#_):not(#__):not(#___) .admin-rows strong{color:v
 /* gráfico */
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-chart header{display:flex;justify-content:space-between;margin-bottom:6px}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-chart header small{color:var(--tx2)!important}
-html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-chart{display:flex;align-items:stretch;gap:10px;height:230px;padding:6px 2px 0;border-bottom:2px solid var(--fio)}
-html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col{flex:1 1 0;min-width:0;display:flex!important;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;position:static!important}
-html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col>b{position:static!important;font-size:1rem;line-height:1;color:var(--tx)!important;font-weight:800;height:18px}
-html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col>i{position:static!important;margin:0!important;display:block;width:min(54px,76%);height:max(4px,calc((100% - 52px) * var(--h,0)))!important;background:linear-gradient(180deg,#4b86ff,#1d4ed8)!important;border-radius:12px 12px 4px 4px}
-html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col.atual>i{background:linear-gradient(180deg,#2ad38a,#0f9f5a)!important}
-html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col>span{font-size:.82rem;font-weight:700;color:var(--tx2)!important;text-transform:capitalize;height:20px}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-legenda{display:flex;align-items:center;gap:6px;margin:10px 0 0!important;font-size:.78rem!important;color:var(--tx2)!important}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-legenda span{color:var(--tx2)!important;opacity:1!important;font-size:.78rem}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-legenda i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:8px}
@@ -356,3 +350,14 @@ html body main.admin-shell:not(#_):not(#__):not(#___) .audit-list .ad-linha-text
 html body main.admin-shell:not(#_):not(#__):not(#___) .audit-list .ad-linha{align-items:start;grid-template-columns:auto minmax(0,1fr)}
 html body main.admin-shell:not(#_):not(#__):not(#___) .audit-list .ad-linha>time{grid-column:2;white-space:normal}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-section-head input{min-width:0;width:100%;max-width:100%;flex:1 1 auto;text-overflow:clip}
+
+/* Gráfico de barras: base comum embaixo, barra cresce para cima, valor sobre a barra e mês embaixo */
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-chart{display:flex!important;align-items:stretch;gap:10px;height:240px;padding:0 2px;border:0!important}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col{flex:1 1 0;min-width:0;display:grid!important;grid-template-rows:minmax(0,1fr) 26px;position:relative!important;height:100%}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-plot{position:relative!important;height:100%;border-bottom:2px solid var(--fio);display:block!important}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-plot>i{position:absolute!important;left:50%;bottom:0!important;top:auto!important;transform:translateX(-50%);display:block;width:min(54px,76%);height:calc((100% - 26px) * var(--h,0))!important;min-height:0;margin:0!important;background:linear-gradient(180deg,#4b86ff,#1d4ed8)!important;border-radius:12px 12px 3px 3px}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col.zero>.admin-bar-plot>i{height:3px!important;border-radius:2px}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col.atual>.admin-bar-plot>i{background:linear-gradient(180deg,#2ad38a,#0f9f5a)!important}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-plot>b{position:absolute!important;left:0;right:0;top:auto!important;bottom:calc((100% - 26px) * var(--h,0) + 5px)!important;text-align:center;font-size:1rem;line-height:1;color:var(--tx)!important;font-weight:800;height:auto}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col.zero>.admin-bar-plot>b{bottom:8px!important}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col>span{height:auto!important;flex:none!important;position:static!important;display:flex;align-items:flex-end;justify-content:center;font-size:.82rem;font-weight:700;color:var(--tx2)!important;text-transform:capitalize;line-height:1}

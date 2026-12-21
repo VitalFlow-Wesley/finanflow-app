@@ -2,6 +2,7 @@ import { test, expect, request as pwRequest } from "@playwright/test";
 import fs from "node:fs";
 import { actor } from "../financial-fixtures.js";
 import zlib from "node:zlib";
+import crypto from "node:crypto";
 // Modelo 2B da Administração: topo marinho, 4 cartões coloridos com significado, listas limpas, foto redonda (ou iniciais),
 // barra inferior flutuante, tudo em português e sem rolagem lateral.
 const api = "http://127.0.0.1:5392", password = "Browser-test-only-947!";
@@ -13,8 +14,9 @@ const TELAS = [
  ["status", "Status do sistema", "Status do sistema"], ["settings", "Configurações", "Configurações"],
 ];
 // PNG de verdade (cabeça e ombros sobre fundo colorido) gerado na hora, sem arquivo binário no repositório.
-function avatarPng(fundo, pele = [196, 132, 96], roupa = [30, 64, 175]) {
- const w = 96, h = 96, linhas = [];
+function avatarPng(fundo, pele = [196, 132, 96], roupa = [30, 64, 175], ruido = false) {
+ // ruido: foto grande (~90 KB em base64), como uma foto de câmera de verdade, para provar que foto pesada também aparece nas listas
+ const w = ruido ? 150 : 96, h = ruido ? 150 : 96, linhas = [];
  for (let y = 0; y < h; y++) {
   const l = [0];
   for (let x = 0; x < w; x++) {
@@ -22,7 +24,7 @@ function avatarPng(fundo, pele = [196, 132, 96], roupa = [30, 64, 175]) {
    const dxc = x - 48, dyc = y - 36;
    if (dxc * dxc + dyc * dyc < 17 * 17) c = pele;
    else if (y > 58 && ((x - 48) ** 2) / (34 * 34) + ((y - 100) ** 2) / (42 * 42) < 1) c = roupa;
-   l.push(...c);
+   l.push(...(ruido ? crypto.randomBytes(3) : c));
   }
   linhas.push(Buffer.from(l));
  }
@@ -82,6 +84,7 @@ async function fotoFixture(project, kind, foto) {
 }
 test.beforeAll(async ({}, info) => {
  const p = info.project.name;
+ await colocaFoto(p, "owner", avatarPng([200, 200, 200], [196, 132, 96], [30, 64, 175], true)); // o próprio administrador, com foto pesada
  await colocaFoto(p, "user", avatarPng([244, 168, 200], [196, 132, 96], [124, 58, 237]));
  await colocaFoto(p, "tour", avatarPng([240, 212, 150], [150, 98, 70], [30, 64, 175]));
  await colocaFoto(p, "tourflow", avatarPng([160, 226, 190], [214, 160, 120], [22, 130, 80]));
@@ -90,7 +93,7 @@ test.beforeAll(async ({}, info) => {
 });
 test.afterAll(async ({}, info) => {
  const p = info.project.name;
- for (const k of ["user", "tour", "tourflow"]) await colocaFoto(p, k, "");
+ for (const k of ["owner", "user", "tour", "tourflow"]) await colocaFoto(p, k, "");
  for (const k of ["voice", "accounts"]) await fotoFixture(p, k, "");
 });
 
@@ -124,7 +127,7 @@ test("Modelo 2B: topo marinho, 4 cartões com cor de significado, foto ou inicia
  // gráfico: barras azuis, mês atual verde, valor em cima de cada barra e legenda
  await expect(page.locator(".admin-bar-col")).toHaveCount(6);
  await expect(page.locator(".admin-bar-col.atual")).toHaveCount(1);
- await expect(page.locator(".admin-bar-col > b")).toHaveCount(6);
+ await expect(page.locator(".admin-bar-col .admin-bar-plot > b")).toHaveCount(6);
  await expect(page.getByText("Mês atual", { exact: true })).toBeVisible();
  // Últimos cadastros: linhas limpas com foto ou iniciais, selo de estado à direita
  const cadastros = page.locator(".admin-card", { has: page.getByRole("heading", { name: "Últimos cadastros" }) }).locator(".ad-linha");
@@ -158,7 +161,9 @@ test("Modelo 2B: topo marinho, 4 cartões com cor de significado, foto ou inicia
   n++;
   await ir(page, info, chave, nome);
   await expect(page.getByRole("heading", { name: titulo, exact: true }).first()).toBeVisible();
-  await expect(page.locator(".admin-kicker")).toContainText(`${n} DE 14`);
+  await expect(page.locator(".admin-kicker"), `${nome}: sem contador de tela`).toHaveCount(0);
+  expect(await page.locator("main.admin-shell").innerText(), `${nome}: sem "DE 14"`).not.toMatch(/\d+ DE 14/);
+  await expect(page.locator(".mfa-security-button"), `${nome}: segundo fator não é da Administração`).toHaveCount(0);
   await page.waitForTimeout(250);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${nome} rolagem lateral`).toBeLessThanOrEqual(1);
   const texto = await page.locator("main.admin-shell").innerText();
@@ -277,4 +282,56 @@ test("Modelo 2B: Auditoria traduzida e foto nova aparece sozinha", async ({ page
  await page.getByRole("button", { name: "Atualizar", exact: true }).or(page.getByTitle("Atualizar dados")).first().click();
  await expect(linha.locator('.ad-foto[data-foto="sim"] img')).toBeVisible();
  await colocaFoto(info.project.name, "tourskip", "");
+});
+
+// Gráfico de barras: todas nascem da mesma linha de base e crescem para cima; valor em cima, mês embaixo; zero é um risquinho.
+async function confereGrafico(page, nome) {
+ const g = page.locator(".admin-bar-chart").first();
+ await expect(g).toBeVisible();
+ const colunas = await g.locator(".admin-bar-col").evaluateAll((cols) => cols.map((c) => {
+  const r = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, height: b.height }; };
+  return { valor: Number(c.querySelector("b").textContent), plot: r(c.querySelector(".admin-bar-plot")), barra: r(c.querySelector(".admin-bar-plot > i")), num: r(c.querySelector("b")), mes: r(c.querySelector(":scope > span")), atual: c.classList.contains("atual"), cor: getComputedStyle(c.querySelector("i")).backgroundImage };
+ }));
+ expect(colunas).toHaveLength(6);
+ const base = colunas[0].plot.bottom;
+ const max = Math.max(...colunas.map((c) => c.valor), 1), maiorAltura = Math.max(...colunas.map((c) => c.barra.height));
+ colunas.forEach((c, i) => {
+  expect(Math.abs(c.plot.bottom - base), `${nome} coluna ${i}: mesma base`).toBeLessThanOrEqual(1);
+  expect(Math.abs(c.barra.bottom - (c.plot.bottom - 2)), `${nome} coluna ${i}: barra apoiada na linha de base`).toBeLessThanOrEqual(2);
+  expect(c.num.bottom, `${nome} coluna ${i}: valor em cima da barra`).toBeLessThanOrEqual(c.barra.top + 1);
+  expect(c.mes.top, `${nome} coluna ${i}: mês embaixo da base`).toBeGreaterThanOrEqual(c.plot.bottom - 1);
+  if (c.valor === 0) expect(c.barra.height, `${nome} coluna ${i}: zero é um risquinho`).toBeLessThanOrEqual(4);
+  else expect(Math.abs(c.barra.height / maiorAltura - Math.max(0.06, c.valor / max)), `${nome} coluna ${i}: altura proporcional`).toBeLessThanOrEqual(0.06);
+  expect(c.num.top, `${nome} coluna ${i}: valor dentro do gráfico`).toBeGreaterThanOrEqual(c.plot.top - 1);
+ });
+ expect(colunas.filter((c) => c.atual)).toHaveLength(1);
+ expect(colunas[5].atual).toBe(true);
+ expect(colunas[5].cor).toContain("42, 211, 138");
+ expect(colunas[0].cor).toContain("75, 134, 255");
+}
+test("Modelo 2B: gráfico com base comum nos dois lugares, foto do próprio administrador nas listas e sem contador nem botão de segundo fator", async ({ page }, info) => {
+ test.setTimeout(180000);
+ await entrar(page, info);
+ await expect(page.getByRole("heading", { name: "Painel administrativo", exact: true })).toBeVisible();
+ await expect(page.locator(".admin-top-texto")).not.toContainText("DE 14");
+ await expect(page.getByRole("button", { name: /segundo fator/i })).toHaveCount(0);
+ await page.waitForTimeout(300);
+ await confereGrafico(page, "Painel");
+ await print(page, info, 30, "grafico-painel");
+ // a foto do próprio administrador (pesada) aparece na lista de Clientes e no detalhe, igual ao topo
+ await ir(page, info, "clients", "Clientes");
+ await page.getByPlaceholder("Buscar nome ou e-mail").fill(`${info.project.name}.owner@`);
+ const linha = page.locator(".admin-client-list article", { hasText: `${info.project.name}.owner@` }).first();
+ await expect(linha).toBeVisible();
+ await expect(linha.locator(".ad-foto")).toHaveAttribute("data-foto", "sim");
+ expect(await linha.locator(".ad-foto img").evaluate((img) => img.complete && img.naturalWidth > 0), "foto carregou").toBe(true);
+ await print(page, info, 31, "clientes-foto-do-admin");
+ await linha.getByRole("button", { name: "Ver cliente", exact: true }).click();
+ const dlg = page.getByRole("dialog");
+ await expect(dlg.locator(".detalhe-topo .ad-foto.grande")).toHaveAttribute("data-foto", "sim");
+ await dlg.getByRole("button", { name: "Fechar detalhes do cliente", exact: true }).click();
+ await ir(page, info, "reports", "Relatórios");
+ await page.waitForTimeout(300);
+ await confereGrafico(page, "Relatórios");
+ await print(page, info, 32, "grafico-relatorios");
 });

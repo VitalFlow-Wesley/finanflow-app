@@ -164,7 +164,7 @@ function SupportPage() {
   );
 }
 
-export function Config({ view = "hub", assistantAccess = false, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour }) {
+export function Config({ view = "hub", assistantAccess = false, onSecurity, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour }) {
   const savedReserve = useSaved("reserve");
   const savedProfile = useSaved("profile");
   const root = view === "perfil" ? "perfil" : "hub";
@@ -321,6 +321,7 @@ export function Config({ view = "hub", assistantAccess = false, logoutEverywhere
       <Group title="Segurança">
         <Row icon={UserRound} tone="navy" title="Dados pessoais" text="Nome, e-mail e foto" onClick={() => go("editar")} />
         <Row icon={LockKeyhole} tone="gold" title="Senha e biometria" text="Altere sua senha e proteja o acesso" onClick={() => go("seguranca")} />
+        {user?.isAdmin && onSecurity && <Row icon={ShieldCheck} tone="navy" title="Segundo fator" text={user.mfaEnabled ? "Ativo: gerencie seu autenticador" : "Proteja sua conta com um código extra"} onClick={onSecurity} />}
         <Row icon={EyeOff} tone="grey" title="Privacidade" text="Controle de dados e permissões" onClick={() => go("dados")} />
         <Row icon={Bell} tone="gold" title="Notificações" text="Lembretes de vencimento" onClick={() => go("notificacoes")} />
       </Group>

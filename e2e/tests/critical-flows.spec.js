@@ -8,6 +8,14 @@ async function confirmaSenha(page){
  await gate.or(panel).first().waitFor();
  if(await gate.isVisible()){await page.getByLabel("Senha",{exact:true}).fill(password);await page.getByRole("button",{name:"Confirmar e entrar",exact:true}).click();}
 }
+// O segundo fator é da conta da pessoa: abre pelo Perfil (não pela Administração).
+async function abreSegundoFator(page){
+ await page.goto("/");
+ await page.addLocatorHandler(page.getByRole("button",{name:"Pular",exact:true}),async x=>{await x.click();});
+ await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
+ await page.getByRole("menuitem",{name:"Perfil",exact:true}).click();
+ await page.getByRole("button",{name:/Segundo fator/}).click();
+}
 async function login(page,address,path="/admin"){
  await page.goto(path);
  await page.getByRole("textbox",{name:"E-mail",exact:true}).fill(address);
@@ -76,7 +84,8 @@ test("admin libera cortesia Premium sem prazo para cliente com teste expirado",a
 test("MFA: configura, impede acesso sem código, rejeita repetição e permite recuperação",async({page},info)=>{
  const address=email(info.project.name,"mfa");
  await login(page,address);await confirmaSenha(page);await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Proteger minha conta com segundo fator",exact:true}).click();
+ await expect(page.getByRole("button",{name:/segundo fator/i})).toHaveCount(0); // não existe mais no Painel administrativo
+ await abreSegundoFator(page);
  await page.getByLabel("Senha atual",{exact:true}).fill(password);
  await page.getByRole("button",{name:"Começar configuração",exact:true}).click();
  const secret=await page.locator(".mfa-secret").innerText();expect(secret).toMatch(/^[A-Z2-7]{32}$/);
@@ -85,8 +94,10 @@ test("MFA: configura, impede acesso sem código, rejeita repetição e permite r
  await page.getByRole("button",{name:"Ativar segundo fator",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Guarde seus códigos de recuperação",exact:true})).toBeVisible();
  const codes=await page.locator(".mfa-codes code").allTextContents();expect(codes).toHaveLength(10);
- await page.getByRole("button",{name:"Guardei os códigos, continuar",exact:true}).click();await confirmaSenha(page); // ativar o segundo fator abre uma sessão nova: confirma a senha de novo
- await expect(page.getByRole("button",{name:"Segurança: segundo fator ativo",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Guardei os códigos, continuar",exact:true}).click();
+ await expect(page.getByRole("button",{name:/Segundo fator/})).toContainText("Ativo"); // de volta ao Perfil, já com o segundo fator ativo
+ await page.goto("/admin");await confirmaSenha(page); // ativar o segundo fator abre uma sessão nova: a Administração pede a senha de novo
+ await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
  await logout(page);
  await login(page,address);
  await expect(page.getByRole("heading",{name:"Confirme seu acesso",exact:true})).toBeVisible();
@@ -101,7 +112,7 @@ test("MFA: configura, impede acesso sem código, rejeita repetição e permite r
  await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
  expect((await page.request.get(api+"/api/admin/bootstrap")).status()).toBe(200);
  const reuse=await page.request.post(api+"/api/auth/mfa/verify",{headers:{Origin:"http://127.0.0.1:5392"},data:{recoveryCode:codes[0]}});expect(reuse.status()).toBe(400);
- await page.getByRole("button",{name:"Segurança: segundo fator ativo",exact:true}).click();
+ await abreSegundoFator(page);
  await expect(page.getByText("Códigos de recuperação disponíveis: 9.",{exact:true})).toBeVisible();
 });
 

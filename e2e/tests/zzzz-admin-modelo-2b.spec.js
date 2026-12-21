@@ -152,7 +152,8 @@ test("Modelo 2B: topo marinho, 4 cartões com cor de significado, foto ou inicia
  await print(page, info, 1, "Painel");
  // 14 telas: título, sem rolagem lateral, sem texto em inglês
  let n = 0;
- const ingles = [/\bRole\b/, /\bUSER\b/, /featureflag/i, /\bupdated\b/i, /\bcreated\b/i, /\bdeleted\b/i, /\bSUPER_ADMIN\b/, /\bADMIN\b/, /\bOPEN\b/, /\bIN_PROGRESS\b/];
+ const emTesteBase = Number(await page.locator('.admin-stat[data-num="EM TESTE"] strong').first().innerText());
+ const ingles = [/\bRole\b/, /\bUSER\b/, /featureflag/i, /\bupdated\b/i, /\bcreated\b/i, /\bdeleted\b/i, /\bSUPER_ADMIN\b/, /\bADMIN\b/, /\bOPEN\b/, /\bIN_PROGRESS\b/, /\bFREE\b/, /\bPLUS\b/, /\bPREMIUM\b/, /\bOnline\b/, /gateway/i, /1970/];
  for (const [chave, nome, titulo] of TELAS) {
   n++;
   await ir(page, info, chave, nome);
@@ -166,6 +167,16 @@ test("Modelo 2B: topo marinho, 4 cartões com cor de significado, foto ou inicia
   const qtd = await page.locator(".admin-stat").count();
   expect(qtd).toBeLessThanOrEqual(4);
   for (let i = 0; i < qtd; i++) expect(await page.locator(".admin-stat").nth(i).getAttribute("class")).toMatch(/azul|verde|amarelo|vermelho/);
+  const num = async (nomeNum) => (await page.locator(`.admin-shell [data-num="${nomeNum}"] strong, .admin-shell .admin-stat[data-num="${nomeNum}"] strong`).first().innerText()).trim();
+  if (chave === "trials") {
+   const card = Number(await num("EM TESTE AGORA"));
+   expect(await page.locator(".trials .ad-selo", { hasText: /^Em teste$/ }).count(), "Testes grátis: cartão x lista").toBe(card);
+  }
+  if (chave === "reports") expect(Number(await num("EM TESTE")), "Relatórios: em teste = Painel").toBe(emTesteBase);
+  if (chave === "audit") {
+   const cortados = await page.locator(".audit-list .ad-linha-texto strong, .audit-list .ad-linha-texto small").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+   expect(cortados, "Auditoria: texto cortado").toEqual([]);
+  }
   if (chave !== "dashboard") await print(page, info, n, nome);
  }
 });

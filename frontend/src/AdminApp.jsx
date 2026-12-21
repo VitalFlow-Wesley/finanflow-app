@@ -1,7 +1,7 @@
 import { csvCell } from "./csv.js";
 import "./admin.css";
 import "./admin-2b.css";
-import { Foto, Selo, Linha, Bolinha, Numero, planoNome, funcaoNome, estadoCliente, acaoNome, STATUS_CHAMADO } from "./admin-pecas.jsx";
+import { testeValido, Foto, Selo, Linha, Bolinha, Numero, planoNome, funcaoNome, estadoCliente, acaoNome, STATUS_CHAMADO } from "./admin-pecas.jsx";
 import LogoOficial from "./LogoOficial.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -109,9 +109,9 @@ const couponStatusLabel = {
   DISABLED: "Desativado",
 };
 const date = (v) => {
-  if (!v) return "—";
+  if (!v) return "sem data";
   const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("pt-BR").format(d);
+  return Number.isNaN(d.getTime()) || d.getUTCFullYear() < 2000 ? "sem data" : new Intl.DateTimeFormat("pt-BR").format(d);
 };
 const localDateTime = (value) =>
   value ? new Date(value).toISOString().slice(0, 16) : "";
@@ -1113,7 +1113,7 @@ function Item({ nome, valor, pequeno = false }) {
 }
 
 function Trials({ data, api, refresh }) {
-  const list = data.users.filter((u) => !u.isAdmin && u.accessStatus === "trial" && ["ACTIVE","EXPIRED"].includes(u.trialStatus));
+  const list = data.users.filter((u) => u.accessStatus === "trial" && ["ACTIVE","EXPIRED"].includes(u.trialStatus));
   const act = (u, days) =>
     api(`/api/admin/users/${u._id}`, {
       method: "PATCH",
@@ -1139,7 +1139,7 @@ function Trials({ data, api, refresh }) {
                 <small>{u.email}</small>
                 <small>{planoNome(u.planCode)} · de {date(u.trialStartedAt)} até {date(u.trialEndsAt)}</small>
               </span>
-              <Selo tom={u.trialStatus === "ACTIVE" ? "amarelo" : "vermelho"}>{u.trialStatus === "ACTIVE" ? "Em teste" : "Expirado"}</Selo>
+              <Selo tom={testeValido(u) ? "amarelo" : "vermelho"}>{testeValido(u) ? "Em teste" : "Expirado"}</Selo>
               <span className="inline-actions">
                 {[3, 7, 15, 30].map((d) => (
                   <button onClick={() => act(u, d)} key={d}>
@@ -1449,7 +1449,7 @@ function Coupons({ data, api, refresh }) {
           <div>
             <h2>Cupons e promoções</h2>
             <p>
-              Benefícios controlados pelo FinanFlow, sem gateway de pagamento.
+              Benefícios controlados pelo FinanFlow, sem cobrança automática.
             </p>
           </div>
           <button onClick={() => (open ? setOpen(false) : begin())}>
@@ -1835,8 +1835,8 @@ function Reports({ data }) {
         <Stat name="CADASTROS" value={reportData.stats.users} hint="no período" tone="blue" />
         <Stat
           name="EM TESTE"
-          value={reportData.stats.trials}
-          hint="cadastros do período"
+          value={data.stats.trials}
+          hint="agora, todos os clientes"
           tone="yellow"
         />
         <Stat
@@ -2383,7 +2383,7 @@ function Audit({ data }) {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Filtrar administrador, usuário ou ação"
+          placeholder="Buscar na auditoria"
         />
       </div>
       <div className="audit-list ad-lista">
@@ -2440,7 +2440,7 @@ function SystemStatus({ api, stats = {} }) {
       <div className="system-grid">
           <Stat
             name="API"
-            value={status ? (status.ok ? "Online" : "Indisponível") : "…"}
+            value={status ? (status.ok ? "No ar" : "Indisponível") : "…"}
             hint={`${status?.response || 0} ms`}
             tone={status && !status.ok ? "red" : "green"}
           />
@@ -2451,8 +2451,8 @@ function SystemStatus({ api, stats = {} }) {
       <section className="admin-card">
         <div className="admin-rows">
           <Numero nome="REGISTROS DE AUDITORIA" valor={stats.auditRecords} />
-          <Numero nome="FRONTEND" valor="Online" dica={location.host} />
-          <Numero nome="AUTENTICAÇÃO" valor={status?.ok ? "Online" : "Não verificada"} />
+          <Numero nome="TELA DO APLICATIVO" valor="No ar" dica={location.host} />
+          <Numero nome="AUTENTICAÇÃO" valor={status?.ok ? "No ar" : "Não verificada"} />
         </div>
         <p>
           Última verificação:{" "}
@@ -2513,9 +2513,9 @@ function AdminSettings({ data, api, refresh }) {
               setForm({ ...form, trialPlanCode: e.target.value })
             }
           >
-            <option>FREE</option>
-            <option>PLUS</option>
-            <option>PREMIUM</option>
+            <option value="FREE">Gratuito</option>
+            <option value="PLUS">Plus</option>
+            <option value="PREMIUM">Premium</option>
           </select>
         </label>
         <label>
@@ -2526,9 +2526,9 @@ function AdminSettings({ data, api, refresh }) {
               setForm({ ...form, defaultPlanCode: e.target.value })
             }
           >
-            <option>FREE</option>
-            <option>PLUS</option>
-            <option>PREMIUM</option>
+            <option value="FREE">Gratuito</option>
+            <option value="PLUS">Plus</option>
+            <option value="PREMIUM">Premium</option>
           </select>
         </label>
         <Check

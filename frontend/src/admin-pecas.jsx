@@ -60,9 +60,12 @@ export const planoNome = (codigo) => PLANO[codigo] || codigo || "—";
 export const FUNCAO = { USER: "Usuário", ADMIN: "Administrador", SUPER_ADMIN: "Super administrador" };
 export const funcaoNome = (r) => FUNCAO[r] || "Usuário";
 
+// mesma regra do servidor (admin-dashboard.js): teste ativo e ainda não vencido
+export const testeValido = (u) => u.accessStatus === "trial" && u.trialStatus === "ACTIVE" && !!u.trialEndsAt && new Date(u.trialEndsAt).getTime() > Date.now();
+
 export const estadoCliente = (u) => {
   if (u.accessStatus === "blocked") return ["Bloqueado", "vermelho"];
-  if (u.accessStatus === "trial") return ["Em teste", "amarelo"];
+  if (u.accessStatus === "trial") return testeValido(u) ? ["Em teste", "amarelo"] : ["Teste vencido", "vermelho"];
   return ["Ativo", "verde"];
 };
 

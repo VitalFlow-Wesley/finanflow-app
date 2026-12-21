@@ -351,3 +351,8 @@ html body main.admin-shell:not(#_):not(#__):not(#___) .admin-more-menu button{pa
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-more-menu button svg{width:34px!important;height:34px!important;padding:8px;stroke:#1d4ed8!important;color:#1d4ed8!important;background:#e3ebff!important;border-radius:50%}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-more-menu button svg *{stroke:#1d4ed8!important}
 }
+
+html body main.admin-shell:not(#_):not(#__):not(#___) .audit-list .ad-linha-texto strong,html body main.admin-shell:not(#_):not(#__):not(#___) .audit-list .ad-linha-texto small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+html body main.admin-shell:not(#_):not(#__):not(#___) .audit-list .ad-linha{align-items:start;grid-template-columns:auto minmax(0,1fr)}
+html body main.admin-shell:not(#_):not(#__):not(#___) .audit-list .ad-linha>time{grid-column:2;white-space:normal}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-section-head input{min-width:0;width:100%;max-width:100%;flex:1 1 auto;text-overflow:clip}

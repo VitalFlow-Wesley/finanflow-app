@@ -1,5 +1,7 @@
 import { csvCell } from "./csv.js";
 import "./admin.css";
+import "./admin-claro.css";
+import LogoOficial from "./LogoOficial.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -40,12 +42,12 @@ import {
 const NAV = [
   ["dashboard", "Painel", Home],
   ["clients", "Clientes", Users],
-  ["trials", "Testes grátis", ClipboardCheck],
   ["subscriptions", "Assinaturas", WalletCards],
+  ["reports", "Relatórios", FileText],
+  ["trials", "Testes grátis", ClipboardCheck],
   ["plans", "Planos", PackageCheck],
   ["coupons", "Cupons", Ticket],
-  ["analytics", "Analytics", BarChart3],
-  ["reports", "Relatórios", FileText],
+  ["analytics", "Uso do app", BarChart3],
   ["communication", "Comunicação", Megaphone],
   ["support", "Suporte", LifeBuoy],
   ["features", "Recursos", ToggleRight],
@@ -163,7 +165,7 @@ const downloadReportPdf = async (data, period) => {
   );
   pdf.setFontSize(12);
   pdf.text(
-    `Cadastros: ${data.stats.users}    Testes grátis: ${data.stats.trials}    Planos ativos: ${data.stats.subscriptionsActive}    Bloqueios: ${data.stats.blocked}`,
+    `Cadastros: ${data.stats.users}    Testes grátis: ${data.stats.trials}    Assinantes pagando: ${data.stats.subscriptionsActive}    Planos ativos (pagando + em teste): ${(data.stats.subscriptionsActive||0)+(data.stats.trials||0)}    Bloqueios: ${data.stats.blocked}`,
     14,
     38,
   );
@@ -256,19 +258,7 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
 
       <header className="admin-mobile-header">
         <div className="admin-mobile-brand">
-          <svg
-            className="admin-brand-mark"
-            viewBox="0 0 64 44"
-            aria-hidden="true"
-          >
-            <path d="M3 14c12 7 20 7 31 0S51 7 61 10" />
-            <path d="M3 24c12 7 20 7 31 0s17-7 27-4" />
-            <path d="M3 34c12 7 20 7 31 0s17-7 27-4" />
-          </svg>
-          <span>
-            <strong>FinanFlow</strong>
-            <small>Admin</small>
-          </span>
+          <LogoOficial size={38} />
         </div>
         <button
           className="admin-mobile-profile"
@@ -324,22 +314,10 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
       </header>
       <aside className="admin-sidebar">
         <div className="admin-brand">
-          <svg
-            className="admin-brand-mark"
-            viewBox="0 0 64 44"
-            aria-label="FinanFlow Admin"
-          >
-            <path d="M3 14c12 7 20 7 31 0S51 7 61 10" />
-            <path d="M3 24c12 7 20 7 31 0s17-7 27-4" />
-            <path d="M3 34c12 7 20 7 31 0s17-7 27-4" />
-          </svg>
-          <span>
-            <strong>FinanFlow</strong>
-            <small>Admin</small>
-          </span>
+          <LogoOficial size={40} />
         </div>
         <nav>
-          {NAV.filter(([key]) => key !== "settings").map(
+          {NAV.map(
             ([key, name, Icon]) => (
               <button
                 key={key}
@@ -426,6 +404,10 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
       </section>}
         <header className="admin-top">
           <div>
+            <small className="admin-kicker">
+              {NAV.findIndex((x) => x[0] === tab) + 1} DE 14
+              {["dashboard", "clients", "subscriptions", "reports"].includes(tab) ? "" : " · MAIS"}
+            </small>
             <h1>{tab === "dashboard" ? "Painel administrativo" : title}</h1>
             <p>
               {tab === "dashboard"
@@ -537,7 +519,7 @@ function AdminContent({ tab, data, api, refresh, setTab, search, setSearch }) {
   if (tab === "features")
     return <Features data={data} api={api} refresh={refresh} />;
   if (tab === "audit") return <Audit data={data} />;
-  if (tab === "status") return <SystemStatus api={api} />;
+  if (tab === "status") return <SystemStatus api={api} stats={data.stats} />;
   return <AdminSettings data={data} api={api} refresh={refresh} />;
 }
 function Stat({ name, value, hint, icon: Icon = Activity, tone = "green" }) {
@@ -579,23 +561,24 @@ function Dashboard({ data, setTab }) {
           tone="orange"
         />
         <Stat
-          name="ASSINANTES"
+          name="ASSINANTES PAGANDO"
           value={s.subscriptionsActive}
-          hint="Planos ativos"
+          hint="Planos pagos em vigor"
           icon={WalletCards}
           tone="purple"
         />
         <Stat
-          name="RECEITA (MRR)"
-          value="—"
-          hint="Sem integração de pagamento"
+          name="RECEITA DO MÊS"
+          value="Sem integração"
+          hint="Pagamento ainda não integrado"
           icon={WalletCards}
         />
       </div>
       <div className="admin-stats compact">
         <Stat name="ESPAÇOS INDIVIDUAIS" value={s.individualSpaces} />
         <Stat name="ESPAÇOS CASAL" value={s.coupleSpaces} />
-        <Stat name="LANÇAMENTOS" value={s.transactions} />
+        <Stat name="PLANOS ATIVOS" value={(s.subscriptionsActive||0)+(s.trials||0)} hint="Pagando + em teste" />
+        <Stat name="LANÇAMENTOS" value={s.transactions} hint="Receitas, despesas e dívidas" />
         <Stat name="CONTAS" value={s.accounts} />
         <Stat name="METAS" value={s.goals} />
         <Stat name="CONVITES PENDENTES" value={s.pendingInvites} />
@@ -621,7 +604,7 @@ function Dashboard({ data, setTab }) {
           <h2>Assinaturas</h2>
           <Rows
             rows={[
-              ["Ativas", s.subscriptionsActive],
+              ["Pagando", s.subscriptionsActive],
               ["Em teste", s.trials],
               ["Manuais", s.subscriptionsManual],
               ["Expiradas", s.subscriptionsExpired],
@@ -690,17 +673,7 @@ function Chart({ title, points = [] }) {
           .replace(".", ""),
       };
     });
-  const max = Math.max(1, ...series.map((p) => p.users)),
-    width = 600,
-    height = 190,
-    pad = 22;
-  const coords = series.map((p, i) => ({
-    x: pad + (i * (width - pad * 2)) / (series.length - 1),
-    y: height - pad - (p.users / max) * (height - pad * 2),
-    ...p,
-  }));
-  const line = coords.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" "),
-    area = `${line} L${coords.at(-1).x},${height - pad} L${coords[0].x},${height - pad} Z`;
+  const max = Math.max(1, ...series.map((p) => p.users));
   return (
     <article className="admin-card admin-chart">
       <header>
@@ -710,30 +683,14 @@ function Chart({ title, points = [] }) {
         </div>
         <span>Últimos 6 meses</span>
       </header>
-      <div className="admin-line-chart">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          preserveAspectRatio="none"
-          aria-label={title}
-        >
-          <defs>
-            <linearGradient id="adminArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#15a575" stopOpacity=".25" />
-              <stop offset="1" stopColor="#15a575" stopOpacity=".02" />
-            </linearGradient>
-          </defs>
-          <path className="area" d={area} />
-          <path className="line" d={line} />
-          {coords.map((p) => (
-            <g key={p._id}>
-              <circle cx={p.x} cy={p.y} r="4" />
-              <text x={p.x} y={height - 4}>
-                {p.label}
-              </text>
-              <title>{p.users} usuários</title>
-            </g>
-          ))}
-        </svg>
+      <div className="admin-bar-chart" role="img" aria-label={`${title}: ${series.map((p) => `${p.label} ${p.users}`).join(", ")}`}>
+        {series.map((p) => (
+          <div key={p._id} className="admin-bar-col">
+            <b>{p.users}</b>
+            <i style={{ height: `${Math.max(p.users ? 6 : 2, (p.users / max) * 100)}%` }} />
+            <span>{p.label}</span>
+          </div>
+        ))}
       </div>
     </article>
   );
@@ -1296,7 +1253,7 @@ function Subscriptions({ data, api, refresh }) {
   return (
     <div className="admin-stack">
       <div className="admin-stats">
-        <Stat name="ATIVAS" value={data.stats.subscriptionsActive} />
+        <Stat name="ATIVAS PAGANDO" value={data.stats.subscriptionsActive} />
         <Stat name="EM TESTE" value={data.stats.trials} tone="orange" />
         <Stat
           name="MANUAIS"
@@ -1332,26 +1289,63 @@ function Subscriptions({ data, api, refresh }) {
               <option key={p.code}>{p.code}</option>
             ))}
           </select>
-          <input
-            type="date"
-            value={form.startsAt}
-            onChange={(e) => setForm({ ...form, startsAt: e.target.value })}
-          />
-          <input
-            type="date"
-            value={form.endsAt}
-            onChange={(e) => setForm({ ...form, endsAt: e.target.value })}
-          />
+          <label className="admin-date-field">
+            <span>Data de início</span>
+            <input
+              type="date"
+              value={form.startsAt}
+              onChange={(e) => setForm({ ...form, startsAt: e.target.value })}
+            />
+          </label>
+          <label className="admin-date-field">
+            <span>Data de término</span>
+            <input
+              type="date"
+              value={form.endsAt}
+              onChange={(e) => setForm({ ...form, endsAt: e.target.value })}
+            />
+          </label>
           <button>Ativar manualmente</button>
         </form>
       </section>
       <section className="admin-card">
-        <h2>Assinaturas</h2>
-        <GenericTable
-          items={data.subscriptions}
-          columns={["planCode", "status", "origin", "startsAt", "endsAt"]}
-        />
+        <h2>Registros</h2>
+        <SubscriptionList items={data.subscriptions} users={data.users} />
       </section>
+    </div>
+  );
+}
+const SUB_STATUS = { TRIAL: "Em teste", ACTIVE: "Ativa", MANUAL: "Manual", EXPIRED: "Expirada", CANCELLED: "Cancelada" };
+const SUB_ORIGIN = { TRIAL: "Teste grátis", ADMIN: "Manual (admin)", FUTURE_PAYMENT_GATEWAY: "Pagamento" };
+function SubscriptionList({ items, users }) {
+  const byId = new Map(users.map((u) => [String(u._id), u]));
+  const now = Date.now();
+  return (
+    <div className="admin-table generic subs-table">
+      <div className="thead">
+        <span>Cliente</span>
+        <span>Plano</span>
+        <span>Origem</span>
+        <span>Situação</span>
+        <span>Início</span>
+        <span>Término</span>
+      </div>
+      {items.map((x) => {
+        const u = x.userId && typeof x.userId === "object" ? x.userId : byId.get(String(x.userId));
+        const ended = x.endsAt && new Date(x.endsAt).getTime() <= now && ["TRIAL", "ACTIVE", "MANUAL"].includes(x.status);
+        const st = ended ? "EXPIRED" : x.status;
+        return (
+          <div key={x._id}>
+            <span><strong>{u?.name || "Cliente removido"}</strong>{u?.email && <small>{u.email}</small>}</span>
+            <span>{x.planCode}</span>
+            <span>{SUB_ORIGIN[x.origin] || x.origin}</span>
+            <span><b className={`sub-pill ${st}`}>{SUB_STATUS[st] || st}</b></span>
+            <span>{date(x.startsAt)}</span>
+            <span>{x.endsAt ? date(x.endsAt) : "Sem fim"}</span>
+          </div>
+        );
+      })}
+      {!items.length && <p>Nenhuma assinatura registrada.</p>}
     </div>
   );
 }
@@ -1876,9 +1870,6 @@ function Reports({ data }) {
       ...data.stats,
       users: users.length,
       trials: users.filter((u) => u.trialStatus === "ACTIVE").length,
-      subscriptionsActive: users.filter(
-        (u) => u.planCode && u.planCode !== "FREE",
-      ).length,
       blocked: users.filter((u) => u.accessStatus === "blocked").length,
     },
   };
@@ -1925,8 +1916,14 @@ function Reports({ data }) {
           tone="orange"
         />
         <Stat
+          name="ASSINANTES PAGANDO"
+          value={data.stats.subscriptionsActive}
+          hint="Agora, todos os clientes"
+        />
+        <Stat
           name="PLANOS ATIVOS"
-          value={reportData.stats.subscriptionsActive}
+          value={(data.stats.subscriptionsActive||0)+(data.stats.trials||0)}
+          hint="Pagando + em teste, agora"
         />
         <Stat name="BLOQUEIOS" value={reportData.stats.blocked} tone="red" />
       </div>
@@ -2483,7 +2480,7 @@ function Audit({ data }) {
     </section>
   );
 }
-function SystemStatus({ api }) {
+function SystemStatus({ api, stats = {} }) {
   const [status, setStatus] = useState(null);
   async function check() {
     const start = performance.now();
@@ -2522,7 +2519,10 @@ function SystemStatus({ api }) {
             value={status?.ok ? "Online" : "Indisponível"}
             hint={`${status?.response || 0} ms`}
           />
-          <Stat name="BANCO DE DADOS" value={status?.database || "—"} />
+          <Stat name="BANCO DE DADOS" value={{ connected: "Conectado", disconnected: "Desconectado" }[status?.database] || status?.database || "—"} hint={`${status?.response || 0} ms`} />
+          <Stat name="USUÁRIOS" value={stats.users} />
+          <Stat name="LANÇAMENTOS" value={stats.transactions} hint="Mesmo número do Painel" />
+          <Stat name="REGISTROS DE AUDITORIA" value={stats.auditRecords} />
           <Stat name="FRONTEND" value="Online" hint={location.host} />
           <Stat
             name="AUTENTICAÇÃO"
@@ -2544,6 +2544,10 @@ function AdminSettings({ data, api, refresh }) {
   const [form, setForm] = useState(c);
   async function save(e) {
     e.preventDefault();
+    const risks = [];
+    if (form.maintenanceMode && !c.maintenanceMode) risks.push("ligar o modo manutenção (o app fica fora do ar para os clientes)");
+    if (form.registrationsOpen === false && c.registrationsOpen !== false) risks.push("fechar novos cadastros");
+    if (risks.length && !window.confirm(`Você vai ${risks.join(" e ")}. Confirmar?`)) return;
     await api("/api/admin/config", {
       method: "PATCH",
       body: JSON.stringify(form),
@@ -2647,15 +2651,22 @@ function AdminSettings({ data, api, refresh }) {
       </form>
       <h2>Backup administrativo</h2>
       <div className="action-grid">
-        {["users", "plans", "subscriptions", "coupons", "audit", "config"].map(
-          (k) => (
+        {[
+          ["users", "clientes"],
+          ["plans", "planos"],
+          ["subscriptions", "assinaturas"],
+          ["coupons", "cupons"],
+          ["audit", "auditoria"],
+          ["config", "configurações"],
+        ].map(
+          ([k, nomePt]) => (
             <button
               key={k}
               onClick={async () =>
                 download(`finanflow-${k}`, await api(`/api/admin/export/${k}`))
               }
             >
-              Exportar {k}
+              Exportar {nomePt}
             </button>
           ),
         )}

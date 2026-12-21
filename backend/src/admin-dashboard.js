@@ -15,7 +15,7 @@ export async function adminDashboard(models, page = 1, query = {}) {
     User.find(filter).select("name email profilePhoto role accessStatus accessOrigin lastLoginAt createdAt trialStartedAt trialEndsAt trialStatus planCode blockedAt").sort(sort).skip((page - 1) * pageSize).limit(pageSize).lean(),
     Space.aggregate([{ $group: { _id: null, spaces: { $sum: 1 }, individualSpaces: count({ $eq: ["$type", "individual"] }), coupleSpaces: count({ $eq: ["$type", "couple"] }) } }]),
     Transaction.aggregate([{ $facet: {
-      counts: [{ $group: { _id: null, transactions: { $sum: 1 }, transactions7: count(recent("$createdAt", 7)), transactions30: count(recent("$createdAt", 30)) } }],
+      counts: [{ $group: { _id: null, transactions: count({ $ne: ["$type", "meta"] }), transactions7: count({ $and: [{ $ne: ["$type", "meta"] }, recent("$createdAt", 7)] }), transactions30: count({ $and: [{ $ne: ["$type", "meta"] }, recent("$createdAt", 30)] }), goalEntries: count({ $eq: ["$type", "meta"] }) } }],
       activity: [{ $match: { createdAt: { $gte: new Date(now - 30 * day) } } }, { $group: { _id: "$createdBy", last: { $max: "$createdAt" } } }, { $group: { _id: null, activeToday: count(recent("$last", 1)), active7: count(recent("$last", 7)), active30: { $sum: 1 } } }]
     } }]),
     Subscription.aggregate([{ $group: { _id: null, subscriptionsActive: count({ $and: [{ $in: ["$status", ["ACTIVE", "MANUAL"]] }, { $or: [{ $eq: [{ $ifNull: ["$endsAt", null] }, null] }, { $gt: ["$endsAt", now] }] }] }), subscriptionsManual: count({ $eq: ["$origin", "ADMIN"] }), subscriptionsExpired: count({ $or: [{ $eq: ["$status", "EXPIRED"] }, { $and: [{ $ne: [{ $ifNull: ["$endsAt", null] }, null] }, { $lte: ["$endsAt", now] }] }] }), subscriptionsCancelled: count({ $eq: ["$status", "CANCELLED"] }) } }]),
@@ -30,7 +30,7 @@ export async function adminDashboard(models, page = 1, query = {}) {
   ]);
   const memberMap = new Map(members.map(x => [String(x._id), x.spaces]));
   const activityMap = new Map(activity.map(x => [String(x._id), x]));
-  const keys = ["users","active","blocked","newToday","new7","new30","spaces","individualSpaces","coupleSpaces","transactions","transactions7","transactions30","activeToday","active7","active30","trials","trialsToday","trials3","trials7","trialsExpired","subscriptionsActive","subscriptionsManual","subscriptionsExpired","subscriptionsCancelled"];
+  const keys = ["users","active","blocked","newToday","new7","new30","spaces","individualSpaces","coupleSpaces","transactions","transactions7","transactions30","goalEntries","activeToday","active7","active30","trials","trialsToday","trials3","trials7","trialsExpired","subscriptionsActive","subscriptionsManual","subscriptionsExpired","subscriptionsCancelled"];
   const stats = { ...Object.fromEntries(keys.map(k => [k, 0])), ...userAgg[0], ...spaceAgg[0], ...txAgg[0]?.counts[0], ...txAgg[0]?.activity[0], ...subsAgg[0], accounts, goals, pendingInvites, activeCouples: activeCouples[0]?.total || 0 };
   delete stats._id;
   const total=await User.countDocuments(filter);

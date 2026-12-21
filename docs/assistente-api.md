@@ -30,20 +30,58 @@ rota de `/api/assistant-api` responde `404 not_available`.
 
 ## Endpoints — base `/api/assistant-api/v1`
 Leitura (`read`), sempre só do espaço individual do dono da chave:
-- `GET /accounts`, `GET /balances` — saldo por conta e total
+- `GET /accounts`, `GET /balances` — saldo por conta e total. Cada conta traz **`id`** (é o `accountId` que a criação e a edição aceitam), `nome`, `principal`, saldo e se está arquivada.
 - `GET /summary?month=AAAA-MM`, `GET /month` — receitas/despesas do mês, compromissos, saldo livre seguro
 - `GET /categories` — categorias já usadas
-- `GET /transactions?month|from|to&type&status&limit` (limite 1–50) e `GET /recent-transactions`
+- `GET /transactions?month|from|to&type&status&limit` (limite 1–50) e `GET /recent-transactions` — cada lançamento traz **`id`, `accountId` e todos os campos** do registro (lista na seção *Campos do lançamento*), mais `editavelPeloAssistente`, para conferir antes de editar ou excluir.
 - `GET /spending-by-category?month=`
 - `GET /dues?days=30` — contas e dívidas pendentes com vencimento (atrasadas marcadas)
 - `GET /reserve` — reserva mínima, saldo atual e saldo livre seguro
 - `GET /purchase-simulation?total=&installments=` — resumo para simulação de compra
 
 Escrita:
-- `POST /transactions` (`create`) — `{type, description, amount, date, category?, status?, accountId?, requestId?}`. `requestId` evita duplicar.
-- `PATCH /transactions/:id` (`edit_own`) — só campos `description, amount, date, category, status, notes, paymentMethod`, e só em lançamento com origem `assistente` e fora de série/parcelamento.
-- `DELETE /transactions/:id` (`delete_own`) — só lançamento com origem `assistente` e fora de série. **Não apaga de vez:** vai para a lixeira (Configurações → Lixeira), registrado como feito pelo assistente, e o dono restaura. O dono liga/desliga editar e excluir numa chave existente em Configurações → Acesso do assistente (`PATCH /api/assistant-keys/:id/permissions`, `{edit_own?, delete_own?}`).
+- `POST /transactions` (`create`) — campos na seção *Campos do lançamento*. `requestId` evita duplicar. `accountId` precisa ser conta ativa do espaço da chave (o id vem de `GET /accounts`); inexistente, de outro espaço ou arquivada dá `400 Conta inválida…`, **nunca** cai na conta padrão em silêncio.
+- `PATCH /transactions/:id` (`edit_own`) — **paridade total com a criação**: aceita todos os campos da criação, com a mesma validação; mande só o que muda. Só em lançamento com origem `assistente`. Detalhes e exceções abaixo.
+- `DELETE /transactions/:id` (`delete_own`) — só lançamento com origem `assistente` e fora de série (em série, `409` com explicação: o app apaga a série inteira e a API do assistente não apaga séries). **Não apaga de vez:** vai para a lixeira (Configurações → Lixeira), registrado como feito pelo assistente, e o dono restaura. O dono liga/desliga editar e excluir numa chave existente em Configurações → Acesso do assistente (`PATCH /api/assistant-keys/:id/permissions`, `{edit_own?, delete_own?}`).
 - `POST /transactions/batch` (`import_batch`) — `{confirmed: true, transactions: [...]}`, até 50, **tudo ou nada**.
+
+## Campos do lançamento (criar = editar)
+Não existe lista separada de campos editáveis: o `PATCH` usa a **mesma validação da criação**
+(`transactionInput`, em `backend/src/server.js`). Todo campo que ela aceitar, hoje ou no futuro, já
+nasce editável pelo assistente, sem outra PR.
+
+| Campo | Regra |
+|---|---|
+| `type` | `receita`, `despesa`, `divida` ou `meta` (transferências não) |
+| `description` | texto, 1–160 caracteres |
+| `amount` | valor maior que zero |
+| `date` | `AAAA-MM-DD` |
+| `time` | `HH:MM` (opcional) |
+| `status` | `pendente` ou `pago` |
+| `fundingSource` | `cash` (conta) ou `meal` (vale-refeição) |
+| `category` | texto até 50 (padrão `Outro`) |
+| `paymentMethod` | texto até 50 (padrão `Não informado`) |
+| `notes` | texto até 300 |
+| `reminderDays` | lista com `3`, `1` e/ou `0` dias antes; `null` limpa |
+| `responsibleName` | texto até 80 |
+| `goalTarget` | valor da meta; só vale com `type: "meta"` e sai ao deixar de ser meta |
+| `accountId` | **conta** do mesmo espaço da chave (id de `GET /accounts`); com *Múltiplas contas* desligadas só existe a conta principal e pedir outra dá `400` |
+| `requestId` | só na criação (evita duplicar); não se edita |
+
+**Na edição, o que não vai no corpo não muda** (inclusive a conta). Cada edição fica no registro de
+auditoria e no lançamento ("Editado por Assistente (nome)"); `lastEditedBy*` é gravado pelo servidor.
+
+**Únicas exceções, por segurança e não por campo** (recusadas com `400`, lista no erro): espaço e dono
+(`spaceId`, `createdBy`), `origin`, `assistantKeyId`, auditoria (`lastEditedBy*`, `createdAt`,
+`updatedAt`), identificadores internos e a **estrutura de série** (`seriesId`, `recurrence`,
+`installmentNumber`, `installmentCount`, `totalAmount`) — esta o assistente também não consegue criar.
+Lançamento de outra pessoa, ou criado no app, continua fora do alcance da chave (`403`/`404`).
+
+**Parcelado e conta fixa mensal.** O assistente não cria séries, mas o dono pode transformar um
+lançamento dele em série no app. Nesse caso o `PATCH` edita **só aquela parcela/mês** (todos os campos
+acima), sem tocar nas outras linhas nem na estrutura da série. Duas consequências a saber:
+(1) mudar o `amount` de uma parcela **não recalcula** `totalAmount` das demais; (2) **excluir** uma
+parcela continua só no app (`409`), porque excluir uma série apaga todas as linhas e a API não faz isso.
 
 ## Auditoria, limites e erros
 - Toda chamada gera registro (data, origem `assistente`, ação, o que foi criado/alterado), visível em

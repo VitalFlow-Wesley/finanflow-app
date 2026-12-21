@@ -1,7 +1,7 @@
 // Texto pronto para colar no assistente (Muse). NUNCA recebe nem contém a chave: só diz onde ela fica guardada.
 const WRITE_LINES = {
-  create: "- POST /transactions — cria lançamento: {type: \"despesa\"|\"receita\", description, amount, date: \"AAAA-MM-DD\", category?, status?: \"pago\"|\"pendente\", accountId?, requestId?}. Use sempre um requestId único por pedido para não duplicar.",
-  edit_own: "- PATCH /transactions/:id — só corrige lançamento criado por você (description, amount, date, category, status, notes, paymentMethod).",
+  create: "- POST /transactions — cria lançamento: {type: \"despesa\"|\"receita\", description, amount, date: \"AAAA-MM-DD\", category?, status?: \"pago\"|\"pendente\", accountId? (id vindo de GET /accounts), paymentMethod?, notes?, time?, fundingSource?, reminderDays?, responsibleName?, goalTarget?, requestId?}. Use sempre um requestId único por pedido para não duplicar.",
+  edit_own: "- PATCH /transactions/:id — corrige lançamento criado por você; aceita os MESMOS campos da criação (type, description, amount, date, time, status, fundingSource, category, paymentMethod, notes, reminderDays, responsibleName, goalTarget e accountId, a conta). Mande só o que muda. Pegue o id do lançamento em GET /transactions e o accountId das contas em GET /accounts.",
   delete_own: "- DELETE /transactions/:id — exclui só lançamento criado por você; ele vai para a lixeira do app e eu posso restaurar. Só exclua quando eu pedir.",
   import_batch: "- POST /transactions/batch — {confirmed: true, transactions: [...]}, até 50, tudo ou nada. Só depois de o usuário conferir a lista."
 };

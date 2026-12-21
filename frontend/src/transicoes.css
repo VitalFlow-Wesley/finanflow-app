@@ -41,3 +41,9 @@ html body .ff-segurar[data-segurando="sim"]:not(#_):not(#__)::after { transform:
   html body #root .remember-me input:not(#_) { transition: background-color .18s, background-position .18s cubic-bezier(.3, 1.3, .5, 1), background-size .12s ease-out !important; }
   html body #root .remember-me input:not(#_):active { background-size: 31px 22px !important; }
 }
+
+/* Botão trabalhando: giro pequeno que só aparece depois de 1 s (rápido não pisca). O verde vem só ao concluir. */
+@keyframes cg-gira { to { transform: rotate(360deg); } }
+@keyframes cg-aparece { to { opacity: 1; } }
+html body button[data-acao="working"]:not(#_):not(#__)::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; opacity: 0; animation: cg-gira .8s linear infinite, cg-aparece 0s linear 1s forwards; }
+@media (prefers-reduced-motion: reduce) { html body button[data-acao="working"]:not(#_):not(#__)::before { animation: cg-aparece 0s linear 1s forwards; border-right-color: currentColor; } }

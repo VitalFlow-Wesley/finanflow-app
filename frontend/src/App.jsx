@@ -18,13 +18,14 @@ import OrionBrand from "./OrionBrand.jsx";
 import { EditedBy, Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
 import { accountOptions, calculateAccountBalances, defaultAccountId, calculatePrincipalSummary } from "./account-balances.js";
 import { flashSaved, pause, useSaved } from "./saved-flash.js";
+import { Carga } from "./Carga.jsx";
 import { findSimilarTransaction, parseReceiptText, pdfFirstPageToImage, prepareReceiptImage } from "./receipt-ocr.js";
 import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
 import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
 import commitmentsCalendarIcon from "./assets/financial-icons/commitments-calendar.webp";
 import safeShieldIcon from "./assets/financial-icons/safe-shield.webp";
 // Telas pesadas e fora da abertura do app: carregam sob demanda para manter o bundle inicial leve.
-const Esqueleto = ({ rotulo = "Carregando..." }) => <div className="skeleton-list" role="status" aria-busy="true" aria-label={rotulo}>{[0, 1, 2].map((i) => <div key={i} className="skeleton-row" aria-hidden="true" />)}</div>;
+const Esqueleto = ({ rotulo = "Carregando…", tipo = "lista" }) => <Carga tipo={tipo} rotulo={rotulo} />;
 const screen = (name, load = () => import("./Screens.jsx")) => { const Lazy = lazy(() => load().then((module) => ({ default: module[name] }))); return (props) => <Suspense fallback={<Esqueleto />}><Lazy {...props} /></Suspense>; };
 const Relatorios = screen("Relatorios");
 const Config = screen("Config", () => import("./Ajustes.jsx"));
@@ -41,7 +42,7 @@ const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const TransferChoice = lazy(() => import("./TransferChoice.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
-function BootLoading({ cover = false }) { return <div className={cover ? "boot-loading boot-cover" : "boot-loading"} role="status" aria-live="polite"><span className="boot-spinner" aria-hidden="true" /><span className="boot-sr">Carregando…</span></div>; }
+function BootLoading({ cover = false, tipo = "spinner" }) { return <div className={cover ? "boot-loading boot-cover" : "boot-loading"} data-tipo={tipo}><Carga tipo={tipo} /></div>; }
 const DueReminder = lazy(() => import("./DueReminder.jsx"));
 const VoiceEntry = lazy(() => import("./VoiceEntry.jsx"));
 const MfaPanel = lazy(() => import("./MfaPanel.jsx"));
@@ -1012,7 +1013,7 @@ export default function App() {
   }
 
   // Logado, mas ainda sem saber se há conta: tela neutra (nunca o Início por trás do tour ou do card de primeira conta).
-  if (user && !user.mfaRequired && !dataReady && window.location.pathname !== "/admin") return <BootLoading />;
+  if (user && !user.mfaRequired && !dataReady && window.location.pathname !== "/admin") return <BootLoading tipo={activeMenu === "Lançamentos" ? "lancamentos" : activeMenu === "Contas" ? "contas" : "inicio"} />;
 
   if (!user) {
     return <Suspense fallback={<BootLoading />}><AuthScreen pendingInvite={pendingInvite} authMode={authMode} setAuthMode={setAuthMode} authForm={authForm} setAuthForm={setAuthForm} handleAuth={handleAuth} loading={loading} message={message} setMessage={setMessage} /></Suspense>;
@@ -1112,7 +1113,7 @@ export default function App() {
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos onSettle={setPayConfirm} cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
-          ? <Suspense fallback={<Esqueleto rotulo="Carregando contas..." />}><MultiAccounts userId={user?.id || user?._id} hideValues={hideValues} onToggleHide={toggleValuePrivacy} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
+          ? <Suspense fallback={<Esqueleto tipo="contas" rotulo="Carregando contas…" />}><MultiAccounts userId={user?.id || user?._id} hideValues={hideValues} onToggleHide={toggleValuePrivacy} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}
         {activeMenu === "Planejamento" && debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => openDebtPlan(false)}><DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly /></PlanningGuard>}
         {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento monthKey={selectedMonthKey} onMonth={setSelectedMonthKey} monthChoices={monthOptions().map((item) => ({ value: item.key, label: item.label }))} openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
@@ -1539,7 +1540,7 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
         </div>
         <div className="transaction-list">
           {monthTransactions.length > 0 && <div className="transaction-table-head" aria-hidden="true"><span>Data</span><span>Descrição</span><span>Categoria</span><span>Conta</span><span>Valor</span><span>Ações</span></div>}
-          {!dataReady && !transactions.length ? <div className="skeleton-list" aria-busy="true" aria-label="Carregando lançamentos">{[0, 1, 2, 3].map((item) => <div key={item} className="skeleton-row" aria-hidden="true" />)}</div> : monthTransactions.length ? <>
+          {!dataReady && !transactions.length ? <Carga tipo="lancamentos" rotulo="Carregando lançamentos…" /> : monthTransactions.length ? <>
             {!!pendingTransactions.length && <div className="transaction-group-title"><span>Pendentes</span><small>Por data de vencimento</small></div>}
             {pendingTransactions.map((item) => (
             <article className={`transaction-row ${item.type} pending-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id}>

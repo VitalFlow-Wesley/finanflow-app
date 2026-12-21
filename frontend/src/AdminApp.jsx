@@ -3,6 +3,7 @@ import "./admin.css";
 import "./admin-2b.css";
 import { testeValido, Foto, Selo, Linha, Bolinha, Numero, planoNome, funcaoNome, estadoCliente, acaoNome, STATUS_CHAMADO } from "./admin-pecas.jsx";
 import LogoOficial from "./LogoOficial.jsx";
+import { Carga } from "./Carga.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -436,6 +437,7 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
         <button disabled={loading || page >= pagination.pages} onClick={() => setPage(page + 1)}>Próxima página</button>
       </section>}
         {error&&<p role="alert">{error}</p>}
+        {!data && !error && <Carga tipo="admin" />}
         {data && (
           <AdminContent
             tab={tab}

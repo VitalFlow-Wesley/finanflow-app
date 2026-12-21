@@ -1,3 +1,5 @@
+import "./carregando.css";
+import { Carga } from "./Carga.jsx";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, Info, Search, UserRound } from "lucide-react";
@@ -134,9 +136,9 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
             <button type="button" role="tab" aria-selected={tab === "received"} className={tab === "received" ? "on" : ""} onClick={() => setTab("received")}>Para receber{data.received.some((i) => i.status === "pending") ? <i className="tr-dot" aria-label="pendentes" /> : null}</button>
             <button type="button" role="tab" aria-selected={tab === "sent"} className={tab === "sent" ? "on" : ""} onClick={() => setTab("sent")}>Enviados</button>
           </div>
-          {!loaded ? <p role="status" className="tr-empty">Carregando...</p> : (
+          {!loaded ? <Carga tipo="lista" rotulo="Carregando pedidos…" /> : (
             <>
-              <h3 className="tr-h">{tab === "received" ? "Pedidos pendentes" : "Aguardando resposta"}</h3>
+              <h3 className="tr-h">{tab === "received" ? "Pedidos pendentes" : <>{pending.length > 0 && <span className="cg-mini" aria-hidden="true" />}Aguardando resposta</>}</h3>
               {pending.length ? <ul className="tr-list">{pending.map(row)}</ul> : <p className="tr-empty">{tab === "received" ? "Nenhum pedido esperando você." : "Nenhum pedido aguardando resposta."}</p>}
               <h3 className="tr-h">Histórico</h3>
               {history.length ? <ul className="tr-list">{history.map(row)}</ul> : <p className="tr-empty">Ainda não há pedidos respondidos.</p>}

@@ -6,6 +6,7 @@ import { flashSaved, useSaved } from "./saved-flash.js";
 import { WHO } from "./who.js";
 import MoneyInput from "./MoneyInput.jsx";
 import "./ajustes.css";
+import "./carregando.css";
 
 // Etapa 4 do layout: Configurações (lista), Perfil, páginas de cada assunto e Espaço do casal.
 // Tudo claro, marinho/dourado, botões redondos. As regras de negócio são as mesmas de antes.
@@ -495,7 +496,7 @@ export function Casal({ user, coupleSpace, coupleReady, coupleInvite, createCoup
         <div className="aj-list">{SHARE_FEATURES.map(({ icon, tone, title: t, text }) => <div className="aj-row is-static" key={t}><span className={`aj-icon ${TONES[tone]}`} aria-hidden="true">{(() => { const I = icon; return <I size={22} />; })()}</span><span className="aj-row-text"><strong>{t}</strong><small>{text}</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></div>)}</div>
 
         {coupleSpace && <button type="button" className="aj-logout" disabled={loading} onClick={() => setConfirmation(coupleReady ? { eyebrow: "Espaço do casal", title: "Sair do espaço compartilhado?", description: "O vínculo termina para as duas pessoas: vocês deixam de ver e alterar os dados compartilhados. Seus dados individuais continuam preservados.", note: "Se quiserem voltar a compartilhar, é só criar um novo convite.", confirmLabel: "Sair do espaço", action: leaveCoupleSpace } : { eyebrow: "Espaço do casal", title: "Sair do espaço compartilhado?", description: "O convite pendente será cancelado e o espaço compartilhado será encerrado. Seus dados individuais continuam preservados.", note: "Depois você pode criar um novo convite quando quiser.", confirmLabel: "Sair do espaço", action: leaveCoupleSpace })}><LogOut size={18} aria-hidden="true" />Sair do espaço compartilhado</button>}
-        {coupleSpace && !coupleReady && <button type="button" className="aj-cta is-wait" disabled><span>Aguardando aceite</span><i><ArrowRight size={20} aria-hidden="true" /></i></button>}
+        {coupleSpace && !coupleReady && <button type="button" className="aj-cta is-wait" disabled><span><span className="cg-mini" aria-hidden="true" />Aguardando aceite</span><i><ArrowRight size={20} aria-hidden="true" /></i></button>}
         {!coupleSpace && !asking && <button type="button" className="aj-cta" onClick={() => setAsking(true)}><span>Criar convite do casal</span><i><ArrowRight size={20} aria-hidden="true" /></i></button>}
 
         {(asking || (coupleSpace && !coupleInvite && !coupleReady)) && !coupleReady && (

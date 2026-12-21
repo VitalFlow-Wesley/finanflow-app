@@ -12,6 +12,8 @@ import { calculateAccountBalances, defaultAccountId } from "./account-balances.j
 import { isMealTransaction } from "./finance.js";
 import { flashSaved, pause, useSaved } from "./saved-flash.js";
 import { formatBRL } from "./brl.js";
+import { Carga } from "./Carga.jsx";
+import "./carregando.css";
 const TransferRequests = lazy(() => import("./TransferRequests.jsx"));
 
 // Tela de Contas do recurso Multiconta (só aparece com a chave ligada, no modo individual).
@@ -39,6 +41,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const [statementOpen, setStatementOpen] = useState(false);
   const [month, setMonth] = useState(currentMonth);
   const [busy, setBusy] = useState(false);
+  const [primaryBusy, setPrimaryBusy] = useState("");
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: "", balance: "", kind: "corrente", bankCode: "", principal: true });
   const [formError, setFormError] = useState("");
@@ -181,7 +184,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const startEdit = (account) => { setDeleting(null); setEditing({ id: account._id, name: account.name, balance: String(account.balance ?? 0), kind: account.kind || "corrente", color: account.color || "", icon: account.icon || "", bankCode: account.bankCode || "", origBank: account.bankCode || "" }); setFormError(""); };
   const startDelete = (account) => { setEditing(null); setMerging(null); setDeleting({ id: account._id, confirm: "" }); };
   const startMerge = (account) => { setEditing(null); setDeleting(null); const target = active.find((item) => item._id !== account._id); setMerging({ id: account._id, toId: target ? String(target._id) : "", deleteOrigin: true, useOriginName: false, preview: null }); };
-  const makePrimary = (account) => run(() => api(`${base}/${account._id}/primary`, { method: "POST", body: JSON.stringify({}) }), `${account.name} agora é a conta principal.`);
+  const makePrimary = async (account) => { setPrimaryBusy(String(account._id)); try { await run(() => api(`${base}/${account._id}/primary`, { method: "POST", body: JSON.stringify({}) }), `${account.name} agora é a conta principal.`); } finally { setPrimaryBusy(""); } };
   const lastActive = (account) => !account.archived && active.length <= 1;
   const onlyAccount = accounts.length <= 1;
 
@@ -257,7 +260,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           {account.archived
             ? <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => setArchived(account, false)} aria-label={`Reativar ${account.name}`}><ArchiveRestore size={22} aria-hidden="true" />Reativar</button>
             : <button type="button" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => setArchived(account, true)} aria-label={`Arquivar ${account.name}`}><Archive size={22} aria-hidden="true" />Arquivar</button>}
-          {!account.archived && String(account._id) !== primaryId && <button type="button" disabled={busy} onClick={() => makePrimary(account)} aria-label={`Definir ${account.name} como principal`}><Star size={22} aria-hidden="true" />Tornar principal</button>}
+          {!account.archived && String(account._id) !== primaryId && <button type="button" disabled={busy} data-acao={primaryBusy === String(account._id) ? "working" : undefined} onClick={() => makePrimary(account)} aria-label={`Definir ${account.name} como principal`}><Star size={22} aria-hidden="true" />Tornar principal</button>}
           {active.length >= 2 && <button type="button" disabled={busy} onClick={() => startMerge(account)} aria-label={`Mesclar ${account.name} com outra conta`}><GitMerge size={22} aria-hidden="true" />Mesclar</button>}
           <button type="button" className="danger" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => startDelete(account)} aria-label={`Excluir ${account.name}`}><Trash2 size={22} aria-hidden="true" />Excluir</button>
         </div>
@@ -353,7 +356,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
       </section>
 
       {!dataReady && !accounts.length
-        ? <ul className="multi-account-list" aria-label="Carregando contas" aria-busy="true">{[0, 1, 2].map((item) => <li key={item} className="skeleton-row" aria-hidden="true" />)}</ul>
+        ? <Carga tipo="contas" rotulo="Carregando contas…" />
         : active.length === 0
           ? <div className="multi-account-empty" role="note"><Landmark size={22} aria-hidden="true" /><p><strong>Crie sua primeira conta</strong><br />Use o nome do seu banco (ex.: Nubank). Depois escolha qual delas é a principal, a conta padrão ao lançar.</p></div>
           : <ul className="multi-account-list" aria-label="Contas ativas">{ordered.map((account, index) => renderCard(account, index))}</ul>}

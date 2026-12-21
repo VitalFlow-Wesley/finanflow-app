@@ -210,7 +210,7 @@ const downloadReportPdf = async (data, period) => {
   pdf.save("finanflow-relatorio-administrativo.pdf");
 };
 
-export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
+export default function AdminApp({ api, user, onExit, onLogout }) {
   const initial = location.hash.replace("#", "") || "dashboard";
   const [tab, setTabState] = useState(
       NAV.some((x) => x[0] === initial) ? initial : "dashboard",
@@ -235,7 +235,9 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
     try {
       const next=await api(`/api/admin/bootstrap?page=${page}&section=${encodeURIComponent(tab)}&${tab==="clients"?search:""}`);
       if(requestId!==refreshingRef.current)return;
-      setData(next);
+      // A mesma foto do perfil em todas as listas: se a linha do próprio administrador vier sem foto, usa a da conta dele.
+      const meuId = String(next.me?.id ?? user?.id ?? user?._id ?? ""), minhaFoto = next.me?.profilePhoto || user?.profilePhoto || "";
+      setData(minhaFoto && meuId ? { ...next, users: (next.users || []).map((u) => (String(u._id) === meuId && !u.profilePhoto ? { ...u, profilePhoto: minhaFoto } : u)) } : next);
       setError("");
     } catch (e) {
       if(requestId===refreshingRef.current)setError(e.message);
@@ -415,10 +417,6 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
       <section className="admin-workspace">
         <header className="admin-top">
           <div className="admin-top-texto">
-            <small className="admin-kicker">
-              {NAV.findIndex((x) => x[0] === tab) + 1} DE 14
-              {["dashboard", "clients", "subscriptions", "reports"].includes(tab) ? "" : " · MAIS"}
-            </small>
             <h1>{tab === "dashboard" ? "Painel administrativo" : title}</h1>
             <p>{SUBTITULO[tab] || "Administração do FinanFlow"}</p>
           </div>
@@ -432,7 +430,6 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
             <span>{loading ? "Atualizando..." : "Atualizar"}</span>
           </button>
         </header>
-        <button className="mfa-security-button" onClick={onSecurity}>{user.mfaEnabled ? "Segurança: segundo fator ativo" : "Proteger minha conta com segundo fator"}</button>
       {pagination?.pages > 1 && <section className="admin-card admin-pagination" aria-label="Paginação dos clientes">
         <button disabled={loading || page === 1} onClick={() => setPage(page - 1)}>Página anterior</button>
         <span>Registros: página {page} de {pagination.pages}. {pagination.total} registros encontrados.</span>
@@ -643,9 +640,11 @@ function Chart({ title, points = [] }) {
       </header>
       <div className="admin-bar-chart" role="img" aria-label={`${title}: ${series.map((p) => `${p.label} ${p.users}`).join(", ")}`}>
         {series.map((p) => (
-          <div key={p._id} className={`admin-bar-col${p.atual ? " atual" : ""}`}>
-            <b>{p.users}</b>
-            <i style={{ "--h": Math.max(p.users ? 0.06 : 0, p.users / max) }} />
+          <div key={p._id} className={`admin-bar-col${p.atual ? " atual" : ""}${p.users ? "" : " zero"}`} style={{ "--h": p.users ? Math.max(0.06, p.users / max) : 0 }}>
+            <div className="admin-bar-plot">
+              <b>{p.users}</b>
+              <i />
+            </div>
             <span>{p.label}</span>
           </div>
         ))}

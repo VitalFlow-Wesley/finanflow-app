@@ -52,7 +52,7 @@ test("Administração: 14 telas no visual claro, sem rolagem lateral e com naveg
   n++;
   await ir(page, info, chave, nome);
   await expect(page.getByRole("heading", { name: titulo, exact: true }).first()).toBeVisible();
-  await expect(page.locator(".admin-kicker")).toContainText(`${n} DE 14`);
+  await expect(page.locator(".admin-kicker")).toHaveCount(0);
   // fundo claro azulado (Modelo 2B) e cartões de lista brancos
   const fundo = await page.locator("main.admin-shell").evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(fundo).toBe("rgb(237, 241, 250)");

@@ -139,8 +139,9 @@ test("Modelo 2B: topo marinho, 4 cartões com cor de significado, foto ou inicia
   const barra = page.locator(".admin-mobile-nav");
   expect(await barra.evaluate((el) => getComputedStyle(el).position)).toBe("fixed");
   expect(lum(await barra.evaluate((el) => getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)" ? "rgb(6,26,74)" : getComputedStyle(el).backgroundColor))).toBeLessThan(80);
-  const caixa = await barra.boundingBox();
-  expect(caixa.x).toBeGreaterThan(4); expect(caixa.x + caixa.width).toBeLessThan(396);
+  // flutuante: afastada das bordas (conferido depois que qualquer animação de entrada termina)
+  await expect.poll(async () => { const c = await barra.boundingBox(); return c.x > 4 && c.x + c.width < 396; }, { timeout: 5000, message: "barra inferior encostada nas bordas" }).toBe(true);
+  expect(await barra.evaluate((el) => { const c = getComputedStyle(el); return [c.left, c.right, c.borderTopLeftRadius]; })).toEqual(["12px", "12px", "26px"]);
   expect(await barra.locator("button.active").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
  } else {
   expect(await page.locator(".admin-sidebar nav button").count()).toBe(14);

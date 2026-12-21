@@ -1,0 +1,55 @@
+/* Topo do celular: normal e preenchido no início da tela; ao rolar encolhe e fica transparente (só logo e foto).
+   A classe ff-topo-mini é ligada pelo animacoes.js com histerese. No PC a barra lateral não muda. */
+@media (max-width: 720px) {
+  html body #root .sidebar:not(#_):not(#__):not(#___) {
+    transition: min-height .28s ease, padding .28s ease, background-color .28s ease, box-shadow .28s ease, border-color .28s ease;
+  }
+  html body #root .sidebar:not(#_):not(#__):not(#___) .brand > div:last-child {
+    max-width: 220px; opacity: 1; overflow: hidden; white-space: nowrap; transition: max-width .28s ease, opacity .2s ease;
+  }
+  html body #root .sidebar:not(#_):not(#__):not(#___) .brand-icon,
+  html body #root .sidebar:not(#_):not(#__):not(#___) .sidebar-profile .user-avatar,
+  html body #root .sidebar:not(#_):not(#__):not(#___) .profile-menu-trigger .user-avatar {
+    transition: width .28s ease, height .28s ease, font-size .28s ease;
+  }
+  html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) {
+    min-height: 48px !important; height: auto !important; padding: 6px 14px !important;
+    background: transparent !important; background-color: transparent !important; background-image: none !important;
+    border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important;
+    pointer-events: none; /* o toque passa para o conteúdo; só logo e foto respondem */
+  }
+  html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) .brand,
+  html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) .profile-menu-trigger,
+  html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) .sidebar-user-zone { pointer-events: auto; }
+  html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) .brand { padding: 0 !important; }
+  html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) .brand > div:last-child { max-width: 0; opacity: 0; }
+  html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) .brand-icon { width: 30px !important; height: 30px !important; background: rgba(255, 255, 255, .92) !important; border-radius: 10px !important; padding: 2px !important; box-shadow: 0 1px 6px rgba(15, 27, 77, .28) !important; }
+  html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) .brand-icon img { width: 100% !important; height: 100% !important; object-fit: contain; display: block; }
+  html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) .user-avatar { width: 30px !important; height: 30px !important; font-size: 11px !important; box-shadow: 0 1px 4px rgba(15, 27, 77, .35); }
+
+  /* Administração: o topo vira fixo-no-fluxo (sticky) e encolhe do mesmo jeito */
+  html body #root:has(.admin-shell):not(#_):not(#__) { overflow-x: clip !important; }
+  html body main.admin-shell:not(#_):not(#__):not(#___) { overflow-x: clip !important; }
+  html body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-header {
+    position: sticky !important; top: 0; z-index: 90;
+    transition: height .28s ease, padding .28s ease, background-color .28s ease, box-shadow .28s ease, border-color .28s ease;
+  }
+  html body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-brand .ff-logo-texto { max-width: 220px; opacity: 1; overflow: hidden; white-space: nowrap; transition: max-width .28s ease, opacity .2s ease; }
+  html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-header {
+    height: 46px !important; padding: 0 14px !important; background: transparent !important; background-color: transparent !important;
+    border-bottom-color: transparent !important; box-shadow: none !important; pointer-events: none;
+  }
+  html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-brand,
+  html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-profile { pointer-events: auto; }
+  html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-brand .ff-logo-texto { max-width: 0; opacity: 0; }
+  html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-brand .ff-logo-oficial > :first-child { transform: scale(.75); transform-origin: left center; }
+  html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-profile { width: 34px !important; height: 34px !important; }
+  html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-profile .avatar { width: 28px !important; height: 28px !important; font-size: 10px; }
+}
+/* reduzir movimento: o topo ainda encolhe, mas sem transição */
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  html body #root .sidebar:not(#_):not(#__):not(#___),
+  html body #root .sidebar:not(#_):not(#__):not(#___) *,
+  html body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-header,
+  html body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-header * { transition: none !important; }
+}

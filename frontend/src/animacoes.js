@@ -1,5 +1,6 @@
 import "./animacoes.css";
 import "./transicoes.css";
+import "./topo-encolhe.css";
 
 // Animações leves, só com IntersectionObserver e um ouvinte de rolagem passivo. Nada muda na lógica do app.
 // Se a pessoa pediu "reduzir movimento" (ou o navegador não tem IntersectionObserver), nada é ligado.
@@ -40,4 +41,18 @@ if (!reduced && "IntersectionObserver" in window) {
     ticking = true;
     requestAnimationFrame(() => { ticking = false; document.documentElement.classList.toggle("ff-stuck", window.scrollY > 8); });
   }, { passive: true });
+}
+
+// Topo do celular: encolhe e fica transparente ao rolar, volta ao normal no início da tela. Histerese (48/12 px) evita tremida na borda.
+// Vale também com "reduzir movimento": só a transição é desligada (no CSS), o estado do topo continua.
+{
+  let mini = false, tick = false;
+  const atualizar = () => {
+    tick = false;
+    const y = window.scrollY;
+    const proximo = mini ? y > 12 : y > 48;
+    if (proximo !== mini) { mini = proximo; document.documentElement.classList.toggle("ff-topo-mini", mini); }
+  };
+  window.addEventListener("scroll", () => { if (tick) return; tick = true; requestAnimationFrame(atualizar); }, { passive: true });
+  atualizar();
 }

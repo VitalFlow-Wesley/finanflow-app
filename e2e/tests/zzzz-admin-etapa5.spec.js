@@ -92,3 +92,44 @@ test("Administração: Lançamentos igual no Painel e no Status; assinantes bate
   await expect(page.locator(".subs-table > div:not(.thead)").first()).toContainText(boot.subscriptions[0].userId.name);
  }
 });
+
+test("Administração: legibilidade em Planos, Comunicação, Recursos e Status; backup em português", async ({ page }, info) => {
+ test.setTimeout(120000);
+ await entrar(page, info);
+ await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
+ const lum = (c) => { const m = c.match(/\d+/g).map(Number); return 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]; };
+ const cor = (loc, prop = "color") => loc.evaluate((el, p) => getComputedStyle(el)[p], prop);
+ // Planos: preço, descrição e recursos escuros sobre o cartão branco
+ await ir(page, info, "plans", "Planos");
+ const plano = page.locator(".admin-plan").first();
+ await expect(plano).toBeVisible();
+ for (const alvo of [plano.locator("strong"), plano.locator("li").first()]) expect(lum(await cor(alvo))).toBeLessThan(110);
+ // campos: fundo claro e texto escuro em todas as telas com formulário
+ for (const [chave, nome] of [["communication", "Comunicação"], ["features", "Recursos"], ["plans", "Planos"], ["coupons", "Cupons"], ["settings", "Configurações"]]) {
+  await ir(page, info, chave, nome);
+  await page.waitForTimeout(400);
+  const campos = page.locator("main.admin-shell input:not([type=checkbox]):not([type=radio]):visible, main.admin-shell textarea:visible, main.admin-shell select:visible");
+  const total = await campos.count();
+  for (let i = 0; i < total; i++) {
+   const c = campos.nth(i);
+   expect(lum(await cor(c, "backgroundColor")), `${nome} campo ${i} fundo`).toBeGreaterThan(200);
+   expect(lum(await cor(c)), `${nome} campo ${i} texto`).toBeLessThan(110);
+  }
+ }
+ // Status do sistema: nenhum texto cortado nem partido no meio da palavra
+ await ir(page, info, "status", "Status do sistema");
+ await expect(page.locator(".system-grid .admin-stat").first()).toBeVisible();
+ const cartoes = page.locator(".system-grid .admin-stat");
+ for (let i = 0; i < await cartoes.count(); i++) {
+  const c = cartoes.nth(i);
+  const r = await c.evaluate((el) => [...el.querySelectorAll("small,strong")].map((n) => ({ t: n.textContent, cortado: n.scrollWidth > n.clientWidth + 1, linhas: (() => { const g = document.createRange(); g.selectNodeContents(n); return new Set([...g.getClientRects()].map((q) => Math.round(q.top))).size; })() })));
+  for (const x of r) expect(x.cortado, `${x.t} cortado`).toBe(false);
+  const rotulo = r[0];
+  if (rotulo.t === "AUTENTICAÇÃO") expect(rotulo.linhas).toBe(1);
+ }
+ await expect(page.getByText("Conectado", { exact: true })).toBeVisible();
+ // Configurações: backup em português
+ await ir(page, info, "settings", "Configurações");
+ for (const t of ["Exportar clientes", "Exportar planos", "Exportar assinaturas", "Exportar cupons", "Exportar auditoria", "Exportar configurações"]) await expect(page.getByRole("button", { name: t, exact: true })).toBeVisible();
+ for (const t of ["users", "plans", "subscriptions", "coupons", "audit", "config"]) await expect(page.getByRole("button", { name: `Exportar ${t}`, exact: true })).toHaveCount(0);
+});

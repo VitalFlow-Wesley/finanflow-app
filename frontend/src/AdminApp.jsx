@@ -2651,15 +2651,22 @@ function AdminSettings({ data, api, refresh }) {
       </form>
       <h2>Backup administrativo</h2>
       <div className="action-grid">
-        {["users", "plans", "subscriptions", "coupons", "audit", "config"].map(
-          (k) => (
+        {[
+          ["users", "clientes"],
+          ["plans", "planos"],
+          ["subscriptions", "assinaturas"],
+          ["coupons", "cupons"],
+          ["audit", "auditoria"],
+          ["config", "configurações"],
+        ].map(
+          ([k, nomePt]) => (
             <button
               key={k}
               onClick={async () =>
                 download(`finanflow-${k}`, await api(`/api/admin/export/${k}`))
               }
             >
-              Exportar {k}
+              Exportar {nomePt}
             </button>
           ),
         )}

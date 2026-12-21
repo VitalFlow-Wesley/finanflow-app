@@ -137,3 +137,19 @@ html body main.admin-shell:not(#_):not(#__) .admin-check .toggle.on i{left:23px;
 html body main.admin-shell:not(#_):not(#__) .settings-global>button{justify-self:start;margin-bottom:10px;padding:12px 22px!important}
 html body main.admin-shell:not(#_):not(#__) .settings-global+h2,html body main.admin-shell:not(#_):not(#__) .admin-card>h2:not(:first-child){margin-top:22px}
 html body main.admin-shell:not(#_):not(#__) .admin-check button.toggle{min-height:28px!important;max-height:28px!important;height:28px!important;line-height:0;aspect-ratio:auto!important}
+/* legibilidade: Planos, campos e Status do sistema */
+html body main.admin-shell:not(#_):not(#__) .admin-plan,html body main.admin-shell:not(#_):not(#__) .admin-plan :not(button):not(button *):not(.pill){color:var(--nv)!important;opacity:1!important}
+html body main.admin-shell:not(#_):not(#__) .admin-plan strong{font-size:1.25rem;font-weight:800;color:var(--nv)!important}
+html body main.admin-shell:not(#_):not(#__) .admin-plan p{color:#3d4670!important}
+html body main.admin-shell:not(#_):not(#__) .admin-plan li{color:var(--nv)!important;font-weight:600}
+html body main.admin-shell:not(#_):not(#__) input:not([type=checkbox]):not([type=radio]):not([type=range]),html body main.admin-shell:not(#_):not(#__) textarea,html body main.admin-shell:not(#_):not(#__) select{background:#fff!important;background-image:none;color:var(--nv)!important;-webkit-text-fill-color:var(--nv)!important;border:1.5px solid #d9cba0!important;opacity:1!important}
+html body main.admin-shell:not(#_):not(#__) select{background-image:linear-gradient(45deg,transparent 50%,var(--nv) 50%),linear-gradient(135deg,var(--nv) 50%,transparent 50%)!important;background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%!important;background-size:5px 5px,5px 5px!important;background-repeat:no-repeat!important;appearance:none;-webkit-appearance:none;padding-right:34px!important}
+html body main.admin-shell:not(#_):not(#__) input::placeholder,html body main.admin-shell:not(#_):not(#__) textarea::placeholder{color:#7a7f9c!important;-webkit-text-fill-color:#7a7f9c!important;opacity:1}
+html body main.admin-shell:not(#_):not(#__) input[type=date],html body main.admin-shell:not(#_):not(#__) input[type=datetime-local]{color-scheme:light}
+html body main.admin-shell:not(#_):not(#__) option{background:#fff;color:var(--nv)}
+html body main.admin-shell:not(#_):not(#__) .system-grid .admin-stat>i{display:none!important}
+html body main.admin-shell:not(#_):not(#__) .system-grid .admin-stat{min-width:0}
+html body main.admin-shell:not(#_):not(#__) .system-grid .admin-stat>span{min-width:0;max-width:100%}
+html body main.admin-shell:not(#_):not(#__) .system-grid .admin-stat small{overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important;letter-spacing:.06em;font-size:.62rem!important}
+html body main.admin-shell:not(#_):not(#__) .system-grid .admin-stat strong{font-size:1.15rem!important;overflow-wrap:normal;word-break:normal}
+html body main.admin-shell:not(#_):not(#__) label:has(>svg+input[placeholder]) input{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;flex:1;min-width:0}

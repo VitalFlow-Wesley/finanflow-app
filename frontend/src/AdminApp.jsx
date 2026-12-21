@@ -1,6 +1,7 @@
 import { csvCell } from "./csv.js";
 import "./admin.css";
-import "./admin-claro.css";
+import "./admin-2b.css";
+import { testeValido, Foto, Selo, Linha, Bolinha, Numero, planoNome, funcaoNome, estadoCliente, acaoNome, STATUS_CHAMADO } from "./admin-pecas.jsx";
 import LogoOficial from "./LogoOficial.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -55,6 +56,22 @@ const NAV = [
   ["status", "Status do sistema", Activity],
   ["settings", "Configurações", Settings],
 ];
+const SUBTITULO = {
+  dashboard: "Hoje no FinanFlow",
+  clients: "Quem usa o app e como está o acesso",
+  subscriptions: "Planos pagos, manuais e testes",
+  reports: "Números do período, direto da base",
+  trials: "Quem está testando e até quando",
+  plans: "O que cada plano oferece",
+  coupons: "Benefícios e usos dos cupons",
+  analytics: "Como as pessoas usam o app",
+  communication: "Avisos para os clientes",
+  support: "Chamados dos clientes",
+  features: "Libere ou oculte recursos",
+  audit: "Tudo o que a equipe fez",
+  status: "Saúde do sistema agora",
+  settings: "Ajustes gerais do FinanFlow",
+};
 const MOBILE = [
   ["dashboard", "Painel", Home],
   ["clients", "Clientes", Users],
@@ -67,8 +84,8 @@ const label = {
   trial: "Em teste",
   blocked: "Bloqueado",
   USER: "Usuário",
-  ADMIN: "Admin",
-  SUPER_ADMIN: "Super Admin",
+  ADMIN: "Administrador",
+  SUPER_ADMIN: "Super administrador",
   NOT_STARTED: "Não iniciado",
   ACTIVE: "Ativo",
   EXPIRED: "Expirado",
@@ -92,9 +109,9 @@ const couponStatusLabel = {
   DISABLED: "Desativado",
 };
 const date = (v) => {
-  if (!v) return "—";
+  if (!v) return "sem data";
   const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("pt-BR").format(d);
+  return Number.isNaN(d.getTime()) || d.getUTCFullYear() < 2000 ? "sem data" : new Intl.DateTimeFormat("pt-BR").format(d);
 };
 const localDateTime = (value) =>
   value ? new Date(value).toISOString().slice(0, 16) : "";
@@ -295,7 +312,7 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
               <Settings size={18} />
               <span>
                 <strong>Configurações</strong>
-                <small>Ajustes do Admin</small>
+                <small>Ajustes da Administração</small>
               </span>
             </button>
             <div className="admin-profile-divider" />
@@ -365,7 +382,7 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
                 <Settings size={18} />
                 <span>
                   <strong>Configurações</strong>
-                  <small>Ajustes do Admin</small>
+                  <small>Ajustes da Administração</small>
                 </span>
               </button>
               <div className="admin-profile-divider" />
@@ -396,46 +413,31 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
         </footer>
       </aside>
       <section className="admin-workspace">
+        <header className="admin-top">
+          <div className="admin-top-texto">
+            <small className="admin-kicker">
+              {NAV.findIndex((x) => x[0] === tab) + 1} DE 14
+              {["dashboard", "clients", "subscriptions", "reports"].includes(tab) ? "" : " · MAIS"}
+            </small>
+            <h1>{tab === "dashboard" ? "Painel administrativo" : title}</h1>
+            <p>{SUBTITULO[tab] || "Administração do FinanFlow"}</p>
+          </div>
+          <button
+            className="admin-atualiza"
+            onClick={refresh}
+            disabled={loading}
+            title="Atualizar dados"
+          >
+            <RefreshCw size={16} />
+            <span>{loading ? "Atualizando..." : "Atualizar"}</span>
+          </button>
+        </header>
         <button className="mfa-security-button" onClick={onSecurity}>{user.mfaEnabled ? "Segurança: segundo fator ativo" : "Proteger minha conta com segundo fator"}</button>
       {pagination?.pages > 1 && <section className="admin-card admin-pagination" aria-label="Paginação dos clientes">
         <button disabled={loading || page === 1} onClick={() => setPage(page - 1)}>Página anterior</button>
         <span>Registros: página {page} de {pagination.pages}. {pagination.total} registros encontrados.</span>
         <button disabled={loading || page >= pagination.pages} onClick={() => setPage(page + 1)}>Próxima página</button>
       </section>}
-        <header className="admin-top">
-          <div>
-            <small className="admin-kicker">
-              {NAV.findIndex((x) => x[0] === tab) + 1} DE 14
-              {["dashboard", "clients", "subscriptions", "reports"].includes(tab) ? "" : " · MAIS"}
-            </small>
-            <h1>{tab === "dashboard" ? "Painel administrativo" : title}</h1>
-            <p>
-              {tab === "dashboard"
-                ? "Visão geral do FinanFlow"
-                : "Administração segura com dados reais do FinanFlow."}
-            </p>
-          </div>
-          <div className="admin-top-tools">
-            <span>
-              <CalendarDays size={17} />
-              {new Date().toLocaleDateString("pt-BR")}
-            </span>
-            <i>
-              <Bell size={19} />
-              {data?.audits?.length > 0 && (
-                <b>{Math.min(data.audits.length, 99)}</b>
-              )}
-            </i>
-            <button
-              onClick={refresh}
-              disabled={loading}
-              title="Atualizar dados"
-            >
-              <RefreshCw size={17} />
-              {loading ? "Atualizando..." : "Atualizar"}
-            </button>
-          </div>
-        </header>
         {error&&<p role="alert">{error}</p>}
         {data && (
           <AdminContent
@@ -484,19 +486,7 @@ export default function AdminApp({ api, user, onExit, onLogout, onSecurity }) {
 }
 
 function AdminAvatar({ user, large = false }) {
-  const photo = user.profilePhoto || "";
-  return (
-    <span className={`avatar${large ? " large" : ""}`}>
-      {(user.name || "F").slice(0, 2).toUpperCase()}
-      {photo && (
-        <img
-          src={photo}
-          alt={`Foto de ${user.name || "usuário"}`}
-          onError={(event) => event.currentTarget.remove()}
-        />
-      )}
-    </span>
-  );
+  return <Foto user={user} grande={large} />;
 }
 
 function AdminContent({ tab, data, api, refresh, setTab, search, setSearch }) {
@@ -522,71 +512,58 @@ function AdminContent({ tab, data, api, refresh, setTab, search, setSearch }) {
   if (tab === "status") return <SystemStatus api={api} stats={data.stats} />;
   return <AdminSettings data={data} api={api} refresh={refresh} />;
 }
-function Stat({ name, value, hint, icon: Icon = Activity, tone = "green" }) {
+const TOM = { blue: "azul", green: "verde", yellow: "amarelo", orange: "amarelo", red: "vermelho", purple: "azul" };
+function Stat({ name, value, hint, tone = "blue" }) {
   return (
-    <article className={`admin-stat ${tone}`}>
-      <span>
-        <small>{name}</small>
-        <strong>{value ?? 0}</strong>
-        <em>{hint}</em>
-      </span>
-      <i>
-        <Icon />
-      </i>
+    <article className={`admin-stat ${TOM[tone] || "azul"}${String(value ?? "").length > 6 ? " longo" : ""}`} data-num={name}>
+      <small>{name}</small>
+      <strong>{value ?? 0}</strong>
+      {hint && <em>{hint}</em>}
     </article>
   );
 }
 function Dashboard({ data, setTab }) {
   const s = data.stats;
+  const pct = (n) => (s.users ? Math.round((n / s.users) * 100) : 0);
+  const pagando = s.subscriptionsActive || 0;
   return (
     <div className="admin-stack">
       <div className="admin-stats dashboard-primary">
-        <Stat
-          name="USUÁRIOS"
-          value={s.users}
-          hint={`${s.new7} novos esta semana`}
-          icon={Users}
-        />
-        <Stat
-          name="ATIVOS"
-          value={s.active}
-          hint={`${s.users ? Math.round((s.active / s.users) * 100) : 0}% do total`}
-          icon={Activity}
-        />
-        <Stat
-          name="EM TESTE GRÁTIS"
-          value={s.trials}
-          hint={`${s.trialsToday} vencem hoje`}
-          icon={ClipboardCheck}
-          tone="orange"
-        />
-        <Stat
-          name="ASSINANTES PAGANDO"
-          value={s.subscriptionsActive}
-          hint="Planos pagos em vigor"
-          icon={WalletCards}
-          tone="purple"
-        />
-        <Stat
-          name="RECEITA DO MÊS"
-          value="Sem integração"
-          hint="Pagamento ainda não integrado"
-          icon={WalletCards}
-        />
+        <Stat name="USUÁRIOS" value={s.users} hint={`▲ ${s.new7} novos na semana`} tone="blue" />
+        <Stat name="ATIVOS" value={s.active} hint={`${pct(s.active)}% do total`} tone="green" />
+        <Stat name="EM TESTE" value={s.trials} hint={s.trialsToday ? `${s.trialsToday} vencem hoje` : "nenhum vence hoje"} tone="yellow" />
+        <Stat name="PAGANDO" value={pagando} hint={pagando ? "planos pagos em vigor" : "sem integração ainda"} tone={pagando ? "green" : "red"} />
       </div>
-      <div className="admin-stats compact">
-        <Stat name="ESPAÇOS INDIVIDUAIS" value={s.individualSpaces} />
-        <Stat name="ESPAÇOS CASAL" value={s.coupleSpaces} />
-        <Stat name="PLANOS ATIVOS" value={(s.subscriptionsActive||0)+(s.trials||0)} hint="Pagando + em teste" />
-        <Stat name="LANÇAMENTOS" value={s.transactions} hint="Receitas, despesas e dívidas" />
-        <Stat name="CONTAS" value={s.accounts} />
-        <Stat name="METAS" value={s.goals} />
-        <Stat name="CONVITES PENDENTES" value={s.pendingInvites} />
-      </div>
+      <Chart title="Crescimento de usuários" points={data.monthly} />
+      <section className="admin-card">
+        <div className="admin-section-head">
+          <div>
+            <h2>Últimos cadastros</h2>
+            <p>Com foto aparece a foto; sem foto, as iniciais coloridas.</p>
+          </div>
+          <button onClick={() => setTab("clients")}>Ver todos</button>
+        </div>
+        <MiniUsers users={data.users.slice(0, 5)} />
+      </section>
+      <section className="admin-card">
+        <h2>Resumo do FinanFlow</h2>
+        <div className="admin-rows">
+          <Numero nome="PLANOS ATIVOS" valor={pagando + (s.trials || 0)} dica="Pagando + em teste" />
+          <Numero nome="LANÇAMENTOS" valor={s.transactions} dica="Receitas, despesas e dívidas" />
+          <Numero nome="RECEITA DO MÊS" valor="Sem integração" dica="Pagamento ainda não integrado" />
+          <Numero nome="ESPAÇOS INDIVIDUAIS" valor={s.individualSpaces} />
+          <Numero nome="ESPAÇOS CASAL" valor={s.coupleSpaces} />
+          <Numero nome="CONTAS" valor={s.accounts} />
+          <Numero nome="METAS" valor={s.goals} />
+          <Numero nome="CONVITES PENDENTES" valor={s.pendingInvites} />
+        </div>
+      </section>
       <section className="admin-dashboard-grid">
-        <Chart title="Crescimento de usuários" points={data.monthly} />
         <article className="admin-card">
-          <h2>Testes grátis</h2>
+          <div className="admin-section-head">
+            <h2>Testes grátis</h2>
+            <button onClick={() => setTab("trials")}>Gerenciar</button>
+          </div>
           <Rows
             rows={[
               ["Em teste agora", s.trials],
@@ -596,15 +573,12 @@ function Dashboard({ data, setTab }) {
               ["Expirados", s.trialsExpired],
             ]}
           />
-          <button className="admin-link-btn" onClick={() => setTab("trials")}>
-            Gerenciar testes
-          </button>
         </article>
         <article className="admin-card">
           <h2>Assinaturas</h2>
           <Rows
             rows={[
-              ["Pagando", s.subscriptionsActive],
+              ["Pagando", pagando],
               ["Em teste", s.trials],
               ["Manuais", s.subscriptionsManual],
               ["Expiradas", s.subscriptionsExpired],
@@ -613,36 +587,22 @@ function Dashboard({ data, setTab }) {
           />
         </article>
       </section>
-      <section className="admin-dashboard-bottom">
-        <article className="admin-card">
-          <div className="admin-section-head">
-            <h2>Últimos cadastros</h2>
-            <button onClick={() => setTab("clients")}>Ver todos</button>
-          </div>
-          <MiniUsers users={data.users.slice(0, 5)} />
-        </article>
-        <article className="admin-card">
-          <div className="admin-section-head">
-            <h2>Últimas atividades</h2>
-            <button onClick={() => setTab("audit")}>Ver todas</button>
-          </div>
-          <div className="admin-activity-feed">
-            {data.audits.slice(0, 5).map((a) => (
-              <div key={a._id}>
-                <ShieldCheck size={16} />
-                <span>
-                  <strong>{a.adminName}</strong>{" "}
-                  {a.action.replaceAll("_", " ").toLowerCase()}{" "}
-                  {a.targetName || ""}
-                </span>
-                <time>{date(a.createdAt)}</time>
-              </div>
-            ))}
-            {!data.audits.length && (
-              <p>Nenhuma atividade administrativa ainda.</p>
-            )}
-          </div>
-        </article>
+      <section className="admin-card">
+        <div className="admin-section-head">
+          <h2>Últimas atividades</h2>
+          <button onClick={() => setTab("audit")}>Ver todas</button>
+        </div>
+        <div className="ad-lista">
+          {data.audits.slice(0, 5).map((a) => (
+            <Linha
+              key={a._id}
+              lead={<Bolinha tom="azul"><ShieldCheck size={16} /></Bolinha>}
+              titulo={acaoNome(a.action)}
+              sub={`${a.adminName || "Sistema"}${a.targetName ? ` · ${a.targetName}` : ""} · ${date(a.createdAt)}`}
+            />
+          ))}
+          {!data.audits.length && <p>Nenhuma atividade administrativa ainda.</p>}
+        </div>
       </section>
     </div>
   );
@@ -653,7 +613,7 @@ function Rows({ rows }) {
       {rows.map(([a, b]) => (
         <div key={a}>
           <span>{a}</span>
-          <strong>{b}</strong>
+          <strong>{b ?? 0}</strong>
         </div>
       ))}
     </div>
@@ -668,9 +628,8 @@ function Chart({ title, points = [] }) {
       return {
         _id: key,
         users: source.get(key) || 0,
-        label: d
-          .toLocaleDateString("pt-BR", { month: "short" })
-          .replace(".", ""),
+        atual: index === 5,
+        label: d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
       };
     });
   const max = Math.max(1, ...series.map((p) => p.users));
@@ -679,41 +638,39 @@ function Chart({ title, points = [] }) {
       <header>
         <div>
           <h2>{title}</h2>
-          <small>Novos usuários por mês</small>
+          <small>Novos usuários por mês · últimos 6 meses</small>
         </div>
-        <span>Últimos 6 meses</span>
       </header>
       <div className="admin-bar-chart" role="img" aria-label={`${title}: ${series.map((p) => `${p.label} ${p.users}`).join(", ")}`}>
         {series.map((p) => (
-          <div key={p._id} className="admin-bar-col">
+          <div key={p._id} className={`admin-bar-col${p.atual ? " atual" : ""}`}>
             <b>{p.users}</b>
-            <i style={{ height: `${Math.max(p.users ? 6 : 2, (p.users / max) * 100)}%` }} />
+            <i style={{ "--h": Math.max(p.users ? 0.06 : 0, p.users / max) }} />
             <span>{p.label}</span>
           </div>
         ))}
       </div>
+      <p className="admin-legenda"><i className="azul" /><span>Meses anteriores</span><i className="verde" /><span>Mês atual</span></p>
     </article>
   );
 }
 function MiniUsers({ users }) {
   return (
-    <div className="admin-table mini">
-      <div className="thead">
-        <span>Usuário</span>
-        <span>E-mail</span>
-        <span>Plano</span>
-        <span>Cadastro</span>
-        <span>Último acesso</span>
-      </div>
-      {users.map((u) => (
-        <div key={u._id}>
-          <strong>{u.name}</strong>
-          <span>{u.email}</span>
-          <span>{u.planCode}</span>
-          <span>{date(u.createdAt)}</span>
-          <span>{date(u.lastLoginAt)}</span>
-        </div>
-      ))}
+    <div className="ad-lista">
+      {users.map((u) => {
+        const [estado, tom] = estadoCliente(u);
+        return (
+          <Linha
+            key={u._id}
+            lead={<AdminAvatar user={u} />}
+            titulo={u.name}
+            sub={`${planoNome(u.planCode)} · ${estado.toLowerCase()}`}
+            selo={estado.toLowerCase()}
+            tom={tom}
+          />
+        );
+      })}
+      {!users.length && <p>Nenhum cadastro ainda.</p>}
     </div>
   );
 }
@@ -728,6 +685,8 @@ function Clients({ data, api, refresh, search, setSearch }) {
     [notice,setNotice]=useState("");
   useEffect(()=>{setSearch(new URLSearchParams({q,status,plan,role,sort}).toString());},[q,status,plan,role,sort]);
   const users=data.users;
+  const s = data.stats;
+  const pct = (n) => (s.users ? Math.round((n / s.users) * 100) : 0);
   async function block(e, u) {
     e.stopPropagation();
     try {await api(`/api/admin/users/${u._id}`, {
@@ -740,34 +699,12 @@ function Clients({ data, api, refresh, search, setSearch }) {
   }
   return (
     <div className="admin-stack clients-page">
-      {notice&&<p role="status">{notice}</p>}
+      {notice&&<p role="status" className="admin-aviso">{notice}</p>}
       <div className="admin-stats client-stats">
-        <Stat
-          name="TOTAL DE CLIENTES"
-          value={data.stats.users}
-          hint={`${data.stats.new7} novos esta semana`}
-          icon={Users}
-        />
-        <Stat
-          name="ATIVOS"
-          value={data.stats.active}
-          hint={`${data.stats.users ? Math.round((data.stats.active / data.stats.users) * 100) : 0}% do total`}
-          icon={Activity}
-        />
-        <Stat
-          name="EM TESTE GRÁTIS"
-          value={data.stats.trials}
-          hint={`${data.stats.trialsToday} vencem hoje`}
-          icon={ClipboardCheck}
-          tone="orange"
-        />
-        <Stat
-          name="BLOQUEADOS"
-          value={data.stats.blocked}
-          hint={`${data.stats.users ? Math.round((data.stats.blocked / data.stats.users) * 100) : 0}% do total`}
-          icon={LockKeyhole}
-          tone="red"
-        />
+        <Stat name="TOTAL" value={s.users} hint={`▲ ${s.new7} novos na semana`} tone="blue" />
+        <Stat name="ATIVOS" value={s.active} hint={`${pct(s.active)}% do total`} tone="green" />
+        <Stat name="EM TESTE" value={s.trials} hint={s.trialsToday ? `${s.trialsToday} vencem hoje` : "nenhum vence hoje"} tone="yellow" />
+        <Stat name="BLOQUEADOS" value={s.blocked} hint={`${pct(s.blocked)}% do total`} tone="red" />
       </div>
       <section className="admin-card client-directory">
         <Filters
@@ -783,57 +720,44 @@ function Clients({ data, api, refresh, search, setSearch }) {
           setSort={setSort}
           onExport={async () => {try {const result=await api(`/api/admin/export/users?${search}`);download("finanflow-clientes",result.data,"csv");}catch(error){setNotice(error.message);}}}
         />
-        <div className="admin-client-list">
-          <div className="client-list-head">
-            <span>Avatar</span>
-            <span>Nome / e-mail</span>
-            <span>Status</span>
-            <span>Role</span>
-            <span>Plano</span>
-            <span>Teste</span>
-            <span>Espaços</span>
-            <span>Último acesso</span>
-            <span>Ações</span>
-          </div>
-          {users.map((u) => (
-            <article key={u._id} onClick={() => setSelected(u)}>
-              <AdminAvatar user={u} />
-              <span>
-                <strong>{u.name}</strong>
-                <small>{u.email}</small>
-              </span>
-              <em className={`pill ${u.accessStatus}`}>
-                {label[u.accessStatus]}
-              </em>
-              <span>{label[u.role] || u.role}</span>
-              <span>{u.planCode}</span>
-              <span>
-                {u.trialStatus === "ACTIVE"
-                  ? `Até ${date(u.trialEndsAt)}`
-                  : "—"}
-              </span>
-              <span>{u.spaces || 0}</span>
-              <span>{date(u.lastLoginAt)}</span>
-              <span className="client-row-actions">
-                <button
-                  className="admin-plain"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelected(u);
-                  }}
-                >
-                  Ver cliente
-                </button>
-                <button
-                  className={`admin-plain ${u.accessStatus === "blocked" ? "" : "danger"}`}
-                  disabled={u.canManage === false}
-                  onClick={(e) => block(e, u)}
-                >
-                  {u.accessStatus === "blocked" ? "Desbloquear" : "Bloquear"}
-                </button>
-              </span>
-            </article>
-          ))}
+        <div className="admin-client-list ad-lista">
+          {users.map((u) => {
+            const [estado, tom] = estadoCliente(u);
+            return (
+              <article key={u._id} className="ad-linha" onClick={() => setSelected(u)}>
+                <span className="ad-linha-lead"><AdminAvatar user={u} /></span>
+                <span className="ad-linha-texto">
+                  <strong>{u.name}</strong>
+                  <small>{u.email}</small>
+                  <small>
+                    {planoNome(u.planCode)} · {funcaoNome(u.role)}
+                    {u.trialStatus === "ACTIVE" ? ` · teste até ${date(u.trialEndsAt)}` : ""}
+                    {` · ${u.spaces || 0} ${u.spaces === 1 ? "espaço" : "espaços"} · último acesso ${date(u.lastLoginAt)}`}
+                  </small>
+                </span>
+                <Selo tom={tom}>{estado}</Selo>
+                <span className="client-row-actions">
+                  <button
+                    className="admin-plain ad-link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelected(u);
+                    }}
+                  >
+                    Ver cliente
+                  </button>
+                  <button
+                    className={`admin-plain ad-link ${u.accessStatus === "blocked" ? "" : "perigo"}`}
+                    disabled={u.canManage === false}
+                    onClick={(e) => block(e, u)}
+                  >
+                    {u.accessStatus === "blocked" ? "Desbloquear" : "Bloquear"}
+                  </button>
+                </span>
+              </article>
+            );
+          })}
+          {!users.length && <p>Nenhum cliente encontrado.</p>}
         </div>
         <footer className="client-list-footer">
           Mostrando {users.length} de {data.pagination?.total ?? data.users.length} clientes encontrados
@@ -1002,142 +926,148 @@ function ClientModal({ user, close, api, refresh }) {
     try{await api(`/api/admin/users/${user._id}/notes`,{method:"POST",body:JSON.stringify({text:note})});setNote("");setFull(await api(`/api/admin/users/${user._id}`));setMessage("Nota adicionada.");}catch(e){setError(e.message);}finally{setBusy(false);}
   }
   async function remove(){setBusy(true);setError("");try{await api(`/api/admin/users/${user._id}`,{method:"DELETE"});await refresh();close();}catch(e){setError(e.message);}finally{setBusy(false);}}
+  const atual = full?.user || user;
+  const [estado, tom] = estadoCliente(atual);
+  const cortesia = (full?.user?.accessOrigin || user.accessOrigin) === "COURTESY";
   return (
     <div className="admin-modal-bg">
       <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="client-detail-title" aria-busy={busy} className="admin-modal client-detail">
-        {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
         <button className="close" aria-label="Fechar detalhes do cliente" disabled={busy} onClick={close}>
           <X />
         </button>
-        <header>
-          <AdminAvatar user={user} large />
+        <header className="detalhe-topo">
+          <AdminAvatar user={atual} large />
           <div>
             <h2 id="client-detail-title">{user.name}</h2>
             <p>{user.email}</p>
-            <small>ID: {user._id}</small>
+            <Selo tom={tom}>{estado}</Selo>
           </div>
         </header>
+        {error&&<p role="alert" className="admin-aviso erro">{error}</p>}{message&&<p role="status" className="admin-aviso">{message}</p>}
         {full ? (
           <>
-            <div className="detail-grid">
-              <Info
-                title="Perfil"
-                rows={[
-                  ["Cadastro", date(user.createdAt)],
-                  ["Último acesso", date(user.lastLoginAt)],
-                  ["Role", user.role],
-                ]}
-              />
-              <Info
-                title="Uso agregado"
-                rows={[
-                  ["Espaços", full.user.spaces],
-                  ["Lançamentos", full.user.transactions],
-                  ["Metas", full.user.goals],
-                  ["Convites pendentes", full.user.pendingInvites],
-                ]}
-              />
-              <Info
-                title="Plano e teste"
-                rows={[
-                  ["Plano", full.user.planCode],
-                  ["Status", (full.user.accessOrigin || user.accessOrigin) === "COURTESY" ? "Cortesia sem vencimento" : label[(full.user || user).trialStatus]],
-                  ["Fim", (full.user.accessOrigin || user.accessOrigin) === "COURTESY" ? "Sem vencimento" : date(full.user.trialEndsAt)],
-                ]}
-              />
-            </div>
-            <h3>Ações de acesso</h3>
-            <fieldset className="action-grid" disabled={busy || user.canManage === false}>
-              <button
-                onClick={() =>
-                  action({
-                    action:
-                      (full?.user || user).accessStatus === "blocked" ? "unblock" : "block",
-                  })
-                }
-              >
-                {(full?.user || user).accessStatus === "blocked" ? "Desbloquear" : "Bloquear"}
-              </button>
-              <button onClick={() => action({ action: "sessions" })}>
-                Encerrar sessões
-              </button>
-              <button
-                onClick={() => api(`/api/admin/users/${user._id}/recovery`, {method:"POST"}).then(()=>setMessage("Recuperação enviada.")).catch(e=>setError(e.message))}
-              >
-                Enviar recuperação
-              </button>
-              <select
-                onChange={(e) =>
-                  action({ action: "role", role: e.target.value })
-                }
-                defaultValue={user.role}
-              >
-                <option>USER</option>
-                <option>ADMIN</option>
-                <option>SUPER_ADMIN</option>
-              </select>
-            </fieldset>
-            <h3>Teste grátis</h3>
-            <fieldset className="action-grid" disabled={busy || user.canManage === false}>
-              {[3, 7, 15, 30].map((d) => (
+            <Secao titulo="Perfil">
+              <Item nome="Cadastro" valor={date(user.createdAt)} />
+              <Item nome="Último acesso" valor={date(user.lastLoginAt)} />
+              <Item nome="Função" valor={funcaoNome(user.role).toLowerCase()} />
+              <Item nome="Código do cliente" valor={user._id} pequeno />
+            </Secao>
+            <Secao titulo="Uso do app">
+              <Item nome="Espaços" valor={full.user.spaces} />
+              <Item nome="Lançamentos" valor={full.user.transactions} />
+              <Item nome="Metas" valor={full.user.goals} />
+              <Item nome="Convites pendentes" valor={full.user.pendingInvites} />
+            </Secao>
+            <Secao titulo="Plano e teste">
+              <Item nome="Plano" valor={planoNome(full.user.planCode)} />
+              <Item nome="Situação" valor={cortesia ? "Cortesia sem vencimento" : label[(full.user || user).trialStatus]} />
+              <Item nome="Fim" valor={cortesia ? "Sem vencimento" : date(full.user.trialEndsAt)} />
+            </Secao>
+            <Secao titulo="Acesso">
+              <fieldset className="action-grid" disabled={busy || user.canManage === false}>
                 <button
-                  key={d}
-                  onClick={() => action({ action: "trial", days: d })}
+                  onClick={() =>
+                    action({
+                      action:
+                        (full?.user || user).accessStatus === "blocked" ? "unblock" : "block",
+                    })
+                  }
                 >
-                  +{d} dias
+                  {(full?.user || user).accessStatus === "blocked" ? "Desbloquear" : "Bloquear"}
                 </button>
-              ))}
-              <input
-                type="date"
-                onChange={(e) =>
-                  e.target.value &&
-                  action({ action: "trial", endsAt: e.target.value })
-                }
-              />
-              <button
-                className="danger"
-                onClick={() => action({ action: "end_trial" })}
-              >
-                Encerrar teste
-              </button>
-            </fieldset>
-            <h3>Plano de cortesia — sem vencimento</h3><p>Libera os recursos do plano sem cobrança. O usuário continua sem permissões administrativas.</p>
-            <fieldset className="action-grid" disabled={busy || user.canManage === false}>
-              {["FREE", "PLUS", "PREMIUM"].map((p) => (
+                <button onClick={() => action({ action: "sessions" })}>
+                  Encerrar sessões
+                </button>
                 <button
-                  key={p}
-                  onClick={() => action({ action: "plan", planCode: p })}
+                  onClick={() => api(`/api/admin/users/${user._id}/recovery`, {method:"POST"}).then(()=>setMessage("Recuperação enviada.")).catch(e=>setError(e.message))}
                 >
-                  {p}
+                  Enviar recuperação
                 </button>
-              ))}
-            </fieldset>
-            <h3>Notas internas</h3>
-            <div className="note-form">
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Nota privada para administradores"
-              />
-              <button onClick={addNote}>Adicionar nota</button>
-            </div>
-            <div className="notes">
-              {full.notes.map((n) => (
-                <p key={n._id}>
-                  {n.text}
-                  <small>
-                    {n.authorName} · {date(n.createdAt)}
-                  </small>
-                </p>
-              ))}
-            </div>
-            <h3>Conta</h3>
-            <button
-              className="danger account-delete" disabled={busy || user.canManage === false}
-              onClick={() => setConfirm(true)}
-            >
-              Excluir conta e dados vinculados
-            </button>
+              </fieldset>
+              <label className="detalhe-campo">
+                <span>Função do cliente</span>
+                <select
+                  disabled={busy || user.canManage === false}
+                  onChange={(e) =>
+                    action({ action: "role", role: e.target.value })
+                  }
+                  defaultValue={user.role}
+                >
+                  <option value="USER">Usuário</option>
+                  <option value="ADMIN">Administrador</option>
+                  <option value="SUPER_ADMIN">Super administrador</option>
+                </select>
+              </label>
+            </Secao>
+            <Secao titulo="Teste grátis">
+              <fieldset className="action-grid" disabled={busy || user.canManage === false}>
+                {[3, 7, 15, 30].map((d) => (
+                  <button
+                    key={d}
+                    onClick={() => action({ action: "trial", days: d })}
+                  >
+                    +{d} dias
+                  </button>
+                ))}
+                <button
+                  className="danger"
+                  onClick={() => action({ action: "end_trial" })}
+                >
+                  Encerrar teste
+                </button>
+              </fieldset>
+              <label className="detalhe-campo">
+                <span>Ou escolha a data final do teste</span>
+                <input
+                  type="date"
+                  disabled={busy || user.canManage === false}
+                  onChange={(e) =>
+                    e.target.value &&
+                    action({ action: "trial", endsAt: e.target.value })
+                  }
+                />
+              </label>
+            </Secao>
+            <Secao titulo="Plano de cortesia — sem vencimento" texto="Libera os recursos do plano sem cobrança. O usuário continua sem permissões administrativas.">
+              <fieldset className="action-grid" disabled={busy || user.canManage === false}>
+                {["FREE", "PLUS", "PREMIUM"].map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => action({ action: "plan", planCode: p })}
+                  >
+                    {planoNome(p)}
+                  </button>
+                ))}
+              </fieldset>
+            </Secao>
+            <Secao titulo="Notas internas">
+              <div className="note-form">
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Nota privada para administradores"
+                />
+                <button onClick={addNote}>Adicionar nota</button>
+              </div>
+              <div className="notes">
+                {full.notes.map((n) => (
+                  <p key={n._id}>
+                    {n.text}
+                    <small>
+                      {n.authorName} · {date(n.createdAt)}
+                    </small>
+                  </p>
+                ))}
+              </div>
+            </Secao>
+            <Secao titulo="Conta">
+              <button
+                className="danger account-delete" disabled={busy || user.canManage === false}
+                onClick={() => setConfirm(true)}
+              >
+                Excluir conta e dados vinculados
+              </button>
+            </Secao>
           </>
         ) : (
           <p>Carregando dados agregados...</p>
@@ -1164,23 +1094,26 @@ function ClientModal({ user, close, api, refresh }) {
     </div>
   );
 }
-function Info({ title, rows, size }) {
-  if (size) return <InfoIcon size={size} />;
+function Secao({ titulo, texto, children }) {
   return (
-    <article>
-      <h3>{title}</h3>
-      {rows.map(([a, b]) => (
-        <p key={a}>
-          <span>{a}</span>
-          <strong>{b ?? 0}</strong>
-        </p>
-      ))}
-    </article>
+    <section className="detalhe-secao">
+      <h3>{titulo}</h3>
+      {texto && <p>{texto}</p>}
+      {children}
+    </section>
+  );
+}
+function Item({ nome, valor, pequeno = false }) {
+  return (
+    <p className={`detalhe-item${pequeno ? " pequeno" : ""}`}>
+      <span>{nome}</span>
+      <strong>{valor ?? 0}</strong>
+    </p>
   );
 }
 
 function Trials({ data, api, refresh }) {
-  const list = data.users.filter((u) => !u.isAdmin && u.accessStatus === "trial" && ["ACTIVE","EXPIRED"].includes(u.trialStatus));
+  const list = data.users.filter((u) => u.accessStatus === "trial" && ["ACTIVE","EXPIRED"].includes(u.trialStatus));
   const act = (u, days) =>
     api(`/api/admin/users/${u._id}`, {
       method: "PATCH",
@@ -1189,45 +1122,37 @@ function Trials({ data, api, refresh }) {
   return (
     <div className="admin-stack">
       <div className="admin-stats compact">
-        <Stat name="EM TESTE AGORA" value={data.stats.trials} />
-        <Stat name="VENCEM HOJE" value={data.stats.trialsToday} tone="orange" />
-        <Stat name="EM 3 DIAS" value={data.stats.trials3} tone="orange" />
-        <Stat name="EM 7 DIAS" value={data.stats.trials7} />
-        <Stat name="EXPIRADOS" value={data.stats.trialsExpired} tone="red" />
+        <Stat name="EM TESTE AGORA" value={data.stats.trials} hint="testando o Premium" tone="blue" />
+        <Stat name="VENCEM HOJE" value={data.stats.trialsToday} hint="pedem atenção" tone="yellow" />
+        <Stat name="VENCEM EM 3 DIAS" value={data.stats.trials3} hint="chegando ao fim" tone="yellow" />
+        <Stat name="EXPIRADOS" value={data.stats.trialsExpired} hint="teste já acabou" tone="red" />
       </div>
       <section className="admin-card">
         <h2>Usuários em teste grátis</h2>
-        <div className="admin-table trials">
-          <div className="thead">
-            <span>Nome</span>
-            <span>Plano</span>
-            <span>Início</span>
-            <span>Fim</span>
-            <span>Status</span>
-            <span>Ações</span>
-          </div>
+        <p className="admin-nota">Vencem em 7 dias: {data.stats.trials7}</p>
+        <div className="ad-lista trials">
           {list.map((u) => (
-            <div key={u._id}>
-              <strong>
-                {u.name}
+            <article key={u._id} className="ad-linha ad-linha-acoes">
+              <span className="ad-linha-lead"><AdminAvatar user={u} /></span>
+              <span className="ad-linha-texto">
+                <strong>{u.name}</strong>
                 <small>{u.email}</small>
-              </strong>
-              <span>{u.planCode}</span>
-              <span>{date(u.trialStartedAt)}</span>
-              <span>{date(u.trialEndsAt)}</span>
-              <span>{label[u.trialStatus]}</span>
+                <small>{planoNome(u.planCode)} · de {date(u.trialStartedAt)} até {date(u.trialEndsAt)}</small>
+              </span>
+              <Selo tom={testeValido(u) ? "amarelo" : "vermelho"}>{testeValido(u) ? "Em teste" : "Expirado"}</Selo>
               <span className="inline-actions">
                 {[3, 7, 15, 30].map((d) => (
                   <button onClick={() => act(u, d)} key={d}>
-                    +{d}
+                    +{d} dias
                   </button>
                 ))}
                 <button className="danger" onClick={() => act(u, 0)}>
                   Encerrar
                 </button>
               </span>
-            </div>
+            </article>
           ))}
+          {!list.length && <p>Ninguém está em teste grátis agora.</p>}
         </div>
       </section>
     </div>
@@ -1253,16 +1178,18 @@ function Subscriptions({ data, api, refresh }) {
   return (
     <div className="admin-stack">
       <div className="admin-stats">
-        <Stat name="ATIVAS PAGANDO" value={data.stats.subscriptionsActive} />
-        <Stat name="EM TESTE" value={data.stats.trials} tone="orange" />
+        <Stat name="PAGANDO" value={data.stats.subscriptionsActive} hint={data.stats.subscriptionsActive ? "planos pagos em vigor" : "sem integração ainda"} tone={data.stats.subscriptionsActive ? "green" : "red"} />
+        <Stat name="EM TESTE" value={data.stats.trials} hint="testando o Premium" tone="yellow" />
         <Stat
           name="MANUAIS"
           value={data.stats.subscriptionsManual}
-          tone="purple"
+          hint="liberadas pela equipe"
+          tone="blue"
         />
         <Stat
           name="EXPIRADAS"
           value={data.stats.subscriptionsExpired}
+          hint="já passaram do fim"
           tone="red"
         />
       </div>
@@ -1286,7 +1213,7 @@ function Subscriptions({ data, api, refresh }) {
             onChange={(e) => setForm({ ...form, planCode: e.target.value })}
           >
             {data.plans.map((p) => (
-              <option key={p.code}>{p.code}</option>
+              <option key={p.code} value={p.code}>{planoNome(p.code)}</option>
             ))}
           </select>
           <label className="admin-date-field">
@@ -1317,32 +1244,26 @@ function Subscriptions({ data, api, refresh }) {
 }
 const SUB_STATUS = { TRIAL: "Em teste", ACTIVE: "Ativa", MANUAL: "Manual", EXPIRED: "Expirada", CANCELLED: "Cancelada" };
 const SUB_ORIGIN = { TRIAL: "Teste grátis", ADMIN: "Manual (admin)", FUTURE_PAYMENT_GATEWAY: "Pagamento" };
+const SUB_TOM = { TRIAL: "amarelo", ACTIVE: "verde", MANUAL: "azul", EXPIRED: "vermelho", CANCELLED: "cinza" };
 function SubscriptionList({ items, users }) {
   const byId = new Map(users.map((u) => [String(u._id), u]));
   const now = Date.now();
   return (
-    <div className="admin-table generic subs-table">
-      <div className="thead">
-        <span>Cliente</span>
-        <span>Plano</span>
-        <span>Origem</span>
-        <span>Situação</span>
-        <span>Início</span>
-        <span>Término</span>
-      </div>
+    <div className="ad-lista subs-lista">
       {items.map((x) => {
-        const u = x.userId && typeof x.userId === "object" ? x.userId : byId.get(String(x.userId));
+        const raw = x.userId && typeof x.userId === "object" ? x.userId : byId.get(String(x.userId));
+        const u = (raw && byId.get(String(raw._id))) || raw;
         const ended = x.endsAt && new Date(x.endsAt).getTime() <= now && ["TRIAL", "ACTIVE", "MANUAL"].includes(x.status);
         const st = ended ? "EXPIRED" : x.status;
         return (
-          <div key={x._id}>
-            <span><strong>{u?.name || "Cliente removido"}</strong>{u?.email && <small>{u.email}</small>}</span>
-            <span>{x.planCode}</span>
-            <span>{SUB_ORIGIN[x.origin] || x.origin}</span>
-            <span><b className={`sub-pill ${st}`}>{SUB_STATUS[st] || st}</b></span>
-            <span>{date(x.startsAt)}</span>
-            <span>{x.endsAt ? date(x.endsAt) : "Sem fim"}</span>
-          </div>
+          <Linha
+            key={x._id}
+            lead={<Foto user={u} nome={u?.name || "Cliente removido"} />}
+            titulo={u?.name || "Cliente removido"}
+            sub={`${planoNome(x.planCode)} · ${SUB_ORIGIN[x.origin] || x.origin} · ${date(x.startsAt)} até ${x.endsAt ? date(x.endsAt) : "sem fim"}`}
+            selo={SUB_STATUS[st] || st}
+            tom={SUB_TOM[st] || "azul"}
+          />
         );
       })}
       {!items.length && <p>Nenhuma assinatura registrada.</p>}
@@ -1528,7 +1449,7 @@ function Coupons({ data, api, refresh }) {
           <div>
             <h2>Cupons e promoções</h2>
             <p>
-              Benefícios controlados pelo FinanFlow, sem gateway de pagamento.
+              Benefícios controlados pelo FinanFlow, sem cobrança automática.
             </p>
           </div>
           <button onClick={() => (open ? setOpen(false) : begin())}>
@@ -1804,12 +1725,14 @@ function Analytics({ data }) {
   return (
     <div className="admin-stack">
       <div className="admin-stats">
-        <Stat name="ATIVOS HOJE" value={s.activeToday} />
-        <Stat name="ATIVOS EM 7 DIAS" value={s.active7} />
-        <Stat name="ATIVOS EM 30 DIAS" value={s.active30} />
+        <Stat name="ATIVOS HOJE" value={s.activeToday} hint="usaram o app hoje" tone="green" />
+        <Stat name="ATIVOS EM 7 DIAS" value={s.active7} hint="na última semana" tone="green" />
+        <Stat name="ATIVOS EM 30 DIAS" value={s.active30} hint="no último mês" tone="blue" />
         <Stat
           name="MÉDIA DE LANÇAMENTOS"
           value={s.users ? (s.transactions / s.users).toFixed(1) : 0}
+          hint="por usuário"
+          tone="blue"
         />
       </div>
       <section className="admin-dashboard-grid">
@@ -1909,23 +1832,20 @@ function Reports({ data }) {
         </button>
       </section>
       <div className="admin-stats">
-        <Stat name="CADASTROS" value={reportData.stats.users} />
+        <Stat name="CADASTROS" value={reportData.stats.users} hint="no período" tone="blue" />
         <Stat
-          name="TESTES GRÁTIS"
-          value={reportData.stats.trials}
-          tone="orange"
+          name="EM TESTE"
+          value={data.stats.trials}
+          hint="agora, todos os clientes"
+          tone="yellow"
         />
         <Stat
-          name="ASSINANTES PAGANDO"
+          name="PAGANDO"
           value={data.stats.subscriptionsActive}
-          hint="Agora, todos os clientes"
+          hint="agora, todos os clientes"
+          tone={data.stats.subscriptionsActive ? "green" : "red"}
         />
-        <Stat
-          name="PLANOS ATIVOS"
-          value={(data.stats.subscriptionsActive||0)+(data.stats.trials||0)}
-          hint="Pagando + em teste, agora"
-        />
-        <Stat name="BLOQUEIOS" value={reportData.stats.blocked} tone="red" />
+        <Stat name="BLOQUEIOS" value={reportData.stats.blocked} hint="no período" tone="red" />
       </div>
       <section className="admin-dashboard-grid">
         <Chart title="Visão geral de cadastros" points={data.monthly} />
@@ -1933,10 +1853,13 @@ function Reports({ data }) {
           <h2>Distribuição de planos</h2>
           <Rows
             rows={["FREE", "PLUS", "PREMIUM"].map((p) => [
-              p,
+              planoNome(p),
               users.filter((u) => u.planCode === p).length,
             ])}
           />
+          <div className="admin-rows">
+            <Numero nome="PLANOS ATIVOS" valor={(data.stats.subscriptionsActive||0)+(data.stats.trials||0)} dica="Pagando + em teste, agora" />
+          </div>
         </article>
       </section>
     </div>
@@ -2120,7 +2043,7 @@ function Communication({ data, api, refresh }) {
           </div>
           <span>Banner no topo</span>
           <article>
-            <Info size={18} />
+            <InfoIcon size={18} />
             <div>
               <strong>{form.title || "Título do seu aviso"}</strong>
               <p>
@@ -2264,20 +2187,26 @@ function Support({ data, api, refresh }) {
         <Stat
           name="ABERTOS"
           value={data.tickets.filter((t) => t.status === "OPEN").length}
+          hint="esperando resposta"
+          tone="yellow"
         />
         <Stat
           name="EM ATENDIMENTO"
           value={data.tickets.filter((t) => t.status === "IN_PROGRESS").length}
-          tone="orange"
+          hint="alguém cuidando"
+          tone="blue"
         />
         <Stat
           name="RESOLVIDOS"
           value={data.tickets.filter((t) => t.status === "RESOLVED").length}
+          hint="problema resolvido"
+          tone="green"
         />
         <Stat
           name="FECHADOS"
           value={data.tickets.filter((t) => t.status === "CLOSED").length}
-          tone="purple"
+          hint="encerrados"
+          tone="blue"
         />
       </div>
       <div className="support-grid">
@@ -2293,7 +2222,7 @@ function Support({ data, api, refresh }) {
                 <strong>{t.subject}</strong>
                 <small>{t.userId?.name || "Usuário"}</small>
               </span>
-              <em>{t.status}</em>
+              <Selo tom={(STATUS_CHAMADO[t.status] || [])[1] || "azul"}>{(STATUS_CHAMADO[t.status] || [t.status])[0]}</Selo>
             </button>
           ))}
         </section>
@@ -2350,20 +2279,19 @@ function Features({ data, api, refresh }) {
         <Stat
           name="RECURSOS"
           value={data.flags.length}
-          hint="Cadastrados"
-          icon={PackageCheck}
+          hint="cadastrados"
+          tone="blue"
         />
         <Stat
           name="ATIVOS"
           value={active}
-          hint="Disponíveis agora"
-          icon={CheckIcon}
+          hint="disponíveis agora"
+          tone="green"
         />
         <Stat
           name="DESATIVADOS"
           value={data.flags.length - active}
-          hint="Ocultos dos usuários"
-          icon={LockKeyhole}
+          hint="ocultos dos usuários"
           tone="red"
         />
       </section>
@@ -2441,7 +2369,7 @@ function Features({ data, api, refresh }) {
 function Audit({ data }) {
   const [q, setQ] = useState("");
   const items = data.audits.filter((a) =>
-    `${a.adminName} ${a.targetName} ${a.action}`
+    `${a.adminName} ${a.targetName} ${acaoNome(a.action)}`
       .toLowerCase()
       .includes(q.toLowerCase()),
   );
@@ -2455,27 +2383,27 @@ function Audit({ data }) {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Filtrar administrador, usuário ou ação"
+          placeholder="Buscar na auditoria"
         />
       </div>
-      <div className="audit-list">
+      <div className="audit-list ad-lista">
         {items.map((a) => (
-          <article key={a._id}>
-            <ShieldCheck />
-            <span>
-              <strong>
-                {a.adminName} · {a.action.replaceAll("_", " ")}
-              </strong>
-              <small>Usuário afetado: {a.targetName || "Sistema"}</small>
-            </span>
+          <Linha
+            key={a._id}
+            as="article"
+            lead={<Bolinha tom="azul"><ShieldCheck size={16} /></Bolinha>}
+            titulo={acaoNome(a.action)}
+            sub={`${a.adminName || "Sistema"} · cliente afetado: ${a.targetName || "Sistema"}`}
+          >
             <time>
               {new Intl.DateTimeFormat("pt-BR", {
                 dateStyle: "short",
                 timeStyle: "short",
               }).format(new Date(a.createdAt))}
             </time>
-          </article>
+          </Linha>
         ))}
+        {!items.length && <p>Nenhum registro encontrado.</p>}
       </div>
     </section>
   );
@@ -2505,29 +2433,26 @@ function SystemStatus({ api, stats = {} }) {
   }, []);
   return (
     <div className="admin-stack">
-      <section className="admin-card">
-        <div className="admin-section-head">
-          <div>
-            <h2>Status do sistema</h2>
-            <p>Verificação real dos componentes disponíveis.</p>
-          </div>
-          <button onClick={check}>Atualizar status</button>
-        </div>
-        <div className="system-grid">
+      <div className="admin-section-head admin-solto">
+        <p>Verificação real dos componentes disponíveis.</p>
+        <button onClick={check}>Atualizar status</button>
+      </div>
+      <div className="system-grid">
           <Stat
             name="API"
-            value={status?.ok ? "Online" : "Indisponível"}
+            value={status ? (status.ok ? "No ar" : "Indisponível") : "…"}
             hint={`${status?.response || 0} ms`}
+            tone={status && !status.ok ? "red" : "green"}
           />
-          <Stat name="BANCO DE DADOS" value={{ connected: "Conectado", disconnected: "Desconectado" }[status?.database] || status?.database || "—"} hint={`${status?.response || 0} ms`} />
-          <Stat name="USUÁRIOS" value={stats.users} />
-          <Stat name="LANÇAMENTOS" value={stats.transactions} hint="Mesmo número do Painel" />
-          <Stat name="REGISTROS DE AUDITORIA" value={stats.auditRecords} />
-          <Stat name="FRONTEND" value="Online" hint={location.host} />
-          <Stat
-            name="AUTENTICAÇÃO"
-            value={status?.ok ? "Online" : "Não verificada"}
-          />
+          <Stat name="BANCO DE DADOS" value={{ connected: "Conectado", disconnected: "Desconectado" }[status?.database] || status?.database || "—"} hint={`${status?.response || 0} ms`} tone={status?.database === "connected" ? "green" : status ? "red" : "blue"} />
+          <Stat name="USUÁRIOS" value={stats.users} hint="cadastrados" tone="blue" />
+          <Stat name="LANÇAMENTOS" value={stats.transactions} hint="mesmo número do Painel" tone="blue" />
+        </div>
+      <section className="admin-card">
+        <div className="admin-rows">
+          <Numero nome="REGISTROS DE AUDITORIA" valor={stats.auditRecords} />
+          <Numero nome="TELA DO APLICATIVO" valor="No ar" dica={location.host} />
+          <Numero nome="AUTENTICAÇÃO" valor={status?.ok ? "No ar" : "Não verificada"} />
         </div>
         <p>
           Última verificação:{" "}
@@ -2588,9 +2513,9 @@ function AdminSettings({ data, api, refresh }) {
               setForm({ ...form, trialPlanCode: e.target.value })
             }
           >
-            <option>FREE</option>
-            <option>PLUS</option>
-            <option>PREMIUM</option>
+            <option value="FREE">Gratuito</option>
+            <option value="PLUS">Plus</option>
+            <option value="PREMIUM">Premium</option>
           </select>
         </label>
         <label>
@@ -2601,9 +2526,9 @@ function AdminSettings({ data, api, refresh }) {
               setForm({ ...form, defaultPlanCode: e.target.value })
             }
           >
-            <option>FREE</option>
-            <option>PLUS</option>
-            <option>PREMIUM</option>
+            <option value="FREE">Gratuito</option>
+            <option value="PLUS">Plus</option>
+            <option value="PREMIUM">Premium</option>
           </select>
         </label>
         <Check

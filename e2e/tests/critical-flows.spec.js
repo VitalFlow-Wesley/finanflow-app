@@ -56,7 +56,7 @@ test("admin libera cortesia Premium sem prazo para cliente com teste expirado",a
  await page.locator(".admin-client-list article").filter({hasText:email(project,"courtesy")}).getByRole("button",{name:"Ver cliente",exact:true}).click();
  const dialog=page.getByRole("dialog",{name:`${project} courtesy`});
  await expect(dialog).toBeVisible();
- await dialog.getByRole("button",{name:"PREMIUM",exact:true}).click();
+ await dialog.getByRole("button",{name:"Premium",exact:true}).click();
  await expect(dialog.getByRole("status")).toHaveText("Acesso atualizado com sucesso.");
  await expect(dialog.getByText("Cortesia sem vencimento",{exact:true})).toBeVisible();
  await expect(dialog.getByText("Sem vencimento",{exact:true})).toBeVisible();

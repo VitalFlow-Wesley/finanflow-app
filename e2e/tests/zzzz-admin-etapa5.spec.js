@@ -53,11 +53,11 @@ test("Administração: 14 telas no visual claro, sem rolagem lateral e com naveg
   await ir(page, info, chave, nome);
   await expect(page.getByRole("heading", { name: titulo, exact: true }).first()).toBeVisible();
   await expect(page.locator(".admin-kicker")).toContainText(`${n} DE 14`);
-  // fundo claro e cartões brancos
+  // fundo claro azulado (Modelo 2B) e cartões de lista brancos
   const fundo = await page.locator("main.admin-shell").evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(fundo).toBe("rgb(245, 239, 224)");
+  expect(fundo).toBe("rgb(237, 241, 250)");
   const lum = (c) => { const m = c.match(/\d+/g).map(Number); return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]); };
-  const cartao = page.locator(".admin-card, .admin-stat").first();
+  const cartao = page.locator(".admin-card").first();
   if (await cartao.count()) expect(lum(await cartao.evaluate((el) => getComputedStyle(el).backgroundColor))).toBeGreaterThan(240);
   // nada passa da largura da tela
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
@@ -70,9 +70,9 @@ test("Administração: Lançamentos igual no Painel e no Status; assinantes bate
  await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
  const boot = await (await page.request.get(api + "/api/admin/bootstrap")).json();
  const s = boot.stats;
- const cartao = (nome) => page.locator(".admin-stat").filter({ has: page.locator("small", { hasText: new RegExp(`^${nome}$`) }) }).locator("strong");
+ const cartao = (nome) => page.locator(`[data-num="${nome}"] strong`).first();
  await expect(cartao("LANÇAMENTOS")).toHaveText(String(s.transactions));
- await expect(cartao("ASSINANTES PAGANDO")).toHaveText(String(s.subscriptionsActive));
+ await expect(cartao("PAGANDO")).toHaveText(String(s.subscriptionsActive));
  await expect(cartao("PLANOS ATIVOS")).toHaveText(String(s.subscriptionsActive + s.trials));
  await expect(page.getByText("Sem integração", { exact: true }).first()).toBeVisible();
  await ir(page, info, "status", "Status do sistema");
@@ -80,7 +80,7 @@ test("Administração: Lançamentos igual no Painel e no Status; assinantes bate
  await expect(cartao("USUÁRIOS")).toHaveText(String(s.users));
  await expect(cartao("REGISTROS DE AUDITORIA")).toHaveText(String(s.auditRecords));
  await ir(page, info, "reports", "Relatórios");
- await expect(cartao("ASSINANTES PAGANDO")).toHaveText(String(s.subscriptionsActive));
+ await expect(cartao("PAGANDO")).toHaveText(String(s.subscriptionsActive));
  await expect(cartao("PLANOS ATIVOS")).toHaveText(String(s.subscriptionsActive + s.trials));
  await ir(page, info, "subscriptions", "Assinaturas");
  await expect(page.getByText("Data de início", { exact: true })).toBeVisible();
@@ -89,7 +89,7 @@ test("Administração: Lançamentos igual no Painel e no Status; assinantes bate
  for (const cru of ["PLANCODE", "planCode", "ORIGIN", "origin", "startsAt"]) expect(texto).not.toContain(cru);
  if (boot.subscriptions.length) {
   expect(boot.subscriptions[0].userId?.name).toBeTruthy();
-  await expect(page.locator(".subs-table > div:not(.thead)").first()).toContainText(boot.subscriptions[0].userId.name);
+  await expect(page.locator(".subs-lista > .ad-linha").first()).toContainText(boot.subscriptions[0].userId.name);
  }
 });
 

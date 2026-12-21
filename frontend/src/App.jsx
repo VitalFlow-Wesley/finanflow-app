@@ -4,6 +4,7 @@ import DateInput from "./DateInput.jsx";
 import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js";
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { lequeState } from "./leque-state.js";
 import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, Target, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
@@ -34,6 +35,7 @@ const FormScreen = lazy(() => import("./FormScreen.jsx"));
 const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
 const AdminApp = lazy(() => import("./AdminGate.jsx"));
 const FirstAccount = lazy(() => import("./FirstAccount.jsx"));
+const Leque = lazy(() => import("./Leque.jsx"));
 const TransferModal = lazy(() => import("./TransferModal.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const TransferChoice = lazy(() => import("./TransferChoice.jsx"));
@@ -60,17 +62,30 @@ const menu = [
   { label: "Assistente", shortLabel: "Assistente", icon: Sparkles },
 ];
 
-function BottomBar({ activeMenu, go, openNew }) {
+function BottomBar({ activeMenu, go, openNew, openTransfer, disponiveis }) {
   const on = (label) => activeMenu === label ? " active" : "";
   const slot = { "Início": 0, "Lançamentos": 1, "Contas": 3, "Configurações": 4, "Perfil": 4 }[activeMenu];
-  return <nav className="bottom-bar" aria-label="Navegação principal">
-    {slot !== undefined && <i className="bb-slide" aria-hidden="true" style={{ transform: `translateX(${slot * 100}%)` }} />}
-    <button type="button" className={"bb" + on("Início")} onClick={() => go("Início")}><House size={22} aria-hidden="true" /><span>Início</span></button>
-    <button type="button" className={"bb" + on("Lançamentos")} onClick={() => go("Lançamentos")}><ListChecks size={22} aria-hidden="true" /><span>Lançamentos</span></button>
-    <button type="button" className="bb bb-new" aria-label="Adicionar novo lançamento" onClick={openNew}><span><Plus size={28} strokeWidth={3} aria-hidden="true" /></span><small>Novo</small></button>
-    <button type="button" className={"bb" + on("Contas")} onClick={() => go("Contas")}><Wallet size={22} aria-hidden="true" /><span>Contas</span></button>
-    <button type="button" className={"bb" + (activeMenu === "Configurações" || activeMenu === "Perfil" ? " active" : "")} onClick={() => go("Configurações")}><Settings size={22} aria-hidden="true" /><span>Configurações</span></button>
-  </nav>;
+  const [aberto, setAberto] = useState(false);
+  const [usado, setUsado] = useState(false);
+  useEffect(() => { setAberto(false); }, [activeMenu]);
+  useEffect(() => { const t = setTimeout(() => { import("./Leque.jsx").catch(() => undefined); }, 2500); return () => clearTimeout(t); }, []);
+  const alternar = () => { setUsado(true); setAberto((valor) => !valor); };
+  const escolher = (key) => {
+    setAberto(false);
+    const destinos = { lancamento: openNew, transferir: openTransfer, planejamento: () => go("Planejamento"), relatorios: () => go("Relatórios"), assistente: () => go("Assistente"), casal: () => go("Casal") };
+    destinos[key]?.();
+  };
+  return <>
+    {usado && <Suspense fallback={null}><Leque open={aberto} onClose={() => setAberto(false)} onPick={escolher} disponiveis={disponiveis} /></Suspense>}
+    <nav className="bottom-bar" aria-label="Navegação principal">
+      {slot !== undefined && <i className="bb-slide" aria-hidden="true" style={{ transform: `translateX(${slot * 100}%)` }} />}
+      <button type="button" className={"bb" + on("Início")} onClick={() => go("Início")}><House size={22} aria-hidden="true" /><span>Início</span></button>
+      <button type="button" className={"bb" + on("Lançamentos")} onClick={() => go("Lançamentos")}><ListChecks size={22} aria-hidden="true" /><span>Lançamentos</span></button>
+      <button type="button" className="bb bb-new" aria-label={aberto ? "Fechar atalhos do Novo" : "Novo: abrir atalhos"} aria-haspopup="menu" aria-expanded={aberto} onClick={alternar}><span>{aberto ? <X size={28} strokeWidth={3} aria-hidden="true" /> : <Plus size={28} strokeWidth={3} aria-hidden="true" />}</span><small>Novo</small></button>
+      <button type="button" className={"bb" + on("Contas")} onClick={() => go("Contas")}><Wallet size={22} aria-hidden="true" /><span>Contas</span></button>
+      <button type="button" className={"bb" + (activeMenu === "Configurações" || activeMenu === "Perfil" ? " active" : "")} onClick={() => go("Configurações")}><Settings size={22} aria-hidden="true" /><span>Configurações</span></button>
+    </nav>
+  </>;
 }
 
 function CoupleHeartsIcon({ size = 22, ...props }) {
@@ -148,6 +163,8 @@ export default function App() {
     const isLegal = (path) => path === "/termos" || path === "/privacidade";
     const onPop = () => {
       if (legalOpen.current || isLegal(window.location.pathname)) { legalOpen.current = isLegal(window.location.pathname); bumpRoute(); return; }
+      if (lequeState.open) return; // voltar com o leque aberto: o leque fecha e a tela continua
+      if (lequeState.popPending) { lequeState.popPending = false; return; } // volta feita pelo próprio leque ao fechar
       bumpRoute(); setDebtPlanOpen(window.location.pathname === "/planejamento/dividas"); setActiveMenu("Planejamento");
     };
     const onClick = (event) => {
@@ -1034,7 +1051,12 @@ export default function App() {
               <span className="nav-label-short">{shortLabel}</span>
             </button>
           ))}
-          {[["Configurações", Settings, ["Configurações"]], ["Perfil", UserRound, ["Perfil"]], ["Espaço do casal", HeartHandshake, ["Casal"]]].filter(([label, , menus]) => label === "Configurações" || menus.includes(activeMenu)).map(([label, Icon, menus]) => (
+          {multiAccount && <button className="nav-transferir" onClick={openTransfer} aria-label="Transferir">
+            <ArrowLeftRight size={20} strokeWidth={2.4} aria-hidden="true" />
+            <span className="nav-label-full">Transferir</span>
+            <span className="nav-label-short">Transferir</span>
+          </button>}
+          {[["Configurações", Settings, ["Configurações"]], ["Perfil", UserRound, ["Perfil"]], ["Espaço do casal", HeartHandshake, ["Casal"]]].filter(([label, , menus]) => label === "Configurações" || label === "Espaço do casal" || menus.includes(activeMenu)).map(([label, Icon, menus]) => (
             <button key={label} className={menus.includes(activeMenu) ? "active" : ""} onClick={() => setActiveMenu(menus[0])} aria-label={label} aria-current={menus.includes(activeMenu) ? "page" : undefined}>
               <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
               <span className="nav-label-full">{label}</span>
@@ -1110,7 +1132,7 @@ export default function App() {
       {switchingSpace && !tourOpen && <BootLoading cover />}
       {tourOpen && <Suspense fallback={<BootLoading cover />}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
       {needsFirstAccount && <Suspense fallback={<BootLoading cover />}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
-      <BottomBar activeMenu={activeMenu} go={setActiveMenu} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
+      <BottomBar activeMenu={activeMenu} go={setActiveMenu} openTransfer={openTransfer} disponiveis={{ transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false, assistente: platformFeatures.assistente === true }} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>
   );
 }

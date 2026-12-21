@@ -1,3 +1,4 @@
+import "./carregando.css";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, LockKeyhole, Mail, Mic, TrendingUp, UserRound, Users, X } from "lucide-react";
 import FinanFlowMark from "./FinanFlowMark.jsx";
@@ -105,7 +106,7 @@ export default function AuthScreen({ pendingInvite, authMode, setAuthMode, authF
                 <label className="remember-me"><input type="checkbox" aria-label="Lembrar de mim" checked={authForm.remember !== false} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim</span></label>
                 <button className="ent-link" type="button" onClick={forgotPassword}>Esqueci minha senha</button>
               </div>
-              <button className="ent-enter" disabled={loading}>{loading ? "Aguarde..." : "Entrar"}</button>
+              <button className="ent-enter" disabled={loading}>{loading ? <><span className="cg-mini cg-tarde" aria-hidden="true" />Aguarde…</> : "Entrar"}</button>
             </form>
             <p className="ent-or"><span>ou continue com</span></p>
             <button type="button" className="ent-google-btn" onClick={continueWithGoogle} disabled={loading || googleAvailable === null}>
@@ -121,7 +122,7 @@ export default function AuthScreen({ pendingInvite, authMode, setAuthMode, authF
               {field(Mail, emailInput("reg-email"))}
               {field(LockKeyhole, passwordInput("reg-password", false))}
               <p className="ent-hint">Mínimo de 12 caracteres.</p>
-              <button className="ent-enter" disabled={loading}>{loading ? "Aguarde..." : "Criar conta e entrar"}</button>
+              <button className="ent-enter" disabled={loading}>{loading ? <><span className="cg-mini cg-tarde" aria-hidden="true" />Aguarde…</> : "Criar conta e entrar"}</button>
             </form>
             <p className="ent-switch">Já tem conta? <button type="button" className="ent-link" onClick={() => go("login")}>Entrar</button></p>
           </>)}

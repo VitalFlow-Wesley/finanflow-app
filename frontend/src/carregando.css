@@ -1,0 +1,36 @@
+/* Esqueletos e spinner (à mão). Movimento reduzido: sem brilho e sem giro. */
+@keyframes cg-brilho { to { background-position: -200% 0; } }
+@keyframes cg-gira { to { transform: rotate(360deg); } }
+@keyframes cg-aparece { to { opacity: 1; } }
+.cg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cg-raiz { display: grid; gap: 16px; padding: 18px 16px 28px; width: 100%; max-width: 760px; margin: 0 auto; box-sizing: border-box; }
+.cg-b { display: block; max-width: 100%; background: linear-gradient(90deg, rgba(120,134,175,.16) 25%, rgba(120,134,175,.28) 50%, rgba(120,134,175,.16) 75%); background-size: 200% 100%; animation: cg-brilho 1.3s linear infinite; }
+.cg-b.cg-claro { background: linear-gradient(90deg, rgba(255,255,255,.16) 25%, rgba(255,255,255,.32) 50%, rgba(255,255,255,.16) 75%); background-size: 200% 100%; }
+.cg-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cg-saldo { display: grid; gap: 14px; padding: 22px; border-radius: 24px; background: #16275f; min-height: 150px; align-content: center; }
+.cg-saldo.cg-curto { min-height: 104px; padding: 18px 22px; }
+.cg-atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; justify-items: center; }
+.cg-atalhos > span { display: grid; gap: 8px; justify-items: center; }
+.cg-lista { display: grid; gap: 14px; }
+.cg-linha, .cg-pessoa { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+.cg-linha > span, .cg-pessoa > span { display: grid; gap: 8px; min-width: 0; }
+.cg-conta { padding: 6px 0; }
+.cg-admin .cg-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.cg-card { display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: #16275f; min-height: 96px; align-content: center; }
+@media (min-width: 900px) { .cg-admin .cg-cards { grid-template-columns: repeat(4, 1fr); } }
+.cg-spin-wrap { display: inline-flex; align-items: center; gap: 10px; }
+.cg-spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(148,163,184,.3); border-top-color: #1B2A6B; animation: cg-gira .8s linear infinite; flex: none; }
+.cg-spin-txt { font-size: 14px; opacity: .8; }
+/* Spinner dentro de botão ou ao lado de "aguardando": o atraso é só de CSS (aparece depois de 1 s) */
+.cg-mini { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; vertical-align: -3px; margin-right: 8px; animation: cg-gira .8s linear infinite; flex: none; }
+.cg-mini.cg-tarde { opacity: 0; animation: cg-gira .8s linear infinite, cg-aparece 0s linear 1s forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .cg-b { animation: none; }
+  .cg-spin, .cg-mini { animation: none; border-right-color: currentColor; }
+  .cg-mini.cg-tarde { animation: cg-aparece 0s linear 1s forwards; }
+  .cg-spin { border-color: rgba(27,42,107,.5); border-top-color: #1B2A6B; }
+}
+/* Capa de abertura: fundo neutro na hora (esconde qualquer tela errada); o esqueleto/spinner só entra depois do atraso */
+html body #root .boot-loading[data-tipo]:not([data-tipo="spinner"]) { place-items: start center; }
+html body #root .boot-loading .cg-spin { border-color: rgba(255,255,255,.28); border-top-color: #E8C873; }
+@media (prefers-reduced-motion: reduce) { html body #root .boot-loading .cg-spin { border-color: rgba(255,255,255,.28); border-top-color: #E8C873; border-right-color: #E8C873; } }

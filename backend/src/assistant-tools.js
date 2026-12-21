@@ -73,7 +73,9 @@ function listTransactionsTool(input, data) {
       categoria: clip(item.category || "Outro", 50),
       conta: names.get(String(item.accountId)) ?? null,
       contaDestino: item.toAccountId ? names.get(String(item.toAccountId)) ?? null : undefined,
-      valeRefeicao: isMealTransaction(item)
+      valeRefeicao: isMealTransaction(item),
+      // Só na API com chave: todos os campos do lançamento (id, accountId, notas...). O assistente do app não recebe isso.
+      ...(typeof data.describe === "function" ? data.describe(item) : {})
     })),
     observacao: "Os lançamentos mais recentes vêm primeiro. A soma considera todos os lançamentos encontrados, não só os mostrados."
   };
@@ -84,6 +86,8 @@ function listAccountsTool(_input, data) {
   const byId = new Map(data.accounts.map((account) => [String(account._id), account]));
   return {
     contas: balances.accounts.map((item) => ({
+      // Só na API com chave: o id da conta é o accountId que a criação e a edição de lançamento aceitam.
+      ...(data.detailed ? { id: String(item.id), principal: Boolean(byId.get(String(item.id))?.isPrimary) } : {}),
       nome: item.name,
       saldoAtual: item.balance,
       saldoInicial: reais(cents(byId.get(String(item.id))?.balance)),

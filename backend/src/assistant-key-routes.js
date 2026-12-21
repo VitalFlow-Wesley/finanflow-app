@@ -8,7 +8,7 @@ import { featureEnabledForUser } from "./accounts.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { calculateSummary, calculateAccountBalances } from "./finance-core.js";
 import crypto from "node:crypto";
-import { KEY_PERMISSIONS, KEY_VALID_DAYS, MAX_ACTIVE_KEYS, createFailureLimiter, expiryFrom, keyState, MAX_BATCH_ITEMS, EDITABLE_FIELDS, createKeyLimiter, dueItems, generateKey, hasPermission, hashKey, looksLikeKey, normalizePermissions } from "./assistant-key.js";
+import { KEY_PERMISSIONS, KEY_VALID_DAYS, MAX_ACTIVE_KEYS, createFailureLimiter, expiryFrom, keyState, MAX_BATCH_ITEMS, PROTECTED_TRANSACTION_FIELDS, HIDDEN_TRANSACTION_FIELDS, createKeyLimiter, dueItems, generateKey, hasPermission, hashKey, looksLikeKey, normalizePermissions } from "./assistant-key.js";
 
 export const ASSISTANT_ACCESS_FLAG = "acesso_do_assistente";
 const KEY_RATE_PER_MINUTE = Number(process.env.ASSISTANT_KEY_RATE_PER_MINUTE) || 60;
@@ -46,7 +46,19 @@ export const AssistantKeyLog = mongoose.models.AssistantKeyLog || mongoose.model
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
 const publicKey = (key) => ({ id: String(key._id), name: key.name, hint: key.hint, permissions: key.permissions, createdAt: key.createdAt, expiresAt: key.expiresAt || null, state: keyState(key), renewedFromId: key.renewedFromId ? String(key.renewedFromId) : null, lastUsedAt: key.lastUsedAt || null, uses: key.uses || 0, revokedAt: key.revokedAt || null , scope: key.coupleSpaceId ? "couple" : "individual" });
-const publicTransaction = (item) => ({ id: String(item._id), date: item.date, description: item.description, amount: item.amount, type: item.type, status: item.status, category: item.category, accountId: item.accountId ? String(item.accountId) : null, toAccountId: item.toAccountId ? String(item.toAccountId) : null, origin: item.origin || "app" });
+// Todos os campos do lançamento (lidos do próprio registro, então campo novo aparece sozinho), menos os
+// identificadores internos de dono/espaço/chave. accountId/toAccountId sempre presentes (null se vazio).
+const publicTransaction = (item) => {
+  const plain = typeof item?.toObject === "function" ? item.toObject() : item;
+  const out = { id: String(plain._id), accountId: null, toAccountId: null, origin: "app" };
+  for (const [field, value] of Object.entries(plain)) {
+    if (HIDDEN_TRANSACTION_FIELDS.includes(field) || value === undefined) continue;
+    out[field] = value instanceof mongoose.Types.ObjectId ? String(value) : value instanceof Date ? value.toISOString() : Array.isArray(value) ? [...value] : value;
+  }
+  out.origin = plain.origin || "app";
+  out.editavelPeloAssistente = out.origin === "assistente";
+  return out;
+};
 
 export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit }) {
   const overLimit = createKeyLimiter(undefined, KEY_RATE_PER_MINUTE);
@@ -177,18 +189,18 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
       // Mesma visão do app no modo casal: o conjunto dos espaços individuais dos membros. Nada além disso.
       const viewIds = await spaceViewIds(key.coupleSpaceId);
       const [accounts, transactions, spaces] = await Promise.all([
-        Account.find({ spaceId: { $in: viewIds } }).select("name balance archived").lean(),
-        Transaction.find({ spaceId: { $in: viewIds } }).select("type description amount date status fundingSource category accountId toAccountId").lean(),
+        Account.find({ spaceId: { $in: viewIds } }).select("name balance archived isPrimary").lean(),
+        Transaction.find({ spaceId: { $in: viewIds } }).lean(),
         Space.find({ _id: { $in: viewIds } }).select("reserve").lean()
       ]);
-      return { accounts, transactions, reserve: spaces.reduce((total, item) => total + Number(item.reserve || 0), 0), today: today() };
+      return { accounts, transactions, reserve: spaces.reduce((total, item) => total + Number(item.reserve || 0), 0), today: today(), detailed: true, describe: publicTransaction };
     }
     const [accounts, transactions, space] = await Promise.all([
-      Account.find({ spaceId: key.spaceId }).select("name balance archived").lean(),
-      Transaction.find({ spaceId: key.spaceId }).select("type description amount date status fundingSource category accountId toAccountId").lean(),
+      Account.find({ spaceId: key.spaceId }).select("name balance archived isPrimary").lean(),
+      Transaction.find({ spaceId: key.spaceId }).lean(),
       Space.findById(key.spaceId).select("reserve").lean()
     ]);
-    return { accounts, transactions, reserve: Number(space?.reserve ?? 0), today: today() };
+    return { accounts, transactions, reserve: Number(space?.reserve ?? 0), today: today(), detailed: true, describe: publicTransaction };
   }
   const readEndpoint = (path, produce) => app.get(`/api/assistant-api/v1/${path}`, keyAuth("read"), wrap(async (req, res) => {
     const data = await loadData(req.key);
@@ -225,7 +237,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
       const duplicate = await Transaction.findOne({ spaceId: key.spaceId, requestId: String(body.requestId).slice(0, 80) });
       if (duplicate) return { duplicate: true, document: duplicate };
     }
-    const accountId = await normalizeAccountIdForSpace(body?.accountId, key.spaceId, user.name, { multi: await multiAccountOn(user) });
+    const accountId = await accountFor(req, body?.accountId, undefined);
     const input = transactionInput(body, accountId, user);
     const document = await Transaction.create({ ...input, spaceId: key.spaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "assistente", assistantKeyId: key._id, ...(body?.requestId ? { requestId: String(body.requestId).slice(0, 80) } : {}) });
     await recordAudit({ spaceId: key.spaceId, user, action: "create", entityType: "transaction", entityId: document._id, summary: `Assistente criou: ${input.description}`.slice(0, 180), actorKind: "assistente", actorName: key.name, after: document });
@@ -238,24 +250,43 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     res.status(duplicate ? 200 : 201).json({ transaction: publicTransaction(document), duplicate: Boolean(duplicate) });
   }));
 
+  // Conta do lançamento: sempre uma conta do espaço da chave. Conta inexistente, de outro espaço ou arquivada é
+  // recusada com erro claro (nunca cai na padrão em silêncio). Com Múltiplas contas desligadas só existe a
+  // conta principal: pedir outra é recusado, em vez de ser ignorado.
+  async function accountFor(req, requested, currentAccountId) {
+    const asked = requested !== undefined && requested !== null && requested !== "";
+    const multi = await multiAccountOn(req.keyUser);
+    const resolved = await normalizeAccountIdForSpace(asked ? requested : currentAccountId, req.key.spaceId, req.keyUser.name, { multi, currentAccountId });
+    if (!multi && asked && String(requested) !== String(resolved)) throw new InputError("As múltiplas contas estão desligadas: só existe a conta principal. Ligue o recurso no app para escolher outra conta.");
+    return resolved;
+  }
+  // Campos que a criação aceita (descobertos na própria função de validação) = campos que o PATCH aceita.
+  const PATCHABLE = [...Object.keys(transactionInput({ type: "meta", description: "x", amount: 1, date: "2000-01-01", goalTarget: 1 }, undefined, { _id: "x", name: "x" })).filter((field) => field !== "createdBy"), "accountId"];
+
   app.patch("/api/assistant-api/v1/transactions/:id", keyAuth("edit_own"), wrap(async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
     const existing = await Transaction.findOne({ _id: req.params.id, spaceId: req.key.spaceId });
     if (!existing) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
     if (existing.origin !== "assistente") return res.status(403).json({ code: "not_assistant_created", message: "O assistente só pode editar lançamentos criados por ele." });
-    if (existing.seriesId) return res.status(409).json({ code: "series_locked", message: "Lançamentos parcelados ou recorrentes só podem ser editados no app." });
-    const merged = { type: existing.type, description: existing.description, amount: existing.amount, date: existing.date, status: existing.status, category: existing.category, notes: existing.notes, paymentMethod: existing.paymentMethod, fundingSource: existing.fundingSource };
-    const unknown = Object.keys(req.body || {}).filter((field) => !EDITABLE_FIELDS.includes(field));
-    if (unknown.length) throw new InputError(`Campos não permitidos para o assistente: ${unknown.join(", ")}.`);
-    for (const field of EDITABLE_FIELDS) if (req.body?.[field] !== undefined) merged[field] = req.body[field];
-    const input = transactionInput(merged, existing.accountId, req.keyUser);
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const sent = Object.keys(body);
+    if (!sent.length) throw new InputError(`Envie ao menos um campo para alterar. Campos aceitos: ${PATCHABLE.join(", ")}.`);
+    const protectedSent = sent.filter((field) => PROTECTED_TRANSACTION_FIELDS.includes(field));
+    if (protectedSent.length) throw new InputError(`Campos protegidos, que o assistente não altera (espaço, dono, origem, auditoria e estrutura de parcelas/recorrência): ${protectedSent.join(", ")}.`);
+    const unknown = sent.filter((field) => !PATCHABLE.includes(field));
+    if (unknown.length) throw new InputError(`Campos desconhecidos: ${unknown.join(", ")}. Campos aceitos: ${PATCHABLE.join(", ")}.`);
+    // Parcela/recorrência: edita só ESTA linha (mesmos campos da criação); as demais parcelas e a série não são tocadas.
+    const accountId = await accountFor(req, body.accountId, existing.accountId);
+    const input = transactionInput({ ...existing.toObject(), ...body }, accountId, req.keyUser);
     const before = existing.toObject();
-    for (const field of EDITABLE_FIELDS) existing[field] = input[field];
+    for (const field of PATCHABLE) if (field !== "accountId") existing.set(field, input[field]);
+    existing.accountId = accountId;
+    existing.reminderDate = undefined; // igual ao app: mudou o lançamento, o lembrete reagendado cai
     Object.assign(existing, { lastEditedByKind: "assistente", lastEditedByName: req.key.name, lastEditedAt: new Date() });
     existing.lastEditedByUserId = undefined;
     await existing.save();
     await recordAudit({ spaceId: req.key.spaceId, user: req.keyUser, action: "update", entityType: "transaction", entityId: existing._id, summary: `Assistente editou: ${existing.description}`.slice(0, 180), actorKind: "assistente", actorName: req.key.name, before, after: existing });
-    await record(req, 200, `Lançamento editado: ${existing.description}`, [existing._id]);
+    await record(req, 200, `Lançamento editado: ${existing.description} (${sent.join(", ")})`, [existing._id]);
     res.json({ transaction: publicTransaction(existing) });
   }));
 
@@ -265,7 +296,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const existing = await Transaction.findOne({ _id: req.params.id, spaceId: req.key.spaceId });
     if (!existing) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
     if (existing.origin !== "assistente") return res.status(403).json({ code: "not_assistant_created", message: "O assistente só pode excluir lançamentos criados por ele." });
-    if (existing.seriesId) return res.status(409).json({ code: "series_locked", message: "Lançamentos parcelados ou recorrentes só podem ser excluídos no app." });
+    if (existing.seriesId) return res.status(409).json({ code: "series_locked", message: "Este lançamento faz parte de uma série (parcelas ou conta fixa mensal). Excluir apaga a série inteira, e a API do assistente não apaga séries: exclua no app (vai para a lixeira). Para ajustar só esta parcela, use PATCH." });
     await recordAudit({ spaceId: req.key.spaceId, user: req.keyUser, action: "delete", entityType: "transaction", entityId: existing._id, summary: `Lançamento excluído: ${existing.description}`.slice(0, 180), actorKind: "assistente", actorName: req.key.name, before: existing });
     await Transaction.deleteOne({ _id: existing._id });
     await record(req, 200, `Lançamento enviado para a lixeira: ${existing.description}`, [existing._id]);

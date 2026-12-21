@@ -51,8 +51,18 @@ export function createKeyLimiter(now = () => Date.now(), perMinute = 60) {
   };
 }
 
-// Campos que o assistente pode alterar em lançamento criado por ele. Nada de conta, tipo ou série.
-export const EDITABLE_FIELDS = Object.freeze(["description", "amount", "date", "category", "status", "notes", "paymentMethod"]);
+// PARIDADE ENTRE CRIAR E EDITAR: não existe lista de campos editáveis. O PATCH usa a mesma função de
+// validação da criação (transactionInput, em server.js): todo campo que ela aceita hoje, e qualquer campo
+// novo que entrar nela amanhã, já nasce editável pelo assistente. Só ficam de fora, por segurança (e não por
+// campo): espaço/dono, origem, chave que criou, autoria da edição, identificadores internos e a estrutura de
+// série (recorrência/parcelas), que o assistente também não consegue criar.
+export const PROTECTED_TRANSACTION_FIELDS = Object.freeze([
+  "id", "_id", "spaceId", "createdBy", "origin", "assistantKeyId", "requestId", "transferRequestId",
+  "seriesId", "recurrence", "installmentNumber", "installmentCount", "totalAmount", "reminderDate",
+  "lastEditedByKind", "lastEditedByUserId", "lastEditedByName", "lastEditedAt", "createdAt", "updatedAt", "__v"
+]);
+// Campos que NÃO saem na leitura (identificadores internos de dono/espaço/chave).
+export const HIDDEN_TRANSACTION_FIELDS = Object.freeze(["_id", "__v", "spaceId", "createdBy", "assistantKeyId", "transferRequestId", "lastEditedByUserId"]);
 
 // Lançamentos a vencer: despesas/dívidas pendentes de hoje até hoje+dias (e atrasadas).
 export function dueItems(transactions, today, days = 30) {

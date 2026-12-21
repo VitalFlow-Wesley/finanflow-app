@@ -120,8 +120,9 @@ test("editar: só o que o assistente criou, só campos permitidos", async () => 
   const ok = await api(alice.fullKey, `transactions/${alice.txId}`, { amount: 15, description: "Café corrigido" }, "PATCH");
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.equal(ok.body.transaction.amount, 15);
-  assert.equal((await api(alice.fullKey, `transactions/${alice.txId}`, { type: "receita" }, "PATCH")).status, 400, "tipo não pode mudar");
-  assert.equal((await api(alice.fullKey, `transactions/${alice.txId}`, { accountId: "x" }, "PATCH")).status, 400, "conta não pode mudar");
+  assert.equal((await api(alice.fullKey, `transactions/${alice.txId}`, { accountId: "x" }, "PATCH")).status, 400, "conta inválida é recusada, nunca cai na padrão");
+  assert.equal((await api(alice.fullKey, `transactions/${alice.txId}`, { spaceId: "x" }, "PATCH")).status, 400, "espaço é protegido");
+  assert.equal((await api(alice.fullKey, `transactions/${alice.txId}`, { origin: "app" }, "PATCH")).status, 400, "origem é protegida");
   const mine = await db.collection("transactions").findOne({ description: "Aluguel de teste" });
   const denied = await api(alice.fullKey, `transactions/${mine._id}`, { amount: 1 }, "PATCH");
   assert.equal(denied.status, 403, "lançamento feito por você no app não é do assistente");
@@ -399,4 +400,144 @@ test("assistente lança, edita e exclui; vai para a lixeira com quem apagou e vo
   // desliga: volta a recusar
   await request(`/api/assistant-keys/${keyId}/permissions`, alice.cookie, { delete_own: false }, "PATCH");
   assert.equal((await api(key, `transactions/${id}`, undefined, "DELETE")).status, 403);
+});
+
+// ---------- paridade total entre criar e editar (21/12/2026) ----------
+const setMulti = (active) => db.collection("featureflags").updateOne({ key: "multiconta" }, { $set: { key: "multiconta", name: "Multiconta", active, audience: "ALL" } }, { upsert: true });
+// Sem cadastro novo (o servidor limita cadastros): reaproveita alice e bob e libera as vagas de chave deles.
+const freeKeys = (...users) => db.collection("assistantkeys").updateMany({ userId: { $in: users.map((user) => new mongoose.Types.ObjectId(user._id || user.id)) } }, { $set: { revokedAt: new Date() } });
+const listAll = async (key) => (await api(key, "transactions?limit=50")).body.lancamentos;
+
+test("paridade: todo campo aceito na criação é aceito na edição, com a mesma validação", async () => {
+  await setFlag(true, "ALL"); await setMulti(false); await freeKeys(alice, bob);
+  const key = (await newKey(alice, ["read", "create", "edit_own"], "Paridade")).body.key;
+  const full = { type: "despesa", description: "Lançamento completo", amount: 285.82, date: today, time: "10:30", status: "pendente", fundingSource: "cash", category: "Mercado", paymentMethod: "Pix", notes: "obs original", reminderDays: [1], responsibleName: "Ana", requestId: "paridade-1" };
+  const created = await api(key, "transactions", full);
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const id = created.body.transaction.id;
+  // a leitura devolve id e TODOS os campos, para conferir antes de editar
+  const row = (await listAll(key)).find((item) => item.id === id);
+  for (const [field, value] of Object.entries({ type: "despesa", description: "Lançamento completo", amount: 285.82, date: today, time: "10:30", status: "pendente", fundingSource: "cash", category: "Mercado", paymentMethod: "Pix", notes: "obs original", responsibleName: "Ana", origin: "assistente" })) assert.equal(row[field], value, `leitura: ${field}`);
+  assert.deepEqual(row.reminderDays, [1]);
+  assert.ok(row.accountId, "leitura devolve accountId");
+  assert.equal(row.editavelPeloAssistente, true);
+  // cada campo da criação, um por vez, pelo PATCH
+  const changes = { type: "receita", description: "Descrição nova", amount: 300.1, date: "2026-12-30", time: "08:05", status: "pago", fundingSource: "meal", category: "Salário", paymentMethod: "Cartão de débito", notes: "obs nova", reminderDays: [3, 0], responsibleName: "Bia" };
+  for (const [field, value] of Object.entries(changes)) {
+    const r = await api(key, `transactions/${id}`, { [field]: value }, "PATCH");
+    assert.equal(r.status, 200, `${field}: ${JSON.stringify(r.body)}`);
+    assert.deepEqual(r.body.transaction[field], value, `PATCH ${field}`);
+  }
+  const after = (await listAll(key)).find((item) => item.id === id);
+  for (const [field, value] of Object.entries(changes)) assert.deepEqual(after[field], value, `leitura depois: ${field}`);
+  assert.equal(after.lastEditedByKind, "assistente");
+  // mesma validação da criação: valor/tipo/status/data inválidos são recusados
+  for (const bad of [{ amount: 0 }, { amount: "abc" }, { type: "transferencia" }, { status: "talvez" }, { date: "31/12/2026" }, { fundingSource: "pix" }, { reminderDays: [9] }, { description: "" }])
+    assert.equal((await api(key, `transactions/${id}`, bad, "PATCH")).status, 400, JSON.stringify(bad));
+  // meta: goalTarget editável; sai ao deixar de ser meta
+  assert.equal((await api(key, `transactions/${id}`, { type: "meta", goalTarget: 5000 }, "PATCH")).body.transaction.goalTarget, 5000);
+  assert.equal((await api(key, `transactions/${id}`, { goalTarget: 6000 }, "PATCH")).body.transaction.goalTarget, 6000);
+  assert.equal((await api(key, `transactions/${id}`, { type: "despesa" }, "PATCH")).body.transaction.goalTarget, undefined);
+  // protegidos e desconhecidos: erro claro, nada gravado
+  for (const field of ["spaceId", "createdBy", "origin", "assistantKeyId", "seriesId", "recurrence", "installmentCount", "lastEditedByName", "requestId"]) {
+    const r = await api(key, `transactions/${id}`, { [field]: "x" }, "PATCH");
+    assert.equal(r.status, 400, field); assert.match(r.body.message, /protegidos/, field);
+  }
+  const unknown = await api(key, `transactions/${id}`, { corDoCartao: "azul" }, "PATCH");
+  assert.equal(unknown.status, 400); assert.match(unknown.body.message, /desconhecidos/);
+  assert.equal((await api(key, `transactions/${id}`, {}, "PATCH")).status, 400, "corpo vazio");
+  const stored = await db.collection("transactions").findOne({ _id: new mongoose.Types.ObjectId(id) });
+  assert.equal(String(stored.spaceId), aliceSpace); assert.equal(stored.origin, "assistente");
+  const audit = await db.collection("auditlogs").find({ entityId: id }).toArray();
+  assert.ok(audit.filter((row) => row.action === "update" && row.actorKind === "assistente").length >= 5, "cada edição fica no registro");
+});
+
+test("contas: /accounts e /balances devolvem o id; criar na conta certa; trocar Nubank por Banco PAN; recusar conta de outro espaço", async () => {
+  await setFlag(true, "ALL"); await setMulti(true); await freeKeys(alice, bob);
+  const carol = { ...alice, space: aliceSpace }, dave = { ...bob, space: bobSpace };
+  const nubank = (await request(`/api/spaces/${carol.space}/accounts`, carol.cookie, { name: "Nubank", balance: 1000 })).body.account;
+  const pan = (await request(`/api/spaces/${carol.space}/accounts`, carol.cookie, { name: "Banco PAN", balance: 0 })).body.account;
+  const daveAccount = (await request(`/api/spaces/${dave.space}/accounts`, dave.cookie, { name: "Conta do Dave", balance: 50 })).body.account;
+  assert.ok(nubank && pan && daveAccount);
+  const key = (await newKey(carol, ["read", "create", "edit_own", "delete_own"], "Carol PAN")).body.key;
+  for (const path of ["accounts", "balances"]) {
+    const r = await api(key, path);
+    const byName = Object.fromEntries(r.body.contas.map((c) => [c.nome, c]));
+    assert.equal(byName["Nubank"].id, nubank._id, `${path}: id da Nubank`);
+    assert.equal(byName["Banco PAN"].id, pan._id, `${path}: id do Banco PAN`);
+    assert.equal(typeof byName["Nubank"].saldoAtual, "number");
+  }
+  // criar já na conta certa, com o id vindo de /accounts
+  const created = await api(key, "transactions", { type: "despesa", description: "Compra errada na Nubank", amount: 285.82, date: today, category: "Outro", status: "pago", accountId: nubank._id, requestId: "pan-1" });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.equal(created.body.transaction.accountId, nubank._id);
+  const id = created.body.transaction.id;
+  const saldo = async (name) => (await api(key, "balances")).body.contas.find((c) => c.nome === name).saldoAtual;
+  assert.equal(await saldo("Nubank"), 714.18);
+  // trocar a conta: Nubank → Banco PAN (o caso real de 21/12/2026)
+  const moved = await api(key, `transactions/${id}`, { accountId: pan._id }, "PATCH");
+  assert.equal(moved.status, 200, JSON.stringify(moved.body));
+  assert.equal(moved.body.transaction.accountId, pan._id);
+  assert.equal(await saldo("Nubank"), 1000);
+  assert.equal(await saldo("Banco PAN"), -285.82);
+  assert.equal((await listAll(key)).find((item) => item.id === id).accountId, pan._id, "a leitura mostra a conta nova");
+  // editar outro campo sem mandar conta NÃO mexe na conta
+  assert.equal((await api(key, `transactions/${id}`, { notes: "só observação" }, "PATCH")).body.transaction.accountId, pan._id);
+  // conta de outro espaço, inexistente e malformada: recusadas com erro claro, e o lançamento fica onde estava
+  for (const bad of [daveAccount._id, new mongoose.Types.ObjectId().toString(), "nao-e-id"]) {
+    const r = await api(key, `transactions/${id}`, { accountId: bad }, "PATCH");
+    assert.equal(r.status, 400, bad); assert.match(r.body.message, /Conta inválida/, bad);
+    const c = await api(key, "transactions", { type: "despesa", description: "não deve nascer", amount: 1, date: today, accountId: bad });
+    assert.equal(c.status, 400, `criação com ${bad}`);
+  }
+  assert.equal(await db.collection("transactions").countDocuments({ description: "não deve nascer" }), 0);
+  assert.equal((await listAll(key)).find((item) => item.id === id).accountId, pan._id);
+  // conta arquivada não recebe lançamento
+  assert.equal((await request(`/api/spaces/${carol.space}/accounts/${nubank._id}`, carol.cookie, { name: "Nubank", archived: true }, "PUT")).status, 200);
+  const archived = await api(key, `transactions/${id}`, { accountId: nubank._id }, "PATCH");
+  assert.equal(archived.status, 400, JSON.stringify(archived.body)); assert.match(archived.body.message, /arquivada/);
+  // exclusão continua indo para a lixeira
+  assert.equal((await api(key, `transactions/${id}`, undefined, "DELETE")).status, 200);
+});
+
+test("Múltiplas contas desligadas: pedir outra conta é recusado (não é ignorado em silêncio)", async () => {
+  await setFlag(true, "ALL"); await setMulti(false); await freeKeys(alice, bob);
+  const key = (await newKey(alice, ["read", "create", "edit_own"], "Sem multi")).body.key;
+  const made = await api(key, "transactions", { type: "despesa", description: "Sem multiconta", amount: 5, date: today, requestId: "sem-multi-1" });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const id = made.body.transaction.id, principal = made.body.transaction.accountId;
+  assert.ok(principal);
+  assert.equal((await api(key, `transactions/${id}`, { accountId: principal }, "PATCH")).status, 200, "a própria conta principal é aceita");
+  const other = await api(key, `transactions/${id}`, { accountId: new mongoose.Types.ObjectId().toString() }, "PATCH");
+  assert.equal(other.status, 400); assert.match(other.body.message, /múltiplas contas/i);
+  assert.equal((await api(key, "transactions", { type: "despesa", description: "x", amount: 1, date: today, accountId: new mongoose.Types.ObjectId().toString() })).status, 400);
+});
+
+test("parcela/recorrência: edita só a linha do assistente sem quebrar a série; excluir série continua no app, com explicação", async () => {
+  await setFlag(true, "ALL"); await setMulti(false); await freeKeys(alice, bob);
+  const key = (await newKey(alice, ["read", "create", "edit_own", "delete_own"], "Série")).body.key;
+  const made = await api(key, "transactions", { type: "despesa", description: "Parcela 1", amount: 100, date: today, status: "pendente", requestId: "serie-1" });
+  const id = made.body.transaction.id;
+  const base = await db.collection("transactions").findOne({ _id: new mongoose.Types.ObjectId(id) });
+  // simula a série (o app a monta; a API do assistente não cria série): 3 parcelas com o mesmo seriesId
+  const seriesId = "serie-teste-paridade";
+  await db.collection("transactions").updateOne({ _id: base._id }, { $set: { seriesId, installmentNumber: 1, installmentCount: 3, totalAmount: 300 } });
+  await db.collection("transactions").insertMany([2, 3].map((n) => ({ ...base, _id: new mongoose.Types.ObjectId(), description: `Parcela ${n}`, seriesId, installmentNumber: n, installmentCount: 3, totalAmount: 300, requestId: undefined, origin: "app" })));
+  const edited = await api(key, `transactions/${id}`, { amount: 120, status: "pago", category: "Casa" }, "PATCH");
+  assert.equal(edited.status, 200, JSON.stringify(edited.body));
+  assert.equal(edited.body.transaction.amount, 120);
+  assert.equal(edited.body.transaction.seriesId, seriesId);
+  assert.equal(edited.body.transaction.installmentCount, 3);
+  const rows = await db.collection("transactions").find({ seriesId }).sort({ installmentNumber: 1 }).toArray();
+  assert.equal(rows.length, 3, "a série continua com as 3 parcelas");
+  assert.deepEqual(rows.map((row) => row.amount), [120, 100, 100], "só a parcela editada mudou");
+  assert.deepEqual(rows.map((row) => row.installmentNumber), [1, 2, 3]);
+  assert.equal(rows[0].totalAmount, 300, "estrutura da série intocada");
+  assert.equal((await api(key, `transactions/${id}`, { installmentCount: 5 }, "PATCH")).status, 400, "estrutura da série é protegida");
+  const del = await api(key, `transactions/${id}`, undefined, "DELETE");
+  assert.equal(del.status, 409); assert.match(del.body.message, /série/);
+  assert.equal(await db.collection("transactions").countDocuments({ seriesId }), 3);
+  // parcela criada pelo app (de outra origem) continua fora do alcance
+  const appRow = rows[1];
+  assert.equal((await api(key, `transactions/${appRow._id}`, { amount: 1 }, "PATCH")).status, 403);
 });

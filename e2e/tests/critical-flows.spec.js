@@ -236,7 +236,7 @@ test("sair da conta por vontade própria não mostra aviso de sessão expirada",
  await expect(page.getByText(/expirou/)).toHaveCount(0);
 });
 
-test("barra inferior (celular): Início, Lançamentos, Novo, Contas e Configurações; não existe aba Mais; o botão central abre o novo lançamento",async({page},info)=>{
+test("barra inferior (celular): Início, Lançamentos, Novo, Contas e Configurações; não existe aba Mais; o botão central abre o leque e a opção Lançamento abre o novo lançamento",async({page},info)=>{
  test.skip(info.project.name!=="mobile","a barra inferior só existe no celular");
  await login(page,email(info.project.name,"user"),"/");
  const bar=page.getByRole("navigation",{name:"Navegação principal"});
@@ -244,7 +244,8 @@ test("barra inferior (celular): Início, Lançamentos, Novo, Contas e Configura�
  await expect(bar.getByRole("button")).toHaveText(["Início","Lançamentos","Novo","Contas","Configurações"]);
  await expect(page.getByRole("button",{name:"Mais",exact:true})).toHaveCount(0);
  const box=await bar.boundingBox();const fim=box.y+box.height,altura=page.viewportSize().height;expect(fim).toBeGreaterThan(altura-24);expect(fim).toBeLessThanOrEqual(altura);
- await bar.getByRole("button",{name:"Adicionar novo lançamento"}).click();
+ await bar.getByRole("button",{name:"Novo: abrir atalhos"}).click();
+ await page.getByRole("menu",{name:"Atalhos do botão Novo"}).getByRole("menuitem",{name:"Lançamento",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
  // O formulário abre em tela individual, cobre a barra e trava a rolagem do fundo; fechar devolve a navegação.
  await expect(page.getByRole("dialog",{name:"Novo lançamento"})).toBeVisible();

@@ -44,7 +44,7 @@
   html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-brand .ff-logo-texto { max-width: 0; opacity: 0; }
   html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-brand .ff-logo-oficial > :first-child { transform: scale(.75); transform-origin: left center; }
   html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-profile { width: 34px !important; height: 34px !important; }
-  html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-profile .avatar { width: 28px !important; height: 28px !important; font-size: 10px; }
+  html.ff-topo-mini body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-profile .ad-foto { width: 28px !important; height: 28px !important; font-size: 10px; }
 }
 /* reduzir movimento: o topo ainda encolhe, mas sem transição */
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {

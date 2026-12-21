@@ -1,0 +1,33 @@
+/* Tela "Confirme sua senha" da Administração: fundo claro, logo oficial, cartão branco, marinho e dourado. */
+html body .ag-page:not(#_):not(#__){box-sizing:border-box;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:flex-start;padding:max(24px,4vh) 16px 40px;background:#F5EFE0;color:#0F1B4D;overflow-y:auto}
+html body .ag-page:not(#_):not(#__) *{box-sizing:border-box}
+html body .ag-card:not(#_):not(#__){width:100%;max-width:440px;margin:auto;background:#fff;border:1px solid #eadfc2;border-top:4px solid #C9A24A;border-radius:22px;padding:26px 24px 22px;box-shadow:0 10px 30px #0f1b4d1f;display:flex;flex-direction:column;align-items:stretch;gap:0}
+.ag-logo{display:flex;justify-content:center;margin-bottom:14px}
+.ag-shield{align-self:center;width:42px;height:42px;border-radius:50%;background:#F5EFE0;color:#1B2A6B;display:grid;place-items:center;margin-bottom:10px}
+html body .ag-card h1:not(#_){margin:0 0 8px;text-align:center;font-size:1.45rem;line-height:1.2;color:#0F1B4D;font-weight:800}
+html body .ag-card .ag-text:not(#_){margin:0 0 18px;text-align:center;color:#3d4670;font-size:.95rem;line-height:1.45}
+.ag-form{display:flex;flex-direction:column;width:100%}
+html body .ag-form label:not(#_){font-weight:800;font-size:.85rem;color:#0F1B4D;margin-bottom:6px}
+.ag-field{position:relative;width:100%}
+html body .ag-field input:not(#_):not(#__):not(#___){width:100%;height:52px;padding:0 52px 0 16px!important;border:1.5px solid #0F1B4D!important;border-radius:14px!important;background:#fff!important;color:#0F1B4D!important;-webkit-text-fill-color:#0F1B4D!important;font-size:16px;outline:0;box-shadow:none!important;min-height:0}
+html body .ag-field input:not(#_):not(#__):not(#___):focus{border-color:#0F1B4D!important;box-shadow:0 0 0 3px #c9a24a80!important}
+html body .ag-eye:not(#_):not(#__){background:transparent!important;color:#1B2A6B!important;position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#1B2A6B;display:grid;place-items:center;cursor:pointer;padding:0}
+.ag-msg{min-height:60px;display:flex;align-items:center}
+html body .ag-error:not(#_){margin:0;width:100%;padding:8px 12px;border-radius:12px;background:#fde4e1;color:#9c2118;font-size:.88rem;font-weight:700;line-height:1.3}
+html body .ag-primary:not(#_),html body .ag-google:not(#_){width:100%;height:52px;border-radius:999px;font-size:1rem;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;margin:0}
+html body .ag-primary:not(#_):not(#__){background:#0F1B4D!important;color:#fff!important;border:0!important}
+html body .ag-primary:not(#_):not(#__):disabled{background:#6b7499!important;color:#fff!important;cursor:not-allowed;opacity:1!important}
+html body .ag-google:not(#_):not(#__){background:#fff!important;color:#0F1B4D!important;border:1.5px solid #0F1B4D!important;margin-top:12px}
+html body .ag-google:not(#_):disabled{opacity:.6}
+html body .ag-back:not(#_):not(#__){align-self:center;margin-top:14px;background:transparent!important;border:0!important;box-shadow:none!important;color:#1B2A6B!important;font-weight:700;font-size:.95rem;text-decoration:underline;padding:10px 14px;cursor:pointer}
+/* reforço contra as regras globais de texto e botão */
+html body .ag-page:not(#_):not(#__):not(#___) .ff-logo-texto strong{color:#0F1B4D!important}
+html body .ag-page:not(#_):not(#__):not(#___) .ff-logo-texto strong b{color:#C9A24A!important}
+html body .ag-page:not(#_):not(#__):not(#___) .ff-logo-texto small{color:#4a5380!important;opacity:1!important}
+html body .ag-page:not(#_):not(#__):not(#___) .ag-shield,html body .ag-page:not(#_):not(#__):not(#___) .ag-shield svg{color:#1B2A6B!important;opacity:1!important}
+html body .ag-page:not(#_):not(#__):not(#___) .ag-form label{color:#0F1B4D!important;opacity:1!important}
+html body .ag-page:not(#_):not(#__):not(#___) .ag-google,html body .ag-page:not(#_):not(#__):not(#___) .ag-google span{color:#0F1B4D!important;opacity:1!important;-webkit-text-fill-color:#0F1B4D!important}
+html body .ag-page:not(#_):not(#__):not(#___) .ag-google:disabled{opacity:.6!important}
+html body .ag-page:not(#_):not(#__):not(#___) .ag-primary,html body .ag-page:not(#_):not(#__):not(#___) .ag-google{border-radius:999px!important;min-height:52px}
+html body .ag-page:not(#_):not(#__):not(#___) .ag-primary{-webkit-text-fill-color:#fff!important}
+html body .ag-page:not(#_):not(#__):not(#___) .ag-back{color:#1B2A6B!important;opacity:1!important;-webkit-text-fill-color:#1B2A6B!important}

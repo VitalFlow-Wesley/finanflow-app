@@ -62,7 +62,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       const campo = String(req.body?.campo || "");
       const resposta = String(req.body?.resposta ?? "").trim().slice(0, 120);
       if (campo === "categoria") { const c = categoriaPorNome(resposta); if (!c) throw new InputError("Escolha uma das categorias da lista."); lido.categoria = c; }
-      else if (campo === "valor") { const v = acharValor(resposta); if (!v) return res.json({ tipo: "pergunta", reply: "Não achei o valor. Diga só o valor, por exemplo: 120 ou 45,90.", campo: "valor", rascunho: lido }); lido.valor = v.valor; }
+      else if (campo === "valor") { const v = acharValor(resposta); if (!v) return res.json({ tipo: "pergunta", reply: "Não achei o valor. Diga só o valor, por exemplo: 120 ou 45,90.", campo: "valor", rascunho: lido }); lido.valor = v.valor; delete lido.conta; }
       else if (campo === "data") { const d = acharData(resposta, hoje); if (!d.explicita) return res.json({ tipo: "pergunta", reply: "Não entendi a data. Diga, por exemplo: dia 10, amanhã ou hoje.", campo: "data", rascunho: lido }); lido.data = d.data; }
       else if (campo === "descricao") { if (!resposta) return res.json({ tipo: "pergunta", reply: "O que foi? Diga o lugar ou o nome, por exemplo: Luz.", campo: "descricao", rascunho: lido }); lido.descricao = resposta.charAt(0).toUpperCase() + resposta.slice(1); }
       else throw new InputError("Resposta inválida.");
@@ -73,11 +73,18 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
 
     const data = await carregar(viewIds);
     switch (lido.intencao) {
+      case "separar": {
+        return res.json({ tipo: "resposta", reply: `Achei mais de um lançamento na mesma frase (${lido.partes.map(reais).join(" e ")}). Para não misturar, me diga um de cada vez.` });
+      }
       case "lancar": {
+        if (lido.valor == null) {
+          const achados = Array.isArray(lido.valores) ? lido.valores.map(reais) : [];
+          return res.json({ tipo: "pergunta", reply: lido.cada ? `Achei ${achados.join(" e ")} cada, mas não tenho certeza da quantidade. Qual foi o valor total?` : `Achei mais de um valor (${achados.join(" e ")}). Qual foi o valor total?`, campo: "valor", rascunho: lido });
+        }
         if (!lido.categoria) return res.json({ tipo: "pergunta", reply: `Entendi ${lido.tipo === "receita" ? "uma receita" : "uma despesa"} de ${reais(lido.valor)}${lido.descricao ? ` (${lido.descricao})` : ""}, mas não sei a categoria. Qual é?`, campo: "categoria", opcoes: lido.tipo === "receita" ? CATEGORIAS_RECEITA : CATEGORIAS_DESPESA, rascunho: lido });
         const descricao = lido.descricao || lido.categoria;
         const dados = { tipo: lido.tipo, valor: lido.valor, descricao, categoria: lido.categoria, formaPagamento: lido.formaPagamento || "Não informado", data: lido.data, status: lido.status || "pago" };
-        return res.json({ tipo: "confirmar", reply: "Entendi assim. Confirma?", proposta: { acao: "lancar", dados, resumo: [["Tipo", dados.tipo === "receita" ? "Receita" : "Despesa"], ["Descrição", dados.descricao], ["Valor", reais(dados.valor)], ["Categoria", dados.categoria], ["Forma de pagamento", dados.formaPagamento], ["Data", dataBr(dados.data)], ["Situação", dados.status === "pago" ? (dados.tipo === "receita" ? "Recebido" : "Pago") : "Pendente"]] } });
+        return res.json({ tipo: "confirmar", reply: "Entendi assim. Confirma?", proposta: { acao: "lancar", dados, resumo: [["Tipo", dados.tipo === "receita" ? "Receita" : "Despesa"], ["Descrição", dados.descricao], ["Valor", `${reais(dados.valor)}${lido.conta ? ` (${String(lido.conta).slice(0, 120)})` : ""}`], ["Categoria", dados.categoria], ["Forma de pagamento", dados.formaPagamento], ["Data", dataBr(dados.data)], ["Situação", dados.status === "pago" ? (dados.tipo === "receita" ? "Recebido" : "Pago") : "Pendente"]] } });
       }
       case "lembrete": {
         for (const [campo, falta, pergunta] of [["valor", lido.valor == null, "Qual é o valor da conta?"], ["data", !lido.data, "Para qual dia é o lembrete? Diga, por exemplo: dia 10."], ["descricao", !lido.descricao && !lido.categoria, "De que é o lembrete? Diga, por exemplo: Luz."]]) {
@@ -90,12 +97,14 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
         return res.json({ tipo: "confirmar", reply: "Vou criar uma conta a pagar com aviso. Confirma?", proposta: { acao: "lancar", dados, resumo: [["Conta a pagar", dados.descricao], ["Valor", reais(dados.valor)], ["Vence em", dataBr(dados.data)], ["Categoria", categoria], ["Aviso", "1 dia antes e no dia"]] } });
       }
       case "gasto_categoria": {
-        const r = executeAssistantTool("spending_by_category", { month: hoje.slice(0, 7) }, data);
+        const p = lido.periodo;
+        const r = executeAssistantTool("spending_by_category", p ? { from: p.de, to: p.ate } : { month: hoje.slice(0, 7) }, data);
         if (!r.ok) return res.json({ tipo: "resposta", reply: "Não consegui calcular agora." });
+        const quando = !p ? "neste mês" : p.de === p.ate ? `em ${dataBr(p.de)}` : `de ${dataBr(p.de)} a ${dataBr(p.ate)}`;
         const linhas = r.data.porCategoria;
-        if (lido.geral) return res.json({ tipo: "resposta", reply: linhas.length ? `Gastos de ${hoje.slice(5, 7)}/${hoje.slice(0, 4)} por categoria:\n${linhas.map((l) => `• ${l.categoria}: ${reais(l.pago + l.pendente)}`).join("\n")}\nTotal pago: ${reais(r.data.totalPago)}; a pagar: ${reais(r.data.totalPendente)}.` : "Você ainda não tem despesas neste mês." });
+        if (lido.geral) return res.json({ tipo: "resposta", reply: linhas.length ? `Gastos ${p ? quando : `de ${hoje.slice(5, 7)}/${hoje.slice(0, 4)}`} por categoria:\n${linhas.map((l) => `• ${l.categoria}: ${reais(l.pago + l.pendente)}`).join("\n")}\nTotal pago: ${reais(r.data.totalPago)}; a pagar: ${reais(r.data.totalPendente)}.` : p ? `Não achei despesas ${quando}.` : "Você ainda não tem despesas neste mês." });
         const l = linhas.find((x) => norm(x.categoria) === norm(lido.categoria));
-        return res.json({ tipo: "resposta", reply: l ? `Em ${lido.categoria} neste mês: ${reais(l.pago)} pagos${l.pendente ? ` e ${reais(l.pendente)} a pagar` : ""}.` : `Você ainda não tem despesas em ${lido.categoria} neste mês.` });
+        return res.json({ tipo: "resposta", reply: l ? `Em ${lido.categoria} ${quando}: ${reais(l.pago)} pagos${l.pendente ? ` e ${reais(l.pendente)} a pagar` : ""}.` : p ? `Não achei despesas em ${lido.categoria} ${quando}.` : `Você ainda não tem despesas em ${lido.categoria} neste mês.` });
       }
       case "saldo": {
         const b = calculateAccountBalances(data.accounts, data.transactions);
@@ -104,9 +113,9 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       }
       case "vencimentos": {
         const itens = dueItems(data.transactions, hoje, lido.dias);
-        if (!itens.length) return res.json({ tipo: "resposta", reply: lido.dias === 0 ? "Nada vence hoje." : "Nada vence nos próximos 7 dias." });
+        if (!itens.length) return res.json({ tipo: "resposta", reply: lido.dias === 0 ? "Nada vence hoje." : lido.ate ? `Nada vence até ${dataBr(lido.ate)}.` : "Nada vence nos próximos 7 dias." });
         const total = itens.reduce((s, i) => s + i.valor, 0);
-        return res.json({ tipo: "resposta", reply: `${lido.dias === 0 ? "Vence hoje" : "Vence nos próximos 7 dias (e atrasados)"}:\n${itens.slice(0, 10).map((i) => `• ${dataBr(i.data)} ${i.descricao}: ${reais(i.valor)}${i.atrasado ? " (atrasado)" : ""}`).join("\n")}\nTotal: ${reais(total)}.` });
+        return res.json({ tipo: "resposta", reply: `${lido.dias === 0 ? "Vence hoje" : lido.ate ? `Vence até ${dataBr(lido.ate)} (e atrasados)` : "Vence nos próximos 7 dias (e atrasados)"}:\n${itens.slice(0, 10).map((i) => `• ${dataBr(i.data)} ${i.descricao}: ${reais(i.valor)}${i.atrasado ? " (atrasado)" : ""}`).join("\n")}\nTotal: ${reais(total)}.` });
       }
       case "meta": {
         const metas = data.transactions.filter((t) => t.type === "meta");

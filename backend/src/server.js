@@ -21,6 +21,7 @@ import { accessDenied as policyAccessDenied, canManageUser, canAccessAdmin, canA
 import { DebtPlan, registerDebtPlanRoutes } from "./debt-plan.js";
 import { registerAssistantRoutes } from "./assistant-routes.js";
 import { registerAssistantKeyRoutes } from "./assistant-key-routes.js";
+import { registerAgentRoutes } from "./agente-routes.js";
 import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
 import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, assertCanMerge, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
 
@@ -141,6 +142,7 @@ const userSchema = new mongoose.Schema(
     tourSeenAt: { type: Date },
     publicId: { type: String, unique: true, sparse: true, trim: true, maxlength: 20 },
     assistantConsentAt: { type: Date },
+    agentLearnAt: { type: Date },
     assistantConsentVersion: { type: String, maxlength: 20 },
     accessStatus: { type: String, enum: ["active", "trial", "blocked"], default: "active" },
     trialEndsAt: { type: Date },
@@ -222,7 +224,7 @@ const transactionSchema = new mongoose.Schema(
     requestId: { type: String, maxlength: 80 },
     reminderDate: { type: String },
     reminderDays: { type: [Number], default: undefined },
-    origin: { type: String, enum: ["app", "assistente"], default: "app" },
+    origin: { type: String, enum: ["app", "assistente", "agente", "importacao"], default: "app" },
     assistantKeyId: { type: mongoose.Schema.Types.ObjectId },
     // Última edição: quem (pessoa ou assistente) e quando. O rótulo dono/parceiro é calculado na leitura.
     lastEditedByKind: { type: String, enum: ["pessoa", "assistente"] },
@@ -1974,6 +1976,7 @@ registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account
 registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction });
 // Assistente financeiro: atrás da chave "assistente" (desligada) e da variável ANTHROPIC_API_KEY.
 registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
+registerAgentRoutes(app, { auth, User, Account, Transaction, userCanAccessSpace, userWriteSpaceId, spaceViewIds, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
 registerAssistantRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, userCanAccessSpace, spaceViewIds });
 
 app.use((_req, res) => res.status(404).json({ message: "Rota não encontrada." }));

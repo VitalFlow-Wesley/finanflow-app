@@ -87,13 +87,13 @@ test("Assistente: consentimento e conversa", async ({ page, context }, info) => 
  else await page.getByRole("button", { name: "Assistente", exact: true }).first().click();
  await shot(page, info, "12-assistente-aceite");
  await page.getByRole("button", { name: "Li e aceito", exact: true }).click();
- await expect(page.getByRole("textbox")).toBeVisible();
+ await expect(page.getByRole("textbox", { name: "Sua pergunta" })).toBeVisible();
  await expect(page.getByText("Online", { exact: true })).toHaveCount(0);
  for (const t of ["Como economizar este mês?", "Onde estão meus maiores gastos?", "Quanto posso gastar?", "Dicas para minha meta"]) await expect(page.getByRole("button", { name: t, exact: true })).toBeVisible();
  await conferirNavegacao(page, info, "Assistente");
  await shot(page, info, "13-assistente-vazio");
- await page.getByRole("textbox").fill("Como estão meus gastos?");
- await page.getByRole("button", { name: /Enviar/ }).click();
+ await page.getByRole("textbox", { name: "Sua pergunta" }).fill("Como estão meus gastos?");
+ await page.getByRole("region", { name: "Assistente financeiro" }).getByRole("button", { name: /Enviar/ }).click();
  await expect(page.getByText(/Você gastou menos/)).toBeVisible();
  await shot(page, info, "14-assistente-conversa");
 });

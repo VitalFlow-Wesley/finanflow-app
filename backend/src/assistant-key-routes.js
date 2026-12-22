@@ -93,6 +93,8 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const permissions = normalizePermissions(req.body?.permissions);
     if (!permissions) throw new InputError("Escolha ao menos uma permissão válida.");
     if (req.body?.consent !== true) throw new InputError("Confirme que entende o que o assistente poderá fazer.");
+    const validityDays = req.body?.validityDays === undefined ? KEY_VALID_DAYS : Number(req.body.validityDays);
+    if (![7, 30, 90].includes(validityDays)) throw new InputError("Escolha a validade da chave: 7, 30 ou 90 dias.");
     if ((await AssistantKey.countDocuments({ userId: req.user._id, revokedAt: { $exists: false }, expiresAt: { $gt: new Date() } })) >= MAX_ACTIVE_KEYS) throw new InputError(`Você já tem ${MAX_ACTIVE_KEYS} chaves ativas. Revogue uma antes de criar outra.`);
     const space = await Space.findOne({ type: "individual", ownerId: req.user._id }).select("_id").lean();
     if (!space) throw new InputError("Seu espaço individual não foi encontrado.");
@@ -101,7 +103,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const coupleSpaceId = scope === "couple" ? await userCoupleSpaceId(req.user._id) : undefined;
     if (scope === "couple" && !coupleSpaceId) throw new InputError("Você não faz parte de um espaço do casal.");
     const { key, hash, hint } = generateKey();
-    const created = await AssistantKey.create({ userId: req.user._id, spaceId: space._id, ...(coupleSpaceId ? { coupleSpaceId } : {}), name, keyHash: hash, hint, permissions, expiresAt: expiryFrom() });
+    const created = await AssistantKey.create({ userId: req.user._id, spaceId: space._id, ...(coupleSpaceId ? { coupleSpaceId } : {}), name, keyHash: hash, hint, permissions, expiresAt: expiryFrom(new Date(), validityDays) });
     await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.create", status: 201, summary: `Chave criada: ${name} (${permissions.join(", ")}), ${coupleSpaceId ? "vê o espaço do casal" : "vê só os seus dados"}, vale ${KEY_VALID_DAYS} dias` });
     // A chave completa só aparece nesta resposta. Depois só existe o hash no servidor.
     res.set("Cache-Control", "no-store").status(201).json({ key, item: publicKey(created) });

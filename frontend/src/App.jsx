@@ -5,7 +5,7 @@ import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { lequeState } from "./leque-state.js";
-import { ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, Target, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { KeyRound, ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, Target, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { createTransactionForm, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
@@ -41,6 +41,9 @@ const TransferModal = lazy(() => import("./TransferModal.jsx"));
 const MultiAccounts = lazy(() => import("./MultiAccounts.jsx"));
 const TransferChoice = lazy(() => import("./TransferChoice.jsx"));
 const Assistant = lazy(() => import("./Assistant.jsx"));
+const Agente = lazy(() => import("./Agente.jsx"));
+const Extrato = lazy(() => import("./Extrato.jsx"));
+const Conectar = lazy(() => import("./Conectar.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
 function BootLoading({ cover = false, tipo = "spinner" }) { return <div className={cover ? "boot-loading boot-cover" : "boot-loading"} data-tipo={tipo}><Carga tipo={tipo} /></div>; }
 const DueReminder = lazy(() => import("./DueReminder.jsx"));
@@ -61,6 +64,8 @@ const menu = [
   { label: "Planejamento", shortLabel: "Planejar", icon: TrendingUp },
   { label: "Relatórios", shortLabel: "Relatórios", icon: ChartPie },
   { label: "Assistente", shortLabel: "Assistente", icon: Sparkles },
+  { label: "Importar extrato", shortLabel: "Extrato", icon: FileDown },
+  { label: "Conectar assistente", shortLabel: "Conectar", icon: KeyRound },
 ];
 
 function BottomBar({ activeMenu, go, openNew, openTransfer, disponiveis }) {
@@ -73,7 +78,7 @@ function BottomBar({ activeMenu, go, openNew, openTransfer, disponiveis }) {
   const alternar = () => { setUsado(true); setAberto((valor) => !valor); };
   const escolher = (key) => {
     setAberto(false);
-    const destinos = { lancamento: openNew, transferir: openTransfer, planejamento: () => go("Planejamento"), relatorios: () => go("Relatórios"), assistente: () => go("Assistente"), casal: () => go("Casal") };
+    const destinos = { lancamento: openNew, transferir: openTransfer, planejamento: () => go("Planejamento"), relatorios: () => go("Relatórios"), assistente: () => go("Assistente"), casal: () => go("Casal"), extrato: () => go("Importar extrato"), conectar: () => go("Conectar assistente") };
     destinos[key]?.();
   };
   return <>
@@ -1045,7 +1050,7 @@ export default function App() {
         </div>
 
         <nav className="sidebar-nav">
-          {menu.filter(({label})=>{if(label==="Assistente")return platformFeatures.assistente===true;const key={Planejamento:"planejamento","Relatórios":"relatorios"}[label];return !key||platformFeatures[key]!==false;}).map(({ label, shortLabel, icon: Icon }) => (
+          {menu.filter(({label})=>{const key={Planejamento:"planejamento","Relatórios":"relatorios"}[label];return !key||platformFeatures[key]!==false;}).map(({ label, shortLabel, icon: Icon }) => (
             <button key={label} className={activeMenu === label ? "active" : ""} onClick={() => setActiveMenu(label)} aria-label={label}>
               <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
               <span className="nav-label-full">{label}</span>
@@ -1109,7 +1114,7 @@ export default function App() {
       <section className="main-content">
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={(activeMenu === "Início" || activeMenu === "Lançamentos") && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && (activeMenu === "Início" || activeMenu === "Lançamentos") ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />}
+        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={(activeMenu === "Início" || activeMenu === "Lançamentos") && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && (activeMenu === "Início" || activeMenu === "Lançamentos") ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />}
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos onSettle={setPayConfirm} cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
@@ -1118,7 +1123,9 @@ export default function App() {
         {activeMenu === "Planejamento" && debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => openDebtPlan(false)}><DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly /></PlanningGuard>}
         {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento monthKey={selectedMonthKey} onMonth={setSelectedMonthKey} monthChoices={monthOptions().map((item) => ({ value: item.key, label: item.label }))} openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
-        {activeMenu === "Assistente" && platformFeatures.assistente === true && <Suspense fallback={<Esqueleto rotulo="Carregando assistente..." />}><Assistant key={activeSpaceId} api={api} spaceId={activeSpaceId} /></Suspense>}
+        {activeMenu === "Assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando assistente..." />}><Agente key={activeSpaceId} api={api} spaceId={activeSpaceId} onChanged={() => loadSpaceData(activeSpaceId).catch(() => undefined)} onExtrato={() => setActiveMenu("Importar extrato")} onConectar={() => setActiveMenu("Conectar assistente")} ia={platformFeatures.assistente === true ? <Assistant api={api} spaceId={activeSpaceId} /> : null} /></Suspense>}
+        {activeMenu === "Importar extrato" && <Suspense fallback={<Esqueleto rotulo="Carregando extrato..." />}><Extrato key={activeSpaceId} api={api} spaceId={activeSpaceId} onChanged={() => loadSpaceData(activeSpaceId).catch(() => undefined)} /></Suspense>}
+        {activeMenu === "Conectar assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando..." />}><Conectar api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>}
         {(activeMenu === "Configurações" || activeMenu === "Perfil") && <Config key={activeMenu} view={activeMenu === "Perfil" ? "perfil" : "hub"} logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} onSecurity={() => setSecurityOpen(true)} />}
         {activeMenu === "Casal" && <Casal user={user} setActiveMenu={setActiveMenu} coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} leaveCoupleSpace={leaveCoupleSpace} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
@@ -1133,7 +1140,7 @@ export default function App() {
       {switchingSpace && !tourOpen && <BootLoading cover />}
       {tourOpen && <Suspense fallback={<BootLoading cover />}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
       {needsFirstAccount && <Suspense fallback={<BootLoading cover />}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
-      <BottomBar activeMenu={activeMenu} go={setActiveMenu} openTransfer={openTransfer} disponiveis={{ transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false, assistente: platformFeatures.assistente === true }} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
+      <BottomBar activeMenu={activeMenu} go={setActiveMenu} openTransfer={openTransfer} disponiveis={{ transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false, assistente: true }} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>
   );
 }

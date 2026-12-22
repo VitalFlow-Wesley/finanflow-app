@@ -41,9 +41,11 @@ export function Avatar({ name, photo = "", size = "small" }) {
 export function ConfirmationModal({ confirmation, loading, close, confirm }) {
   // Ações destrutivas pedem para digitar uma palavra: confirmação em duas etapas (ler + digitar).
   const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
   const done = useSaved("confirm");
   const required = confirmation.typeToConfirm || "";
-  const locked = Boolean(required) && typed.trim().toUpperCase() !== required.toUpperCase();
+  const locked = Boolean(required) && typed.trim().toUpperCase() !== required.toUpperCase() || (confirmation.askPassword && !password);
   return (
     <div className="modal-backdrop confirmation-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !loading) close(); }}>
       <section className="modal-card confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" aria-describedby="confirmation-description">
@@ -51,7 +53,9 @@ export function ConfirmationModal({ confirmation, loading, close, confirm }) {
         <span className="confirmation-icon" aria-hidden="true"><ReceiptText size={25} /></span><span className="eyebrow">{confirmation.eyebrow}</span><h2 id="confirmation-title">{confirmation.title}</h2><p id="confirmation-description">{confirmation.description}</p>
         <div className="confirmation-note"><ShieldCheck size={18} aria-hidden="true" /><span>{confirmation.note}</span></div>
         {required && <label className="confirmation-type">Para continuar, digite <strong>{required}</strong><input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="characters" disabled={loading} /></label>}
-        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className={`confirmation-danger${confirmation.ok ? " confirmation-ok" : ""}`} data-acao={done ? "done" : loading ? "working" : undefined} disabled={loading || locked} onClick={confirm}>{done ? "✓ Pronto" : loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
+        {confirmation.askPassword && <PasswordInput id="confirm-password" label="Sua senha" value={password} onChange={setPassword} visible={visible} toggle={() => setVisible(!visible)} autoComplete="current-password" />}
+        {confirmation.error && <p className="aj-status" role="alert">{confirmation.error}</p>}
+        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className={`confirmation-danger${confirmation.ok ? " confirmation-ok" : ""}`} data-acao={done ? "done" : loading ? "working" : undefined} disabled={loading || locked} onClick={(event) => confirm(confirmation.askPassword ? password : event)}>{done ? "✓ Pronto" : loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
       </section>
     </div>
   );

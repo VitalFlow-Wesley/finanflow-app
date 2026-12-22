@@ -14,7 +14,7 @@
 
 ## Backup
 
-O workflow passa a falhar quando faltar configuração, exige cópia não vazia, testa restauração em MongoDB local descartável, criptografa o arquivo e verifica a leitura antes de enviar o artefato. Mantém periodicidade semanal e retenção de 30 dias. Não restaura nem modifica o banco de origem.
+O workflow passa a falhar quando faltar configuração, exige cópia não vazia, testa restauração em MongoDB local descartável, criptografa o arquivo e verifica a leitura antes de enviar o artefato. Roda toda noite e guarda cada cópia por 30 dias. Não restaura nem modifica o banco de origem.
 
 Segredos necessários no GitHub:
 
@@ -22,6 +22,8 @@ Segredos necessários no GitHub:
 - `BACKUP_ENCRYPTION_KEY`: chave aleatória criada diretamente no GitHub durante esta correção, sem exibir ou gravar o valor no repositório. Não substituir a chave enquanto ainda forem necessárias cópias anteriores.
 
 Depois de cadastrar a conexão, executar `mongodb-backup.yml` e confirmar: job verde, restauração verificada e artefato `.enc` não vazio. Antes disso, o backup está preparado, mas ainda não está operacional. O fato de o workflow existir não comprova backup.
+
+Quando falha, a execução mostra a causa (`scripts/backup-erro.mjs`, que esconde login, endereço e coleções porque o log é público) e abre um chamado no GitHub para o dono do repositório, fechado sozinho quando o backup volta. Falhas de 14/12 e 21/12/2026: uma execução de diagnóstico em 22/12 mostrou `SENHA_OU_USUARIO` (o Atlas recusa o login do segredo `MONGODB_URI`). **Trocou a senha do usuário no Atlas? Atualize também o segredo `MONGODB_URI` no GitHub**, além da variável no Render.
 
 ## Publicação
 

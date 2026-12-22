@@ -38,12 +38,17 @@ export function oneOf(value, allowed, label) {
   return value;
 }
 
+// Faixa de anos aceita no app inteiro. Fora dela a conta de meses perde o sentido (o ano 10000 quebra a ordem das datas em texto).
+export const MIN_YEAR = 2000, MAX_YEAR = 2100;
+export const yearInRange = (date) => /^\d{4}-/.test(String(date)) && Number(String(date).slice(0, 4)) >= MIN_YEAR && Number(String(date).slice(0, 4)) <= MAX_YEAR;
+
 export function isoDate(value) {
   const normalized = requiredText(value, "Data", 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) throw new InputError("Informe uma data válida.");
   const [year, month, day] = normalized.split("-").map(Number);
   const parsed = new Date(Date.UTC(year, month - 1, day));
   if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) throw new InputError("Informe uma data válida.");
+  if (!yearInRange(normalized)) throw new InputError(`Informe uma data entre ${MIN_YEAR} e ${MAX_YEAR}.`);
   return normalized;
 }
 

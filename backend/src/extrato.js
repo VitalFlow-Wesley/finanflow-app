@@ -94,11 +94,14 @@ export function lerExtrato(nomeArquivo, conteudo) {
   const ehOfx = /\.ofx$|\.qfx$/.test(nome) || /<OFX>|<STMTTRN>/i.test(texto);
   const linhas = ehOfx ? parseOFX(texto) : parseCSV(texto);
   if (!linhas.length) return { erro: "Não encontrei lançamentos neste arquivo. Use o OFX do banco ou um CSV com data, descrição e valor." };
+  const vistas = new Map();
+  for (const linha of linhas) { const id = idLinha(linha); const vez = vistas.get(id) || 0; vistas.set(id, vez + 1); if (vez) linha.vez = vez; }
   return { formato: ehOfx ? "ofx" : "csv", linhas: linhas.slice(0, MAX_LINHAS), cortado: linhas.length > MAX_LINHAS };
 }
 
 // Identificador estável da linha: o mesmo extrato importado de novo gera os mesmos ids (duplicado).
-export const idLinha = (linha) => `imp:${crypto.createHash("sha1").update(`${linha.id || ""}|${linha.data}|${linha.valor}|${norm(linha.descricao)}`).digest("hex").slice(0, 32)}`;
+// Linhas idênticas no mesmo arquivo se distinguem pela ordem de repetição (linha.vez: 0, 1, 2...).
+export const idLinha = (linha) => `imp:${crypto.createHash("sha1").update(`${linha.id || ""}|${linha.data}|${linha.valor}|${norm(linha.descricao)}${linha.vez ? `|${linha.vez}` : ""}`).digest("hex").slice(0, 32)}`;
 
 const palavras = (s) => new Set(norm(s).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((p) => p.length > 2));
 // Marca duplicado: mesmo id já importado, ou mesma data (±1 dia) e mesmo valor com descrição parecida.

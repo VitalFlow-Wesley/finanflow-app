@@ -162,3 +162,16 @@ test("chave do assistente: validade escolhida (7, 30 ou 90 dias) e inválida rec
   assert.equal(dias(sete.body.item.expiresAt), 7);
   assert.equal(dias((await novo()).body.item.expiresAt), 90, "sem validade escolhida mantém 90 dias");
 });
+
+test("importar extrato: duas compras iguais no mesmo dia entram as duas, e repetir o arquivo não duplica", async () => {
+  const conteudo = "Data;Descrição;Valor\n03/12/2026;Padaria Gemea;-5,00\n03/12/2026;Padaria Gemea;-5,00\n04/12/2026;Farmacia Gemea;-9,00\n";
+  const previa = () => request(`/api/spaces/${aliceSpace}/import/preview`, alice.cookie, { nome: "a.csv", conteudo });
+  const linhas = (await previa()).body.linhas;
+  assert.equal(new Set(linhas.map((l) => l.id)).size, 3, "cada linha tem o seu identificador");
+  const ok = await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { confirmado: true, linhas });
+  assert.equal(ok.status, 201, JSON.stringify(ok.body)); assert.equal(ok.body.criados, 3);
+  assert.equal((await txs(alice, aliceSpace)).filter((t) => t.description === "Padaria Gemea").length, 2);
+  assert.ok((await previa()).body.linhas.every((l) => l.duplicado === "Já importado antes"));
+  const repetido = await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { confirmado: true, linhas: [{ ...linhas[0], id: "imp:mesmo" }, { ...linhas[0], id: "imp:mesmo" }] });
+  assert.equal(repetido.status, 201, "id repetido no pedido não quebra"); assert.equal(repetido.body.criados, 1);
+});

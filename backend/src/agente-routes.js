@@ -209,6 +209,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
     const docs = [];
     itens.forEach((l, i) => {
       if (jaFeitos.has(ids[i])) return;
+      if (ids[i]) jaFeitos.add(ids[i]);
       const tipo = Number(l.valor) < 0 ? "despesa" : "receita";
       const categoria = categoriaPorNome(l.categoria);
       if (!categoria) throw new InputError(`Escolha a categoria do item ${i + 1} (${String(l.descricao || "").slice(0, 40)}).`);

@@ -14,6 +14,8 @@ async function novaPessoa(page, info, nome) {
  const r = await call(page.request, "/api/auth/register", { name: nome, email, password, acceptLegal: true });
  expect(r.status, JSON.stringify(r.body)).toBe(201);
  await call(page.request, "/api/me/tour", { seen: true }, "PATCH");
+ const espaco = (await call(page.request, "/api/spaces")).body.spaces.find((item) => item.type === "individual")._id;
+ await call(page.request, `/api/spaces/${espaco}/accounts`, { name: "Nubank", balance: 1000 });
  await page.goto("/");
  return email;
 }
@@ -50,7 +52,7 @@ test("data fora de 2000 a 2100 não passa da tela, nem com Repetir todo mês", a
 test("apagar conta pede a senha, mostra o erro na própria janela e só então apaga", async ({ page }, info) => {
  const email = await novaPessoa(page, info, "apagar");
  await menu(page, "Configurações");
- await page.getByRole("button", { name: /^Dados e privacidade/ }).click();
+ await page.getByRole("button", { name: /^Dados e conta/ }).click();
  await page.getByRole("button", { name: /^Apagar conta/ }).click();
  const janela = page.getByRole("alertdialog"), apagar = janela.getByRole("button", { name: "Apagar minha conta", exact: true });
  const senha = janela.getByLabel("Sua senha", { exact: true });

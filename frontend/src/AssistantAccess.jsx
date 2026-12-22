@@ -4,19 +4,20 @@ import { API_URL } from "./app-shared.js";
 import { buildAssistantInstructions } from "./assistant-instructions.js";
 
 // Configurações → Acesso do assistente. A chave aparece UMA vez, na criação; depois só a dica.
-export default function AssistantAccess({ api, hasCouple = false }) {
+export default function AssistantAccess({ api, hasCouple = false, indisponivel = null }) {
   const [data, setData] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false), [scope, setScope] = useState("individual");
+  const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false), [scope, setScope] = useState("individual"), [validity, setValidity] = useState(90);
   const [permBusy, setPermBusy] = useState("");
   const [fresh, setFresh] = useState(null), [copied, setCopied] = useState(false), [freshInfo, setFreshInfo] = useState(null), [copiedGuide, setCopiedGuide] = useState(false), [log, setLog] = useState(null);
   const load = () => api("/api/assistant-keys").then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
-  if (!data?.available) return null;
+  if (!data) return error && indisponivel ? <p className="aa-error" role="alert">{error}</p> : null;
+  if (!data.available) return indisponivel;
   const toggle = (permission) => setPicked((list) => (list.includes(permission) ? list.filter((item) => item !== permission) : [...list, permission]));
   async function create(event) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const result = await api("/api/assistant-keys", { method: "POST", body: JSON.stringify({ name, permissions: picked, consent, scope: hasCouple ? scope : "individual" }) });
+      const result = await api("/api/assistant-keys", { method: "POST", body: JSON.stringify({ name, permissions: picked, consent, validityDays: validity, scope: hasCouple ? scope : "individual" }) });
       setFresh(result.key); setFreshInfo({ permissions: result.item?.permissions || picked, scope: result.item?.scope || "individual" }); setConsent(false); setCopied(false); setCopiedGuide(false); await load();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
@@ -77,6 +78,7 @@ export default function AssistantAccess({ api, hasCouple = false }) {
         <fieldset><legend>O que o assistente poderá fazer</legend>
           {Object.entries(data.permissions).map(([key, label]) => <label key={key} className="aa-check"><input type="checkbox" checked={picked.includes(key)} onChange={() => toggle(key)} />{label}</label>)}
         </fieldset>
+        <label>Validade da chave<select value={validity} onChange={(e) => setValidity(Number(e.target.value))}><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select></label>
         <label className="aa-check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Entendo que quem tiver esta chave poderá fazer isso na minha conta até eu revogar.</label>
         {error && <p className="aa-error" role="alert">{error}</p>}
         <button type="submit" disabled={busy || !consent || !picked.length || !name.trim()}>{busy ? "Gerando..." : "Gerar chave"}</button>

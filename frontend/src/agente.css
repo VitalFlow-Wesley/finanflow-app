@@ -1,0 +1,68 @@
+/* Agente, Importar extrato e Conectar (lazy). Prefixo alto para vencer as camadas legadas. */
+html body #root .agt { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; padding: 4px 0 28px; color: #0F1B4D; }
+html body #root .agt .agt-head { display: flex; align-items: center; gap: 14px; }
+html body #root .agt .agt-mark { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: linear-gradient(150deg, #1B2A6B, #0A1648); color: #E8C873; }
+html body #root .agt .agt-head h1 { margin: 0; color: #0F1B4D; font-size: clamp(1.35rem, 5vw, 1.7rem); font-weight: 800; }
+html body #root .agt .agt-head h1 b { color: #C9A24A; }
+html body #root .agt .agt-head p { margin: 3px 0 0; color: #5B6385; font-size: .98rem; line-height: 1.35; }
+html body #root .agt .agt-atalhos { display: flex; flex-wrap: wrap; gap: 10px; }
+html body #root .agt .agt-atalhos button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 16px; border-radius: 999px; background: #fff; border: 1.5px solid #C9A24A; color: #0F1B4D; font-weight: 700; }
+html body #root .agt .agt-card { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: #fff; border: 1px solid #E6E9F4; box-shadow: 0 10px 26px rgba(15,27,77,.07); }
+html body #root .agt .agt-card h2 { margin: 0; color: #0F1B4D; font-size: 1.2rem; overflow-wrap: anywhere; }
+html body #root .agt .agt-card p, html body #root .agt .agt-card small { margin: 0; color: #3A4672; line-height: 1.5; }
+html body #root .agt .agt-explica ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+html body #root .agt .agt-explica li { display: flex; gap: 10px; align-items: flex-start; color: #2E3A66; }
+html body #root .agt .agt-explica li svg { flex: none; color: #C9A24A; margin-top: 2px; }
+html body #root .agt .agt-log { display: flex; flex-direction: column; gap: 12px; min-height: 240px; max-height: 52vh; overflow-y: auto; padding: 2px; }
+html body #root .agt .agt-vazio { margin: auto 0; display: grid; gap: 8px; color: #5B6385; }
+html body #root .agt .agt-vazio > div, html body #root .agt .agt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+html body #root .agt .agt-vazio button, html body #root .agt .agt-chips button { min-height: 44px; padding: 8px 16px; border-radius: 999px; background: #fff; border: 1.5px solid #E6E9F4; color: #0F1B4D; font-weight: 600; text-align: left; }
+html body #root .agt .agt-msg { max-width: min(92%, 540px); padding: 12px 16px; border-radius: 20px; display: grid; gap: 8px; overflow-wrap: anywhere; }
+html body #root .agt .agt-msg p { margin: 0; white-space: pre-wrap; line-height: 1.45; }
+html body #root .agt .agt-msg.eu { align-self: flex-end; background: linear-gradient(150deg, #1B2A6B, #0A1648); color: #fff; border-bottom-right-radius: 6px; }
+html body #root .agt .agt-msg.eu p { color: #fff; }
+html body #root .agt .agt-msg.ag { align-self: flex-start; background: #F7F8FC; color: #0F1B4D; border: 1px solid #E6E9F4; border-bottom-left-radius: 6px; }
+html body #root .agt .agt-msg ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: #2E3A66; font-size: .95rem; }
+html body #root .agt .agt-prop { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: #fff; border: 1.5px solid #C9A24A; }
+html body #root .agt .agt-prop dl, html body #root .agt .agt-saldo { margin: 0; display: grid; gap: 4px; }
+html body #root .agt .agt-prop dl > div, html body #root .agt .agt-saldo > div { display: flex; justify-content: space-between; gap: 12px; }
+html body #root .agt dt { color: #5B6385; } html body #root .agt dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+html body #root .agt .agt-botoes { display: flex; flex-wrap: wrap; gap: 10px; }
+html body #root .agt button.agt-ok { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 20px; border-radius: 999px; background: #0F1B4D; color: #fff; font-weight: 800; border: 0; }
+html body #root .agt button.agt-ok:disabled { opacity: .5; }
+html body #root .agt button.agt-cancel { min-height: 48px; padding: 10px 20px; border-radius: 999px; background: #fff; color: #0F1B4D; border: 1.5px solid #C9D0E6; font-weight: 700; }
+html body #root .agt .agt-feito, html body #root .agt .agt-ok-msg { color: #137A3E; font-weight: 800; }
+html body #root .agt .agt-erro { color: #B3261E !important; font-weight: 600; }
+html body #root .agt .agt-form { display: flex; align-items: center; gap: 8px; }
+html body #root .agt .agt-form textarea { flex: 1; min-width: 0; min-height: 52px; max-height: 120px; padding: 14px 18px; border-radius: 26px; border: 1.5px solid #C9D0E6; background: #fff; color: #0F1B4D; font: inherit; resize: none; }
+html body #root .agt .agt-form textarea:focus { border-color: #C9A24A; outline: 3px solid rgba(201,162,74,.28); }
+html body #root .agt .agt-form button { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: #0F1B4D; color: #fff; }
+html body #root .agt .agt-form button.agt-mic { background: #fff; color: #0F1B4D; border: 1.5px solid #C9D0E6; }
+html body #root .agt .agt-form button.agt-mic[aria-pressed="true"] { background: #C9A24A; border-color: #C9A24A; }
+html body #root .agt .agt-form button:disabled { opacity: .5; }
+html body #root .agt .agt-learn, html body #root .agt .agt-check { display: flex; gap: 10px; align-items: flex-start; color: #3A4672; font-size: .92rem; line-height: 1.4; }
+html body #root .agt .agt-learn input, html body #root .agt .agt-check input { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+html body #root .agt .agt-linhas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+html body #root .agt .agt-linhas li { display: grid; gap: 6px; padding: 12px; border-radius: 16px; border: 1px solid #E6E9F4; background: #FAFBFE; }
+html body #root .agt .agt-linhas li.dup { background: #FFF8E6; border-color: #E8C873; }
+html body #root .agt .agt-check { align-items: center; }
+html body #root .agt .agt-l-txt { flex: 1; min-width: 0; display: grid; }
+html body #root .agt .agt-l-txt b { overflow-wrap: anywhere; } html body #root .agt .agt-l-txt small { color: #5B6385; }
+html body #root .agt .agt-check strong.neg { color: #B3261E; } html body #root .agt .agt-check strong.pos { color: #137A3E; }
+html body #root .agt .agt-dup { color: #8A5A00 !important; }
+html body #root .agt .agt-cat { display: grid; gap: 4px; color: #3A4672; font-size: .92rem; font-weight: 600; }
+html body #root .agt .agt-cat em { color: #B3261E; font-style: normal; }
+html body #root .agt .agt-cat select { min-height: 46px; border-radius: 12px; border: 1.5px solid #C9D0E6; padding: 0 10px; background: #fff; color: #0F1B4D; font: inherit; }
+html body #root .agt .agt-saldo { padding: 12px; border-radius: 16px; background: #F1F3FA; }
+html body #root .agt label.agt-learn:not(#_), html body #root .agt label.agt-check:not(#_) { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; }
+html body #root .agt label.agt-check:not(#_) { align-items: center; }
+html body #root .agt .agt-form textarea:not(#_) { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9D0E6 !important; }
+html body #root .agt .agt-form textarea:not(#_)::placeholder { color: #7A829E !important; opacity: 1; }
+html body #root .agt .agt-atalhos button:not(#_) { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9A24A !important; }
+html body #root .agt .agt-form button.agt-mic:not(#_) { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9D0E6 !important; }
+html body #root .agt button.agt-ok:not(#_) { background: #0F1B4D !important; color: #fff !important; }
+html body #root .agt button.agt-ok[data-acao="done"]:not(#_) { background: #1FA85A !important; }
+html body #root .agt button.agt-cancel:not(#_) { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9D0E6 !important; }
+html body #root .agt .agt-chips button:not(#_), html body #root .agt .agt-vazio button:not(#_) { background: #fff !important; color: #0F1B4D !important; }
+html body #root .agt .agt-cat select:not(#_) { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9D0E6 !important; }
+html body #root .agt .agt-conectar select:not(#_), html body #root .agt.agt-conectar select:not(#_) { background: #fff !important; color: #0F1B4D !important; border: 1.5px solid #C9D0E6 !important; }

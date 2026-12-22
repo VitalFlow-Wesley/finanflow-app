@@ -4,7 +4,7 @@
 .leque-arco { position: fixed; width: 2px; height: 2px; margin: -1px 0 0 -1px; z-index: 96; }
 .leque-pos { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transform: translate(0, 0) scale(.4); transition: transform .26s cubic-bezier(.3, 1.35, .5, 1), opacity .18s ease-out; transition-delay: calc(var(--i) * 28ms); }
 .leque[data-aberto="sim"] .leque-fundo { opacity: 1; }
-.leque[data-aberto="sim"] .leque-pos { opacity: 1; transform: translate(calc(var(--cx) * var(--r)), calc(var(--cy) * var(--r) * -1)) scale(1); }
+.leque[data-aberto="sim"] .leque-pos { opacity: 1; transform: translate(calc(var(--cx) * var(--r) * var(--f, 1)), calc(var(--cy) * var(--r) * var(--f, 1) * -1)) scale(1); }
 html body #root .leque .leque-item:not(#_):not(#__) { position: absolute; left: -40px; top: -27px; width: 80px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 !important; margin: 0; border: 0 !important; background: none !important; background-image: none !important; box-shadow: none !important; min-height: 0 !important; color: #fff !important; filter: none !important; transform: none !important; cursor: pointer; }
 html body #root .leque .leque-ico:not(#_):not(#__) { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(160deg, #1B2A6B, #0F1B4D) !important; border: 2px solid #C9A24A; color: #F2D9A3 !important; box-shadow: 0 8px 18px rgba(0, 0, 0, .35); }
 html body #root .leque .leque-ico svg { color: #F2D9A3 !important; }

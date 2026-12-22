@@ -1,0 +1,164 @@
+import { before, after, test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:net";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
+import mongoose from "mongoose";
+
+// Agente de regras e importação de extrato. Servidor REAL, banco em memória, sem rede externa e sem IA.
+let mongo, server, base, db, alice, bob, aliceSpace, logs = "";
+const origin = "http://localhost:5173", password = "Test-only-secret-947!";
+async function request(path, cookie, body, method = body ? "POST" : "GET") {
+  const r = await fetch(base + path, { method, headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}), Origin: origin }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  return { status: r.status, body: await r.json().catch(() => null), cookie: r.headers.get("set-cookie")?.split(";")[0] };
+}
+const say = (user, space, text, extra = {}) => request(`/api/spaces/${space}/agent/message`, user.cookie, { text, ...extra });
+const confirm = (user, space, body) => request(`/api/spaces/${space}/agent/confirm`, user.cookie, body);
+const txs = async (user, space) => (await request(`/api/spaces/${space}/transactions`, user.cookie)).body.transactions || [];
+
+before(async () => {
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  await mongoose.connect(mongo.getUri("agente"));
+  db = mongoose.connection;
+  const probe = createServer().listen(0, "127.0.0.1"); await once(probe, "listening");
+  const port = probe.address().port; await new Promise((resolve) => probe.close(resolve)); base = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("agente"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server.stdout.on("data", (c) => { logs += c; }); server.stderr.on("data", (c) => { logs += c; });
+  let ready = false;
+  for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* subindo */ } await new Promise((r) => setTimeout(r, 500)); }
+  assert.ok(ready, logs);
+  const fixtures = [];
+  for (const email of ["ana@example.test", "beto@example.test"]) {
+    const r = await request("/api/auth/register", null, { name: email.split("@")[0], email, password, acceptLegal: true });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    fixtures.push({ ...r.body.user, cookie: r.cookie });
+  }
+  [alice, bob] = fixtures;
+  aliceSpace = (await request("/api/spaces", alice.cookie)).body.spaces.find((s) => s.type === "individual")._id;
+}, { timeout: 180000 });
+after(async () => {
+  if (server && server.exitCode === null) { server.kill(); await once(server, "exit"); }
+  await mongoose.disconnect(); await mongo?.stop();
+});
+
+test("lançar falando: mostra o que entendeu e NADA é salvo antes de confirmar", async () => {
+  assert.equal((await request(`/api/spaces/${aliceSpace}/agent/message`, null, { text: "gastei 25 na padaria" })).status, 401, "sem login não entende nada");
+  const r = await say(alice, aliceSpace, "gastei 25 na padaria no débito");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.tipo, "confirmar");
+  assert.deepEqual(Object.fromEntries(r.body.proposta.resumo), { Tipo: "Despesa", Descrição: "Padaria", Valor: "R$ 25,00", Categoria: "Alimentação", "Forma de pagamento": "Cartão de débito", Data: r.body.proposta.resumo.find(([k]) => k === "Data")[1], Situação: "Pago" });
+  assert.equal((await txs(alice, aliceSpace)).length, 0, "ainda não salvou");
+  const ok = await confirm(alice, aliceSpace, { acao: "lancar", dados: r.body.proposta.dados, requestId: "req-1" });
+  assert.equal(ok.status, 201, JSON.stringify(ok.body));
+  const lista = await txs(alice, aliceSpace);
+  assert.equal(lista.length, 1); assert.equal(lista[0].origin, "agente"); assert.equal(lista[0].category, "Alimentação"); assert.equal(lista[0].paymentMethod, "Cartão de débito");
+  assert.equal((await confirm(alice, aliceSpace, { acao: "lancar", dados: r.body.proposta.dados, requestId: "req-1" })).body.duplicate, true, "confirmar duas vezes não duplica");
+  assert.equal((await txs(alice, aliceSpace)).length, 1);
+});
+
+test("categoria desconhecida: pergunta (nunca inventa); valor ausente: não entende", async () => {
+  const r = await say(alice, aliceSpace, "gastei 30 com a coisa do fulano");
+  assert.equal(r.body.tipo, "pergunta"); assert.equal(r.body.campo, "categoria"); assert.ok(r.body.opcoes.includes("Saúde"));
+  const bad = await say(alice, aliceSpace, "", { rascunho: r.body.rascunho, campo: "categoria", resposta: "Qualquer" });
+  assert.equal(bad.status, 400, "só categorias da lista");
+  const c = await say(alice, aliceSpace, "", { rascunho: r.body.rascunho, campo: "categoria", resposta: "Lazer" });
+  assert.equal(c.body.tipo, "confirmar"); assert.equal(c.body.proposta.dados.categoria, "Lazer");
+  assert.equal((await say(alice, aliceSpace, "gastei na padaria")).body.tipo, "nao_entendi");
+});
+
+test("consultas: gasto por categoria, saldo, vencimentos e meta", async () => {
+  assert.match((await say(alice, aliceSpace, "quanto gastei com alimentação este mês")).body.reply, /R\$ 25,00 pagos/);
+  assert.match((await say(alice, aliceSpace, "qual meu saldo")).body.reply, /R\$/);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
+  assert.equal((await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie, { type: "despesa", description: "Conta de luz", amount: 80, date: today, category: "Moradia", status: "pendente" })).status, 201);
+  assert.match((await say(alice, aliceSpace, "o que vence esta semana")).body.reply, /Conta de luz: R\$ 80,00/);
+  assert.equal((await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie, { type: "meta", description: "Viagem", amount: 300, goalTarget: 1000, date: today, category: "Outro", status: "pago" })).status, 201);
+  assert.match((await say(alice, aliceSpace, "quanto falta pra meta viagem")).body.reply, /faltam R\$ 700,00/);
+});
+
+test("lembrete: pergunta o que falta e cria conta a pagar com aviso", async () => {
+  const r = await say(alice, aliceSpace, "me lembra de pagar a internet dia 12");
+  assert.equal(r.body.campo, "valor");
+  const v = await say(alice, aliceSpace, "", { rascunho: r.body.rascunho, campo: "valor", resposta: "99,90" });
+  assert.equal(v.body.tipo, "confirmar"); assert.equal(v.body.proposta.dados.status, "pendente");
+  const ok = await confirm(alice, aliceSpace, { acao: "lancar", dados: v.body.proposta.dados });
+  assert.equal(ok.status, 201, JSON.stringify(ok.body));
+  const t = (await txs(alice, aliceSpace)).find((x) => x.description === "Internet");
+  assert.equal(t.status, "pendente"); assert.deepEqual([...t.reminderDays].sort(), [0, 1]);
+});
+
+test("corrigir categoria e apagar o último (vai para a lixeira com registro)", async () => {
+  const antes = await txs(alice, aliceSpace);
+  const ultimo = [...antes].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).find((t) => ["despesa", "receita"].includes(t.type));
+  const c = await say(alice, aliceSpace, "corrige a categoria do último para Saúde");
+  assert.equal(c.body.tipo, "confirmar");
+  const okc = await confirm(alice, aliceSpace, c.body.proposta);
+  assert.equal(okc.status, 200, JSON.stringify(okc.body));
+  assert.equal((await txs(alice, aliceSpace)).find((t) => t._id === ultimo._id).category, "Saúde");
+  const a = await say(alice, aliceSpace, "apaga o último lançamento");
+  assert.equal(a.body.tipo, "confirmar");
+  assert.equal((await txs(alice, aliceSpace)).length, antes.length, "ainda não apagou");
+  assert.equal((await confirm(alice, aliceSpace, a.body.proposta)).status, 200);
+  assert.equal((await txs(alice, aliceSpace)).length, antes.length - 1);
+  const lixeira = (await request(`/api/spaces/${aliceSpace}/trash`, alice.cookie)).body;
+  assert.ok(JSON.stringify(lixeira).includes(ultimo.description), "o lançamento está na lixeira");
+  const audit = await db.collection("auditlogs").findOne({ spaceId: new mongoose.Types.ObjectId(aliceSpace), action: "delete", actorName: "Agente FinanFlow" });
+  assert.ok(audit, "registro da exclusão com o nome do agente");
+});
+
+test("isolamento: outra pessoa não confirma nem lê pelo espaço alheio", async () => {
+  const alvo = (await txs(alice, aliceSpace))[0];
+  assert.equal((await say(bob, aliceSpace, "qual meu saldo")).status, 403);
+  assert.equal((await confirm(bob, aliceSpace, { acao: "apagar", id: alvo._id })).status, 403);
+  const bobSpace = (await request("/api/spaces", bob.cookie)).body.spaces.find((s) => s.type === "individual")._id;
+  assert.equal((await confirm(bob, bobSpace, { acao: "apagar", id: alvo._id })).status, 400, "id de outro espaço não existe para ele");
+});
+
+test("frase não entendida: só guarda com permissão, sem nome e sem valor", async () => {
+  const frase = "me conta uma piada com Maria de 45 reais";
+  assert.equal((await say(alice, aliceSpace, frase)).body.tipo, "nao_entendi");
+  assert.equal(await db.collection("agentphrases").countDocuments(), 0, "sem permissão nada é guardado");
+  assert.equal((await request("/api/agent/prefs", alice.cookie, { learn: true })).body.learn, true);
+  const r = await say(alice, aliceSpace, frase);
+  assert.equal(r.body.fraseGuardada, true);
+  const guardadas = await db.collection("agentphrases").find().toArray();
+  assert.equal(guardadas.length, 1);
+  assert.equal(guardadas[0].texto, "me conta uma piada com _ de # reais");
+  assert.equal(guardadas[0].texto.includes("Maria"), false); assert.equal(/\d/.test(guardadas[0].texto.replace("#", "")), false);
+  assert.equal((await request("/api/agent/prefs", alice.cookie, { learn: false })).body.learn, false);
+});
+
+const OFX = `<OFX><BANKTRANLIST><STMTTRN><DTPOSTED>20261205<TRNAMT>-25.90<FITID>f1<MEMO>PADARIA PAO QUENTE</STMTTRN><STMTTRN><DTPOSTED>20261206<TRNAMT>3500.00<FITID>f2<MEMO>SALARIO EMPRESA</STMTTRN><STMTTRN><DTPOSTED>20261207<TRNAMT>-60.00<FITID>f3<MEMO>XPTO COMERCIO 123</STMTTRN></BANKTRANLIST></OFX>`;
+test("importar extrato: prévia com categoria sugerida, saldo antes e duplicado; confirmar salva; repetir marca duplicado", async () => {
+  assert.equal((await request(`/api/spaces/${aliceSpace}/import/preview`, alice.cookie, { nome: "x.pdf", conteudo: "%PDF" })).status, 400);
+  const p = await request(`/api/spaces/${aliceSpace}/import/preview`, alice.cookie, { nome: "extrato.ofx", conteudo: OFX });
+  assert.equal(p.status, 200, JSON.stringify(p.body));
+  assert.deepEqual(p.body.linhas.map((l) => [l.tipo, l.categoria, l.duplicado]), [["despesa", "Alimentação", null], ["receita", "Salário", null], ["despesa", null, null]]);
+  assert.equal(typeof p.body.saldoAntes, "number");
+  const antes = (await txs(alice, aliceSpace)).length;
+  const semCategoria = await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { confirmado: true, linhas: p.body.linhas });
+  assert.equal(semCategoria.status, 400, "item sem categoria exige escolha");
+  assert.equal((await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { linhas: p.body.linhas })).status, 400, "exige confirmação");
+  assert.equal((await txs(alice, aliceSpace)).length, antes, "nada foi salvo");
+  const linhas = p.body.linhas.map((l) => (l.categoria ? l : { ...l, categoria: "Compras" }));
+  const ok = await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { confirmado: true, linhas });
+  assert.equal(ok.status, 201, JSON.stringify(ok.body)); assert.equal(ok.body.criados, 3);
+  const nova = (await txs(alice, aliceSpace)).filter((t) => t.origin === "importacao");
+  assert.equal(nova.length, 3); assert.ok(nova.every((t) => t.status === "pago"));
+  const again = await request(`/api/spaces/${aliceSpace}/import/preview`, alice.cookie, { nome: "extrato.ofx", conteudo: OFX });
+  assert.ok(again.body.linhas.every((l) => l.duplicado), "o mesmo extrato volta todo marcado como duplicado");
+  const dup = await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { confirmado: true, linhas });
+  assert.equal(dup.body.criados, 0); assert.equal(dup.body.ignorados, 3);
+});
+
+test("chave do assistente: validade escolhida (7, 30 ou 90 dias) e inválida recusada", async () => {
+  await db.collection("featureflags").updateOne({ key: "acesso_do_assistente" }, { $set: { active: true, audience: "ALL" } }, { upsert: true });
+  const novo = (validityDays) => request("/api/assistant-keys", alice.cookie, { name: "Javis", permissions: ["read"], consent: true, ...(validityDays === undefined ? {} : { validityDays }) });
+  assert.equal((await novo(5)).status, 400);
+  const sete = await novo(7);
+  assert.equal(sete.status, 201, JSON.stringify(sete.body));
+  const dias = (iso) => Math.round((new Date(iso) - Date.now()) / 86400000);
+  assert.equal(dias(sete.body.item.expiresAt), 7);
+  assert.equal(dias((await novo()).body.item.expiresAt), 90, "sem validade escolhida mantém 90 dias");
+});

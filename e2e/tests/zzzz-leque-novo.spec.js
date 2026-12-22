@@ -3,7 +3,7 @@ import { actor, useActor } from "../financial-fixtures.js";
 import fs from "node:fs";
 // Leque do botão Novo (celular): abre de qualquer tela, fecha sem sair da tela, cada opção leva ao destino real.
 const dir = process.env.PRINTS_DIR;
-const NOMES = ["Lançamento", "Transferir", "Planejamento", "Relatórios", "Assistente", "Espaço do casal"];
+const NOMES = ["Lançamento", "Transferir", "Planejamento", "Relatórios", "Assistente", "Espaço do casal", "Importar extrato", "Conectar meu assistente"];
 async function shot(page, info, nome) {
  if (!dir) return;
  fs.mkdirSync(dir, { recursive: true });
@@ -28,7 +28,7 @@ async function abrir(page) {
  await novo(page).click();
  await expect(leque(page)).toBeVisible();
  await expect(novo(page)).toHaveAttribute("aria-expanded", "true");
- await expect(leque(page).getByRole("menuitem")).toHaveCount(6);
+ await expect(leque(page).getByRole("menuitem")).toHaveCount(8);
  await page.waitForTimeout(500);
 }
 async function itensNaTela(page) {
@@ -105,7 +105,7 @@ test("leque do Novo (celular): abre do Início e de Lançamentos, fecha sem sair
  await expect(naTela(page, "Planejamento")).toBeVisible();
  await abrir(page); await leque(page).getByRole("menuitem", { name: "Relatórios" }).click();
  await expect(naTela(page, "Relatórios")).toBeVisible();
- await abrir(page); await leque(page).getByRole("menuitem", { name: "Assistente" }).click();
+ await abrir(page); await leque(page).getByRole("menuitem", { name: "Assistente", exact: true }).click();
  await expect(page.locator(".ast").first()).toBeVisible();
  await abrir(page); await leque(page).getByRole("menuitem", { name: "Espaço do casal" }).click();
  await expect(page.getByRole("region", { name: "Espaço do casal" })).toBeVisible();
@@ -118,16 +118,16 @@ test("leque do Novo (celular): abre do Início e de Lançamentos, fecha sem sair
  await expect(page.getByRole("dialog", { name: "Novo lançamento" })).toBeVisible();
 });
 
-test("leque do Novo: sem o recurso do assistente a opção não aparece (nenhum botão morto)", async ({ page, context }, info) => {
+test("leque do Novo: o Assistente (agente de regras) e as entradas de extrato e conexão sempre aparecem", async ({ page, context }, info) => {
  test.skip(info.project.name !== "mobile", "o leque só existe no celular");
  const a = await actor(info.project.name, "finance");
  await useActor(context, a);
  await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
  await page.goto("/");
  await novo(page).click();
- await expect(leque(page).getByRole("menuitem", { name: "Assistente" })).toHaveCount(0);
+ await expect(leque(page).getByRole("menuitem", { name: "Assistente", exact: true })).toHaveCount(1);
  await expect(leque(page).getByRole("menuitem", { name: "Transferir" })).toHaveCount(0); // sem multiconta não há transferência
- await expect(leque(page).getByRole("menuitem")).toHaveText(["Lançamento", "Planejamento", "Relatórios", "Espaço do casal"]);
+ await expect(leque(page).getByRole("menuitem")).toHaveText(["Lançamento", "Planejamento", "Relatórios", "Assistente", "Espaço do casal", "Importar extrato", "Conectar meu assistente"]);
 });
 
 test("PC: sem leque; a barra lateral alcança os mesmos destinos com ícone e nome", async ({ page, context }, info) => {

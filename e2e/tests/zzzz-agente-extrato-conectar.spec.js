@@ -1,0 +1,130 @@
+import { test, expect } from "@playwright/test";
+import { actor, useActor } from "../financial-fixtures.js";
+import fs from "node:fs";
+// Agente de regras + importar extrato + conectar assistente, com conta de teste (zero IA, zero custo).
+const dir = process.env.PRINTS_DIR;
+async function shot(page, info, nome) {
+ if (!dir) return;
+ await page.locator(".boot-loading, .boot-cover").first().waitFor({ state: "hidden", timeout: 10000 }).catch(() => undefined);
+ await page.waitForTimeout(900);
+ fs.mkdirSync(dir, { recursive: true });
+ await page.screenshot({ path: `${dir}/${info.project.name === "mobile" ? "celular" : "pc"}-${nome}.png` });
+}
+const fecha = (page) => page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
+const entrar = async (page, context, info) => {
+ await useActor(context, await actor(info.project.name, "voice"));
+ await fecha(page);
+ await page.goto("/");
+ await expect(page.getByRole("button", { name: "Abrir menu do perfil", exact: true })).toBeVisible({ timeout: 20000 });
+};
+// No celular o caminho é o botão Novo (leque); no PC, o menu lateral.
+async function ir(page, info, leque, lateral) {
+ if (info.project.name === "mobile") {
+  await page.getByRole("button", { name: /Novo: abrir atalhos/ }).click();
+  await page.getByRole("menuitem", { name: leque }).click();
+ } else await page.getByRole("button", { name: lateral, exact: true }).click();
+}
+const falar = async (page, frase) => {
+ await page.getByLabel("Escreva ou fale").fill(frase);
+ await page.getByRole("button", { name: "Enviar", exact: true }).click();
+};
+const ofx = (tag) => `<OFX><BANKTRANLIST>
+<STMTTRN><DTPOSTED>20261205<TRNAMT>-25.90<FITID>${tag}1<MEMO>PADARIA PAO QUENTE</STMTTRN>
+<STMTTRN><DTPOSTED>20261206<TRNAMT>3500.00<FITID>${tag}2<MEMO>SALARIO EMPRESA</STMTTRN>
+<STMTTRN><DTPOSTED>20261207<TRNAMT>-60.00<FITID>${tag}3<MEMO>XPTO COMERCIO 123</STMTTRN>
+</BANKTRANLIST></OFX>`;
+
+test("agente: lançar com confirmação, consultar, corrigir categoria, apagar para a lixeira e não entender", async ({ page, context }, info) => {
+ test.setTimeout(120000);
+ await entrar(page, context, info);
+ await ir(page, info, /Assistente/, "Assistente");
+ await expect(page.getByRole("heading", { name: /Agente/ })).toBeVisible();
+ const tela = page.getByRole("region", { name: "Agente FinanFlow" });
+ await expect(tela.getByRole("button", { name: "Importar extrato" })).toBeVisible();
+ await expect(tela.getByRole("button", { name: "Conectar meu assistente" })).toBeVisible();
+ await shot(page, info, "agente-vazio");
+
+ await falar(page, "gastei 25 na padaria no débito");
+ const prop = page.locator(".agt-prop").last();
+ await expect(prop).toContainText("Padaria");
+ await expect(prop).toContainText("Alimentação");
+ await expect(prop).toContainText("Cartão de débito");
+ await expect(prop).toContainText("R$ 25,00");
+ await shot(page, info, "agente-confirmar");
+ await prop.getByRole("button", { name: "Confirmar" }).click();
+ await expect(page.getByText(/Pronto: despesa de R\$ 25,00 salva em Alimentação/)).toBeVisible();
+
+ await falar(page, "quanto gastei com alimentação este mês");
+ await expect(page.getByText(/Em Alimentação neste mês: R\$ [\d.,]+ pagos/).last()).toBeVisible();
+ await falar(page, "qual meu saldo");
+ await expect(page.getByText(/Seu saldo total é R\$/)).toBeVisible();
+
+ await falar(page, "gastei 30 com a coisa do fulano");
+ await expect(page.getByText(/não sei a categoria/)).toBeVisible();
+ await page.getByRole("button", { name: "Lazer", exact: true }).click();
+ await page.locator(".agt-prop").last().getByRole("button", { name: "Confirmar" }).click();
+ await expect(page.getByText(/salva em Lazer/)).toBeVisible();
+
+ await falar(page, "corrige a categoria do último para Saúde");
+ await page.locator(".agt-prop").last().getByRole("button", { name: "Confirmar" }).click();
+ await expect(page.getByText(/agora é Saúde/)).toBeVisible();
+
+ await falar(page, "apaga o último lançamento");
+ await expect(page.getByText(/mandar este lançamento para a lixeira/)).toBeVisible();
+ await page.locator(".agt-prop").last().getByRole("button", { name: "Confirmar" }).click();
+ await expect(page.getByText(/foi para a lixeira/)).toBeVisible();
+
+ await falar(page, "bom dia, me conta uma piada");
+ await expect(page.getByText("Não entendi. Eu sei fazer estas coisas:")).toBeVisible();
+ await expect(page.getByText(/gastei 25 na padaria no débito/).last()).toBeVisible();
+ await shot(page, info, "agente-conversa");
+});
+
+test("importar extrato: prévia, categoria a escolher, duplicado marcado, saldo antes/depois, confirmação", async ({ page, context }, info) => {
+ test.setTimeout(120000);
+ const tag = `e${Date.now()}`;
+ await entrar(page, context, info);
+ await ir(page, info, /Importar extrato/, "Importar extrato");
+ await expect(page.getByRole("heading", { name: /Importar/ })).toBeVisible();
+ await page.getByLabel("Arquivo do extrato").setInputFiles({ name: "extrato.ofx", mimeType: "text/plain", buffer: Buffer.from(ofx(tag)) });
+ await expect(page.getByText("PADARIA PAO QUENTE")).toBeVisible();
+ await expect(page.getByText("Saldo antes")).toBeVisible();
+ await expect(page.getByText("Saldo depois")).toBeVisible();
+ const confirmar = page.getByRole("button", { name: /Confirmar e importar 3/ });
+ await expect(confirmar).toBeDisabled();
+ await expect(page.getByText(/não reconheci, escolha/)).toBeVisible();
+ await shot(page, info, "extrato-previa");
+ await page.locator(".agt-cat:has(em) select").selectOption("Compras");
+ await expect(confirmar).toBeEnabled();
+ await confirmar.click();
+ await expect(page.getByText(/3 lançamento\(s\) importado\(s\)/)).toBeVisible();
+ await shot(page, info, "extrato-pronto");
+ // O mesmo arquivo de novo: tudo vem marcado como duplicado e fica de fora.
+ await page.getByLabel("Arquivo do extrato").setInputFiles({ name: "extrato.ofx", mimeType: "text/plain", buffer: Buffer.from(ofx(tag)) });
+ await expect(page.getByText(/Duplicado\?/).first()).toBeVisible();
+ await expect(page.getByRole("button", { name: /Confirmar e importar 0/ })).toBeDisabled();
+ await shot(page, info, "extrato-duplicado");
+ // PDF fica para depois
+ await page.getByLabel("Arquivo do extrato").setInputFiles({ name: "extrato.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
+ await expect(page.getByText(/PDF ainda não/)).toBeVisible();
+});
+
+test("conectar meu assistente: explica, gera chave com validade e permissões, revoga", async ({ page, context }, info) => {
+ test.setTimeout(120000);
+ await entrar(page, context, info);
+ await ir(page, info, /Conectar meu assistente/, "Conectar assistente");
+ await expect(page.getByRole("heading", { name: /Conectar meu/ })).toBeVisible();
+ await expect(page.getByText(/uma senha só para o assistente/)).toBeVisible();
+ const form = page.locator("form").filter({ hasText: "Validade da chave" });
+ await expect(form).toBeVisible({ timeout: 15000 });
+ await form.getByLabel("Validade da chave").selectOption("7");
+ await form.getByLabel("Nome da chave").fill("Javis teste");
+ await form.getByRole("checkbox", { name: /Entendo que quem tiver esta chave/ }).check();
+ await form.getByRole("button", { name: "Gerar chave" }).click();
+ await expect(page.getByText(/Copie agora/)).toBeVisible();
+ await expect(page.getByText(/Validade/).first()).toBeVisible();
+ await shot(page, info, "conectar");
+ page.once("dialog", (d) => d.accept());
+ await page.getByRole("button", { name: "Revogar" }).first().click();
+ await expect(page.getByText("Javis teste")).toHaveCount(0, { timeout: 10000 });
+});

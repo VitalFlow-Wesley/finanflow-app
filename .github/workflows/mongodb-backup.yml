@@ -1,7 +1,8 @@
-name: Backup semanal do MongoDB
+name: Backup diário do MongoDB
+# Toda noite (01:17 em Brasília; o GitHub pode atrasar): copia, restaura num banco descartável, criptografa e guarda por 30 dias.
 on:
   schedule:
-    - cron: "17 4 * * 1"
+    - cron: "17 4 * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +21,9 @@ jobs:
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - name: Exigir configuração de backup
         run: |
           set -euo pipefail
@@ -43,10 +47,10 @@ jobs:
       - name: Criar cópia e testar restauração isolada
         run: |
           set -euo pipefail
-          mongodump --config="$RUNNER_TEMP/mongo-backup-config.json" --archive="$RUNNER_TEMP/finanflow.archive.gz" --gzip > "$RUNNER_TEMP/dump.log" 2>&1
+          mongodump --config="$RUNNER_TEMP/mongo-backup-config.json" --archive="$RUNNER_TEMP/finanflow.archive.gz" --gzip > "$RUNNER_TEMP/dump.log" 2>&1 || { node scripts/backup-erro.mjs "copiar do Atlas" "$RUNNER_TEMP/dump.log"; exit 1; }
           test -s "$RUNNER_TEMP/finanflow.archive.gz"
           # Destino fixo e descartável. Nunca restaura no URI de origem.
-          mongorestore --uri=mongodb://127.0.0.1:27018 --archive="$RUNNER_TEMP/finanflow.archive.gz" --gzip --stopOnError > "$RUNNER_TEMP/restore.log" 2>&1
+          mongorestore --uri=mongodb://127.0.0.1:27018 --archive="$RUNNER_TEMP/finanflow.archive.gz" --gzip --stopOnError > "$RUNNER_TEMP/restore.log" 2>&1 || { node scripts/backup-erro.mjs "restaurar no banco de teste" "$RUNNER_TEMP/restore.log"; exit 1; }
       - name: Criptografar e verificar integridade
         run: |
           set -euo pipefail
@@ -64,3 +68,22 @@ jobs:
       - name: Remover material temporário
         if: always()
         run: rm -f "$RUNNER_TEMP/mongo-backup-config.json" "$RUNNER_TEMP/finanflow.archive.gz" "$RUNNER_TEMP/roundtrip.gz"
+  avisar:
+    needs: backup
+    # Só avisa pelo que roda na main; teste em outra branch não abre chamado.
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESPONSAVEL: ${{ github.repository_owner }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: bash scripts/backup-aviso.sh "${{ needs.backup.result }}"

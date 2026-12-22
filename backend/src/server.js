@@ -13,14 +13,14 @@ import crypto from "node:crypto";
 import helmet from "helmet";
 import { OAuth2Client } from "google-auth-library";
 import { emailAddress, InputError, isProfilePhoto, isoDate, moneyValue, oneOf, optionalText, reminderDaysList, requiredText } from "./validation.js";
-import { addMonthsToIsoDate, repeatInstallmentAmount } from "./recurrence.js";
+import { addMonthsToIsoDate, installmentDates, missingMonthlyRows, monthlyDates, repeatInstallmentAmount } from "./recurrence.js";
 import { ensureTransactionRequestIndex, requestIndexKey, requestIndexOptions } from "./transaction-index.js";
 import { FeatureFlag, AdminAudit, AdminNote, AppConfig, CouponUsage, Subscription, SupportTicket, registerAdminRoutes, seedAdminDefaults } from "./admin.js";
 import { googleConfirmationFailure } from "./admin-reauth.js";
 import { accessDenied as policyAccessDenied, canManageUser, canAccessAdmin, canAccessSuperAdmin, effectiveRole } from "./admin-policy.js";
 import { DebtPlan, registerDebtPlanRoutes } from "./debt-plan.js";
 import { registerAssistantRoutes } from "./assistant-routes.js";
-import { registerAssistantKeyRoutes } from "./assistant-key-routes.js";
+import { AssistantKey, AssistantKeyLog, registerAssistantKeyRoutes } from "./assistant-key-routes.js";
 import { registerAgentRoutes } from "./agente-routes.js";
 import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
 import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, assertCanMerge, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
@@ -164,6 +164,8 @@ const spaceSchema = new mongoose.Schema(
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     reserve: { type: Number, default: 0, min: 0, max: 1000000000000 },
     reserveConfigured: { type: Boolean, default: false },
+    // Só para a trava das contas mensais (extendRecurringTransactions); nunca sai nas respostas.
+    recurrenceLock: { type: Number, select: false },
   },
   { timestamps: true }
 );
@@ -753,36 +755,23 @@ function transactionInput(body, accountId, user) {
   };
 }
 
+const monthlyRows = (spaceId, session = null) => Transaction.find({ spaceId, recurrence: "monthly", seriesId: { $exists: true } }).sort({ date: 1 }).session(session);
 async function extendRecurringTransactions(spaceId) {
-  const recurring = await Transaction.find({ spaceId, recurrence: "monthly", seriesId: { $exists: true } }).sort({ date: 1 });
-  const groups = new Map();
-  const firstBySeries = new Map();
-  const datesBySeries = new Map();
-  recurring.forEach((item) => {
-    groups.set(item.seriesId, item);
-    if (!firstBySeries.has(item.seriesId)) firstBySeries.set(item.seriesId, item);
-    if (!datesBySeries.has(item.seriesId)) datesBySeries.set(item.seriesId, new Set());
-    datesBySeries.get(item.seriesId).add(item.date);
-  });
   const horizon = addMonthsToIsoDate(new Date().toISOString().slice(0, 10), 12);
-  for (const last of groups.values()) {
-    const additions = [];
-    // O dia escolhido é o da primeira ocorrência (ex.: dia 31 volta a 31 nos meses longos); nunca repete uma data já existente.
-    const anchor = firstBySeries.get(last.seriesId).date;
-    const existingDates = datesBySeries.get(last.seriesId);
-    let nextDate = addMonthsToIsoDate(last.date.slice(0, 7) + anchor.slice(7), 1);
-    while (nextDate <= horizon && additions.length < 24) {
-      if (existingDates.has(nextDate)) { nextDate = addMonthsToIsoDate(nextDate.slice(0, 7) + anchor.slice(7), 1); continue; }
-      additions.push({
-        spaceId: last.spaceId, accountId: last.accountId, type: last.type, description: last.description, fundingSource: last.fundingSource || "cash",
-        amount: last.amount, date: nextDate, status: "pendente", category: last.category,
-        createdBy: last.createdBy, responsibleName: last.responsibleName, seriesId: last.seriesId, recurrence: "monthly",
-      });
-      existingDates.add(nextDate);
-      nextDate = addMonthsToIsoDate(nextDate.slice(0, 7) + anchor.slice(7), 1);
-    }
-    if (additions.length) await Transaction.insertMany(additions);
-  }
+  if (!missingMonthlyRows(await monthlyRows(spaceId), horizon).length) return;
+  // Trava por espaço: toda abertura que vai criar meses escreve antes no mesmo documento do espaço. Se duas chegam juntas, o MongoDB
+  // recusa a segunda, a transação recomeça, relê a série já completa e não cria nada. Vale também entre processos diferentes.
+  await mongoose.connection.transaction(async (session) => {
+    const locked = await Space.updateOne({ _id: spaceId }, { $inc: { recurrenceLock: 1 } }, { session, timestamps: false });
+    if (!locked.matchedCount) return;
+    const missing = missingMonthlyRows(await monthlyRows(spaceId, session), horizon);
+    if (!missing.length) return;
+    await Transaction.insertMany(missing.map(({ last, date }) => ({
+      spaceId: last.spaceId, accountId: last.accountId, type: last.type, description: last.description, fundingSource: last.fundingSource || "cash",
+      amount: last.amount, date, status: "pendente", category: last.category,
+      createdBy: last.createdBy, responsibleName: last.responsibleName, seriesId: last.seriesId, recurrence: "monthly",
+    })), { session });
+  });
 }
 
 async function createIndividualSpaceForUser(user) {
@@ -1067,19 +1056,25 @@ async function finishAdminGoogleConfirmation(req, res, state) {
     return back({ admin_confirm_error: error instanceof InputError ? error.message : "Não foi possível confirmar pelo Google. Tente novamente." });
   }
 }
-app.post("/api/auth/admin-reauth", authLimiter, auth, adminRoleOnly, asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id).select("+passwordHash +failedLoginAttempts +loginLockedUntil");
-  if (!user?.passwordHash) return res.status(400).json({ code: "ADMIN_REAUTH_NO_PASSWORD", message: "Esta conta não tem senha. Confirme pelo Google ou crie uma senha em Configurações → Segurança (“Criar senha”)." });
-  if (user.loginLockedUntil && user.loginLockedUntil > new Date()) return res.status(429).json({ message: "Acesso temporariamente bloqueado. Tente novamente em 15 minutos." });
-  const password = req.body?.password;
+// Confirma de novo a senha de quem já está com a sessão aberta. Mesma regra do login: 5 erros bloqueiam por 15 minutos.
+async function confirmPassword(user, password) {
+  if (user.loginLockedUntil && user.loginLockedUntil > new Date()) return "locked";
   const valid = typeof password === "string" && password.length <= 128 && await bcrypt.compare(password, user.passwordHash);
   if (!valid) {
     user.failedLoginAttempts = Number(user.failedLoginAttempts || 0) + 1;
     if (user.failedLoginAttempts >= 5) { user.loginLockedUntil = new Date(Date.now() + 15 * 60 * 1000); user.failedLoginAttempts = 0; }
     await user.save();
-    return res.status(403).json({ code: "ADMIN_REAUTH_INVALID", message: "Senha incorreta." });
+    return "invalid";
   }
   if (user.failedLoginAttempts) { user.failedLoginAttempts = 0; await user.save(); }
+  return "ok";
+}
+app.post("/api/auth/admin-reauth", authLimiter, auth, adminRoleOnly, asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).select("+passwordHash +failedLoginAttempts +loginLockedUntil");
+  if (!user?.passwordHash) return res.status(400).json({ code: "ADMIN_REAUTH_NO_PASSWORD", message: "Esta conta não tem senha. Confirme pelo Google ou crie uma senha em Configurações → Segurança (“Criar senha”)." });
+  const check = await confirmPassword(user, req.body?.password);
+  if (check === "locked") return res.status(429).json({ message: "Acesso temporariamente bloqueado. Tente novamente em 15 minutos." });
+  if (check !== "ok") return res.status(403).json({ code: "ADMIN_REAUTH_INVALID", message: "Senha incorreta." });
   await Session.updateOne({ _id: req.authSession._id }, { $set: { adminVerifiedUntil: new Date(Date.now() + ADMIN_REAUTH_MS) } });
   res.json({ verified: true });
 }));
@@ -1135,13 +1130,24 @@ app.patch("/api/me/password", auth, async (req, res) => {
   }
 });
 
-const deleteAccount = userId => deleteUserData({User,Space,Member,Account,Transaction,PurchasePlan,CategoryLimit,Invite,DebtPlan,AuditLog,BackupSnapshot,MerchantCategoryMap,Subscription,CouponUsage,SupportTicket,AdminNote,AdminAudit,Session,AssistantLog,AssistantUsage},userId);
-app.delete("/api/me", auth, async (req,res) => {
+const deleteAccount = userId => deleteUserData({User,Space,Member,Account,Transaction,PurchasePlan,CategoryLimit,Invite,DebtPlan,AuditLog,BackupSnapshot,MerchantCategoryMap,Subscription,CouponUsage,SupportTicket,AdminNote,AdminAudit,Session,AssistantLog,AssistantUsage,AssistantKey,AssistantKeyLog,TransferRequest},userId);
+// Sessão aberta não basta para apagar tudo: quem tem senha confirma a senha aqui no servidor; conta só do Google precisa ter entrado há pouco.
+const DELETE_RECENT_LOGIN_MS = 15 * 60000;
+app.delete("/api/me", authLimiter, auth, asyncHandler(async (req,res) => {
   if(ADMIN_EMAILS.has(String(req.user.email).toLowerCase()))return res.status(403).json({message:"O administrador principal não pode excluir a própria conta."});
+  const user = await User.findById(req.user._id).select("+passwordHash +failedLoginAttempts +loginLockedUntil");
+  if (!user) return res.status(401).json({ message: "Sessão inválida. Entre novamente." });
+  if (user.passwordHash) {
+    const check = await confirmPassword(user, req.body?.password);
+    if (check === "locked") return res.status(429).json({ message: "Muitas senhas erradas. Tente novamente em 15 minutos." });
+    if (check !== "ok") return res.status(403).json({ code: "DELETE_PASSWORD_INVALID", message: "Senha incorreta. Sua conta não foi apagada." });
+  } else if (!(Date.now() - new Date(req.authSession?.createdAt || 0).getTime() < DELETE_RECENT_LOGIN_MS)) {
+    return res.status(403).json({ code: "DELETE_NEEDS_RECENT_LOGIN", message: "Por segurança, saia, entre de novo com o Google e apague a conta em até 15 minutos." });
+  }
   await deleteAccount(req.user._id);
   res.clearCookie(SESSION_COOKIE,sessionOptions);
   res.json({ok:true});
-});
+}));
 
 app.get("/api/spaces", auth, asyncHandler(async (req, res) => {
   const memberships = await Member.find({ userId: req.user._id }).populate("spaceId");
@@ -1547,15 +1553,15 @@ app.post("/api/spaces/:spaceId/transactions", auth, async (req, res) => {
     const seriesId = recurrence === "monthly" || installmentCount > 1 ? crypto.randomUUID() : undefined;
     const documents = [];
     if (recurrence === "monthly") {
-      for (let index = 0; index < 24; index += 1) {
-        documents.push({ ...input, spaceId: writeSpaceId, date: addMonthsToIsoDate(input.date, index), status: index === 0 ? input.status : "pendente", seriesId, recurrence });
+      for (const [index, date] of monthlyDates(input.date).entries()) {
+        documents.push({ ...input, spaceId: writeSpaceId, date, status: index === 0 ? input.status : "pendente", seriesId, recurrence });
       }
     } else if (installmentCount > 1) {
       const totalAmount = Number((input.amount * installmentCount).toFixed(2));
       if (totalAmount > 1000000000000) return res.status(400).json({ message: "O valor total do parcelamento ultrapassa o limite permitido." });
       const installmentAmounts = repeatInstallmentAmount(input.amount, installmentCount);
-      for (let index = 0; index < installmentCount; index += 1) {
-        documents.push({ ...input, spaceId: writeSpaceId, amount: installmentAmounts[index], date: addMonthsToIsoDate(input.date, index), status: index === 0 ? input.status : "pendente", seriesId, recurrence: "none", installmentNumber: index + 1, installmentCount, totalAmount });
+      for (const [index, date] of installmentDates(input.date, installmentCount).entries()) {
+        documents.push({ ...input, spaceId: writeSpaceId, amount: installmentAmounts[index], date, status: index === 0 ? input.status : "pendente", seriesId, recurrence: "none", installmentNumber: index + 1, installmentCount, totalAmount });
       }
     } else {
       documents.push({ ...input, spaceId: writeSpaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount });
@@ -1824,15 +1830,15 @@ app.put("/api/spaces/:spaceId/transactions/:transactionId", auth, async (req, re
     const seriesId = grouped ? (existing.seriesId || crypto.randomUUID()) : undefined;
     const documents = [];
     if (recurrence === "monthly") {
-      for (let index = 0; index < 24; index += 1) {
-        documents.push({ ...input, spaceId: existing.spaceId, date: addMonthsToIsoDate(input.date, index), status: index === 0 ? input.status : "pendente", seriesId, recurrence: "monthly" });
+      for (const [index, date] of monthlyDates(input.date).entries()) {
+        documents.push({ ...input, spaceId: existing.spaceId, date, status: index === 0 ? input.status : "pendente", seriesId, recurrence: "monthly" });
       }
     } else if (installmentCount > 1) {
       const totalAmount = Number((input.amount * installmentCount).toFixed(2));
       if (totalAmount > 1000000000000) return res.status(400).json({ message: "O valor total do parcelamento ultrapassa o limite permitido." });
       const amounts = repeatInstallmentAmount(input.amount, installmentCount);
-      for (let index = 0; index < installmentCount; index += 1) {
-        documents.push({ ...input, spaceId: existing.spaceId, amount: amounts[index], date: addMonthsToIsoDate(input.date, index), status: index === 0 ? input.status : "pendente", seriesId, recurrence: "none", installmentNumber: index + 1, installmentCount, totalAmount });
+      for (const [index, date] of installmentDates(input.date, installmentCount).entries()) {
+        documents.push({ ...input, spaceId: existing.spaceId, amount: amounts[index], date, status: index === 0 ? input.status : "pendente", seriesId, recurrence: "none", installmentNumber: index + 1, installmentCount, totalAmount });
       }
     } else {
       documents.push({ ...input, spaceId: existing.spaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount });

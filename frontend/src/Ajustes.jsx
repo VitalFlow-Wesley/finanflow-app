@@ -223,7 +223,18 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
     } catch (error) { setHistoryMessage(error.message); }
   }
 
-  async function confirmDestructiveAction() {
+  async function askDeleteAccount() {
+    // Conta só do Google não tem senha: o servidor confere se a pessoa entrou há pouco.
+    const { hasPassword } = await api("/api/me/password-status").catch(() => ({}));
+    setConfirmation({ eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", typeToConfirm: "APAGAR", askPassword: hasPassword !== false, stay: true, action: deleteUserAccount });
+  }
+
+  async function confirmDestructiveAction(password) {
+    if (confirmation?.stay) {
+      try { await confirmation.action(confirmation.askPassword ? password : undefined); }
+      catch (error) { setConfirmation({ ...confirmation, error: error.message }); }
+      return;
+    }
     const action = confirmation?.action;
     setConfirmation(null);
     if (action) await action();
@@ -420,7 +431,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
         <Row icon={FileText} tone="grey" title="Política de Privacidade" text="Como tratamos seus dados" href="/privacidade" />
         <Row icon={LogOut} tone="blue" title="Sair da conta" text="Encerre sua sessão neste dispositivo" onClick={logout} />
         <button type="button" className="aj-row is-danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData })}><span className="aj-icon aj-i-red" aria-hidden="true"><Database size={22} /></span><span className="aj-row-text"><strong>Zerar dados financeiros</strong><small>Remove lançamentos e saldos.</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
-        <button type="button" className="aj-row is-danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", typeToConfirm: "APAGAR", action: deleteUserAccount })}><span className="aj-icon aj-i-red" aria-hidden="true"><Trash2 size={22} /></span><span className="aj-row-text"><strong>Apagar conta</strong><small>Ação irreversível.</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
+        <button type="button" className="aj-row is-danger" disabled={loading} onClick={askDeleteAccount}><span className="aj-icon aj-i-red" aria-hidden="true"><Trash2 size={22} /></span><span className="aj-row-text"><strong>Apagar conta</strong><small>Ação irreversível.</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
       </div>
     </>;
   } else if (page === "notificacoes") {

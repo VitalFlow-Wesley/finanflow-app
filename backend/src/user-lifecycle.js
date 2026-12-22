@@ -2,7 +2,7 @@ import { MfaCredential } from "./mfa.js";
 import mongoose from "mongoose";
 
 export async function deleteUserData(models, userId) {
-  const { User, Space, Member, Account, Transaction, PurchasePlan, CategoryLimit, Invite, DebtPlan, AuditLog, BackupSnapshot, MerchantCategoryMap, Subscription, CouponUsage, SupportTicket, AdminNote, AdminAudit, Session, AssistantLog, AssistantUsage } = models;
+  const { User, Space, Member, Account, Transaction, PurchasePlan, CategoryLimit, Invite, DebtPlan, AuditLog, BackupSnapshot, MerchantCategoryMap, Subscription, CouponUsage, SupportTicket, AdminNote, AdminAudit, Session, AssistantLog, AssistantUsage, AssistantKey, AssistantKeyLog, TransferRequest } = models;
   await mongoose.connection.transaction(async session => {
     const memberships = await Member.find({ userId }).session(session).lean();
     const owned = await Space.find({ ownerId: userId }).session(session).lean();
@@ -38,5 +38,18 @@ export async function deleteUserData(models, userId) {
     // Assistente (opcional): registros técnicos e contadores diários da pessoa. Não há conversas guardadas.
     if (AssistantLog) await AssistantLog.deleteMany({ userId }, { session });
     if (AssistantUsage) await AssistantUsage.deleteMany({ scope: "user-day", key: { $regex: `^${String(userId)}:` } }, { session });
+    // Chaves de assistente (param de funcionar na hora) e o registro de uso delas.
+    if (AssistantKey) await AssistantKey.deleteMany({ userId }, { session });
+    if (AssistantKeyLog) await AssistantKeyLog.deleteMany({ userId }, { session });
+    // Pedidos de transferência saem dos dois lados. O valor continua no extrato da outra pessoa (é dela), mas sem a mensagem que quem saiu escreveu.
+    if (TransferRequest) {
+      const sent = (await TransferRequest.find({ fromUserId: userId }).select("_id").session(session).lean()).map(row => row._id);
+      if (sent.length) {
+        await Transaction.updateMany({ transferRequestId: { $in: sent } }, { $set: { notes: "" } }, { session });
+        await AuditLog.updateMany({ entityType: "transfer_request", entityId: { $in: sent.map(String) }, "after.0": { $exists: true } }, { $set: { "after.$[].note": "" } }, { session });
+        await BackupSnapshot.updateMany({ "transactions.transferRequestId": { $in: sent } }, { $set: { "transactions.$[row].notes": "" } }, { session, arrayFilters: [{ "row.transferRequestId": { $in: sent } }] });
+      }
+      await TransferRequest.deleteMany({ $or: [{ fromUserId: userId }, { toUserId: userId }] }, { session });
+    }
   });
 }

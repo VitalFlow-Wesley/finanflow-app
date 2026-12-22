@@ -940,13 +940,12 @@ export default function App() {
     setUser(null);
   }
 
-  async function deleteUserAccount() {
+  // O erro (senha errada, por exemplo) volta para a janela de confirmação, que continua aberta.
+  async function deleteUserAccount(password) {
     setLoading(true);
     try {
-      await api("/api/me", { method: "DELETE" });
+      await api("/api/me", { method: "DELETE", body: JSON.stringify({ password }) });
       logout();
-    } catch (error) {
-      setMessage(error.message);
     } finally {
       setLoading(false);
     }

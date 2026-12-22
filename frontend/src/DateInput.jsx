@@ -6,7 +6,7 @@ const show = (iso) => (iso || "").split("-").reverse().join("/");
 function toIso(text) {
   const [d, m, y] = text.split("/");
   const date = new Date(Date.UTC(+y, m - 1, +d));
-  return text.length === 10 && +y > 1899 && date.getUTCDate() === +d && date.getUTCMonth() === m - 1 ? `${y}-${m}-${d}` : "";
+  return text.length === 10 && +y > 1999 && +y < 2101 && date.getUTCDate() === +d && date.getUTCMonth() === m - 1 ? `${y}-${m}-${d}` : "";
 }
 
 export default function DateInput({ value, onValue, ...rest }) {
@@ -17,7 +17,7 @@ export default function DateInput({ value, onValue, ...rest }) {
     const next = [n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join("/");
     setText(next);
     onValue(toIso(next));
-    target.setCustomValidity(next && !toIso(next) ? "Use dd/mm/aaaa." : "");
+    target.setCustomValidity(next && !toIso(next) ? "Use dd/mm/aaaa, com ano de 2000 a 2100." : "");
   }
   return <input {...rest} type="text" inputMode="numeric" autoComplete="off" placeholder="dd/mm/aaaa" maxLength={10} value={text} onChange={change} />;
 }

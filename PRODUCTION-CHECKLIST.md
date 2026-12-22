@@ -16,7 +16,7 @@
 2. Resend: valide o domínio e configure `RESEND_API_KEY` e `EMAIL_FROM` para a recuperação de senha.
 3. UptimeRobot: monitore `https://finanflow-api.onrender.com/api/ready` a cada 5 minutos (também mantém a API do plano gratuito acordada).
 4. MongoDB: instale MongoDB Database Tools para usar `mongodump` e `mongorestore`.
-5. GitHub: adicione o secret `MONGODB_URI`; o workflow semanal guardará backups por 30 dias.
+5. GitHub: adicione o secret `MONGODB_URI`; o workflow diário guardará backups por 30 dias.
 
 ## Teste mensal de restauração
 

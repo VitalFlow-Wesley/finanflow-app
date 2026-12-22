@@ -3,7 +3,7 @@ name: Publicar API no Render
 # e nesse caso o Render NÃO faz deploy automático. Este workflow chama o "Deploy Hook" do serviço a cada push na main.
 # Para ligar: Render > finanflow-api > Settings > Deploy Hook (copiar a URL) e guardá-la no GitHub em
 # Settings > Secrets and variables > Actions > New repository secret, com o nome RENDER_DEPLOY_HOOK_URL.
-# Sem o segredo, o workflow apenas avisa e não faz nada (nenhum custo, nenhuma falha).
+# Sem o segredo, o workflow FALHA em vermelho: verde aqui significa sempre que o Render recebeu o pedido de publicação.
 on:
   push:
     branches: [main]
@@ -27,9 +27,10 @@ jobs:
       - name: Disparar o deploy no Render
         run: |
           if [ -z "$HOOK" ]; then
+            echo "::error title=API não publicada::O segredo RENDER_DEPLOY_HOOK_URL não está cadastrado no GitHub. O Render não recebeu nada."
             echo "### Deploy da API não disparado" >> "$GITHUB_STEP_SUMMARY"
             echo "O segredo RENDER_DEPLOY_HOOK_URL não está configurado. Faça o deploy manual no Render ou cadastre o segredo (veja o topo deste workflow)." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            exit 1
           fi
           code=$(curl -sS -o /dev/null -w '%{http_code}' -m 60 -X POST "$HOOK" || echo 000)
           echo "Resposta do Render: HTTP $code"

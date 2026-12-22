@@ -198,7 +198,7 @@ test("admin deletion removes private data and sessions while preserving partner 
 test("self deletion uses the same complete cleanup and principal stays protected",async()=>{
   const spaces=await request("/api/spaces",bob.cookie),spaceId=new mongoose.Types.ObjectId(spaces.body.spaces.find(s=>s.type==="individual")._id),uid=new mongoose.Types.ObjectId(bob.id),db=mongoose.connection;
   await db.collection("debtplans").insertOne({spaceId,userId:uid,items:[]});
-  assert.equal((await request("/api/me",bob.cookie,null,"DELETE")).status,200);
+  assert.equal((await request("/api/me",bob.cookie,{password:"old123"},"DELETE")).status,200);
   assert.equal(await db.collection("debtplans").countDocuments({spaceId}),0);assert.equal(await db.collection("sessions").countDocuments({userId:uid}),0);
   assert.equal((await request("/api/me",owner.cookie,null,"DELETE")).status,403);
 });

@@ -42,6 +42,6 @@ Em plano gratuito a API **dorme quando fica ociosa** e a primeira chamada leva d
 ## Deploy da API no Render (importante)
 - O serviço `finanflow-api` foi criado a partir de uma **URL de repositório público**, sem conta do GitHub ligada ao Render. Segundo a documentação do Render, nesse caso o deploy automático **não existe**, mesmo que o painel mostre "Auto-Deploy: On Commit".
 - **Deploy manual:** Render > finanflow-api > Manual Deploy > Deploy latest commit.
-- **Deploy a cada merge (sem custo):** o workflow `Publicar API no Render` chama o Deploy Hook do serviço. Cadastre a URL do hook como segredo `RENDER_DEPLOY_HOOK_URL` no GitHub (Settings > Secrets and variables > Actions). Quem cadastra precisa ser administrador do repositório. Sem o segredo, o workflow só avisa.
+- **Deploy a cada merge (sem custo):** o workflow `Publicar API no Render` chama o Deploy Hook do serviço. Cadastre a URL do hook como segredo `RENDER_DEPLOY_HOOK_URL` no GitHub (Settings > Secrets and variables > Actions). Quem cadastra precisa ser administrador do repositório. Sem o segredo, o workflow falha em vermelho (verde = o Render recebeu o pedido).
 - **Antes de tornar o repositório privado:** ligue o GitHub ao Render (Account Settings > GitHub) e reconecte o serviço, senão o Render deixa de conseguir baixar o código.
 - Se um deploy novo falhar ao iniciar, o Render mantém a versão anterior no ar; olhe Deploys > Logs. A conferência `Conferir versão em produção` mostra qual commit está no ar.

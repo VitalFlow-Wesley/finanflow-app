@@ -20,6 +20,9 @@ jobs:
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - name: Exigir configuração de backup
         run: |
           set -euo pipefail
@@ -43,10 +46,10 @@ jobs:
       - name: Criar cópia e testar restauração isolada
         run: |
           set -euo pipefail
-          mongodump --config="$RUNNER_TEMP/mongo-backup-config.json" --archive="$RUNNER_TEMP/finanflow.archive.gz" --gzip > "$RUNNER_TEMP/dump.log" 2>&1
+          mongodump --config="$RUNNER_TEMP/mongo-backup-config.json" --archive="$RUNNER_TEMP/finanflow.archive.gz" --gzip > "$RUNNER_TEMP/dump.log" 2>&1 || { node scripts/backup-erro.mjs "copiar do Atlas" "$RUNNER_TEMP/dump.log"; exit 1; }
           test -s "$RUNNER_TEMP/finanflow.archive.gz"
           # Destino fixo e descartável. Nunca restaura no URI de origem.
-          mongorestore --uri=mongodb://127.0.0.1:27018 --archive="$RUNNER_TEMP/finanflow.archive.gz" --gzip --stopOnError > "$RUNNER_TEMP/restore.log" 2>&1
+          mongorestore --uri=mongodb://127.0.0.1:27018 --archive="$RUNNER_TEMP/finanflow.archive.gz" --gzip --stopOnError > "$RUNNER_TEMP/restore.log" 2>&1 || { node scripts/backup-erro.mjs "restaurar no banco de teste" "$RUNNER_TEMP/restore.log"; exit 1; }
       - name: Criptografar e verificar integridade
         run: |
           set -euo pipefail

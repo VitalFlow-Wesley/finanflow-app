@@ -5,6 +5,7 @@ import { api, money } from "./app-shared.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
 import { WHO } from "./who.js";
 import MoneyInput from "./MoneyInput.jsx";
+import PasskeyCard from "./PasskeyCard.jsx";
 import "./ajustes.css";
 import "./carregando.css";
 
@@ -124,6 +125,7 @@ function PasswordPage({ logout, onLogoutAll }) {
         </form>
         {message && <div className="aj-status" role="status" aria-live="polite">{message}</div>}
       </section>
+      <PasskeyCard hasPassword={hasPassword} />
       <section className="aj-card">
         <h2 className="aj-card-title"><MonitorSmartphone size={20} aria-hidden="true" />Sessões ativas</h2>
         <p>Encerra todas as sessões abertas, em qualquer aparelho.</p>
@@ -303,7 +305,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
       <button type="button" className="aj-card aj-profile-card" onClick={() => setActiveMenu("Perfil")} aria-label="Abrir perfil"><ProfileCard /><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
       <Group title="Conta">
         <Row icon={UserRound} tone="navy" title="Perfil" text="Dados pessoais e foto" onClick={() => setActiveMenu("Perfil")} />
-        <Row icon={ShieldCheck} tone="grey" title="Segurança" text="Senha e dispositivos" onClick={() => go("seguranca")} />
+        <Row icon={ShieldCheck} tone="grey" title="Segurança" text="Senha, digital e dispositivos" onClick={() => go("seguranca")} />
         <Row icon={ShieldHalf} tone="gold" title="Proteção financeira" text="Valor mínimo que deve ficar livre" onClick={() => go("protecao")} />
         <Row icon={HeartHandshake} tone="lilac" title="Modo casal" text={coupleText} switchOn={Boolean(coupleReady)} onClick={() => setActiveMenu("Casal")} />
       </Group>
@@ -363,7 +365,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
     </>;
   } else if (page === "seguranca") {
     content = <>
-      <Head title="Segurança" sub="Senha e dispositivos conectados" onBack={back} />
+      <Head title="Segurança" sub="Senha, digital e dispositivos conectados" onBack={back} />
       <PasswordPage logout={logout} onLogoutAll={() => setConfirmation({ eyebrow: "Segurança da conta", title: "Sair de todos os dispositivos?", description: "Sua conta será desconectada em todos os aparelhos e navegadores, inclusive neste. Você terá de entrar de novo com e-mail e senha.", note: "Isso não apaga nenhum dado. Use se perdeu um aparelho ou entrou em um computador de outra pessoa.", confirmLabel: "Sair de todos", action: logoutEverywhere })} />
     </>;
   } else if (page === "protecao") {

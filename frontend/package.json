@@ -11,6 +11,7 @@
     "audit:checked": "node scripts/audit-build-dependencies.cjs"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "^14.2.0",
     "@tesseract.js-data/por": "^1.0.0",
     "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",

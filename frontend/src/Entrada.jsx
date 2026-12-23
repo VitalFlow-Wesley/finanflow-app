@@ -1,8 +1,10 @@
 import "./carregando.css";
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, LockKeyhole, Mail, Mic, TrendingUp, UserRound, Users, X } from "lucide-react";
+import { Eye, EyeOff, Fingerprint, LockKeyhole, Mail, Mic, TrendingUp, UserRound, Users, X } from "lucide-react";
 import FinanFlowMark from "./FinanFlowMark.jsx";
 import { API_URL, api } from "./app-shared.js";
+import { enterWithPasskey, passkeyAvailable } from "./passkey.js";
+import { passkeyMessage } from "./passkey-message.js";
 import "./entrada.css";
 
 const GOOGLE_SVG = <svg className="ent-google" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.22-.2-1.75H12v3.49h5.37c-.11.87-.72 2.18-2.08 3.06l-.02.12 3.02 2.29.21.02c1.93-1.74 3.05-4.31 3.05-7.23Z"/><path fill="#34A853" d="M12 21.5c2.63 0 4.84-.85 6.45-2.31l-3.07-2.43c-.82.56-1.92.95-3.38.95a5.86 5.86 0 0 1-5.54-3.97l-.12.01-3.14 2.38-.04.11A9.75 9.75 0 0 0 12 21.5Z"/><path fill="#FBBC05" d="M6.46 13.74A5.72 5.72 0 0 1 6.15 12c0-.61.11-1.2.3-1.74v-.13L3.27 7.71l-.11.05A9.5 9.5 0 0 0 2.5 12c0 1.52.37 2.96.66 4.24l3.3-2.5Z"/><path fill="#EA4335" d="M12 6.29c1.84 0 3.08.78 3.79 1.42l2.76-2.64C16.83 3.5 14.63 2.5 12 2.5a9.75 9.75 0 0 0-8.84 5.26l3.3 2.5A5.86 5.86 0 0 1 12 6.29Z"/></svg>;
@@ -14,7 +16,7 @@ const BENEFITS = [
 ];
 
 // Tela de entrada e de cadastro (mesmo visual, troca deslizando). Só a roupa: login, cadastro, Google e sessão ficam como eram.
-export default function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthForm, handleAuth, loading, message, setMessage }) {
+export default function AuthScreen({ pendingInvite, authMode, setAuthMode, authForm, setAuthForm, handleAuth, finishLogin, loading, message, setMessage }) {
   const [view, setView] = useState(authMode === "register" ? "register" : "login");
   const [leaving, setLeaving] = useState(null);
   const [dir, setDir] = useState("");
@@ -24,10 +26,25 @@ export default function AuthScreen({ pendingInvite, authMode, setAuthMode, authF
   const [recoveryLoading, setRecoveryLoading] = useState(false);
   const [recoveryMessage, setRecoveryMessage] = useState("");
   const [googleAvailable, setGoogleAvailable] = useState(null);
+  const [passkey, setPasskey] = useState(false); // aparelho com digital ou Face ID
+  const [reading, setReading] = useState(false);
   let lastMethod = "";
   try { lastMethod = localStorage.getItem("finanflow_last_method") || ""; } catch { /* sem armazenamento */ }
 
   useEffect(() => { api("/api/auth/providers").then((data) => setGoogleAvailable(Boolean(data.google))).catch(() => setGoogleAvailable(false)); }, []);
+
+  useEffect(() => { passkeyAvailable().then(setPasskey); }, []);
+
+  async function continueWithPasskey() {
+    setReading(true);
+    setMessage("");
+    try {
+      finishLogin(await enterWithPasskey(authForm.remember !== false), "digital");
+    } catch (error) {
+      setMessage(passkeyMessage(error, "login"));
+      setReading(false);
+    }
+  }
 
   function go(next) {
     setShowPassword(false);
@@ -106,7 +123,10 @@ export default function AuthScreen({ pendingInvite, authMode, setAuthMode, authF
                 <label className="remember-me"><input type="checkbox" aria-label="Lembrar de mim" checked={authForm.remember !== false} onChange={(event) => setAuthForm({ ...authForm, remember: event.target.checked })} /><span>Lembrar de mim</span></label>
                 <button className="ent-link" type="button" onClick={forgotPassword}>Esqueci minha senha</button>
               </div>
-              <button className="ent-enter" disabled={loading}>{loading ? <><span className="cg-mini cg-tarde" aria-hidden="true" />Aguarde…</> : "Entrar"}</button>
+              <div className="ent-enter-row">
+                <button className="ent-enter" disabled={loading || reading}>{loading ? <><span className="cg-mini cg-tarde" aria-hidden="true" />Aguarde…</> : "Entrar"}</button>
+                {passkey && <button type="button" className="ent-enter ent-digital" onClick={continueWithPasskey} disabled={loading || reading} aria-label="Entrar com digital ou Face ID" title="Entrar com digital ou Face ID">{reading ? <span className="cg-mini cg-tarde" aria-hidden="true" /> : <Fingerprint size={28} aria-hidden="true" />}</button>}
+              </div>
             </form>
             <p className="ent-or"><span>ou continue com</span></p>
             <button type="button" className="ent-google-btn" onClick={continueWithGoogle} disabled={loading || googleAvailable === null}>

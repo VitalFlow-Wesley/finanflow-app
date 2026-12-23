@@ -1,0 +1,21 @@
+/* "Entrar com digital?" na primeira entrada: folha no celular, cartão no centro no PC. Lazy, com OfertaDigital.jsx. */
+html body #root dialog.oferta-digital:not(#_) { box-sizing: border-box; width: 100%; max-width: 100%; max-height: 94dvh; margin: auto 0 0; padding: 0 0 2px; inset-block-end: -2px; overflow: auto; border: 0; border-top: 3px solid #C9A24A; border-radius: 30px 30px 0 0; background: #fff; color: #0F1B4D; box-shadow: 0 -18px 50px rgba(15,27,77,.28); animation: od-sobe .28s ease-out; }
+html body #root dialog.oferta-digital:not(#_)::backdrop { background: rgba(15,27,77,.55); }
+html body #root .oferta-digital form:not(#_) { display: grid; gap: 14px; width: 100%; max-width: 460px; box-sizing: border-box; margin: 0 auto; padding: 26px 22px calc(22px + env(safe-area-inset-bottom)); background: transparent; border: 0; box-shadow: none; }
+html body #root .oferta-digital .od-icone:not(#_) { justify-self: center; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(145deg, #1B2A6B, #0F1B4D); color: #E8C873; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #C9A24A; }
+html body #root .oferta-digital h2:not(#_) { margin: 4px 0 0; text-align: center; font-size: 1.75rem; line-height: 1.15; color: #0F1B4D; }
+html body #root .oferta-digital p:not(#_) { margin: 0; text-align: center; font-size: 1.05rem; line-height: 1.45; color: #3B4468; }
+html body #root .oferta-digital form > div:not(#_):not(.password-field) { display: grid; gap: 12px; }
+html body #root .oferta-digital p.od-seguro:not(#_) { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #F8F5EC; border: 1px solid #E8C873; text-align: left; color: #0F1B4D; }
+html body #root .oferta-digital .od-seguro svg:not(#_) { flex: 0 0 auto; color: #1FA85A; }
+/* o tema antigo pinta todo span/strong de creme */
+html body #root .oferta-digital .od-seguro :is(span, strong):not(#_):not(#__) { color: #0F1B4D !important; }
+html body #root .oferta-digital p.od-depois:not(#_) { font-size: .95rem; color: #5B6385; }
+html body #root .oferta-digital p.od-erro:not(#_) { color: #B3261E; font-weight: 700; }
+html body #root .oferta-digital button.od-ativar:not(#_), html body #root .oferta-digital button.od-nao:not(#_) { width: 100%; min-height: 56px; margin: 0; border-radius: 999px !important; font-size: 1.1rem; font-weight: 800; }
+html body #root .oferta-digital button.od-ativar:not(#_) { background: #0F1B4D !important; color: #fff !important; border: 2px solid #C9A24A !important; }
+html body #root .oferta-digital button.od-nao:not(#_) { background: #fff !important; color: #0F1B4D !important; border: 2px solid #0F1B4D !important; box-shadow: none !important; }
+html body #root .oferta-digital button:not(#_):focus-visible { outline: 3px solid #E8C873; outline-offset: 2px; }
+@media (min-width: 721px) { html body #root dialog.oferta-digital:not(#_) { width: 460px; margin: auto; padding: 0; inset-block-end: 0; border-radius: 30px; } }
+@media (prefers-reduced-motion: reduce) { html body #root dialog.oferta-digital:not(#_) { animation: none; } }
+@keyframes od-sobe { from { transform: translateY(40px); opacity: 0; } }

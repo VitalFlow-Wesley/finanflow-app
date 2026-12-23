@@ -47,7 +47,7 @@ export async function api(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   const canRetry = method === "GET" || method === "HEAD";
   try {
-    return await apiAttempt(path, options, ["/api/auth/login", "/api/auth/register", "/api/auth/session"].includes(path) ? 75000 : 15000);
+    return await apiAttempt(path, options, /^\/api\/auth\/(login|register|session|passkey\/)/.test(path) ? 75000 : 15000);
   } catch (error) {
     if (!canRetry || !error.retryable) throw error;
     return apiAttempt(path, options, 60000);

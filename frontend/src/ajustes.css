@@ -175,3 +175,9 @@ html body #root .aj .aj-trash-item .aj-who { font-weight: 800; color: #0F1B4D !i
 html body #root .aj .aj-trash-item .aj-who.is-assistente { color: #7A5A12 !important; }
 html body #root .aj .aj-trash-item button.aj-pill { flex: none; }
 html body #root .aj button.aj-pill[data-acao="done"]:not(#_) { background: #1FA85A !important; border-color: #1FA85A !important; color: #fff !important; }
+
+/* Segurança: aparelhos com digital ou Face ID */
+.aj-digital-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.aj-digital-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 14px; background: #F3F5FB; }
+.aj-digital-list li > span { display: grid; gap: 2px; min-width: 0; }
+.aj-digital-list strong { color: #0F1B4D; }

@@ -49,6 +49,7 @@ const Agente = lazy(() => import("./Agente.jsx"));
 const Extrato = lazy(() => import("./Extrato.jsx"));
 const Conectar = lazy(() => import("./Conectar.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
+const OfertaDigital = lazy(() => import("./OfertaDigital.jsx"));
 // Na abertura do app a espera é da própria abertura (sem rodinha nem esqueleto); depois dela, vale a regra do Carga.
 function BootLoading({ cover = false, tipo = "spinner" }) {
   const [naAbertura] = useState(abertura.ativa);
@@ -60,6 +61,7 @@ const VoiceEntry = lazy(() => import("./VoiceEntry.jsx"));
 const MfaPanel = lazy(() => import("./MfaPanel.jsx"));
 const ACTIVE_MODE_KEY = "finanflow_active_mode";
 const HIDE_VALUES_KEY = "finanflow_hide_values";
+const OFERTA_KEY = "finanflow_oferta_digital";
 const MASK = "••••";
 const transactionCategories = {
   receita: ["Salário", "Renda extra", "Benefícios", "Investimentos", "Reembolso", "Presente", "Outras receitas"],
@@ -166,6 +168,9 @@ export default function App() {
   const [dataReady, setDataReady] = useState(false);
   const [switchingSpace, setSwitchingSpace] = useState(false);
   const [tourReplay, setTourReplay] = useState(false);
+  // Acabou de entrar por e-mail ou Google: falta perguntar da digital. Na sessão da aba, para sobreviver a um recarregamento.
+  const [ofertaDe, setOfertaDe] = useState(() => { try { return sessionStorage.getItem(OFERTA_KEY); } catch { return ""; } });
+  const marcaOferta = (id) => { setOfertaDe(id); try { sessionStorage.setItem(OFERTA_KEY, id); } catch { /* sem armazenamento */ } };
   const [authMode, setAuthMode] = useState("login");
   const [authForm, setAuthForm] = useState({ name: "", email: "", password: "", acceptLegal: false });
   const [routeKey, bumpRoute] = useReducer((n) => n + 1, 0);
@@ -283,6 +288,8 @@ export default function App() {
   const tourOpen = tourReplay || (Boolean(user) && (dataReady || !activeSpaceId) && !tourDone && !hasRealAccount && user.tourSeen === false);
   const needsFirstAccount = Boolean(user) && multiAccount && dataReady && !switchingSpace && accounts.length === 0 && !tourOpen && Boolean(activeSpaceId);
   const hasData = accounts.length > 0 || transactions.length > 0;
+  // Uma coisa por vez: tour → primeira conta → pergunta da digital, já no Início. Sem conta nenhuma ainda, espera.
+  const ofertaOpen = Boolean(user?.emailVerified) && ofertaDe === user.id && dataReady && hasData && !tourOpen && !needsFirstAccount && !switchingSpace && activeMenu === "Início";
 
   function toggleValuePrivacy() {
     setHideValues((hidden) => {
@@ -456,6 +463,7 @@ export default function App() {
     localStorage.removeItem("finanflow_token");
     localStorage.setItem("finanflow_user", JSON.stringify(data.user));
     setUser(data.user);
+    marcaOferta(method === "digital" ? "" : data.user.id);
     try { localStorage.setItem("finanflow_last_method", method); } catch { /* sem armazenamento */ }
     setMessage(text);
   }
@@ -1161,6 +1169,7 @@ export default function App() {
       {switchingSpace && !tourOpen && <BootLoading cover />}
       {tourOpen && <Suspense fallback={<BootLoading cover />}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
       {needsFirstAccount && <Suspense fallback={<BootLoading cover />}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
+      {ofertaOpen && <Suspense fallback={null}><OfertaDigital userId={user.id} onClose={(text) => { marcaOferta(""); if (text) setMessage(text); }} /></Suspense>}
       {avisosAbertos && <Suspense fallback={null}><Avisos geral={avisoGeral} comunicados={announcements} vencimentos={dueEntries} onClose={() => setAvisosAbertos(false)} onVencimentos={() => { setAvisosAbertos(false); setActiveMenu("Lançamentos"); }} /></Suspense>}
       <BottomBar activeMenu={activeMenu} go={setActiveMenu} openTransfer={openTransfer} disponiveis={{ transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false, assistente: true }} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>

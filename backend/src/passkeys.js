@@ -46,15 +46,18 @@ export function registerPasskeyRoutes(app, { User, auth, authLimiter, confirmPas
     res.json({ items: (await Passkey.find({ userId: req.user._id }).sort({ createdAt: -1 }).lean()).map(publicItem) });
   }));
 
-  // Ativar cria um novo jeito de entrar: sessão aberta não basta, a pessoa confirma quem é.
+  // Ativar cria um novo jeito de entrar: sessão aberta não basta. Vale a senha ou ter entrado há menos de 15 minutos.
   app.post("/api/me/passkeys/options", authLimiter, auth, route(async (req, res) => {
     const user = await User.findById(req.user._id).select("+passwordHash +failedLoginAttempts +loginLockedUntil");
     if (!user.emailVerified) return res.status(403).json({ code: "PASSKEY_EMAIL_UNVERIFIED", message: "Confirme seu e-mail em Configurações antes de ativar a digital." });
-    if (user.passwordHash) {
+    const recent = Date.now() - new Date(req.authSession.createdAt || 0).getTime() < RECENT_LOGIN_MS;
+    if (user.passwordHash && req.body?.password !== undefined) {
       const check = await confirmPassword(user, req.body?.password);
       if (check === "locked") return res.status(429).json({ message: "Muitas senhas erradas. Tente novamente em 15 minutos." });
       if (check !== "ok") return res.status(403).json({ code: "PASSKEY_PASSWORD_INVALID", message: "Senha incorreta. A digital não foi ativada." });
-    } else if (!(Date.now() - new Date(req.authSession.createdAt || 0).getTime() < RECENT_LOGIN_MS)) {
+    } else if (!recent && user.passwordHash) {
+      return res.status(403).json({ code: "PASSKEY_PASSWORD_REQUIRED", message: "Digite sua senha para ativar a digital." });
+    } else if (!recent) {
       return res.status(403).json({ code: "PASSKEY_NEEDS_RECENT_LOGIN", message: "Por segurança, saia, entre de novo com o Google e ative a digital em até 15 minutos." });
     }
     const existing = await Passkey.find({ userId: user._id }).lean();
@@ -115,6 +118,6 @@ export function registerPasskeyRoutes(app, { User, auth, authLimiter, confirmPas
     if (!used.matchedCount) return refuse();
     await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: now } });
     await setSession(res, user, false, req.body?.remember === true);
-    res.json({ user: publicUser(user, false) });
+    res.json({ user: publicUser(user, false), passkeyId: passkey._id });
   }));
 }

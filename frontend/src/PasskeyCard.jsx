@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Fingerprint } from "lucide-react";
 import { PasswordInput } from "./app-parts.jsx";
-import { api } from "./app-shared.js";
+import { api, readStoredUser } from "./app-shared.js";
+import { lerMarca, marcarDispensa } from "./digital-oferta.js";
 import { addPasskey, passkeyAvailable } from "./passkey.js";
 import { passkeyMessage } from "./passkey-message.js";
 
@@ -44,6 +45,8 @@ export default function PasskeyCard({ hasPassword }) {
     try {
       await api(`/api/me/passkeys/${item.id}`, { method: "DELETE" });
       setItems((current) => current.filter((row) => row.id !== item.id));
+      const pessoa = readStoredUser()?.id;
+      if (lerMarca(pessoa).ativa === item.id) marcarDispensa(pessoa); // desativou aqui: não perguntar logo na próxima entrada
       setMessage("Removida. Ela não abre mais sua conta.");
     } catch (error) {
       setMessage(error.message);

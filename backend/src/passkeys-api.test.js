@@ -134,8 +134,24 @@ test("ativar exige sessão, e-mail confirmado e a senha certa", async () => {
   const cookie = await account("ativar@example.test", { verified: false });
   assert.equal((await request("/api/me/passkeys/options", cookie, { password })).body.code, "PASSKEY_EMAIL_UNVERIFIED");
   await db.collection("users").updateOne({ email: "ativar@example.test" }, { $set: { emailVerified: true } });
-  for (const wrong of [undefined, "", "errada-errada-1", { $ne: "" }]) assert.equal((await request("/api/me/passkeys/options", cookie, { password: wrong })).status, 403);
+  for (const wrong of ["", "errada-errada-1", { $ne: "" }, null]) assert.equal((await request("/api/me/passkeys/options", cookie, { password: wrong })).status, 403);
   assert.equal((await request("/api/me/passkeys/options", cookie, { password })).status, 200);
+});
+
+test("conta com senha: quem acabou de entrar ativa sem repetir a senha; depois de 15 minutos ela é pedida", async () => {
+  const cookie = await account("recente@example.test");
+  assert.equal((await request("/api/me/passkeys/options", cookie, {})).status, 200);
+  const user = await db.collection("users").findOne({ email: "recente@example.test" });
+  await db.collection("sessions").updateMany({ userId: user._id }, { $set: { createdAt: new Date(Date.now() - 16 * 60000) } });
+  const late = await request("/api/me/passkeys/options", cookie, {});
+  assert.equal(late.status, 403); assert.equal(late.body.code, "PASSKEY_PASSWORD_REQUIRED");
+  assert.equal((await db.collection("users").findOne({ _id: user._id })).failedLoginAttempts || 0, 0, "não digitar a senha não conta como senha errada");
+  assert.equal((await request("/api/me/passkeys/options", cookie, { password })).status, 200);
+});
+
+test("entrar com a digital diz qual foi usada, para o aparelho não perguntar de novo", async () => {
+  const { device, item } = await enroll(await account("qual@example.test"));
+  assert.equal((await enter(device.get(await loginOptions()))).body.passkeyId, item.id);
 });
 
 test("conta só do Google: ativa se entrou há menos de 15 minutos", async () => {

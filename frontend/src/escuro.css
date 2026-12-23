@@ -75,7 +75,6 @@ html body #root .multi-accounts-total span, html body #root .multi-accounts-tota
 html body #root .multi-accounts-total strong { color: #F6EAD6 !important; }
 
 /* Abertura animada e folhas */
-.ff-splash { background: radial-gradient(circle at 50% 44%, #1C2660 0, #0F1535 62%); }
 html body .voice-help, html body .voice-help * { background-color: transparent; }
 html body .voice-help { background: #151C45 !important; color: #F6EAD6 !important; }
 
@@ -150,8 +149,6 @@ html body #root .settings-premium-grid > .assistant-access { grid-column: 1 / -1
 html body #root .sidebar-accounts, html body #root .home-side, html body #root .desk-kpis, html body #root .transaction-table-head, html body #root .transaction-row .transaction-account { display: none !important; }
 
 /* Polimento (abertura, entrada e barra inferior): marinho e dourado, sem mudar a lógica */
-.ff-splash-word { position: absolute; left: 50%; top: calc(100% + 22px); transform: translateX(-50%); color: #F6EAD6; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; animation: ff-word .5s ease .25s both; }
-@keyframes ff-word { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 /* Interruptor "Lembrar de mim": cinza desligado, verde ligado (mesmo componente em qualquer tela) */
 html body #root .remember-me input:not(#_) { -webkit-appearance: none; appearance: none; box-sizing: border-box; flex: 0 0 auto; width: 46px !important; min-width: 46px; height: 26px !important; min-height: 26px !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 999px !important; cursor: pointer; background-color: #9AA3B2 !important; background-image: radial-gradient(circle, #fff 0 10px, transparent 10.5px) !important; background-size: 22px 22px !important; background-repeat: no-repeat !important; background-position: 2px 50% !important; box-shadow: inset 0 0 0 1.5px rgba(15, 27, 77, .35) !important; transition: background-color .15s, background-position .15s; }
 html body #root .remember-me input:not(#_):checked { background-color: #1FA85A !important; background-position: calc(100% - 2px) 50% !important; box-shadow: none !important; }

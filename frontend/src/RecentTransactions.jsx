@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Briefcase, Car, CircleDollarSign, CreditCard, Fuel, Gamepad2, GraduationCap, Gift, HandCoins, HeartPulse, House, Landmark, PawPrint, ReceiptText, RotateCcw, ShoppingBag, ShoppingCart, TrendingUp, Tv, Users, Utensils, Wallet, Zap } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Briefcase, Car, ChevronRight, CircleDollarSign, CreditCard, Fuel, Gamepad2, GraduationCap, Gift, HandCoins, HeartPulse, House, Landmark, PawPrint, ReceiptText, RotateCcw, ShoppingBag, ShoppingCart, TrendingUp, Tv, Users, Utensils, Wallet, Zap } from "lucide-react";
 import { Empty } from "./app-parts.jsx";
 import { isAnyTransfer, money, moneyNegative } from "./app-shared.js";
 import "./recentes.css";
@@ -30,8 +30,8 @@ export default function RecentTransactions({ transactions, setActiveMenu, select
   return (
     <section className={`panel recent-panel ${recent.length <= 1 ? "is-sparse" : ""}`}>
       <div className="panel-head dashboard-panel-head">
-        <div><span className="eyebrow">Movimentações</span><h2>Lançamentos recentes</h2></div>
-        {recent.length > 0 && <button type="button" className="text-action" onClick={() => setActiveMenu("Lançamentos")}>Ver todos</button>}
+        <h2>Lançamentos recentes</h2>
+        {recent.length > 0 && <button type="button" className="text-action" onClick={() => setActiveMenu("Lançamentos")}>Ver tudo<ChevronRight size={15} aria-hidden="true" /></button>}
       </div>
       {recent.length ? (
         <div className="recent-list">
@@ -41,12 +41,11 @@ export default function RecentTransactions({ transactions, setActiveMenu, select
             return (
               <article className={`recent-item ${item.type}`} key={item._id}>
                 <span className="recent-icon" style={{ "--ri-fg": fg, "--ri-bg": bg }}><Icon size={22} aria-hidden="true" /></span>
-                <span className="recent-copy"><strong>{item.description}</strong><small>{activeMode === "couple" && <b>{item.responsibleName || "Casal"} · </b>}{item.category} · {item.status === "pago" ? income ? "recebido" : "pago" : "pendente"} · <span className="nw">{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(`${item.date}T12:00:00`)).replace(".", "")}</span></small></span>
-                <span className="recent-amount"><span className={`recent-arrow ${income ? "in" : "out"}`} aria-hidden="true">{income ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}</span><strong className="recent-value">{income ? `+${money(item.amount)}` : moneyNegative(item.amount)}</strong></span>
+                <span className="recent-copy"><strong>{item.description}</strong><small>{activeMode === "couple" && <b>{item.responsibleName || "Casal"} • </b>}{item.category} • {item.status !== "pago" && "pendente • "}<span className="nw">{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(`${item.date}T12:00:00`)).replace(".", "")}</span></small></span>
+                <span className="recent-amount"><span className={`recent-arrow ${income ? "in" : "out"}`} aria-hidden="true">{income ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}</span><strong className="recent-value">{income ? money(item.amount) : moneyNegative(item.amount)}</strong></span>
               </article>
             );
           })}
-          <div className="recent-summary"><span>{recent.length} {recent.length === 1 ? "movimentação" : "movimentações"} no período</span><strong>{money(recent.reduce((total, item) => total + (item.type === "receita" ? Number(item.amount || 0) : -Number(item.amount || 0)), 0))}</strong></div>
         </div>
       ) : <Empty title="Nenhum lançamento recente" text="Suas receitas e despesas mais recentes aparecerão nesta lista." />}
     </section>

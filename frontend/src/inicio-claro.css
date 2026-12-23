@@ -6,7 +6,7 @@ html body #root:has(.hero-home) .main-content.main-content :is(small, .recent-co
 html body #root:has(.hero-home) .main-content.main-content .eyebrow { color: #8A6414 !important; }
 html body #root:has(.hero-home) .main-content.main-content .hero-copy p { color: #5B6385 !important; }
 /* cartões brancos */
-html body #root:has(.hero-home) .main-content.main-content :is(.panel:not(.month-goal):not(.recent-panel), .stat-card, .quick-start, .hero-dues, .side-panel) { background: #fff !important; border: 1px solid #E6DFCC !important; box-shadow: 0 6px 18px rgba(15, 27, 77, .06) !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.panel:not(.recent-panel), .stat-card, .quick-start, .hero-dues, .side-panel) { background: #fff !important; border: 1px solid #E6DFCC !important; box-shadow: 0 6px 18px rgba(15, 27, 77, .06) !important; }
 html body #root:has(.hero-home) .main-content.main-content .recent-panel { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-inline: 2px !important; }
 html body #root:has(.hero-home) .main-content.main-content .recent-item { border-bottom: 1px solid #E6DFCC !important; }
 html body #root:has(.hero-home) .main-content.main-content .recent-summary { background: #fff !important; border: 1px solid #E6DFCC !important; }
@@ -35,9 +35,7 @@ html body #root:has(.hero-home) .main-content.main-content .chart-current { back
 html body #root:has(.hero-home) .main-content.main-content :is(.chart-dot, circle) { stroke: #1D2660 !important; fill: #fff !important; }
 html body #root:has(.hero-home) .main-content.main-content select { color: #F2D9A3 !important; }
 /* superfícies marinho: texto claro */
-html body #root:has(.hero-home) .main-content.main-content :is(.balance-focus, .month-goal) :is(small, p, span, strong, h2, b) { color: #F6EAD6 !important; }
-html body #root:has(.hero-home) .main-content.main-content .month-goal :is(.eyebrow, .mg-pct) { color: #F2D9A3 !important; }
-html body #root:has(.hero-home) .main-content.main-content .home-goals li { background: #EEF0FA !important; }
+html body #root:has(.hero-home) .main-content.main-content .balance-focus :is(small, p, span, strong, h2, b) { color: #F6EAD6 !important; }
 html body #root:has(.hero-home) .main-content.main-content :is(.text-action, .scope-pill.on, .round-action.primary .round-icon) { color: #8A6414 !important; }
 html body #root:has(.hero-home) .main-content.main-content :is(.scope-pill.on, .round-action.primary .round-icon) { color: #F2D9A3 !important; }
 html body #root:has(.hero-home) .main-content.main-content :is(.ghost-button, button):not(.scope-pill):not(.round-action):not(.text-action):not(.privacy-toggle) span, html body #root:has(.hero-home) .main-content.main-content .home-couple button span { color: #0F1B4D !important; }

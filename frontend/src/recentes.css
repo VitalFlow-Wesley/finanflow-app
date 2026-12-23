@@ -1,5 +1,4 @@
-/* Lançamentos recentes do Início: fundo branco, valores alinhados à direita, ícone colorido por categoria. Carrega sob demanda. */
-html body #root .main-content .recent-panel:not(#_){background:#fff!important}
+/* Lançamentos recentes do Início: valores alinhados à direita, ícone colorido por categoria. Carrega sob demanda. */
 html body #root .main-content .recent-panel .recent-list:not(#_){display:flex;flex-direction:column;gap:0}
 html body #root .main-content .recent-panel .recent-item:not(#_){display:grid!important;grid-template-columns:46px minmax(0,1fr) auto!important;align-items:center;gap:14px!important;padding:15px 0!important;background:#fff!important;border:0!important;border-bottom:1px solid #EFE8D4!important;border-radius:0!important;box-shadow:none!important}
 html body #root .main-content .recent-panel .recent-item:last-of-type:not(#_){border-bottom:0!important}

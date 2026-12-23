@@ -17,12 +17,6 @@ html body #root .home-actionrow .hero-quick .round-action { display: grid !impor
 html body #root .home-actionrow .hero-quick .round-icon { border-radius: 50% !important; }
 html body #root .home-actionrow .hero-quick .round-label { overflow-wrap: normal !important; word-break: normal !important; font-weight: 700 !important; text-align: center !important; white-space: normal !important; }
 html body #root .recent-icon { border-radius: 50% !important; }
-html body #root .month-goal { display: grid; gap: 12px; border: 1px solid rgba(219, 182, 115, .5) !important; border-radius: 22px !important; background: linear-gradient(145deg, #27338A, #121A4B) !important; }
-.month-goal .mg-head { display: flex; align-items: center; gap: 12px; }
-.month-goal .mg-head > div { flex: 1; min-width: 0; }
-.month-goal .mg-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(219, 182, 115, .18); color: #F2D9A3; }
-.month-goal .mg-bar { height: 10px; border-radius: 999px; background: rgba(246, 234, 214, .16); overflow: hidden; }
-.month-goal .mg-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #C9A25A, #F2D9A3); }
 html body #root .brand strong b, html body #root .login-logo strong b, .ff-splash-word b { color: #D1A64B !important; }
 html body #root .sidebar .brand span, html body #root .login-logo span { display: block !important; color: #CBBFA4 !important; font-size: .8rem !important; font-weight: 500 !important; }
 .ff-splash-word small { display: block; margin-top: 6px; color: #CBBFA4; font-size: .9rem; font-weight: 500; }

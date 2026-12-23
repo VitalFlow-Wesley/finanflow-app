@@ -72,6 +72,7 @@ export async function apiAttempt(path, options, timeoutMs) {
       if (response.status === 401 && readStoredUser() && path !== "/api/auth/login") { window.finanflow401 = data.message; window.dispatchEvent(new Event("finanflow:unauthorized")); }
       const failure = new Error(data.message || "A API não conseguiu concluir esta operação.");
       if (data.code) failure.code = data.code;
+      if (data.code === "TRIAL_EXPIRED") window.dispatchEvent(new Event("finanflow:expired"));
       throw failure;
     }
     return data;

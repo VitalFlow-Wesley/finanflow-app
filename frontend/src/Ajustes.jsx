@@ -458,6 +458,8 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
   );
 }
 
+// Conferido com o servidor (spaceViewIds): no modo casal os dois espaços individuais aparecem inteiros para os dois.
+const AVISO_CASAL = "Depois do aceite, cada um vê os lançamentos individuais, inclusive os antigos, as contas e saldos, as metas e os planos do outro.";
 const SHARE_FEATURES = [
   { icon: Wallet, tone: "gold", title: "Saldo compartilhado", text: "Vejam o financeiro de vocês juntos" },
   { icon: BarChart3, tone: "blue", title: "Metas em comum", text: "Definam objetivos e acompanhem o progresso" },
@@ -514,6 +516,7 @@ export function Casal({ user, coupleSpace, coupleReady, coupleInvite, createCoup
           <section className="aj-card aj-invite-form">
             <h2 className="aj-card-title"><UserPlus size={20} aria-hidden="true" />{coupleSpace ? "Gerar novo link" : "Convidar parceiro(a)"}</h2>
             {!coupleSpace && <label className="aj-field">Nome da outra pessoa<input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} placeholder="Ex: Ana" maxLength={80} /></label>}
+            <p>{AVISO_CASAL}</p>
             <button type="button" className="aj-main" disabled={loading || (!coupleSpace && !partnerName.trim())} onClick={() => createCouple(partnerName)}>{loading ? "Criando..." : coupleSpace ? "Gerar novo link" : "Criar convite do casal"}</button>
           </section>
         )}
@@ -525,14 +528,14 @@ export function Casal({ user, coupleSpace, coupleReady, coupleInvite, createCoup
         {coupleSpace && coupleInvite && !coupleReady && (
           <section className="aj-card aj-invite">
             <h2 className="aj-card-title"><Gift size={20} aria-hidden="true" />Convide seu parceiro(a)</h2>
-            <p>Compartilhe este convite para a outra pessoa entrar no mesmo espaço financeiro do casal. Seus dados individuais continuam separados.</p>
+            <p>Compartilhe este convite com a outra pessoa. {AVISO_CASAL}</p>
             <div className="aj-link"><span>{link}</span><button type="button" onClick={copyLink} aria-label="Copiar link">{copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}</button></div>
             <small>Código: {code}</small>
             <button type="button" className="aj-main" onClick={copyLink}><Send size={18} aria-hidden="true" />{copied ? "Link copiado" : "Copiar link de convite"}</button>
             <button type="button" className="aj-outline" onClick={() => window.open(`https://wa.me/?text=${whatsappText}`, "_blank", "noopener,noreferrer")}>Enviar WhatsApp</button>
           </section>
         )}
-        <p className="aj-foot">Vocês continuam com controle individual das suas contas.</p>
+        <p className="aj-foot">Só quem criou um lançamento pode editar, confirmar o pagamento ou excluir.</p>
       </div>
       {confirmation && <ConfirmationModal confirmation={confirmation} loading={loading} close={() => setConfirmation(null)} confirm={async () => { const action = confirmation.action; setConfirmation(null); if (action) await action(); }} />}
     </section>

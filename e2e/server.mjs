@@ -40,7 +40,7 @@ try {
  const financialFixtures={};
  for(const project of ["desktop","mobile"]){
   financialFixtures[project]={};
-  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders"]){
+  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders","vencido"]){
    const userId=new mongoose.Types.ObjectId(),spaceId=new mongoose.Types.ObjectId(),accountId=new mongoose.Types.ObjectId();
    const email=`${project}.${kind}@example.test`,name=`${project} ${kind}`;
    await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:kind==="accounts"||kind==="voice"?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
@@ -57,6 +57,12 @@ try {
  // Lançamento por voz: só o grupo de teste (usuário descartável "voice").
  await mongoose.connection.collection("featureflags").insertOne({key:"lancamento_por_voz",name:"Lançamento por voz",description:"e2e",audience:"TEST_GROUP",active:true,createdAt:new Date(),updatedAt:new Date()});
  await mongoose.connection.collection("featureflags").insertOne({key:"acesso_do_assistente",name:"Acesso do assistente",description:"e2e",audience:"TEST_GROUP",active:true,createdAt:new Date(),updatedAt:new Date()});
+ // Usuário "vencido": teste grátis que terminou ontem, com um lançamento para exportar.
+ for(const project of ["desktop","mobile"]){
+  const f=financialFixtures[project].vencido,userId=new mongoose.Types.ObjectId(f.userId);
+  await mongoose.connection.collection("users").updateOne({_id:userId},{$set:{accessStatus:"trial",trialStatus:"ACTIVE",trialEndsAt:new Date(Date.now()-86400000)}});
+  await mongoose.connection.collection("transactions").insertOne({spaceId:new mongoose.Types.ObjectId(f.spaceId),type:"despesa",description:"Mercado guardado",amount:80,date:"2026-11-10",category:"Alimentação",status:"pago",recurrence:"none",createdBy:userId,createdAt:new Date()});
+ }
  await writeFile(fixtureFile,JSON.stringify(financialFixtures),{mode:0o600});
  await mongoose.disconnect();
  const admins=["desktop.owner","desktop.mfa","mobile.owner","mobile.mfa"].map(x=>x+"@example.test").join(",");

@@ -24,7 +24,7 @@ async function prepararApp(page, context, info) {
  const a = await actor(info.project.name, "accounts");
  await useActor(context, a);
  await page.goto("/");
- await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
+ await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.evaluate((el) => el.click()); });
  await expect(page.locator(".sidebar")).toBeVisible();
 }
 test("topo do app: normal no início, encolhe e fica transparente ao rolar, volta ao normal (Início e Configurações)", async ({ page, context }, info) => {
@@ -87,7 +87,7 @@ test("topo da Administração (celular): normal, encolhe ao rolar e volta", asyn
  await gate.or(panel).first().waitFor();
  if (await gate.isVisible()) { await page.getByLabel("Senha", { exact: true }).fill(password); await page.getByRole("button", { name: "Confirmar e entrar", exact: true }).click(); }
  await expect(panel).toBeVisible();
- await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
+ await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.evaluate((el) => el.click()); });
  for (const [chave, nome] of [["dashboard", "painel"], ["clients", "clientes"]]) {
   await page.locator(".admin-mobile-nav").getByRole("button", { name: chave === "dashboard" ? "Painel" : "Clientes", exact: true }).click();
   await rolar(page, 0);

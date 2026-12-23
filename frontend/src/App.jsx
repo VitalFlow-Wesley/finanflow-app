@@ -35,6 +35,8 @@ const AuthScreen = lazy(() => import("./Entrada.jsx"));
 const FormScreen = lazy(() => import("./FormScreen.jsx"));
 const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
 const AdminApp = lazy(() => import("./AdminGate.jsx"));
+const InviteAccept = lazy(() => import("./InviteAccept.jsx"));
+const TrialEnded = lazy(() => import("./TrialEnded.jsx"));
 const FirstAccount = lazy(() => import("./FirstAccount.jsx"));
 const Leque = lazy(() => import("./Leque.jsx"));
 const TransferModal = lazy(() => import("./TransferModal.jsx"));
@@ -308,7 +310,7 @@ export default function App() {
     if (selected) await loadSpaceData(selected); else setDataReady(true);
   }
 
-  useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => { setDataReady(true); setMessage(error.message); }); }, [user, routeKey]);
+  useEffect(() => { if (user && !user.mfaRequired && !user.accessExpired && window.location.pathname !== "/admin") loadSpaces().catch((error) => { setDataReady(true); setMessage(error.message); }); }, [user, routeKey]);
   useEffect(() => {
     if (!googleAuthResult.token) { if (googleAuthResult.error) setMessage(googleAuthResult.error); return; }
     api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: true }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); try { localStorage.setItem("finanflow_last_method", "google"); } catch { /* sem armazenamento */ } setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); }).finally(() => setGoogleChecked(true));
@@ -318,7 +320,7 @@ export default function App() {
   useEffect(()=>{if(!user||platformFeatures.acesso_do_assistente!==true){setAssistantAdds(false);return;}api("/api/assistant-keys").then((data)=>setAssistantAdds(data?.available===true&&assistantCanAdd(data.keys))).catch(()=>setAssistantAdds(false));},[user?.id,platformFeatures.acesso_do_assistente,routeKey]);
   const voiceAllowed = (platformFeatures.lancamento_por_voz === true || assistantAdds) && voiceSupported();
   useEffect(()=>{api("/api/platform/config").then(setPlatformConfig).catch(()=>undefined);},[]);
-  useEffect(()=>{if(user && !user.mfaRequired && window.location.pathname !== "/admin")Promise.all([api("/api/platform/features"),api("/api/announcements/current")]).then(([features,notices])=>{setPlatformFeatures(features.features||{});setAnnouncements(notices.announcements||[]);}).catch(()=>undefined);},[user?.id,user?.mfaRequired,routeKey]);
+  useEffect(()=>{if(user && !user.mfaRequired && !user.accessExpired && window.location.pathname !== "/admin")Promise.all([api("/api/platform/features"),api("/api/announcements/current")]).then(([features,notices])=>{setPlatformFeatures(features.features||{});setAnnouncements(notices.announcements||[]);}).catch(()=>undefined);},[user?.id,user?.mfaRequired,routeKey]);
 
   useEffect(() => {
     localStorage.removeItem("finanflow_token");
@@ -342,8 +344,11 @@ export default function App() {
       setUser(null);
       setMessage(window.finanflow401 === "Token não informado." ? "" : "Sua sessão expirou. Entre novamente.");
     };
+    // O teste venceu com o app aberto: troca para a tela que explica, sem mandar para o login.
+    const handleExpired = () => setUser((current) => (current && !current.accessExpired ? { ...current, accessExpired: true } : current));
     window.addEventListener("finanflow:unauthorized", handleUnauthorized);
-    return () => window.removeEventListener("finanflow:unauthorized", handleUnauthorized);
+    window.addEventListener("finanflow:expired", handleExpired);
+    return () => { window.removeEventListener("finanflow:unauthorized", handleUnauthorized); window.removeEventListener("finanflow:expired", handleExpired); };
   }, []);
 
   useEffect(() => {
@@ -1016,6 +1021,8 @@ export default function App() {
     return <BootLoading />;
   }
 
+  if (user?.accessExpired && !user.mfaRequired) return <Suspense fallback={<BootLoading />}><TrialEnded api={api} user={user} loading={loading} deleteAccount={deleteUserAccount} onLogout={logout} /></Suspense>;
+
   // Logado, mas ainda sem saber se há conta: tela neutra (nunca o Início por trás do tour ou do card de primeira conta).
   if (user && !user.mfaRequired && !dataReady && window.location.pathname !== "/admin") return <BootLoading tipo={activeMenu === "Lançamentos" ? "lancamentos" : activeMenu === "Contas" ? "contas" : "inicio"} />;
 
@@ -1032,7 +1039,7 @@ export default function App() {
   }
 
   if (pendingInvite) {
-    return <InviteAccept invite={inviteInfo} loading={loading} message={message} acceptInvite={acceptInvite} />;
+    return <Suspense fallback={<BootLoading />}><InviteAccept invite={inviteInfo} loading={loading} message={message} acceptInvite={acceptInvite} /></Suspense>;
   }
 
   return (
@@ -1082,7 +1089,7 @@ export default function App() {
               {coupleMenuState.enabled && <>
                 <span className="profile-menu-label">Meus espaços</span>
                 <button type="button" className={`profile-space-option ${activeMode === "individual" ? "active" : ""}`} role="menuitemradio" aria-checked={activeMode === "individual"} onClick={() => { setProfileMenuOpen(false); goToIndividual(); }}>
-                  <UserRound size={19} aria-hidden="true" /><span><strong>Individual</strong><small>Dados somente seus</small></span>{activeMode === "individual" && <Check size={18} aria-hidden="true" />}
+                  <UserRound size={19} aria-hidden="true" /><span><strong>Individual</strong><small>Só os seus lançamentos</small></span>{activeMode === "individual" && <Check size={18} aria-hidden="true" />}
                 </button>
                 <button type="button" className={`profile-space-option ${activeMode === "couple" ? "active" : ""}`} role="menuitemradio" aria-checked={activeMode === "couple"} onClick={() => { setProfileMenuOpen(false); goToCouple(); }}>
                   <HeartHandshake size={19} aria-hidden="true" /><span><strong>Casal</strong><small>{coupleMenuState.subtitle}</small></span>{activeMode === "couple" && <Check size={18} aria-hidden="true" />}
@@ -1114,6 +1121,8 @@ export default function App() {
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={(activeMenu === "Início" || activeMenu === "Lançamentos") && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && (activeMenu === "Início" || activeMenu === "Lançamentos") ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />}
+        {/* Na página (não flutua): nunca cobre o menu Novo, o Enviar nem outro botão. */}
+        {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos onSettle={setPayConfirm} cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
@@ -1127,7 +1136,6 @@ export default function App() {
         {activeMenu === "Conectar assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando..." />}><Conectar api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>}
         {(activeMenu === "Configurações" || activeMenu === "Perfil") && <Config key={activeMenu} view={activeMenu === "Perfil" ? "perfil" : "hub"} logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} onSecurity={() => setSecurityOpen(true)} />}
         {activeMenu === "Casal" && <Casal user={user} setActiveMenu={setActiveMenu} coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} leaveCoupleSpace={leaveCoupleSpace} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
-        {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago", ok: true }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { const item = payConfirm; setPayConfirm(null); await markTransactionPaid(item); }} />}
         {transferChoiceOpen && <Suspense fallback={null}><TransferChoice accounts={accounts} api={api} setMessage={setMessage} onChanged={() => loadSpaceData(activeSpaceId)} onClose={() => setTransferChoiceOpen(false)} onOwn={() => { setTransferChoiceOpen(false); setTransferOpen(true); }} /></Suspense>}
         {transferOpen && <Suspense fallback={null}><TransferModal accounts={accounts} transactions={transactions} loading={loading} onClose={() => setTransferOpen(false)} onSave={saveTransfer} /></Suspense>}
@@ -1782,32 +1790,6 @@ function CoupleContributions({ transactions, selectedMonthKey }) {
         ))}
       </div>
     </section>
-  );
-}
-
-function InviteAccept({ invite, loading, message, acceptInvite }) {
-  const unavailable = invite?.used || invite?.expired || Number(invite?.memberCount || 0) >= 2;
-  return (
-    <main className="finanflow-app invite-shell">
-      <section className="main-content">
-        <section className="panel invite-accept-card">
-          <div className="panel-head">
-            <div>
-              <span className="eyebrow">Convite recebido</span>
-              <h2>Entrar no FinanFlow Casal</h2>
-            </div>
-          </div>
-          <p>{invite ? `${invite.ownerName} convidou você para o espaço ${invite.spaceName}.` : "Carregando dados do convite..."}</p>
-          {invite && unavailable && <div className="invite-warning">Este convite não está disponível. Ele pode ter expirado, já ter sido usado ou o casal já estar completo.</div>}
-          {message && <div className="status-box" role="status" aria-live="polite">{message}</div>}
-          <div className="invite-actions">
-            <button type="button" disabled={!invite || unavailable || loading} onClick={acceptInvite}>{loading ? "Aceitando..." : "Aceitar convite"}</button>
-            <button type="button" className="ghost-button" onClick={() => { window.history.replaceState({}, "", "/"); window.location.reload(); }}>Voltar ao FinanFlow</button>
-          </div>
-          <div className="invite-warning">Ao aceitar, será criado um espaço financeiro compartilhado. Seus dados individuais continuam separados.</div>
-        </section>
-      </section>
-    </main>
   );
 }
 

@@ -8,3 +8,5 @@ html body .first-account-card:not(#_) .multi-account-form{box-shadow:none!import
 html body .first-account-logout:not(#_){justify-self:center;background:transparent!important;border:0!important;box-shadow:none!important;color:#5B6385!important;text-decoration:underline;font-size:.95rem}
 html body .first-account-seguro:not(#_){display:flex;align-items:center;justify-content:center;gap:8px;margin:0;color:#7A8199;font-size:.9rem}
 html body #root .floating-message:not(#_){z-index:400!important}
+/* Erro legível: a camada escura pintava o texto de creme sobre o fundo rosado. */
+html body .first-account-card .form-error:not(#_):not(#__){color:#A3201A!important;background:#FDECEA!important}

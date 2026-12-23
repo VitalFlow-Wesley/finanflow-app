@@ -17,7 +17,7 @@ import { addMonthsToIsoDate, installmentDates, missingMonthlyRows, monthlyDates,
 import { ensureTransactionRequestIndex, requestIndexKey, requestIndexOptions } from "./transaction-index.js";
 import { FeatureFlag, AdminAudit, AdminNote, AppConfig, CouponUsage, Subscription, SupportTicket, registerAdminRoutes, seedAdminDefaults } from "./admin.js";
 import { googleConfirmationFailure } from "./admin-reauth.js";
-import { accessDenied as policyAccessDenied, canManageUser, canAccessAdmin, canAccessSuperAdmin, effectiveRole } from "./admin-policy.js";
+import { accessDenied as policyAccessDenied, accessExpired as policyAccessExpired, canManageUser, canAccessAdmin, canAccessSuperAdmin, effectiveRole } from "./admin-policy.js";
 import { DebtPlan, registerDebtPlanRoutes } from "./debt-plan.js";
 import { registerAssistantRoutes } from "./assistant-routes.js";
 import { AssistantKey, AssistantKeyLog, registerAssistantKeyRoutes } from "./assistant-key-routes.js";
@@ -500,7 +500,10 @@ async function auth(req, res, next) {
     const currentRole = user.role;
     if(config?.maintenanceMode&&currentRole==="USER")return res.status(503).json({message:config.maintenanceMessage||"FinanFlow está em manutenção. Voltaremos em breve."});
     const deniedMessage = accessDenied(user);
-    if (deniedMessage) return res.status(403).json({ message: deniedMessage });
+    if (deniedMessage) {
+      if (!accessExpired(user)) return res.status(403).json({ message: deniedMessage });
+      if (!openWhenExpired(req)) return res.status(403).json({ code: "TRIAL_EXPIRED", message: deniedMessage });
+    }
     if (Number(decoded.passwordVersion || 0) !== Number(user.passwordVersion || 0)) {
       return res.status(401).json({ message: "Sua senha foi alterada. Entre novamente." });
     }
@@ -525,12 +528,17 @@ const tourSeen = (user) => Boolean(user.tourSeenAt) || (user.createdAt ? new Dat
 
 function publicUser(user, mfaVerified = true) {
   const role = effectiveRole(user,ADMIN_EMAILS);
-  return { mfaEnabled: Boolean(user.mfaEnabled), mfaRequired: Boolean(user.mfaEnabled && !mfaVerified), id: user._id, name: user.name, email: user.email, profilePhoto: user.profilePhoto || "", emailVerified: Boolean(user.emailVerified), role, isAdmin: role !== "USER", accessStatus: user.accessStatus || "active", trialEndsAt: user.trialEndsAt || null, trialStatus:user.trialStatus||"NOT_STARTED",planCode:user.planCode||"FREE",accessOrigin:user.accessOrigin||null, tourSeen: tourSeen(user), publicId: user.publicId || null };
+  return { mfaEnabled: Boolean(user.mfaEnabled), mfaRequired: Boolean(user.mfaEnabled && !mfaVerified), id: user._id, name: user.name, email: user.email, profilePhoto: user.profilePhoto || "", emailVerified: Boolean(user.emailVerified), role, isAdmin: role !== "USER", accessStatus: user.accessStatus || "active", trialEndsAt: user.trialEndsAt || null, accessExpired: accessExpired(user), trialStatus:user.trialStatus||"NOT_STARTED",planCode:user.planCode||"FREE",accessOrigin:user.accessOrigin||null, tourSeen: tourSeen(user), publicId: user.publicId || null };
 }
 
 function accessDenied(user) {
   return policyAccessDenied(user, ADMIN_EMAILS);
 }
+const accessExpired = (user) => policyAccessExpired(user, ADMIN_EMAILS);
+// Entrar: com o teste vencido a pessoa entra só para ver a explicação, exportar os dados e apagar a conta.
+const loginDenied = (user) => (accessExpired(user) ? "" : accessDenied(user));
+const OPEN_WHEN_EXPIRED = new Set(["GET /api/me", "DELETE /api/me", "GET /api/me/password-status", "GET /api/me/export", "POST /api/auth/logout-all"]);
+const openWhenExpired = (req) => OPEN_WHEN_EXPIRED.has(`${req.method} ${req.path}`) || req.path.startsWith("/api/auth/mfa/");
 
 function adminRoleOnly(req, res, next) {
   const role=effectiveRole(req.user,ADMIN_EMAILS);
@@ -839,7 +847,7 @@ app.get("/api/auth/google/callback", authLimiter, async (req, res) => {
       await createIndividualSpaceForUser(user);
       if (trialEnabled) await Subscription.create({ userId: user._id, planCode: user.planCode, startsAt: acceptedAt, endsAt: trialEndsAt, status: "TRIAL", origin: "TRIAL" });
     } else {
-      const deniedMessage = accessDenied(user);
+      const deniedMessage = loginDenied(user);
       if (deniedMessage) throw new InputError(deniedMessage);
       if (user.googleId && user.googleId !== profile.sub) throw new InputError("Este e-mail já está vinculado a outra conta Google.");
       if (!user.googleId) user.googleId = profile.sub;
@@ -988,7 +996,7 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
       await user.save();
       return res.status(401).json({ message: "E-mail ou senha inválidos." });
     }
-    const deniedMessage = accessDenied(user);
+    const deniedMessage = loginDenied(user);
     if (deniedMessage) return res.status(403).json({ message: deniedMessage });
     user.failedLoginAttempts = 0;
     user.loginLockedUntil = undefined;
@@ -1006,7 +1014,7 @@ app.post("/api/auth/session", authLimiter, async (req, res) => {
   const code = typeof req.body?.code === "string" ? req.body.code : "";
   if (!code || code.length > 100) return res.status(401).json({ message: "Confirmação de login inválida." });
   const user = await User.findOneAndUpdate({ oauthExchangeHash: hashResetToken(code), oauthExchangeExpiresAt: { $gt: new Date() } }, { $unset: { oauthExchangeHash: 1, oauthExchangeExpiresAt: 1 } }, { new: true });
-  if (!user || accessDenied(user)) return res.status(401).json({ message: "Confirmação de login expirada." });
+  if (!user || loginDenied(user)) return res.status(401).json({ message: "Confirmação de login expirada." });
   await setSession(res, user, false, req.body?.remember === true);
   res.json({ user: publicUser(user, false) });
 });
@@ -1102,6 +1110,15 @@ app.patch("/api/me/profile", auth, async (req, res) => {
 });
 
 // Conta criada pelo Google nunca teve senha: a tela vira "Criar senha" e pede só a nova. Quem já tem senha precisa da atual para trocar.
+// Exportação dos próprios dados (só o espaço individual da pessoa, nunca os do parceiro). Vale também com o teste vencido.
+app.get("/api/me/export", auth, asyncHandler(async (req, res) => {
+  const space = await Space.findOne({ type: "individual", ownerId: req.user._id }).lean();
+  const mine = { spaceId: space?._id };
+  const [accounts, transactions, purchasePlans, categoryLimits] = space
+    ? await Promise.all([Account.find(mine).lean(), Transaction.find(mine).sort({ date: -1, createdAt: -1 }).lean(), PurchasePlan.find(mine).lean(), CategoryLimit.find(mine).lean()])
+    : [[], [], [], []];
+  res.json({ exportedAt: new Date().toISOString(), space: "individual", accounts, transactions, purchasePlans, categoryLimits, protectedAmount: Number(space?.reserve || 0) });
+}));
 app.get("/api/me/password-status", auth, asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select("+passwordHash");
   res.json({ hasPassword: Boolean(user?.passwordHash) });

@@ -81,7 +81,10 @@ test("wrong password on expired trial stays generic; correct password shows expi
   await users.updateOne({ email: bob.email }, { $set: { trialEndsAt: new Date(0) } });
   const wrong = await request("/api/auth/login", null, { email: bob.email, password: "incorrect" });
   assert.equal(wrong.status, 401); assert.equal(wrong.body.message, "E-mail ou senha inválidos.");
-  assert.equal((await request("/api/auth/login", null, { email: bob.email, password })).status, 403);
+  // Senha certa: entra só para ver a explicação, exportar e apagar a conta (o resto é 403; ver teste-vencido-api.test.js).
+  const right = await request("/api/auth/login", null, { email: bob.email, password });
+  assert.equal(right.status, 200); assert.equal(right.body.user.accessExpired, true);
+  assert.equal((await request("/api/spaces", right.cookie)).body.code, "TRIAL_EXPIRED");
   await users.updateOne({ email: bob.email }, { $set: { trialEndsAt: new Date("2099-01-01") } });
 });
 test("new weak password rejected; existing short password still authenticates", async () => {

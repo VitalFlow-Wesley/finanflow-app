@@ -90,3 +90,7 @@ html body #root .transaction-form-panel .field-grid:not(:has(>.mais-campos))>[da
 html body #root .transaction-form-panel .field-grid:not(:has(>.mais-campos))>[data-f="desc"]{order:-4}
 html body #root .transaction-form-panel .field-grid:not(:has(>.mais-campos))>[data-f="valor"]{order:-3}
 html body #root .transaction-form-panel .field-grid:not(:has(>.mais-campos))>:is([data-f="data"],[data-f="hora"],.reminder-days){order:-2}
+/* Vencimentos de hoje e amanhã: linha clara com texto marinho (antes, azul sobre azul). */
+html body #root .hero-dues li:not(#_):not(#__){background:#F8F5EC!important;border:1px solid #E6DFCC!important;color:#0F1B4D!important}
+html body #root .hero-dues li:not(#_):not(#__) :is(strong,b){color:#0F1B4D!important}
+html body #root .hero-dues li:not(#_):not(#__) .due-when{color:#6B4E0E!important;background:#F5E7C4!important}

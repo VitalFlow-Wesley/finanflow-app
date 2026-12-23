@@ -86,7 +86,11 @@ test("Termos e Privacidade: links legíveis, voltar rápido e texto atualizado",
  await page.getByRole("button", { name: /^Perfil/ }).first().click();
  await page.getByRole("link", { name: /Termos de uso e privacidade/ }).click();
  await expect(page).toHaveURL(/\/termos$/);
- await expect(page.getByText("versão 20/12/2026")).toBeVisible();
+ await expect(page.getByText("versão 23/12/2026")).toBeVisible();
+ // Modo casal: o texto diz o que o servidor faz (spaceViewIds mostra os dois espaços individuais inteiros).
+ await expect(page.getByText(/cada um vê os dados individuais do outro: todos os lançamentos, inclusive os antigos/)).toBeVisible();
+ await expect(page.getByText(/Só quem criou um lançamento pode editar/)).toBeVisible();
+ await expect(page.getByText(/permanecem separados/)).toHaveCount(0);
  for (const nome of ["← Voltar ao FinanFlow", "Ler a Política de Privacidade"]) {
   const cor = await page.getByRole("link", { name: nome }).evaluate((el) => getComputedStyle(el).color);
   const [r, g, b] = cor.match(/\d+/g).map(Number);
@@ -98,6 +102,8 @@ test("Termos e Privacidade: links legíveis, voltar rápido e texto atualizado",
  await expect(page).toHaveURL(/\/privacidade$/);
  await expect(page.getByText(/Assistente financeiro, que aparece na tela Assistente/)).toBeVisible();
  await expect(page.getByText(/está desligado/)).toHaveCount(0);
+ await expect(page.getByText(/a outra pessoa passa a ver seu nome, sua foto e os seus dados individuais/)).toBeVisible();
+ await expect(page.getByText(/ele também pode consultar os dados do outro/)).toBeVisible();
  await expect(page.getByText(/Configurações → Suporte → Fale conosco/)).toBeVisible();
  await shot(page, info, "privacidade");
  const inicio = Date.now();

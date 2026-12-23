@@ -7,7 +7,7 @@ import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from
 import { lequeState } from "./leque-state.js";
 import { KeyRound, ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, Target, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
-import { createTransactionForm, localToday } from "./form-state.js";
+import { changeForm, createTransactionForm, formSummary, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
 import { duplicateToForm, findLikelyDuplicate, lastTransaction, suggestFromHistory } from "./quick-entry.js";
 import { getCoupleMenuState } from "./space-menu.js";
@@ -512,7 +512,7 @@ export default function App() {
     };
     savingTransaction.current = true;
     if (optimistic) {
-      setTransactions((current) => [{ ...payload, _id: tempId, spaceId: activeSpaceId, optimistic: true }, ...current]);
+      setTransactions((current) => [{ ...payload, accountId: payload.accountId || defaultAccountId(accounts) || null, _id: tempId, spaceId: activeSpaceId, optimistic: true }, ...current]);
       flashSaved("transaction");
       finishForm();
     } else {
@@ -1454,11 +1454,12 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
   const savedTransaction = useSaved("transaction");
   const [voiceNote, setVoiceNote] = useState("");
   const [entryMode, setEntryMode] = useState("choice");
+  const [mais, setMais] = useState(false);
   useEffect(() => { if (autoVoice?.current && voiceOn) { autoVoice.current = false; setTxForm(createTransactionForm()); setEditingTransactionId(""); setEntryMode("voice"); setFormOpen(true); } }, []); // atalho "Falar gasto" da tela inicial
   const [receiptPreview, setReceiptPreview] = useState("");
   const [receiptNotice, setReceiptNotice] = useState("");
   useEffect(()=>{ if(editingTransactionId) setEntryMode("manual"); },[editingTransactionId]);
-  useEffect(() => { if (!formOpen) setVoiceNote(""); }, [formOpen]);
+  useEffect(() => { if (!formOpen) { setVoiceNote(""); setMais(false); } }, [formOpen]);
   const voiceCategories = useMemo(() => Object.fromEntries(["despesa", "receita"].map((kind) => [kind, Array.from(new Set([...(transactionCategories[kind] || []), ...transactions.filter((item) => item.type === kind).map((item) => item.category).filter(Boolean)]))])), [transactions]);
   const resetForm = () => {
     if (receiptPreview) URL.revokeObjectURL(receiptPreview);
@@ -1478,6 +1479,9 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
   const completedTransactions = monthTransactions.filter((item) => item.status === "pago").sort((a, b) => byDate(b, a));
   const categories = Array.from(new Set([...(transactionCategories[txForm.type] || transactionCategories.despesa), ...transactions.filter((item) => item.type === txForm.type).map((item) => item.category).filter(Boolean)]));
   const seriesTotals = useMemo(()=>buildSeriesTotals(transactions),[transactions]);
+  const patchForm = (patch) => setTxForm(editingTransactionId ? { ...txForm, ...patch } : changeForm(txForm, patch));
+  // Lançamento novo é curto; editar (ou não ter conta ativa, que mostra o aviso) abre tudo.
+  const curto = !editingTransactionId && !(multiAccount && !accounts.some((account) => !account.archived));
   const isInstallment = txForm.recurrence !== "monthly" && Number(txForm.installmentCount || 1) > 1;
 
   return (
@@ -1488,20 +1492,22 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
       </div>
       {formOpen && <Suspense fallback={null}><FormScreen title={editingTransactionId ? "Editar lançamento" : entryMode === "photo" ? "Enviar comprovante" : entryMode === "voice" ? "Adicionar falando" : "Novo lançamento"} onClose={resetForm} label="Fechar lançamento">
       {formOpen && !editingTransactionId && entryMode === "choice" && <section className="panel launch-choice"><h2>Como você quer registrar?</h2><div className="launch-choice-grid"><button type="button" className="featured" onClick={()=>setEntryMode("photo")}><Camera size={27}/><span><strong>Enviar comprovante</strong><small>Tire uma foto ou escolha uma imagem ou PDF</small></span><b>›</b></button><button type="button" onClick={()=>setEntryMode("manual")}><FileText size={27}/><span><strong>Lançamento manual</strong><small>Preencha os dados manualmente</small></span><b>›</b></button>{voiceOn && <button type="button" onClick={()=>setEntryMode("voice")}><Mic size={27}/><span><strong>Adicionar falando</strong><small>Fale o lançamento e confira antes de salvar</small></span><b>›</b></button>}</div></section>}
-      {formOpen && !editingTransactionId && entryMode === "photo" && <ReceiptPhotoFlow onBack={()=>setEntryMode("choice")} onReady={(data, preview, notice="")=>{setReceiptPreview(preview);setReceiptNotice(notice);setTxForm({...createTransactionForm("despesa",data.date||today),type:data.type||"despesa",description:data.description||"",amount:data.amount?String(data.amount):"",date:data.date||today,time:data.time||"",category:data.category||"",paymentMethod:data.paymentMethod||"Não informado",notes:"",status:"pago",origin:"photo",ocrMerchant:data.description||"",ocrConfidence:data.confidence});setEntryMode("manual");}}/>}
+      {formOpen && !editingTransactionId && entryMode === "photo" && <ReceiptPhotoFlow onBack={()=>setEntryMode("choice")} onReady={(data, preview, notice="")=>{setReceiptPreview(preview);setReceiptNotice(notice);setMais(data.confidence?.date==="low");setTxForm({...createTransactionForm("despesa",data.date||today),type:data.type||"despesa",description:data.description||"",amount:data.amount?String(data.amount):"",date:data.date||today,time:data.time||"",category:data.category||"",paymentMethod:data.paymentMethod||"Não informado",notes:"",status:"pago",origin:"photo",ocrMerchant:data.description||"",ocrConfidence:data.confidence});setEntryMode("manual");}}/>}
       {formOpen && !editingTransactionId && entryMode === "voice" && <Suspense fallback={<p role="status">Carregando voz...</p>}><VoiceEntry categories={voiceCategories} defaultAccountId={lastTransaction(transactions)?.accountId || defaultAccountId(accounts)} today={today} onClose={resetForm} onReady={(form, note, draft) => { voiceDraft.current = draft; setVoiceNote(note); setEditingTransactionId(""); setTxForm(form); setEntryMode("manual"); }} /></Suspense>}
       {formOpen && !editingTransactionId && entryMode === "manual" && <div className="mode-tabs"><button type="button" onClick={() => setEntryMode("photo")}><Camera size={22} aria-hidden="true" />Enviar comprovante</button><button type="button" className="on" aria-current="true" onClick={() => setEntryMode("manual")}><FileText size={22} aria-hidden="true" />Lançamento manual</button>{voiceOn && <button type="button" onClick={() => setEntryMode("voice")}><Mic size={22} aria-hidden="true" />Adicionar falando</button>}</div>}
       {formOpen && entryMode === "manual" && <form className="panel transaction-form-panel" onSubmit={addTransaction}>
         {voiceNote && <p className="voice-from" role="note">{voiceNote}</p>}
         {receiptPreview&&<div className="receipt-detected"><img src={receiptPreview} alt="Miniatura do comprovante"/><span><strong>Dados identificados</strong><small>Confira e ajuste as informações antes de salvar.</small>{receiptNotice&&<em>{receiptNotice}</em>}</span></div>}
         <div className="field-grid">
-          <label data-f="tipo">Tipo<select value={txForm.type} onChange={(e) => setTxForm({ ...txForm, type: e.target.value, category: e.target.value === "receita" ? "Salário" : "" })}><option value="receita">Receita</option><option value="despesa">Despesa</option><option value="divida">Dívida</option></select></label>
-          <label data-f="desc" className={txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"?"ocr-low":""}>Descrição<input value={txForm.description} onChange={(e) => { const description = e.target.value; const hint = !editingTransactionId && !txForm.category && !txForm.accountId ? suggestFromHistory(transactions, description, txForm.type) : null; setTxForm({ ...txForm, description, ...(hint ? { category: hint.category || txForm.category, accountId: hint.accountId || txForm.accountId } : {}) }); }} placeholder="Ex: mercado, salário" required maxLength={160} />{txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"&&<small>Confira este dado</small>}</label>
           <label data-f="valor" className={txForm.origin==="photo"&&txForm.ocrConfidence?.amount==="low"?"ocr-low":""}>{txForm.editScope ? "Valor por parcela pendente" : isInstallment ? "Valor de cada parcela" : "Valor"}<MoneyInput value={txForm.amount} onValue={(amount) => setTxForm({ ...txForm, amount })} required />{txForm.origin==="photo"&&txForm.ocrConfidence?.amount==="low"&&<small>Confira este dado</small>}</label>
-          <label data-f="data" className={txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"?"ocr-low":""}>Data / vencimento<DateInput value={txForm.date} onValue={(date) => setTxForm({ ...txForm, date })} required />{txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"&&<small>Confira este dado</small>}</label>
-          {["despesa", "divida"].includes(txForm.type) && txForm.status === "pendente" && <fieldset className="reminder-days"><legend>Avisar antes do vencimento</legend>{REMINDER_OPTIONS.map((option) => { const chosen = txForm.reminderDays ?? DEFAULT_REMINDER_DAYS; return <label key={option.days} className="reminder-check"><input type="checkbox" checked={chosen.includes(option.days)} onChange={(e) => setTxForm({ ...txForm, reminderDays: e.target.checked ? [...chosen, option.days] : chosen.filter((day) => day !== option.days) })} />{option.label}</label>; })}</fieldset>}
-          <label>Hora<input type="time" value={txForm.time||""} onChange={(e) => setTxForm({ ...txForm, time: e.target.value })} /></label>
+          <label data-f="desc" className={txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"?"ocr-low":""}>Descrição<input value={txForm.description} onChange={(e) => { const description = e.target.value; const hint = !editingTransactionId && !txForm.category && !txForm.accountId ? suggestFromHistory(transactions, description, txForm.type) : null; setTxForm({ ...txForm, description, ...(hint ? { category: hint.category || txForm.category, accountId: hint.accountId || txForm.accountId } : {}) }); }} placeholder="Ex: mercado, salário" required maxLength={160} />{txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"&&<small>Confira este dado</small>}</label>
           <label data-f="cat" className={txForm.origin==="photo"&&txForm.ocrConfidence?.category==="low"?"ocr-low":""}>Categoria<select value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} required><option value="" disabled>Selecione uma categoria</option>{categories.map((category) => <option value={category} key={category}>{category}</option>)}</select>{txForm.origin==="photo"&&txForm.ocrConfidence?.category==="low"&&<small>Confira este dado</small>}</label>
+          {curto && <button type="button" className="ghost-button mais-campos" data-f="mais" aria-expanded={mais} onClick={() => setMais(!mais)}><strong>Mais</strong> <small>{formSummary(txForm)}</small><ChevronDown size={18} aria-hidden="true" /></button>}
+          {(!curto || mais) && <>
+          <label data-f="tipo">Tipo<select value={txForm.type} onChange={(e) => patchForm({ type: e.target.value, category: e.target.value === "receita" ? "Salário" : "" })}><option value="receita">Receita</option><option value="despesa">Despesa</option><option value="divida">Dívida</option></select></label>
+          <label data-f="data" className={txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"?"ocr-low":""}>Data / vencimento<DateInput value={txForm.date} onValue={(date) => patchForm({ date })} required />{txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"&&<small>Confira este dado</small>}</label>
+          {["despesa", "divida"].includes(txForm.type) && txForm.status === "pendente" && <fieldset className="reminder-days"><legend>Avisar antes do vencimento</legend>{REMINDER_OPTIONS.map((option) => { const chosen = txForm.reminderDays ?? DEFAULT_REMINDER_DAYS; return <label key={option.days} className="reminder-check"><input type="checkbox" checked={chosen.includes(option.days)} onChange={(e) => setTxForm({ ...txForm, reminderDays: e.target.checked ? [...chosen, option.days] : chosen.filter((day) => day !== option.days) })} />{option.label}</label>; })}</fieldset>}
+          <label data-f="hora">Hora<input type="time" value={txForm.time||""} onChange={(e) => setTxForm({ ...txForm, time: e.target.value })} /></label>
           <label>Status<select value={txForm.status} onChange={(e) => setTxForm({ ...txForm, status: e.target.value })}><option value="pendente">Pendente</option><option value="pago">{txForm.type === "receita" ? "Recebido" : txForm.type === "meta" ? "Separado" : "Pago"}</option></select></label>
           <label>Forma de pagamento<select value={txForm.paymentMethod||"Não informado"} onChange={(e)=>setTxForm({...txForm,paymentMethod:e.target.value})}><option>Não informado</option><option>Pix</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Dinheiro</option><option>Boleto</option><option>Transferência bancária</option></select></label>
           <label className="field-wide">Observação (opcional)<input value={txForm.notes||""} onChange={(e)=>setTxForm({...txForm,notes:e.target.value})} maxLength={300} placeholder="Ex: compra do mês, medicamentos..." /></label>
@@ -1528,6 +1534,7 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
           ) : (
           <div className="automatic-account-note"><Wallet size={18} aria-hidden="true" /><span><strong>{txForm.fundingSource === "meal" ? "Saldo do vale-refeição" : accounts[0]?.name || "Conta principal"}</strong><small>{txForm.fundingSource === "meal" ? "Quando concluído, este lançamento movimentará somente o vale-refeição." : "Este lançamento movimentará automaticamente a conta principal quando for concluído."}</small></span></div>
           )}
+          </>}
         </div>
         {duplicateWarning && <div className="duplicate-warning" role="alert"><strong>Parece duplicado</strong><span>Já existe “{duplicateWarning.description}” com o mesmo valor nesta data. Quer salvar outro igual?</span></div>}
         <div className="action-row">

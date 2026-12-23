@@ -32,6 +32,7 @@ test("data fora de 2000 a 2100 não passa da tela, nem com Repetir todo mês", a
  const novo = page.getByRole("button", { name: "Novo lançamento", exact: true }); if (await novo.isVisible()) await novo.click();
  await page.getByRole("button", { name: /Lançamento manual/ }).click();
  const form = page.locator("form.transaction-form-panel"), data = form.getByLabel("Data / vencimento", { exact: true });
+ await form.getByRole("button", { name: /^Mais/ }).click();
  let enviados = 0;
  page.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/transactions")) enviados += 1; });
  await form.getByLabel("Descrição", { exact: true }).fill("Aluguel");

@@ -125,6 +125,7 @@ test("saldo negativo com o menos colado e botão verde ao concluir salvar e excl
   if (await novo.isVisible()) await novo.click();
   await page.getByRole("button", { name: /Lançamento manual/ }).click();
   const form = page.locator("form.transaction-form-panel");
+  await form.getByRole("button", { name: /^Mais/ }).click();
   await form.getByRole("combobox", { name: "Tipo", exact: true }).selectOption("despesa");
   await form.getByLabel("Descrição", { exact: true }).fill("Almoço");
   await fillMoney(form.getByLabel("Valor", { exact: true }), "12.34");

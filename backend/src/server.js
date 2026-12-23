@@ -1,5 +1,6 @@
 import { updatePendingSeries } from "./pending-series.js";
 import { registerMfaRoutes } from "./mfa.js";
+import { Passkey, registerPasskeyRoutes } from "./passkeys.js";
 import { authFailure } from "./auth-errors.js";
 import express from "express";
 import { reconcileSubscription, extendTrial, grantManualPlan } from "./access-management.js";
@@ -937,6 +938,8 @@ app.post("/api/auth/reset-password", authLimiter, async (req, res) => {
     user.passwordResetTokenHash = undefined;
     user.passwordResetExpiresAt = undefined;
     await user.save();
+    // Quem redefine por e-mail pode estar recuperando a conta: digitais ativadas antes deixam de valer.
+    await Passkey.deleteMany({ userId: user._id });
     res.json({ ok: true, message: "Senha redefinida. Entre novamente." });
   } catch (error) {
     if (error instanceof InputError) return res.status(400).json({ message: error.message });
@@ -1028,6 +1031,7 @@ app.post("/api/auth/logout-all", auth, asyncHandler(async (req, res) => {
 app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({message:"Origem inválida."}); const token=readCookie(req,SESSION_COOKIE); if(token){const h=hashResetToken(token);await Session.deleteOne({$or:[{tokenHash:h},{previousTokenHash:h}]});} res.clearCookie(SESSION_COOKIE, sessionOptions); res.set("Cache-Control","no-store"); res.json({ ok: true }); });
 
 registerMfaRoutes(app, { User, Session, auth, adminOnly: adminRoleOnly, authLimiter, setSession, publicUser, JWT_SECRET });
+registerPasskeyRoutes(app, { User, auth, authLimiter, confirmPassword, setSession, publicUser, loginDenied, frontendUrl: FRONTEND_URL, origins: CORS_ORIGINS });
 
 app.get("/api/auth/admin-reauth", auth, adminRoleOnly, asyncHandler(async (req, res) => {
   const until = req.authSession?.adminVerifiedUntil;

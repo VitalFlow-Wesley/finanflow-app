@@ -321,7 +321,7 @@ export default function App() {
   useEffect(() => { if (user && !user.mfaRequired && !user.accessExpired && window.location.pathname !== "/admin") loadSpaces().catch((error) => { setDataReady(true); setMessage(error.message); }); }, [user, routeKey]);
   useEffect(() => {
     if (!googleAuthResult.token) { if (googleAuthResult.error) setMessage(googleAuthResult.error); return; }
-    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: true }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); try { localStorage.setItem("finanflow_last_method", "google"); } catch { /* sem armazenamento */ } setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); }).finally(() => setGoogleChecked(true));
+    api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: true }) }).then((data) => finishLogin(data, "google", "Acesso realizado com Google.")).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); }).finally(() => setGoogleChecked(true));
   }, [googleAuthResult]);
 
 
@@ -450,6 +450,16 @@ export default function App() {
     setInstallPrompt(null);
   }
 
+  // Fim comum de todo login (e-mail, Google e digital).
+  function finishLogin(data, method, text = "Acesso realizado com sucesso.") {
+    clearUserState();
+    localStorage.removeItem("finanflow_token");
+    localStorage.setItem("finanflow_user", JSON.stringify(data.user));
+    setUser(data.user);
+    try { localStorage.setItem("finanflow_last_method", method); } catch { /* sem armazenamento */ }
+    setMessage(text);
+  }
+
   async function handleAuth(event) {
     event.preventDefault();
     setLoading(true);
@@ -458,12 +468,7 @@ export default function App() {
       const path = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
       setMessage("Conectando ao servidor. O primeiro acesso pode levar um minuto...");
       const data = await api(path, { method: "POST", body: JSON.stringify(authMode === "login" ? { ...authForm, remember: authForm.remember !== false } : { ...authForm, remember: undefined }) });
-      clearUserState();
-      localStorage.removeItem("finanflow_token");
-      localStorage.setItem("finanflow_user", JSON.stringify(data.user));
-      setUser(data.user);
-      try { localStorage.setItem("finanflow_last_method", "email"); } catch { /* sem armazenamento */ }
-      setMessage("Acesso realizado com sucesso.");
+      finishLogin(data, "email");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -1033,7 +1038,7 @@ export default function App() {
   if (user && !user.mfaRequired && !dataReady && window.location.pathname !== "/admin") return <BootLoading tipo={activeMenu === "Lançamentos" ? "lancamentos" : activeMenu === "Contas" ? "contas" : "inicio"} />;
 
   if (!user) {
-    return <Suspense fallback={<BootLoading />}><AuthScreen pendingInvite={pendingInvite} authMode={authMode} setAuthMode={setAuthMode} authForm={authForm} setAuthForm={setAuthForm} handleAuth={handleAuth} loading={loading} message={message} setMessage={setMessage} /></Suspense>;
+    return <Suspense fallback={<BootLoading />}><AuthScreen pendingInvite={pendingInvite} authMode={authMode} setAuthMode={setAuthMode} authForm={authForm} setAuthForm={setAuthForm} handleAuth={handleAuth} finishLogin={finishLogin} loading={loading} message={message} setMessage={setMessage} /></Suspense>;
   }
 
   if (user.mfaRequired || securityOpen) return <Suspense fallback={<p role="status">Carregando segurança...</p>}><MfaPanel api={api} user={user} challenge={user.mfaRequired} onUser={next => { localStorage.setItem("finanflow_user", JSON.stringify(next)); setUser(next); }} onClose={() => setSecurityOpen(false)} onLogout={logout} /></Suspense>;

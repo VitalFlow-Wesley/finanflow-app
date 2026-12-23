@@ -68,3 +68,8 @@ html body #root .ent-shell .ent-switch button.ent-link:not(#_) { font-size: clam
 html body #root .ent-shell .ent-legal a { color: #F6EAD6; text-decoration: underline; }
 
 /* tudo é medido pela altura da tela (--u): cabe sem rolagem no celular e no computador */
+
+/* digital ou Face ID: ao lado de "Entrar", na mesma linha e altura (não cria rolagem) */
+.ent-enter-row { display: flex; align-items: stretch; gap: 10px; }
+html body #root .ent-shell button.ent-digital:not(#_) { flex: 0 0 auto; width: clamp(52px, calc(var(--u) * 7.4), 66px); padding: 0; display: grid; place-items: center; }
+html body #root .ent-shell button.ent-digital:not(#_) svg { color: #E8C873; }

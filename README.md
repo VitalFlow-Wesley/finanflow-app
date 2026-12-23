@@ -45,6 +45,7 @@ No backend, configure:
 - `JWT_SECRET`: segredo aleatório com pelo menos 32 caracteres.
 - `CORS_ORIGIN`: endereço **exato** do site (por exemplo `https://vitalflow.ia.br`, sem barra no final); várias origens separadas por vírgula. O servidor compara com o cabeçalho `Origin` do navegador mesmo quando o pedido passa pelo proxy da Vercel, então um valor errado faz o login falhar com erro 403.
 - `FRONTEND_URL`: URL pública do frontend para links de recuperação de senha.
+- `WEBAUTHN_RP_ID`: opcional. Domínio em que a digital/Face ID vale; vazio, usa o domínio de `FRONTEND_URL`. Trocar o domínio invalida as digitais já ativadas.
 - `RESEND_API_KEY`: chave do Resend para recuperação de senha por e-mail.
 - `EMAIL_FROM`: remetente autorizado no Resend.
 

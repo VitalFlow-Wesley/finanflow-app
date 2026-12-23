@@ -23,6 +23,15 @@ const vigia = () => {
  requestAnimationFrame(laco);
 };
 const fecha = (page) => page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
+// A carga inicial é da abertura (zzzz-abertura.spec.js); o esqueleto aparece ao entrar pela tela de login.
+const entra = async (page, info) => {
+ await page.goto("/");
+ await expect(page.locator("#abertura")).toHaveCount(0, { timeout: 15000 });
+ await page.getByRole("textbox", { name: "E-mail", exact: true }).fill(`${info.project.name}.user@example.test`);
+ await page.getByLabel("Senha", { exact: true }).fill("Browser-test-only-947!");
+ await page.getByRole("button", { name: "Entrar", exact: true }).click();
+ await expect(page.locator(".boot-loading")).toBeVisible({ timeout: 10000 });
+};
 const semTela = (page) => page.evaluate(() => ({ cap: Boolean(document.querySelector(".boot-loading")), saldo: Boolean(document.querySelector(".saldo-value, .home-balance, .balance-card")) }));
 
 test("carrega rápido: nenhum esqueleto nem spinner aparece", async ({ page, context }, info) => {
@@ -35,14 +44,13 @@ test("carrega rápido: nenhum esqueleto nem spinner aparece", async ({ page, con
  expect(await page.evaluate(() => window.__cg.montagens), "carregamento visível numa carga rápida").toBe(0);
 });
 
-test("carrega devagar: capa neutra na hora, esqueleto do Início só depois de 1 s, uma vez só, e some ao chegar", async ({ page, context }, info) => {
+test("carrega devagar: capa neutra na hora, esqueleto do Início só depois de 1 s, uma vez só, e some ao chegar", async ({ page }, info) => {
  test.setTimeout(90000);
- await useActor(context, await actor(info.project.name, "accounts"));
  await page.addInitScript(vigia);
  await fecha(page);
  await page.route(/\/api\/spaces(\/|$|\?)/, async (rota) => { await espera(3200); await rota.continue(); });
- await page.goto("/");
- await page.waitForTimeout(500);
+ await entra(page, info);
+ await page.waitForTimeout(300);
  let e = await semTela(page);
  expect(e.cap, "capa neutra enquanto espera").toBe(true);
  expect(await page.locator(".cg-raiz, .cg-spin").count(), "nada aparece antes de 1 s").toBe(0);
@@ -58,13 +66,12 @@ test("carrega devagar: capa neutra na hora, esqueleto do Início só depois de 1
  expect(v.primeira, "card Crie sua primeira conta").toBe(0);
 });
 
-test("movimento reduzido: esqueleto e spinner ficam parados", async ({ page, context }, info) => {
+test("movimento reduzido: esqueleto e spinner ficam parados", async ({ page }, info) => {
  test.setTimeout(60000);
  await page.emulateMedia({ reducedMotion: "reduce" });
- await useActor(context, await actor(info.project.name, "accounts"));
  await fecha(page);
  await page.route(/\/api\/spaces(\/|$|\?)/, async (rota) => { await espera(2600); await rota.continue(); });
- await page.goto("/");
+ await entra(page, info);
  await expect(page.locator(".cg-raiz")).toBeVisible({ timeout: 4000 });
  expect(await page.locator(".cg-b").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 });

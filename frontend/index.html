@@ -15,8 +15,51 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/finanflow-192.png" />
     <link rel="apple-touch-icon" href="/icons/finanflow-180.png" />
     <title>FinanFlow</title>
+    <style>
+      /* Abertura Versão A: fica aqui para aparecer antes do código do app. Quem decide a saída é src/abertura.js.
+         O estado final é o padrão; as animações só descrevem a entrada (sem movimento = tela pronta e parada). */
+      #abertura { position: fixed; inset: 0; z-index: 5000; overflow: hidden; pointer-events: none; font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: radial-gradient(125vmax 55vmax at 50% 30%, #FFFDF7 0%, #FAF5EA 55%, #F1E8D5 100%); transition: opacity .35s ease; }
+      #abertura.ab-sai { opacity: 0; }
+      #abertura::after { content: ""; position: absolute; inset: 0; background: radial-gradient(106vw 77vh at 50% 40%, transparent 55%, rgba(58, 44, 18, .16) 100%); }
+      .ab-brilho { position: absolute; left: 50%; top: 37%; width: min(94vw, 680px); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(circle, rgba(212, 175, 55, .26) 0%, rgba(212, 175, 55, 0) 65%); animation: ab-brilho 1.3s cubic-bezier(.37, 0, .63, 1) .15s backwards, ab-respira 1.8s cubic-bezier(.37, 0, .63, 1) 1.5s infinite alternate; }
+      .ab-logo { position: absolute; z-index: 1; left: 50%; top: 39%; width: min(83vw, 480px); overflow: hidden; translate: -50% -50%; animation: ab-recuo .8s cubic-bezier(.45, 0, .55, 1) 1.05s backwards, ab-deriva 3.4s cubic-bezier(.37, 0, .63, 1) 1.85s infinite alternate; }
+      .ab-logo img { display: block; width: 100%; height: auto; animation: ab-sobe .9s cubic-bezier(.87, 0, .13, 1) .15s backwards; }
+      .ab-espera { position: absolute; z-index: 1; left: 0; right: 0; top: 57.3%; text-align: center; animation: ab-surge .4s cubic-bezier(.37, 0, .63, 1) .85s backwards; }
+      .ab-barra { position: relative; width: min(26.4vw, 170px); min-width: 104px; height: 3px; margin: 0 auto; border-radius: 3px; overflow: hidden; background: rgba(10, 31, 68, .14); }
+      .ab-barra::before, .ab-barra::after { content: ""; position: absolute; inset: 0; border-radius: 3px; transform-origin: left; background: linear-gradient(90deg, #B8860B, #E3C565); }
+      .ab-barra::before { transform: scaleX(.94); animation: ab-enche 9s .9s backwards; }
+      .ab-barra::after { transform: scaleX(0); transition: transform .2s ease-out; }
+      .ab-sai .ab-barra::after { transform: none; }
+      .ab-texto { margin: 14px 0 0; font-size: clamp(14px, 3.2vw, 17px); line-height: 1.4; letter-spacing: .02em; color: #43536B; animation: ab-texto .45s cubic-bezier(.22, .61, .36, 1) .95s backwards; }
+      .ab-onda { position: absolute; left: -2vw; bottom: -4px; width: 208vw; }
+      .ab-onda svg { display: block; width: 100%; height: 100%; }
+      .ab-o1 { height: 39vh; animation: ab-onda 1.45s cubic-bezier(.77, 0, .175, 1) backwards; }
+      .ab-o2 { height: 33.6vh; animation: ab-onda 1.3s cubic-bezier(.77, 0, .175, 1) .08s backwards; }
+      .ab-o3 { height: 28.1vh; animation: ab-onda 1.15s cubic-bezier(.77, 0, .175, 1) .16s backwards; }
+      .ab-onda svg { animation: ab-corre 5.2s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
+      .ab-o1 svg { --ab-x: -20.8%; } .ab-o2 svg { --ab-x: -36%; } .ab-o3 svg { --ab-x: -50%; }
+      @keyframes ab-onda { from { transform: translateY(102%); } }
+      @keyframes ab-corre { to { transform: translateX(var(--ab-x)); } }
+      @keyframes ab-brilho { from { opacity: 0; transform: scale(.85); } }
+      @keyframes ab-respira { to { opacity: .72; transform: scale(1.06); } }
+      @keyframes ab-sobe { from { transform: translateY(112%); filter: blur(7px); } }
+      @keyframes ab-recuo { from { transform: scale(1.045); } 50% { transform: scale(.995); } }
+      @keyframes ab-deriva { to { transform: translateY(-8px); } }
+      @keyframes ab-surge { from { opacity: 0; } }
+      @keyframes ab-texto { from { opacity: 0; transform: translateY(8px); } }
+      @keyframes ab-enche { from { transform: scaleX(0); animation-timing-function: cubic-bezier(.45, 0, .55, 1); } 25% { transform: scaleX(.72); animation-timing-function: cubic-bezier(.22, .61, .36, 1); } }
+      @media (prefers-reduced-motion: reduce) { #abertura, #abertura *, .ab-barra::before, .ab-barra::after { animation: none !important; transition: none !important; } }
+    </style>
   </head>
   <body>
+    <div id="abertura">
+      <div class="ab-onda ab-o1"><svg viewBox="0 0 1440 500" preserveAspectRatio="none"><path d="M0 76C45 38 135 114 180 76C225 38 315 114 360 76C405 38 495 114 540 76C585 38 675 114 720 76C765 38 855 114 900 76C945 38 1035 114 1080 76C1125 38 1215 114 1260 76C1305 38 1395 114 1440 76V500H0Z" fill="rgba(212,175,55,.38)" stroke="rgba(212,175,55,.85)" stroke-width="1.5" vector-effect="non-scaling-stroke" /></svg></div>
+      <div class="ab-onda ab-o2"><svg viewBox="0 0 1440 430" preserveAspectRatio="none"><path d="M0 70C45 38 135 102 180 70C225 38 315 102 360 70C405 38 495 102 540 70C585 38 675 102 720 70C765 38 855 102 900 70C945 38 1035 102 1080 70C1125 38 1215 102 1260 70C1305 38 1395 102 1440 70V430H0Z" fill="rgba(27,58,107,.82)" stroke="rgba(227,197,101,.55)" stroke-width="1.5" vector-effect="non-scaling-stroke" /></svg></div>
+      <div class="ab-onda ab-o3"><svg viewBox="0 0 1440 360" preserveAspectRatio="none"><path d="M0 62C45 36 135 88 180 62C225 36 315 88 360 62C405 36 495 88 540 62C585 36 675 88 720 62C765 36 855 88 900 62C945 36 1035 88 1080 62C1125 36 1215 88 1260 62C1305 36 1395 88 1440 62V360H0Z" fill="#0A1F44" stroke="rgba(227,197,101,.9)" stroke-width="1.5" vector-effect="non-scaling-stroke" /></svg></div>
+      <div class="ab-brilho"></div>
+      <div class="ab-logo"><img src="/abertura/logo.webp" width="1040" height="306" alt="FinanFlow" fetchpriority="high" /></div>
+      <div class="ab-espera" role="status"><div class="ab-barra"></div><p class="ab-texto">Preparando suas finanças…</p></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

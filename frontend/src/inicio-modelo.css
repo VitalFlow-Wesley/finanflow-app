@@ -17,9 +17,8 @@ html body #root .home-actionrow .hero-quick .round-action { display: grid !impor
 html body #root .home-actionrow .hero-quick .round-icon { border-radius: 50% !important; }
 html body #root .home-actionrow .hero-quick .round-label { overflow-wrap: normal !important; word-break: normal !important; font-weight: 700 !important; text-align: center !important; white-space: normal !important; }
 html body #root .recent-icon { border-radius: 50% !important; }
-html body #root .brand strong b, html body #root .login-logo strong b, .ff-splash-word b { color: #D1A64B !important; }
+html body #root .brand strong b, html body #root .login-logo strong b { color: #D1A64B !important; }
 html body #root .sidebar .brand span, html body #root .login-logo span { display: block !important; color: #CBBFA4 !important; font-size: .8rem !important; font-weight: 500 !important; }
-.ff-splash-word small { display: block; margin-top: 6px; color: #CBBFA4; font-size: .9rem; font-weight: 500; }
 /* 6 atalhos logo abaixo do cartão de saldo: 2 fileiras de 3 no celular, 1 fileira de 6 no PC */
 html body #root .main-content .hero.hero-home .home-actionrow .hero-quick { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px 6px !important; margin: 0 !important; }
 html body #root .main-content .hero.hero-home .home-actionrow .round-action { width: auto !important; min-width: 0 !important; gap: 6px !important; align-content: start !important; }

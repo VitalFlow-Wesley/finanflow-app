@@ -13,7 +13,7 @@ import { duplicateToForm, findLikelyDuplicate, lastTransaction, suggestFromHisto
 import { getCoupleMenuState } from "./space-menu.js";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, getApiUrl, money, moneyNegative, moneyOrWaiting, monthDate, monthLabel, readStoredUser, api, today, isAnyTransfer, isPersonTransfer } from "./app-shared.js";
 import FinanFlowMark from "./FinanFlowMark.jsx";
-import { signalAppReady } from "./Splash.jsx";
+import { abertura } from "./abertura.js";
 import OrionBrand from "./OrionBrand.jsx";
 import { EditedBy, Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
 import { accountOptions, calculateAccountBalances, defaultAccountId, calculatePrincipalSummary } from "./account-balances.js";
@@ -49,7 +49,12 @@ const Agente = lazy(() => import("./Agente.jsx"));
 const Extrato = lazy(() => import("./Extrato.jsx"));
 const Conectar = lazy(() => import("./Conectar.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
-function BootLoading({ cover = false, tipo = "spinner" }) { return <div className={cover ? "boot-loading boot-cover" : "boot-loading"} data-tipo={tipo}><Carga tipo={tipo} /></div>; }
+// Na abertura do app a espera é da própria abertura (sem rodinha nem esqueleto); depois dela, vale a regra do Carga.
+function BootLoading({ cover = false, tipo = "spinner" }) {
+  const [naAbertura] = useState(abertura.ativa);
+  useEffect(() => abertura.segurar(), []);
+  return <div className={cover ? "boot-loading boot-cover" : "boot-loading"} data-tipo={tipo}>{!naAbertura && <Carga tipo={tipo} />}</div>;
+}
 const DueReminder = lazy(() => import("./DueReminder.jsx"));
 const VoiceEntry = lazy(() => import("./VoiceEntry.jsx"));
 const MfaPanel = lazy(() => import("./MfaPanel.jsx"));
@@ -1012,8 +1017,6 @@ export default function App() {
     }
   }
 
-  const sessionReady = Boolean(user) || (meChecked && googleChecked);
-  useEffect(() => { if (sessionReady) signalAppReady(); }, [sessionReady]);
 
   // Depois de todos os hooks: o app pode abrir e fechar Termos/Privacidade sem remontar.
   if (["/privacidade", "/termos"].includes(window.location.pathname)) {

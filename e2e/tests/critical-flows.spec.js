@@ -221,7 +221,7 @@ test("reabrir o app logado: carregamento neutro enquanto a sessão é conferida,
  let liberar;const segura=new Promise(r=>{liberar=r;});
  await page.route(/\/api\/me$/,async route=>{await segura;await route.continue();});
  await page.reload();
- await expect(page.getByRole("status").filter({hasText:"Carregando"})).toBeAttached();
+ await expect(page.getByRole("status").filter({hasText:"Preparando suas finanças"})).toBeAttached();
  await expect(page.getByRole("button",{name:"Continuar com Google"})).toHaveCount(0);
  liberar();
  await expect(page.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible({timeout:20000});

@@ -121,6 +121,20 @@ test("frases do dia a dia: mostra a conta da soma, pergunta na dúvida e não mi
   assert.equal((await txs(alice, aliceSpace)).length, antes, "nada foi salvo");
 });
 
+test("15 e 22: pergunta o total, não salva nada antes da resposta e usa o que a pessoa responder", async () => {
+  const antes = (await txs(alice, aliceSpace)).length;
+  const r = await say(alice, aliceSpace, "gastei 15 e 22 no mercado");
+  assert.equal(r.body.tipo, "pergunta"); assert.equal(r.body.campo, "valor"); assert.equal(r.body.proposta, undefined);
+  assert.match(r.body.reply, /R\$ 15,22.*R\$ 37,00.*total\?/);
+  const responder = (resposta) => say(alice, aliceSpace, "", { rascunho: r.body.rascunho, campo: "valor", resposta });
+  for (const [resposta, valor] of [["37", 37], ["15 mais 22", 37], ["15,22", 15.22], ["15 reais e 22 centavos", 15.22], ["38 e 50", 38.5]]) {
+    const c = await responder(resposta);
+    assert.equal(c.body.tipo, "confirmar", resposta); assert.equal(c.body.proposta.dados.valor, valor, resposta); assert.equal(c.body.proposta.dados.categoria, "Mercado");
+  }
+  assert.equal((await responder("15 reais e 22")).body.tipo, "pergunta", "resposta ainda ambígua: pergunta de novo");
+  assert.equal((await txs(alice, aliceSpace)).length, antes, "nada foi salvo");
+});
+
 test("consultas com período: gasto de ontem não traz o mês, e vencimento respeita o dia pedido", async () => {
   const dia = (n) => { const d = new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" })}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const cria = async (description, amount, date, category, status) => assert.equal((await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie, { type: "despesa", description, amount, date, category, status })).status, 201);

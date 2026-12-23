@@ -6,7 +6,7 @@ import { InputError } from "./validation.js";
 import { calculateAccountBalances } from "./finance-core.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { dueItems } from "./assistant-key.js";
-import { CATEGORIAS_DESPESA, CATEGORIAS_RECEITA, COMANDOS, acharData, acharValor, anonimizar, categoriaPorNome, categorizar, interpretar, norm } from "./regras.js";
+import { CATEGORIAS_DESPESA, CATEGORIAS_RECEITA, COMANDOS, acharData, acharValor, anonimizar, categoriaPorNome, categorizar, interpretar, lerValor, norm } from "./regras.js";
 import { idLinha, lerExtrato, marcaDuplicado, MAX_LINHAS } from "./extrato.js";
 
 const AGENTE = "Agente FinanFlow";
@@ -62,7 +62,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       const campo = String(req.body?.campo || "");
       const resposta = String(req.body?.resposta ?? "").trim().slice(0, 120);
       if (campo === "categoria") { const c = categoriaPorNome(resposta); if (!c) throw new InputError("Escolha uma das categorias da lista."); lido.categoria = c; }
-      else if (campo === "valor") { const v = acharValor(resposta); if (!v) return res.json({ tipo: "pergunta", reply: "Não achei o valor. Diga só o valor, por exemplo: 120 ou 45,90.", campo: "valor", rascunho: lido }); lido.valor = v.valor; delete lido.conta; }
+      else if (campo === "valor") { const l = lerValor(resposta); const v = l?.centavos ? acharValor(resposta) : l; if (v?.valor == null) return res.json({ tipo: "pergunta", reply: "Não achei o valor. Diga só o valor, por exemplo: 120 ou 45,90.", campo: "valor", rascunho: lido }); lido.valor = v.valor; delete lido.conta; if (v.conta) lido.conta = v.conta; }
       else if (campo === "data") { const d = acharData(resposta, hoje); if (!d.explicita) return res.json({ tipo: "pergunta", reply: "Não entendi a data. Diga, por exemplo: dia 10, amanhã ou hoje.", campo: "data", rascunho: lido }); lido.data = d.data; }
       else if (campo === "descricao") { if (!resposta) return res.json({ tipo: "pergunta", reply: "O que foi? Diga o lugar ou o nome, por exemplo: Luz.", campo: "descricao", rascunho: lido }); lido.descricao = resposta.charAt(0).toUpperCase() + resposta.slice(1); }
       else throw new InputError("Resposta inválida.");
@@ -79,6 +79,10 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       case "lancar": {
         if (lido.valor == null) {
           const achados = Array.isArray(lido.valores) ? lido.valores.map(reais) : [];
+          if (lido.centavos && achados.length === 2) {
+            const [a, b] = lido.valores.map(Number);
+            return res.json({ tipo: "pergunta", reply: `Fiquei na dúvida: foi ${reais(a + b / 100)} ou ${achados.join(" + ")} = ${reais(a + b)}? Qual foi o valor total?`, campo: "valor", rascunho: lido });
+          }
           return res.json({ tipo: "pergunta", reply: lido.cada ? `Achei ${achados.join(" e ")} cada, mas não tenho certeza da quantidade. Qual foi o valor total?` : `Achei mais de um valor (${achados.join(" e ")}). Qual foi o valor total?`, campo: "valor", rascunho: lido });
         }
         if (!lido.categoria) return res.json({ tipo: "pergunta", reply: `Entendi ${lido.tipo === "receita" ? "uma receita" : "uma despesa"} de ${reais(lido.valor)}${lido.descricao ? ` (${lido.descricao})` : ""}, mas não sei a categoria. Qual é?`, campo: "categoria", opcoes: lido.tipo === "receita" ? CATEGORIAS_RECEITA : CATEGORIAS_DESPESA, rascunho: lido });

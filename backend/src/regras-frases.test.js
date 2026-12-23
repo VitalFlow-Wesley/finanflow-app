@@ -14,7 +14,7 @@ const gasto = (valor, categoria, extra = {}) => ({ intencao: "lancar", tipo: "de
 const receita = (valor, categoria, extra = {}) => ({ ...gasto(valor, categoria, extra), tipo: "receita" });
 
 test("20 frases: gastos ditos de jeitos diferentes", () => {
-  tem("torrei 38 e 50 no lanche com as crianças", gasto(38.5, "Alimentação", { descricao: "Lanche crianças" }));
+  tem("torrei 38 reais e 50 centavos no lanche com as crianças", gasto(38.5, "Alimentação", { descricao: "Lanche crianças" }));
   tem("deixei 80 conto na oficina do carro", gasto(80, "Transporte", { descricao: "Oficina carro" }));
   tem("fiz um pix de 60 pro pedreiro", gasto(60, "Serviços", { descricao: "Pedreiro", formaPagamento: "Pix" }));
   tem("paguei 52,30 de gasolina no cartão", gasto(52.3, "Transporte"));
@@ -53,6 +53,21 @@ test("valor falado com centavos", () => {
   assert.equal(acharValor("mil e quinhentos").valor, 1500);
   assert.equal(acharValor("cento e vinte e três").valor, 123);
   assert.equal(acharValor("20 reais e 50 centavos").valor, 20.5);
+});
+test("“X e Y” sem dizer centavos: pode ser centavo ou dois valores, então pergunta", () => {
+  const duvida = (valores, categoria) => ({ intencao: "lancar", valor: null, valores, centavos: true, categoria });
+  tem("gastei 15 e 22 no mercado", duvida([15, 22], "Mercado"));
+  tem("gastei quinze e vinte e dois no mercado", duvida([15, 22], "Mercado"));
+  tem("gastei 15 e 22 reais no mercado", duvida([15, 22], "Mercado"));
+  tem("torrei 38 e 50 no lanche com as crianças", duvida([38, 50], "Alimentação"));
+  tem("me lembra de pagar 15 e 22 de luz dia 28", { intencao: "lembrete", valor: null });
+  tem("gastei 15 reais e 22 no mercado", { intencao: "lancar", valor: null, valores: [15, 22] });
+});
+test("“38 e 50” é R$ 38,50 quando o contexto deixa claro que é centavo", () => {
+  tem("gastei 38 e 50 centavos no mercado", gasto(38.5, "Mercado"));
+  tem("gastei trinta e oito reais e cinquenta centavos no mercado", gasto(38.5, "Mercado"));
+  tem("gastei 38,50 no mercado", gasto(38.5, "Mercado"));
+  assert.equal(acharValor("38 e 50").valor, 38.5, "resposta à pergunta do total");
 });
 test("mais de um número: soma só quando a frase soma; na dúvida pergunta o valor", () => {
   tem("gastei 15 de pão e 22 de café", gasto(37, "Alimentação"));

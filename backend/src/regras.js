@@ -74,16 +74,18 @@ function acharNumeros(texto) {
     const extenso = m ? null : numeroPorExtenso(n, ini);
     if (!m && !extenso) continue;
     let valor = m ? Number(m[1].replace(/\./g, "")) + (m[2] ? Number(m[2].padEnd(2, "0")) / 100 : 0) : extenso.valor;
-    let fim = m ? ini : extenso.fim, marcado = cifrao || Boolean(m?.[2]);
+    let fim = m ? ini : extenso.fim, marcado = cifrao || Boolean(m?.[2]), par = null;
     const antes = n[i - 1] || "";
     const moeda = () => /^(reais|real|contos?)$/.test(n[fim + 1] || "");
     const comReais = moeda();
     if (comReais) { fim += 1; marcado = true; }
     // Centavos falados: "38 e 50", "trinta e oito e cinquenta", "20 reais e 50 centavos".
+    // Sem a palavra "centavos", par guarda os dois números: "15 e 22" também pode ser 15 + 22.
     if (!m?.[2] && antes !== "dia" && n[fim + 1] === "e") {
       const c = /^\d{2}$/.test(n[fim + 2] || "") ? { valor: Number(n[fim + 2]), fim: fim + 2 } : numeroPorExtenso(n, fim + 2);
       const dizCentavos = c && n[c.fim + 1] === "centavos";
       if (c && c.valor >= (dizCentavos ? 1 : 10) && c.valor < 100 && (!comReais || dizCentavos)) {
+        if (!dizCentavos) par = [valor, c.valor];
         valor += c.valor / 100; fim = c.fim + (dizCentavos ? 1 : 0); marcado = true;
         if (moeda()) fim += 1;
       }
@@ -96,11 +98,12 @@ function acharNumeros(texto) {
     if (antes === "por" && (!depois || PALAVRAS_VAZIAS.has(depois))) marcado = true;
     const contagem = !marcado && Number.isInteger(valor) && valor <= 20
       && ((!m && valor === 1 && n.length > 1) || (/[a-z]s$/.test(depois) && !PALAVRAS_VAZIAS.has(depois)));
-    achados.push({ valor: centavos(valor), usados, marcado, contagem, antes, depois });
+    achados.push({ valor: centavos(valor), usados, marcado, contagem, antes, depois, par });
   }
   return { achados, partes, n };
 }
 
+// Para quando só cabe um valor (resposta a "qual foi o total?"): aqui "38 e 50" é sempre centavo.
 // Primeiro valor da frase: "45", "45,90", "R$ 1.234,56", "38 e 50", "quarenta e cinco reais". Devolve { valor, usados } ou null.
 export function acharValor(texto) {
   const v = acharNumeros(texto).achados.find((a) => !a.contagem);
@@ -114,6 +117,8 @@ export function lerValor(texto) {
   const valores = achados.filter((a) => !a.contagem);
   if (!valores.length) return null;
   const todos = valores.flatMap((v) => v.usados);
+  // "15 e 22": centavos ou dois valores? Não escolhe, pergunta.
+  if (valores.some((v) => v.par)) return { valor: null, valores: valores.flatMap((v) => v.par || [v.valor]), usados: todos, ...(valores.length === 1 ? { centavos: true } : {}) };
   const cada = n.indexOf("cada");
   if (cada >= 0) {
     const preco = valores.filter((v) => v.usados.at(-1) < cada).at(-1);
@@ -131,7 +136,8 @@ export function lerValor(texto) {
     return { valor: centavos(valores.reduce((s, v) => s + v.valor, 0)), usados: todos, conta: valores.map((v) => reais(v.valor)).join(" + "), partes: valores.map((v) => v.valor), trechos };
   }
   const marcados = valores.filter((v) => v.marcado);
-  if (marcados.length === 1) return { valor: marcados[0].valor, usados: marcados[0].usados };
+  const colados = valores.some((v, i) => i > 0 && v.antes === "e" && v.usados[0] === valores[i - 1].usados.at(-1) + 2); // "15 reais e 22"
+  if (marcados.length === 1 && !colados) return { valor: marcados[0].valor, usados: marcados[0].usados };
   return { valor: null, valores: valores.map((v) => v.valor), usados: todos };
 }
 
@@ -290,7 +296,7 @@ export function interpretar(textoBruto, { hoje } = {}) {
     }
     const { data } = acharData(texto, hoje, { passado: true });
     const desc = descricao(limpo, lido.usados, formaTokens);
-    return { intencao: "lancar", tipo, valor: lido.valor, ...(lido.conta ? { conta: lido.conta } : {}), ...(lido.valor == null ? { valores: lido.valores, ...(lido.cada ? { cada: true } : {}) } : {}), descricao: desc || null, categoria, formaPagamento: forma, data, status: "pago" };
+    return { intencao: "lancar", tipo, valor: lido.valor, ...(lido.conta ? { conta: lido.conta } : {}), ...(lido.valor == null ? { valores: lido.valores, ...(lido.cada ? { cada: true } : {}), ...(lido.centavos ? { centavos: true } : {}) } : {}), descricao: desc || null, categoria, formaPagamento: forma, data, status: "pago" };
   }
   return { intencao: "desconhecido" };
 }

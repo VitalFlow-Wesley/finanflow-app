@@ -20,7 +20,7 @@ async function preparar(page, context, info) {
   json.features = { ...(json.features || {}), assistente: true };
   await route.fulfill({ response: resposta, json });
  });
- await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
+ await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.evaluate((el) => el.click()); });
 }
 const novo = (page) => page.getByRole("button", { name: /^Novo: abrir atalhos$|^Fechar atalhos do Novo$/ });
 const leque = (page) => page.getByRole("menu", { name: "Atalhos do botão Novo" });
@@ -122,7 +122,7 @@ test("leque do Novo: o Assistente (agente de regras) e as entradas de extrato e 
  test.skip(info.project.name !== "mobile", "o leque só existe no celular");
  const a = await actor(info.project.name, "finance");
  await useActor(context, a);
- await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
+ await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.evaluate((el) => el.click()); });
  await page.goto("/");
  await novo(page).click();
  await expect(leque(page).getByRole("menuitem", { name: "Assistente", exact: true })).toHaveCount(1);

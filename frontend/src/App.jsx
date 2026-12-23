@@ -7,7 +7,7 @@ import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from
 import { lequeState } from "./leque-state.js";
 import { KeyRound, ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, Target, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
-import { createTransactionForm, localToday } from "./form-state.js";
+import { changeForm, createTransactionForm, formSummary, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
 import { duplicateToForm, findLikelyDuplicate, lastTransaction, suggestFromHistory } from "./quick-entry.js";
 import { getCoupleMenuState } from "./space-menu.js";
@@ -35,6 +35,8 @@ const AuthScreen = lazy(() => import("./Entrada.jsx"));
 const FormScreen = lazy(() => import("./FormScreen.jsx"));
 const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
 const AdminApp = lazy(() => import("./AdminGate.jsx"));
+const InviteAccept = lazy(() => import("./InviteAccept.jsx"));
+const TrialEnded = lazy(() => import("./TrialEnded.jsx"));
 const FirstAccount = lazy(() => import("./FirstAccount.jsx"));
 const Leque = lazy(() => import("./Leque.jsx"));
 const TransferModal = lazy(() => import("./TransferModal.jsx"));
@@ -308,7 +310,7 @@ export default function App() {
     if (selected) await loadSpaceData(selected); else setDataReady(true);
   }
 
-  useEffect(() => { if (user && !user.mfaRequired && window.location.pathname !== "/admin") loadSpaces().catch((error) => { setDataReady(true); setMessage(error.message); }); }, [user, routeKey]);
+  useEffect(() => { if (user && !user.mfaRequired && !user.accessExpired && window.location.pathname !== "/admin") loadSpaces().catch((error) => { setDataReady(true); setMessage(error.message); }); }, [user, routeKey]);
   useEffect(() => {
     if (!googleAuthResult.token) { if (googleAuthResult.error) setMessage(googleAuthResult.error); return; }
     api("/api/auth/session", { method: "POST", body: JSON.stringify({ code: googleAuthResult.token, remember: true }) }).then((data) => { clearUserState(); localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); try { localStorage.setItem("finanflow_last_method", "google"); } catch { /* sem armazenamento */ } setMessage("Acesso realizado com Google."); }).catch((error) => { localStorage.removeItem("finanflow_token"); setMessage(error.message); }).finally(() => setGoogleChecked(true));
@@ -318,7 +320,7 @@ export default function App() {
   useEffect(()=>{if(!user||platformFeatures.acesso_do_assistente!==true){setAssistantAdds(false);return;}api("/api/assistant-keys").then((data)=>setAssistantAdds(data?.available===true&&assistantCanAdd(data.keys))).catch(()=>setAssistantAdds(false));},[user?.id,platformFeatures.acesso_do_assistente,routeKey]);
   const voiceAllowed = (platformFeatures.lancamento_por_voz === true || assistantAdds) && voiceSupported();
   useEffect(()=>{api("/api/platform/config").then(setPlatformConfig).catch(()=>undefined);},[]);
-  useEffect(()=>{if(user && !user.mfaRequired && window.location.pathname !== "/admin")Promise.all([api("/api/platform/features"),api("/api/announcements/current")]).then(([features,notices])=>{setPlatformFeatures(features.features||{});setAnnouncements(notices.announcements||[]);}).catch(()=>undefined);},[user?.id,user?.mfaRequired,routeKey]);
+  useEffect(()=>{if(user && !user.mfaRequired && !user.accessExpired && window.location.pathname !== "/admin")Promise.all([api("/api/platform/features"),api("/api/announcements/current")]).then(([features,notices])=>{setPlatformFeatures(features.features||{});setAnnouncements(notices.announcements||[]);}).catch(()=>undefined);},[user?.id,user?.mfaRequired,routeKey]);
 
   useEffect(() => {
     localStorage.removeItem("finanflow_token");
@@ -342,8 +344,11 @@ export default function App() {
       setUser(null);
       setMessage(window.finanflow401 === "Token não informado." ? "" : "Sua sessão expirou. Entre novamente.");
     };
+    // O teste venceu com o app aberto: troca para a tela que explica, sem mandar para o login.
+    const handleExpired = () => setUser((current) => (current && !current.accessExpired ? { ...current, accessExpired: true } : current));
     window.addEventListener("finanflow:unauthorized", handleUnauthorized);
-    return () => window.removeEventListener("finanflow:unauthorized", handleUnauthorized);
+    window.addEventListener("finanflow:expired", handleExpired);
+    return () => { window.removeEventListener("finanflow:unauthorized", handleUnauthorized); window.removeEventListener("finanflow:expired", handleExpired); };
   }, []);
 
   useEffect(() => {
@@ -512,7 +517,7 @@ export default function App() {
     };
     savingTransaction.current = true;
     if (optimistic) {
-      setTransactions((current) => [{ ...payload, _id: tempId, spaceId: activeSpaceId, optimistic: true }, ...current]);
+      setTransactions((current) => [{ ...payload, accountId: payload.accountId || defaultAccountId(accounts) || null, _id: tempId, spaceId: activeSpaceId, optimistic: true }, ...current]);
       flashSaved("transaction");
       finishForm();
     } else {
@@ -1016,6 +1021,8 @@ export default function App() {
     return <BootLoading />;
   }
 
+  if (user?.accessExpired && !user.mfaRequired) return <Suspense fallback={<BootLoading />}><TrialEnded api={api} user={user} loading={loading} deleteAccount={deleteUserAccount} onLogout={logout} /></Suspense>;
+
   // Logado, mas ainda sem saber se há conta: tela neutra (nunca o Início por trás do tour ou do card de primeira conta).
   if (user && !user.mfaRequired && !dataReady && window.location.pathname !== "/admin") return <BootLoading tipo={activeMenu === "Lançamentos" ? "lancamentos" : activeMenu === "Contas" ? "contas" : "inicio"} />;
 
@@ -1032,7 +1039,7 @@ export default function App() {
   }
 
   if (pendingInvite) {
-    return <InviteAccept invite={inviteInfo} loading={loading} message={message} acceptInvite={acceptInvite} />;
+    return <Suspense fallback={<BootLoading />}><InviteAccept invite={inviteInfo} loading={loading} message={message} acceptInvite={acceptInvite} /></Suspense>;
   }
 
   return (
@@ -1082,7 +1089,7 @@ export default function App() {
               {coupleMenuState.enabled && <>
                 <span className="profile-menu-label">Meus espaços</span>
                 <button type="button" className={`profile-space-option ${activeMode === "individual" ? "active" : ""}`} role="menuitemradio" aria-checked={activeMode === "individual"} onClick={() => { setProfileMenuOpen(false); goToIndividual(); }}>
-                  <UserRound size={19} aria-hidden="true" /><span><strong>Individual</strong><small>Dados somente seus</small></span>{activeMode === "individual" && <Check size={18} aria-hidden="true" />}
+                  <UserRound size={19} aria-hidden="true" /><span><strong>Individual</strong><small>Só os seus lançamentos</small></span>{activeMode === "individual" && <Check size={18} aria-hidden="true" />}
                 </button>
                 <button type="button" className={`profile-space-option ${activeMode === "couple" ? "active" : ""}`} role="menuitemradio" aria-checked={activeMode === "couple"} onClick={() => { setProfileMenuOpen(false); goToCouple(); }}>
                   <HeartHandshake size={19} aria-hidden="true" /><span><strong>Casal</strong><small>{coupleMenuState.subtitle}</small></span>{activeMode === "couple" && <Check size={18} aria-hidden="true" />}
@@ -1114,6 +1121,8 @@ export default function App() {
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={(activeMenu === "Início" || activeMenu === "Lançamentos") && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && (activeMenu === "Início" || activeMenu === "Lançamentos") ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />}
+        {/* Na página (não flutua): nunca cobre o menu Novo, o Enviar nem outro botão. */}
+        {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos onSettle={setPayConfirm} cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
@@ -1127,7 +1136,6 @@ export default function App() {
         {activeMenu === "Conectar assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando..." />}><Conectar api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>}
         {(activeMenu === "Configurações" || activeMenu === "Perfil") && <Config key={activeMenu} view={activeMenu === "Perfil" ? "perfil" : "hub"} logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} onSecurity={() => setSecurityOpen(true)} />}
         {activeMenu === "Casal" && <Casal user={user} setActiveMenu={setActiveMenu} coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} leaveCoupleSpace={leaveCoupleSpace} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
-        {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago", ok: true }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { const item = payConfirm; setPayConfirm(null); await markTransactionPaid(item); }} />}
         {transferChoiceOpen && <Suspense fallback={null}><TransferChoice accounts={accounts} api={api} setMessage={setMessage} onChanged={() => loadSpaceData(activeSpaceId)} onClose={() => setTransferChoiceOpen(false)} onOwn={() => { setTransferChoiceOpen(false); setTransferOpen(true); }} /></Suspense>}
         {transferOpen && <Suspense fallback={null}><TransferModal accounts={accounts} transactions={transactions} loading={loading} onClose={() => setTransferOpen(false)} onSave={saveTransfer} /></Suspense>}
@@ -1454,11 +1462,12 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
   const savedTransaction = useSaved("transaction");
   const [voiceNote, setVoiceNote] = useState("");
   const [entryMode, setEntryMode] = useState("choice");
+  const [mais, setMais] = useState(false);
   useEffect(() => { if (autoVoice?.current && voiceOn) { autoVoice.current = false; setTxForm(createTransactionForm()); setEditingTransactionId(""); setEntryMode("voice"); setFormOpen(true); } }, []); // atalho "Falar gasto" da tela inicial
   const [receiptPreview, setReceiptPreview] = useState("");
   const [receiptNotice, setReceiptNotice] = useState("");
   useEffect(()=>{ if(editingTransactionId) setEntryMode("manual"); },[editingTransactionId]);
-  useEffect(() => { if (!formOpen) setVoiceNote(""); }, [formOpen]);
+  useEffect(() => { if (!formOpen) { setVoiceNote(""); setMais(false); } }, [formOpen]);
   const voiceCategories = useMemo(() => Object.fromEntries(["despesa", "receita"].map((kind) => [kind, Array.from(new Set([...(transactionCategories[kind] || []), ...transactions.filter((item) => item.type === kind).map((item) => item.category).filter(Boolean)]))])), [transactions]);
   const resetForm = () => {
     if (receiptPreview) URL.revokeObjectURL(receiptPreview);
@@ -1478,6 +1487,9 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
   const completedTransactions = monthTransactions.filter((item) => item.status === "pago").sort((a, b) => byDate(b, a));
   const categories = Array.from(new Set([...(transactionCategories[txForm.type] || transactionCategories.despesa), ...transactions.filter((item) => item.type === txForm.type).map((item) => item.category).filter(Boolean)]));
   const seriesTotals = useMemo(()=>buildSeriesTotals(transactions),[transactions]);
+  const patchForm = (patch) => setTxForm(editingTransactionId ? { ...txForm, ...patch } : changeForm(txForm, patch));
+  // Lançamento novo é curto; editar (ou não ter conta ativa, que mostra o aviso) abre tudo.
+  const curto = !editingTransactionId && !(multiAccount && !accounts.some((account) => !account.archived));
   const isInstallment = txForm.recurrence !== "monthly" && Number(txForm.installmentCount || 1) > 1;
 
   return (
@@ -1488,20 +1500,22 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
       </div>
       {formOpen && <Suspense fallback={null}><FormScreen title={editingTransactionId ? "Editar lançamento" : entryMode === "photo" ? "Enviar comprovante" : entryMode === "voice" ? "Adicionar falando" : "Novo lançamento"} onClose={resetForm} label="Fechar lançamento">
       {formOpen && !editingTransactionId && entryMode === "choice" && <section className="panel launch-choice"><h2>Como você quer registrar?</h2><div className="launch-choice-grid"><button type="button" className="featured" onClick={()=>setEntryMode("photo")}><Camera size={27}/><span><strong>Enviar comprovante</strong><small>Tire uma foto ou escolha uma imagem ou PDF</small></span><b>›</b></button><button type="button" onClick={()=>setEntryMode("manual")}><FileText size={27}/><span><strong>Lançamento manual</strong><small>Preencha os dados manualmente</small></span><b>›</b></button>{voiceOn && <button type="button" onClick={()=>setEntryMode("voice")}><Mic size={27}/><span><strong>Adicionar falando</strong><small>Fale o lançamento e confira antes de salvar</small></span><b>›</b></button>}</div></section>}
-      {formOpen && !editingTransactionId && entryMode === "photo" && <ReceiptPhotoFlow onBack={()=>setEntryMode("choice")} onReady={(data, preview, notice="")=>{setReceiptPreview(preview);setReceiptNotice(notice);setTxForm({...createTransactionForm("despesa",data.date||today),type:data.type||"despesa",description:data.description||"",amount:data.amount?String(data.amount):"",date:data.date||today,time:data.time||"",category:data.category||"",paymentMethod:data.paymentMethod||"Não informado",notes:"",status:"pago",origin:"photo",ocrMerchant:data.description||"",ocrConfidence:data.confidence});setEntryMode("manual");}}/>}
+      {formOpen && !editingTransactionId && entryMode === "photo" && <ReceiptPhotoFlow onBack={()=>setEntryMode("choice")} onReady={(data, preview, notice="")=>{setReceiptPreview(preview);setReceiptNotice(notice);setMais(data.confidence?.date==="low");setTxForm({...createTransactionForm("despesa",data.date||today),type:data.type||"despesa",description:data.description||"",amount:data.amount?String(data.amount):"",date:data.date||today,time:data.time||"",category:data.category||"",paymentMethod:data.paymentMethod||"Não informado",notes:"",status:"pago",origin:"photo",ocrMerchant:data.description||"",ocrConfidence:data.confidence});setEntryMode("manual");}}/>}
       {formOpen && !editingTransactionId && entryMode === "voice" && <Suspense fallback={<p role="status">Carregando voz...</p>}><VoiceEntry categories={voiceCategories} defaultAccountId={lastTransaction(transactions)?.accountId || defaultAccountId(accounts)} today={today} onClose={resetForm} onReady={(form, note, draft) => { voiceDraft.current = draft; setVoiceNote(note); setEditingTransactionId(""); setTxForm(form); setEntryMode("manual"); }} /></Suspense>}
       {formOpen && !editingTransactionId && entryMode === "manual" && <div className="mode-tabs"><button type="button" onClick={() => setEntryMode("photo")}><Camera size={22} aria-hidden="true" />Enviar comprovante</button><button type="button" className="on" aria-current="true" onClick={() => setEntryMode("manual")}><FileText size={22} aria-hidden="true" />Lançamento manual</button>{voiceOn && <button type="button" onClick={() => setEntryMode("voice")}><Mic size={22} aria-hidden="true" />Adicionar falando</button>}</div>}
       {formOpen && entryMode === "manual" && <form className="panel transaction-form-panel" onSubmit={addTransaction}>
         {voiceNote && <p className="voice-from" role="note">{voiceNote}</p>}
         {receiptPreview&&<div className="receipt-detected"><img src={receiptPreview} alt="Miniatura do comprovante"/><span><strong>Dados identificados</strong><small>Confira e ajuste as informações antes de salvar.</small>{receiptNotice&&<em>{receiptNotice}</em>}</span></div>}
         <div className="field-grid">
-          <label data-f="tipo">Tipo<select value={txForm.type} onChange={(e) => setTxForm({ ...txForm, type: e.target.value, category: e.target.value === "receita" ? "Salário" : "" })}><option value="receita">Receita</option><option value="despesa">Despesa</option><option value="divida">Dívida</option></select></label>
-          <label data-f="desc" className={txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"?"ocr-low":""}>Descrição<input value={txForm.description} onChange={(e) => { const description = e.target.value; const hint = !editingTransactionId && !txForm.category && !txForm.accountId ? suggestFromHistory(transactions, description, txForm.type) : null; setTxForm({ ...txForm, description, ...(hint ? { category: hint.category || txForm.category, accountId: hint.accountId || txForm.accountId } : {}) }); }} placeholder="Ex: mercado, salário" required maxLength={160} />{txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"&&<small>Confira este dado</small>}</label>
           <label data-f="valor" className={txForm.origin==="photo"&&txForm.ocrConfidence?.amount==="low"?"ocr-low":""}>{txForm.editScope ? "Valor por parcela pendente" : isInstallment ? "Valor de cada parcela" : "Valor"}<MoneyInput value={txForm.amount} onValue={(amount) => setTxForm({ ...txForm, amount })} required />{txForm.origin==="photo"&&txForm.ocrConfidence?.amount==="low"&&<small>Confira este dado</small>}</label>
-          <label data-f="data" className={txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"?"ocr-low":""}>Data / vencimento<DateInput value={txForm.date} onValue={(date) => setTxForm({ ...txForm, date })} required />{txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"&&<small>Confira este dado</small>}</label>
-          {["despesa", "divida"].includes(txForm.type) && txForm.status === "pendente" && <fieldset className="reminder-days"><legend>Avisar antes do vencimento</legend>{REMINDER_OPTIONS.map((option) => { const chosen = txForm.reminderDays ?? DEFAULT_REMINDER_DAYS; return <label key={option.days} className="reminder-check"><input type="checkbox" checked={chosen.includes(option.days)} onChange={(e) => setTxForm({ ...txForm, reminderDays: e.target.checked ? [...chosen, option.days] : chosen.filter((day) => day !== option.days) })} />{option.label}</label>; })}</fieldset>}
-          <label>Hora<input type="time" value={txForm.time||""} onChange={(e) => setTxForm({ ...txForm, time: e.target.value })} /></label>
+          <label data-f="desc" className={txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"?"ocr-low":""}>Descrição<input value={txForm.description} onChange={(e) => { const description = e.target.value; const hint = !editingTransactionId && !txForm.category && !txForm.accountId ? suggestFromHistory(transactions, description, txForm.type) : null; setTxForm({ ...txForm, description, ...(hint ? { category: hint.category || txForm.category, accountId: hint.accountId || txForm.accountId } : {}) }); }} placeholder="Ex: mercado, salário" required maxLength={160} />{txForm.origin==="photo"&&txForm.ocrConfidence?.description==="low"&&<small>Confira este dado</small>}</label>
           <label data-f="cat" className={txForm.origin==="photo"&&txForm.ocrConfidence?.category==="low"?"ocr-low":""}>Categoria<select value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} required><option value="" disabled>Selecione uma categoria</option>{categories.map((category) => <option value={category} key={category}>{category}</option>)}</select>{txForm.origin==="photo"&&txForm.ocrConfidence?.category==="low"&&<small>Confira este dado</small>}</label>
+          {curto && <button type="button" className="ghost-button mais-campos" data-f="mais" aria-expanded={mais} onClick={() => setMais(!mais)}><strong>Mais</strong> <small>{formSummary(txForm)}</small><ChevronDown size={18} aria-hidden="true" /></button>}
+          {(!curto || mais) && <>
+          <label data-f="tipo">Tipo<select value={txForm.type} onChange={(e) => patchForm({ type: e.target.value, category: e.target.value === "receita" ? "Salário" : "" })}><option value="receita">Receita</option><option value="despesa">Despesa</option><option value="divida">Dívida</option></select></label>
+          <label data-f="data" className={txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"?"ocr-low":""}>Data / vencimento<DateInput value={txForm.date} onValue={(date) => patchForm({ date })} required />{txForm.origin==="photo"&&txForm.ocrConfidence?.date==="low"&&<small>Confira este dado</small>}</label>
+          {["despesa", "divida"].includes(txForm.type) && txForm.status === "pendente" && <fieldset className="reminder-days"><legend>Avisar antes do vencimento</legend>{REMINDER_OPTIONS.map((option) => { const chosen = txForm.reminderDays ?? DEFAULT_REMINDER_DAYS; return <label key={option.days} className="reminder-check"><input type="checkbox" checked={chosen.includes(option.days)} onChange={(e) => setTxForm({ ...txForm, reminderDays: e.target.checked ? [...chosen, option.days] : chosen.filter((day) => day !== option.days) })} />{option.label}</label>; })}</fieldset>}
+          <label data-f="hora">Hora<input type="time" value={txForm.time||""} onChange={(e) => setTxForm({ ...txForm, time: e.target.value })} /></label>
           <label>Status<select value={txForm.status} onChange={(e) => setTxForm({ ...txForm, status: e.target.value })}><option value="pendente">Pendente</option><option value="pago">{txForm.type === "receita" ? "Recebido" : txForm.type === "meta" ? "Separado" : "Pago"}</option></select></label>
           <label>Forma de pagamento<select value={txForm.paymentMethod||"Não informado"} onChange={(e)=>setTxForm({...txForm,paymentMethod:e.target.value})}><option>Não informado</option><option>Pix</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Dinheiro</option><option>Boleto</option><option>Transferência bancária</option></select></label>
           <label className="field-wide">Observação (opcional)<input value={txForm.notes||""} onChange={(e)=>setTxForm({...txForm,notes:e.target.value})} maxLength={300} placeholder="Ex: compra do mês, medicamentos..." /></label>
@@ -1528,6 +1542,7 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
           ) : (
           <div className="automatic-account-note"><Wallet size={18} aria-hidden="true" /><span><strong>{txForm.fundingSource === "meal" ? "Saldo do vale-refeição" : accounts[0]?.name || "Conta principal"}</strong><small>{txForm.fundingSource === "meal" ? "Quando concluído, este lançamento movimentará somente o vale-refeição." : "Este lançamento movimentará automaticamente a conta principal quando for concluído."}</small></span></div>
           )}
+          </>}
         </div>
         {duplicateWarning && <div className="duplicate-warning" role="alert"><strong>Parece duplicado</strong><span>Já existe “{duplicateWarning.description}” com o mesmo valor nesta data. Quer salvar outro igual?</span></div>}
         <div className="action-row">
@@ -1775,32 +1790,6 @@ function CoupleContributions({ transactions, selectedMonthKey }) {
         ))}
       </div>
     </section>
-  );
-}
-
-function InviteAccept({ invite, loading, message, acceptInvite }) {
-  const unavailable = invite?.used || invite?.expired || Number(invite?.memberCount || 0) >= 2;
-  return (
-    <main className="finanflow-app invite-shell">
-      <section className="main-content">
-        <section className="panel invite-accept-card">
-          <div className="panel-head">
-            <div>
-              <span className="eyebrow">Convite recebido</span>
-              <h2>Entrar no FinanFlow Casal</h2>
-            </div>
-          </div>
-          <p>{invite ? `${invite.ownerName} convidou você para o espaço ${invite.spaceName}.` : "Carregando dados do convite..."}</p>
-          {invite && unavailable && <div className="invite-warning">Este convite não está disponível. Ele pode ter expirado, já ter sido usado ou o casal já estar completo.</div>}
-          {message && <div className="status-box" role="status" aria-live="polite">{message}</div>}
-          <div className="invite-actions">
-            <button type="button" disabled={!invite || unavailable || loading} onClick={acceptInvite}>{loading ? "Aceitando..." : "Aceitar convite"}</button>
-            <button type="button" className="ghost-button" onClick={() => { window.history.replaceState({}, "", "/"); window.location.reload(); }}>Voltar ao FinanFlow</button>
-          </div>
-          <div className="invite-warning">Ao aceitar, será criado um espaço financeiro compartilhado. Seus dados individuais continuam separados.</div>
-        </section>
-      </section>
-    </main>
   );
 }
 

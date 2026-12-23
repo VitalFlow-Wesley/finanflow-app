@@ -1,0 +1,16 @@
+/* Aviso de vencimentos: fica na página, abaixo do saldo. Não flutua, então nunca cobre o menu Novo, o Enviar ou outro botão. */
+html body #root .due-reminder:not(#_){position:static;width:100%;max-width:640px;max-height:none;margin:18px 0;padding:16px;box-sizing:border-box;overflow:visible;border:1px solid #E6DFCC;border-left:4px solid #C9A24A;border-radius:18px;background:#fff;box-shadow:0 8px 22px rgba(15,27,77,.08)}
+html body #root .due-reminder:not(#_) :is(strong,h3,label){color:#0F1B4D!important}
+html body #root .due-reminder:not(#_) :is(small,p){color:#5B6385!important;font-size:.78rem}
+html body #root .due-reminder:not(#_) .due-reminder-head strong{font-size:1rem}
+html body #root .due-reminder:not(#_) .due-reminder-head>span>svg{color:#0F1B4D;background:#F5EFE0}
+html body #root .due-reminder:not(#_) .due-reminder-list article{background:#F8F5EC;border-color:#E6DFCC}
+html body #root .due-reminder:not(#_) .due-reminder-list article>span strong{font-size:.9rem}
+html body #root .due-reminder:not(#_) .due-reminder-list em{color:#A3201A!important;font-size:.9rem}
+html body #root .due-reminder:not(#_) .due-reminder-list em.income,html body #root .due-reminder:not(#_) .due-paid em{color:#126B38!important}
+html body #root .due-reminder:not(#_):not(#__) button{min-height:44px!important;font-size:.82rem!important;font-weight:800!important;border-radius:12px!important;box-shadow:none!important;background-image:none!important;color:#fff!important;background:#126B38!important;border:1px solid #126B38!important}
+html body #root .due-reminder:not(#_):not(#__):not(#___) :is(.pending-action,.due-reminder-later,.waiting-owner,.due-device,.due-reminder-head>button){color:#0F1B4D!important;background:#fff!important;border:1px solid #C9A24A!important}
+html body #root .due-reminder:not(#_):not(#__):not(#___) .due-reminder-head>button{flex:none;width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;border-radius:50%!important}
+html body #root .due-reminder-fab:not(#_):not(#__){position:static;display:inline-flex!important;align-items:center;gap:8px;width:auto!important;height:auto!important;min-height:44px!important;margin:14px 0;padding:8px 14px!important;border-radius:999px!important;color:#0F1B4D!important;background:#fff!important;background-image:none!important;border:1px solid #C9A24A!important;box-shadow:none!important;font-size:.85rem;font-weight:800}
+html body #root .due-reminder-fab:not(#_):not(#__) strong{position:static;display:grid;place-items:center;width:auto;min-width:22px;height:22px;padding:0 6px;border:0;border-radius:999px;color:#fff!important;background:#B3261E!important;font-size:.75rem}
+@media print{html body #root :is(.due-reminder,.due-reminder-fab):not(#_):not(#__){display:none!important}}

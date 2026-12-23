@@ -1,0 +1,25 @@
+/* Aviso do convite do casal e tela de teste vencido (marinho e dourado). Carregado sob demanda. */
+html body #root .convite-aviso:not(#_){margin:16px 0;padding:16px 18px;border:1px solid #C9A24A;border-radius:16px;background:#F8F5EC;text-align:left}
+html body #root .convite-aviso:not(#_) h3{margin:0 0 8px;color:#0F1B4D!important;font-size:1.1rem}
+html body #root .convite-aviso:not(#_) :is(p,li){color:#0F1B4D!important;font-size:.95rem;line-height:1.45}
+html body #root .convite-aviso:not(#_) p{margin:8px 0}
+html body #root .convite-aviso:not(#_) ul{margin:0;padding-left:20px;display:grid;gap:6px}
+html body #root .teste-fim{min-height:100dvh;display:grid;place-items:center;padding:20px 16px;box-sizing:border-box;background:#F8F5EC}
+html body #root .teste-fim-card{width:min(100%,460px);box-sizing:border-box;display:grid;gap:14px;padding:28px 22px;border:1px solid #E6DFCC;border-radius:28px;background:#fff;box-shadow:0 22px 54px rgba(15,27,77,.12)}
+html body #root .teste-fim-card .ff-logo-oficial{justify-self:center}
+html body #root .teste-fim-card h1{margin:4px 0 0;color:#0F1B4D!important;font-size:1.7rem;line-height:1.15;text-align:center}
+html body #root .teste-fim-card p{margin:0;color:#0F1B4D!important;font-size:1rem;line-height:1.5;text-align:center}
+html body #root .teste-fim-card:not(#_) p strong,html body #root .teste-fim-card .ff-logo-oficial:not(#_) :is(span,strong,small,em):not(#__){color:#0F1B4D!important}
+html body #root .teste-fim-card button:not(#_):not(#__){display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px!important;border-radius:14px!important;font-weight:800;background-image:none!important;box-shadow:none!important}
+html body #root .teste-fim-card .teste-fim-exportar:not(#_):not(#__){color:#F2D9A3!important;background:#0F1B4D!important;border:1px solid #C9A24A!important}
+html body #root .teste-fim-card .teste-fim-sair:not(#_):not(#__){color:#0F1B4D!important;background:#fff!important;border:1px solid #C9A24A!important}
+html body #root .teste-fim-card .teste-fim-apagar:not(#_):not(#__){color:#B3261E!important;background:transparent!important;border:0!important}
+/* Janela de apagar a conta nesta tela: fora do app logado, as camadas antigas deixavam os textos creme sobre branco. */
+html body #root .teste-fim .confirmation-modal:not(#_):not(#__) :is(h2,p,label,label span,label strong,.confirmation-note span){color:#0F1B4D!important}
+html body #root .teste-fim .confirmation-modal:not(#_):not(#__) .eyebrow{color:#7A5A12!important}
+html body #root .teste-fim .confirmation-modal:not(#_):not(#__) .aj-status{color:#A61B14!important}
+html body #root .teste-fim .confirmation-modal:not(#_):not(#__) .confirmation-icon{color:#B3261E!important}
+html body #root .teste-fim .confirmation-modal:not(#_):not(#__) .confirmation-note{background:#F8F5EC!important;border-color:#E6DFCC!important;color:#0F1B4D!important}
+html body #root .teste-fim .confirmation-modal:not(#_):not(#__) input{color:#0F1B4D!important;-webkit-text-fill-color:#0F1B4D!important;background:#fff!important;border-color:#C9A24A!important}
+html body #root .teste-fim .confirmation-modal:not(#_):not(#__) :is(.modal-close,label button,.password-field button,.password-input button){color:#0F1B4D!important;background:#F8F5EC!important;box-shadow:none!important}
+html body #root .teste-fim .confirmation-modal:not(#_):not(#__) .ghost-button{color:#0F1B4D!important;background:#fff!important;border-color:#C9A24A!important}

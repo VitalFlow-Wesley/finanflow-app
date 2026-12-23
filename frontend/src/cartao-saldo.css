@@ -78,3 +78,19 @@ html body #root .transactions-period .dashboard-select-menu:not(#_) button.selec
 html body #root .main-content .transaction-statement .row-actions .quick-settle.pagar:not(#_){background:#D93B30!important;border-color:#B52E25!important}
 /* Excluir começa vermelho (ação de apagar); o verde só vem no "✓ Pronto" (data-acao="done", em transicoes.css). */
 html body .confirmation-actions .confirmation-danger:not(.confirmation-ok):not([data-acao="done"]):not(#_):not(#__):not(#___) { color: #fff !important; background: #D93B30 !important; background-image: none !important; border: 1px solid #B3261E !important; box-shadow: 0 8px 18px rgba(217, 59, 48, .28) !important; }
+/* Lançamento novo curto: valor, descrição e categoria; o resto abre no botão "Mais". */
+html body #root .mais-campos:not(#_){grid-column:1/-1;display:flex!important;align-items:center;gap:10px;width:100%!important;min-height:48px;padding:10px 14px!important;text-align:left;color:#0F1B4D!important;background:#F8F5EC!important;border:1px solid #D5CDB6!important;border-radius:12px!important;box-shadow:none!important}
+html body #root .mais-campos:not(#_) small{flex:1;min-width:0;color:#5B6385!important;font-size:.8rem;font-weight:600}
+html body #root .mais-campos:not(#_) svg{flex:none;transition:transform .2s}
+html body #root .mais-campos[aria-expanded="true"]:not(#_) svg{transform:rotate(180deg)}
+html body #root .field-grid:has(>.mais-campos)+.action-row:not(#_){margin-top:16px!important}
+@media(prefers-reduced-motion:reduce){html body #root .mais-campos:not(#_) svg{transition:none}}
+/* Edição: tudo aberto, na ordem de sempre (tipo, descrição, valor, data, avisos, hora). */
+html body #root .transaction-form-panel .field-grid:not(:has(>.mais-campos))>[data-f="tipo"]{order:-5}
+html body #root .transaction-form-panel .field-grid:not(:has(>.mais-campos))>[data-f="desc"]{order:-4}
+html body #root .transaction-form-panel .field-grid:not(:has(>.mais-campos))>[data-f="valor"]{order:-3}
+html body #root .transaction-form-panel .field-grid:not(:has(>.mais-campos))>:is([data-f="data"],[data-f="hora"],.reminder-days){order:-2}
+/* Vencimentos de hoje e amanhã: linha clara com texto marinho (antes, azul sobre azul). */
+html body #root .hero-dues li:not(#_):not(#__){background:#F8F5EC!important;border:1px solid #E6DFCC!important;color:#0F1B4D!important}
+html body #root .hero-dues li:not(#_):not(#__) :is(strong,b){color:#0F1B4D!important}
+html body #root .hero-dues li:not(#_):not(#__) .due-when{color:#6B4E0E!important;background:#F5E7C4!important}

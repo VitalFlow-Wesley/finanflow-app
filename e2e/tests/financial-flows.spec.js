@@ -20,6 +20,7 @@ async function manual(page,{type,description,amount,status="pago",count="1"}){
  const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
  await page.getByRole("button",{name:/Lançamento manual/}).click();
  const form=page.locator("form.transaction-form-panel");
+ await form.getByRole("button", { name: /^Mais/ }).click();
  await form.getByRole("combobox",{name:"Tipo",exact:true}).selectOption(type);
  await form.getByLabel("Descrição",{exact:true}).fill(description);
  await form.getByRole("combobox",{name:"Parcelamento",exact:true}).selectOption(count);
@@ -299,6 +300,7 @@ async function preencherLancamento(page,description){
  const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
  await page.getByRole("button",{name:/Lançamento manual/}).click();
  const form=page.locator("form.transaction-form-panel");
+ await form.getByRole("button", { name: /^Mais/ }).click();
  await form.getByRole("combobox",{name:"Tipo",exact:true}).selectOption("despesa");
  await form.getByLabel("Descrição",{exact:true}).fill(description);
  await fillMoney(form.getByLabel("Valor",{exact:true}),"12.34");
@@ -378,6 +380,7 @@ test("voz: falar 'gastei 30 reais na farmácia' monta sozinho valor, descrição
  await painel.getByRole("button",{name:/Falar gasto/}).click();
  // Terminou de falar: o lançamento é montado sem digitar nem tocar em "Montar".
  const form=page.locator("form.transaction-form-panel");
+ await form.getByRole("button", { name: /^Mais/ }).click();
  await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("R$ 30,00");
  await expect(form.getByLabel("Descrição",{exact:true})).toHaveValue("Farmácia");
  await expect(form.getByRole("combobox",{name:"Categoria",exact:true})).toHaveValue("Saúde");
@@ -399,6 +402,7 @@ test("voz: 'gastei cinco reais de pão na padaria no débito' monta Alimentaçã
  const painel=await abrirVoz(page);
  await painel.getByRole("button",{name:/Falar gasto/}).click();
  const form=page.locator("form.transaction-form-panel");
+ await form.getByRole("button", { name: /^Mais/ }).click();
  await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("R$ 5,00");
  await expect(form.getByLabel("Descrição",{exact:true})).toHaveValue("Pão na padaria");
  await expect(form.getByRole("combobox",{name:"Categoria",exact:true})).toHaveValue("Alimentação");
@@ -419,6 +423,7 @@ test("voz: frase corrigida na caixa de texto ainda monta o lançamento no toque"
  await painel.getByLabel("Frase (pode corrigir)").fill("recebi 1200 de salário ontem");
  await painel.getByRole("button",{name:"Montar lançamento"}).click();
  const form=page.locator("form.transaction-form-panel");
+ await form.getByRole("button", { name: /^Mais/ }).click();
  await expect(form.getByRole("combobox",{name:"Tipo",exact:true})).toHaveValue("receita");
  await expect(form.getByLabel("Valor",{exact:true})).toHaveValue("R$ 1.200,00");
  await expect(form.getByRole("combobox",{name:"Categoria",exact:true})).toHaveValue("Salário");
@@ -484,6 +489,7 @@ async function lancarConta(page,description,{diasAteVencer=1,avisos}={}){
  const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
  await page.getByRole("button",{name:/Lançamento manual/}).click();
  const form=page.locator("form.transaction-form-panel");
+ await form.getByRole("button", { name: /^Mais/ }).click();
  await form.getByRole("combobox",{name:"Tipo",exact:true}).selectOption("despesa");
  await form.getByLabel("Descrição",{exact:true}).fill(description);
  await fillMoney(form.getByLabel("Valor",{exact:true}),"80");

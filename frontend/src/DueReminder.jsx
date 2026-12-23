@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CalendarClock, X } from "lucide-react";
 import { daysUntil, noticeLabel } from "./due-notices.js";
 import { formatBRL } from "./brl.js";
+import "./due-reminder.css";
 
 const today = new Date().toLocaleDateString("en-CA");
 const money = formatBRL;
@@ -15,7 +16,7 @@ export default function DueReminder({ transactions, open, setOpen, markPaid, sno
   const [snoozeItem, setSnoozeItem] = useState(null);
   const [snoozeDate, setSnoozeDate] = useState(tomorrow);
   const overdue = transactions.filter((item) => item.date < today).length;
-  if (!open) return <button type="button" className="due-reminder-fab" onClick={() => setOpen(true)} aria-label={`Ver ${transactions.length} pagamentos pendentes`}><CalendarClock size={21} /><strong>{transactions.length}</strong></button>;
+  if (!open) return <button type="button" className="due-reminder-fab" onClick={() => setOpen(true)} aria-label={`Ver ${transactions.length} pagamentos pendentes`}><CalendarClock size={18} aria-hidden="true" />Vencimentos<strong>{transactions.length}</strong></button>;
   return (
     <aside className="due-reminder" aria-label="Lembretes de vencimento">
       <div className="due-reminder-head"><span><CalendarClock size={21} /><span><strong>{overdue ? `${overdue} ${overdue === 1 ? "conta atrasada" : "contas atrasadas"}` : transactions.some((item) => item.date === today) ? "Vencimentos de hoje" : "Vencimentos chegando"}</strong><small>{weekText || "Confirme o que já foi pago ou recebido."}</small></span></span><button type="button" onClick={() => setOpen(false)} aria-label="Lembrar depois"><X size={17} /></button></div>

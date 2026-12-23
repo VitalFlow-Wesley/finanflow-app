@@ -3,11 +3,15 @@ export function effectiveRole(user, adminEmails = new Set()) {
 }
 export const canAccessAdmin = (role) => ["ADMIN", "SUPER_ADMIN"].includes(role);
 export const canAccessSuperAdmin = (role) => role === "SUPER_ADMIN";
+// Teste grátis que já passou do fim (administrador nunca; conta bloqueada é outro caso, tratado em accessDenied).
+export function accessExpired(user, adminEmails = new Set(), now = new Date()) {
+  if (canAccessAdmin(effectiveRole(user, adminEmails))) return false;
+  return user?.accessStatus === "trial" && Boolean(user.trialEndsAt) && new Date(user.trialEndsAt) <= now;
+}
 export function accessDenied(user, adminEmails = new Set(), now = new Date()) {
   if (adminEmails.has(String(user?.email || "").toLowerCase())) return "";
   if (user?.accessStatus === "blocked") return "Seu acesso foi bloqueado. Entre em contato com o suporte.";
-  if (canAccessAdmin(effectiveRole(user, adminEmails))) return "";
-  if (user?.accessStatus === "trial" && user.trialEndsAt && new Date(user.trialEndsAt) <= now) return "Seu período de teste terminou. Entre em contato com o suporte para continuar.";
+  if (accessExpired(user, adminEmails, now)) return "Seu período de teste terminou. Entre em contato com o suporte para continuar.";
   return "";
 }
 

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { actor, useActor } from "../financial-fixtures.js";
+import { contrastes, ilegiveis } from "../contraste.js";
 import fs from "node:fs";
 // Leque do botão Novo (celular): abre de qualquer tela, fecha sem sair da tela, cada opção leva ao destino real.
 const dir = process.env.PRINTS_DIR;
@@ -70,6 +71,12 @@ test("leque do Novo (celular): abre do Início e de Lançamentos, fecha sem sair
  await abrir(page);
  expect(await leque(page).getByRole("menuitem").allTextContents()).toEqual(NOMES);
  await itensNaTela(page);
+ // véu leve (a tela atrás continua legível) e nomes com contraste próprio
+ const veu = await page.locator(".leque-fundo").evaluate((el) => Number((getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || [])[3] ?? 1));
+ expect(veu).toBeGreaterThan(0);
+ expect(veu, "véu escuro demais").toBeLessThanOrEqual(0.4);
+ expect((await contrastes(leque(page))).map((item) => item.texto)).toEqual(NOMES);
+ expect(await ilegiveis(leque(page))).toEqual([]);
  await shot(page, info, "leque-aberto-inicio");
 
  // 2) fechar sem sair da tela: X, fora do menu, Esc e voltar

@@ -1,14 +1,15 @@
-/* Leque do botão Novo (celular). Camadas antigas pintam todo botão: por isso :not(#_) e !important nas cores. */
+/* Leque do botão Novo (celular). Véu leve: a tela atrás continua legível; por isso os nomes têm pílula clara própria. */
+/* Camadas antigas pintam todo botão: por isso :not(#_) e !important nas cores. */
 .leque { display: contents; }
-.leque-fundo { pointer-events: none; position: fixed; inset: 0; z-index: 94; background: rgba(15, 27, 77, .93); opacity: 0; transition: opacity .2s ease-out; }
+.leque-fundo { pointer-events: none; position: fixed; inset: 0; z-index: 94; background: rgba(15, 27, 77, .3); opacity: 0; transition: opacity .2s ease-out; }
 .leque-arco { position: fixed; left: 0; right: 0; margin: 0 auto; width: min(100%, 420px); max-height: calc(100dvh - 130px); box-sizing: border-box; padding: 4px 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 6px; z-index: 96; pointer-events: none; }
 .leque[data-aberto="sim"] .leque-fundo { opacity: 1; pointer-events: auto; }
 html body #root .leque .leque-item:not(#_):not(#__) { flex: 0 0 calc((100% - 12px) / 3); min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 2px 0 !important; margin: 0; border: 0 !important; background: none !important; background-image: none !important; box-shadow: none !important; min-height: 48px !important; color: #fff !important; filter: none !important; outline: none !important; pointer-events: none; opacity: 0; transform: translateY(40px) scale(.6); transition: transform .26s cubic-bezier(.3, 1.35, .5, 1), opacity .18s ease-out; transition-delay: calc(var(--i) * 22ms); }
 html body #root .leque[data-aberto="sim"] .leque-item:not(#_):not(#__) { opacity: 1; transform: none; pointer-events: auto; }
 html body #root .leque .leque-ico:not(#_):not(#__) { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(160deg, #1B2A6B, #0F1B4D) !important; border: 2px solid #C9A24A; color: #F2D9A3 !important; box-shadow: 0 8px 18px rgba(0, 0, 0, .35); }
 html body #root .leque .leque-ico svg { color: #F2D9A3 !important; }
-html body #root .leque .leque-nome:not(#_):not(#__) { width: 100%; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; color: #fff !important; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
-html body #root .leque .leque-item:focus-visible .leque-ico { outline: 3px solid #E8C873; outline-offset: 2px; }
+html body #root .leque .leque-nome:not(#_):not(#__) { max-width: 100%; box-sizing: border-box; padding: 3px 7px; border-radius: 12px; background: #fff !important; box-shadow: 0 2px 6px rgba(15, 27, 77, .25); font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; color: #0F1B4D !important; text-shadow: none; }
+html body #root .leque .leque-item:focus-visible .leque-ico:not(#_):not(#__) { outline: 3px solid #E8C873; outline-offset: 2px; box-shadow: 0 0 0 7px #0F1B4D; }
 html body #root .leque .leque-item:active .leque-ico { background: #C9A24A !important; }
 html body #root .leque .leque-item:active .leque-ico svg { color: #0F1B4D !important; }
 @media (prefers-reduced-motion: reduce) {

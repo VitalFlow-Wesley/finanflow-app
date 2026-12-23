@@ -1,0 +1,97 @@
+/* Início igual ao modelo aprovado em 23/12/2026: cartão de saldo compacto, atalhos menores, lançamentos sem caixa,
+   meta do mês e sininho. Carrega sob demanda, por último, fora do bundle inicial. */
+
+/* Cartão de saldo: F oficial dentro de um arco suave no canto, ondas só embaixo */
+html body #root .hero .balance-focus:not(#_)>.saldo-card:not(#_){grid-column:1/-1;position:relative;overflow:hidden;isolation:isolate;display:block;width:100%;box-sizing:border-box;padding:16px 18px 15px;border:0;border-radius:20px;background:radial-gradient(120% 160% at 85% 0%,#173A75 0%,#0A2450 45%,#071A3D 100%)!important;box-shadow:0 10px 24px rgba(10,31,68,.2)!important;color:#fff}
+html body #root .hero .balance-focus .saldo-card:not(#_)::before{content:"";position:absolute;z-index:-1;top:-64px;right:-34px;width:170px;height:170px;box-sizing:border-box;border-radius:50%;border:1.5px solid rgba(217,164,65,.45);background:radial-gradient(closest-side,transparent calc(100% - 18px),rgba(217,164,65,.28) calc(100% - 17.5px),rgba(217,164,65,.28) calc(100% - 17px),rgba(217,164,65,.07) calc(100% - 16.5px));pointer-events:none;display:block!important}
+html body #root .hero .balance-focus .saldo-card:not(#_)::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;display:block!important;background:url("./assets/simbolo-oficial-dourado.webp") no-repeat right 20px top 12px/38px auto,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 40' preserveAspectRatio='none' fill='none'%3E%3Cpath d='M0 39C90 37 170 26 260 4' stroke='%23D9A441' stroke-width='1.5' stroke-opacity='.75'/%3E%3Cpath d='M30 40C110 38 190 31 260 14' stroke='%23D9A441' stroke-width='1.1' stroke-opacity='.45'/%3E%3Cpath d='M70 40C140 39 205 34 260 23' stroke='%23E8C476' stroke-opacity='.3'/%3E%3C/svg%3E") no-repeat right bottom/42% 30px}
+html body #root .hero .balance-focus .saldo-label:not(#_){display:flex;align-items:center;gap:4px;margin:0;padding:0!important}
+html body #root .hero .balance-focus .saldo-label span:not(#_){padding:0!important;border:0!important;background:none!important;color:#C7D2E6!important;font-size:.82rem!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important}
+/* o olho parece pequeno, mas a área de toque tem 44px */
+html body #root .hero .balance-focus .saldo-eye:not(#_){position:relative;display:grid;place-items:center;flex:none;width:28px!important;height:24px!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#C7D2E6!important;cursor:pointer}
+html body #root .hero .balance-focus .saldo-eye:not(#_)::before{content:"";position:absolute;inset:-10px -8px}
+html body #root .hero .balance-focus .saldo-eye:not(#_) svg{margin-bottom:4px;width:16px;height:16px;color:inherit!important}
+html body #root .hero .balance-focus .saldo-value:not(#_){display:block;max-width:calc(100% - 56px)!important;margin:3px 0 12px!important;color:#FFF9EC!important;font-size:clamp(1.8rem,8.6vw,2.1rem)!important;line-height:1.15!important;font-weight:800!important;letter-spacing:-.02em!important;white-space:nowrap;text-align:left}
+html body #root .hero .balance-focus .saldo-value.no-data:not(#_){font-size:1.35rem!important;white-space:normal}
+html body #root .hero .balance-focus .saldo-value.is-long:not(#_){font-size:clamp(1.45rem,7vw,1.85rem)!important}
+html body #root .hero .balance-focus .saldo-value.is-longer:not(#_){font-size:clamp(1.15rem,5.7vw,1.55rem)!important}
+html body #root .hero .balance-focus.negative .saldo-value:not(#_):not(#__){color:#FFA3A3!important}
+html body #root .hero .balance-focus .saldo-trend:not(#_){display:flex}
+html body #root .hero .balance-focus .saldo-trend .balance-view-toggle:not(#_){margin:0!important;padding:6px 14px!important;border:1.5px solid #C9A24A!important;border-radius:999px!important;background:rgba(201,162,74,.18)!important;color:#F2D9A3!important;font-size:.82rem!important;font-weight:700!important;cursor:pointer}
+html body #root .hero .balance-focus .saldo-split:not(#_){display:grid;grid-template-columns:1fr 1fr;width:100%;margin:0;padding-top:11px;border-top:1px solid rgba(255,255,255,.16)}
+html body #root .hero .balance-focus .saldo-item:not(#_){display:block;min-width:0;padding:0;border:0!important;background:none!important}
+html body #root .hero .balance-focus .saldo-item+.saldo-item:not(#_){padding-left:16px;border-left:1px solid rgba(255,255,255,.16)!important}
+html body #root .hero .balance-focus .saldo-item>span:last-child:not(#_){display:grid;gap:1px;color:#C7D2E6!important;font-size:.75rem!important;font-weight:500!important}
+html body #root .hero .balance-focus .saldo-item strong:not(#_){margin:0!important;color:#fff!important;font-size:clamp(.85rem,4vw,.98rem)!important;line-height:1.25!important;font-weight:700!important;letter-spacing:-.01em!important;white-space:nowrap}
+html body #root .hero .balance-focus .saldo-arrow:not(#_){display:grid;place-items:center;width:30px;height:30px;margin-bottom:6px;border-radius:50%}
+html body #root .hero .balance-focus .saldo-arrow:not(#_) svg{width:16px;height:16px;color:inherit!important;stroke:currentColor!important;stroke-width:2.4}
+html body #root .hero .balance-focus .income .saldo-arrow:not(#_){background:rgba(46,160,90,.28);color:#5FD68B!important}
+html body #root .hero .balance-focus .expense .saldo-arrow:not(#_){background:rgba(200,70,70,.3);color:#FF9D9D!important}
+
+/* Atalhos menores */
+html body #root .main-content .hero.hero-home .home-actionrow .hero-quick:not(#_){gap:14px 6px!important;margin:4px 0 0!important}
+html body #root .main-content .hero.hero-home .home-actionrow .round-icon:not(#_){width:50px!important;height:50px!important;border:0!important;box-shadow:0 3px 10px rgba(10,31,68,.12)!important}
+html body #root .main-content .hero.hero-home .home-actionrow .round-icon:not(#_) svg{width:21px;height:21px;stroke-width:1.9}
+html body #root .main-content .hero.hero-home .home-actionrow .round-action.primary .round-icon:not(#_){background:#0A1F44!important;color:#E8C476!important}
+
+/* Lançamentos recentes: direto no fundo, sem caixa */
+html body #root .main-content .recent-panel:not(#_){margin-top:20px!important;padding:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:0!important}
+html body #root .main-content .recent-panel>.panel-head:not(#_){display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;margin:0 0 2px!important;padding:0!important;border:0!important}
+html body #root .main-content .recent-panel>.panel-head h2:not(#_){margin:0!important;font-size:1.05rem!important;font-weight:800!important;letter-spacing:-.01em!important}
+html body #root .main-content .recent-panel .text-action:not(#_){display:inline-flex!important;align-items:center;gap:2px;width:auto!important;min-height:40px!important;padding:0!important;background:none!important;border:0!important;color:#8F6510!important;font-size:.8rem!important;font-weight:700!important}
+html body #root .main-content .recent-panel .recent-item:not(#_):not(#__){grid-template-columns:42px minmax(0,1fr) auto!important;gap:12px!important;min-height:0!important;padding:10px 0!important;background:none!important;border-bottom:1px solid #EAE5D6!important}
+html body #root .main-content .recent-panel .recent-item:last-of-type:not(#_):not(#__){border-bottom:0!important}
+html body #root .main-content .recent-panel .recent-icon:not(#_):not(#__){width:42px!important;height:42px!important;border-radius:50%!important}
+html body #root .main-content .recent-panel .recent-icon:not(#_):not(#__) svg{width:20px;height:20px;stroke-width:1.9}
+html body #root .main-content .recent-panel .recent-copy:not(#_):not(#__){gap:1px}
+html body #root .main-content .recent-panel .recent-copy strong:not(#_):not(#__){font-size:.92rem!important}
+html body #root .main-content .recent-panel .recent-copy small:not(#_):not(#__){font-size:.74rem!important}
+html body #root .main-content .recent-panel .recent-value:not(#_):not(#__){font-size:.92rem!important;font-weight:700!important}
+
+html body #root .main-content .recent-panel .recent-arrow.in:not(#_):not(#__){color:#15803D!important}
+html body #root .main-content .recent-panel .recent-arrow.out:not(#_):not(#__){color:#C5352B!important}
+html body #root .main-content .recent-panel .recent-arrow:not(#_) svg{color:inherit!important;stroke:currentColor!important}
+
+/* Meta do mês */
+html body #root .main-content .meta-mes-area:not(#_){display:block!important;margin:16px 0!important}
+html body #root .main-content .meta-mes:not(#_){position:relative;isolation:isolate;overflow:hidden;display:block!important;width:100%!important;height:auto!important;min-height:0!important;box-sizing:border-box;padding:14px 16px!important;border:0!important;border-radius:18px!important;background:radial-gradient(120% 200% at 90% 0%,#173A75 0%,#0A2450 55%,#071A3D 100%)!important;box-shadow:0 8px 20px rgba(10,31,68,.18)!important;color:#fff!important;font:inherit;text-align:left!important;letter-spacing:0!important;text-transform:none!important}
+html body #root .main-content button.meta-mes:not(#_){cursor:pointer}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-topo{display:flex;align-items:center;gap:12px}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-icone{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:rgba(217,164,65,.18);color:#E8C476!important}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-texto{display:grid;flex:1;min-width:0;gap:1px}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-texto strong{color:#fff!important;font-size:.92rem!important;font-weight:700!important;line-height:1.3}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-texto small{overflow:hidden;color:#C7D2E6!important;font-size:.75rem!important;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-seta{display:grid;place-items:center;flex:none;width:26px;height:26px;border:1px solid rgba(217,164,65,.6);border-radius:50%;color:#E8C476!important}
+html body #root .main-content .meta-mes:not(#_) svg{color:#E8C476!important;stroke:currentColor!important}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-barra{display:block;height:6px;margin:12px 0 7px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-barra i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#B9822A,#E8C476)}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-numeros{display:flex;justify-content:space-between;gap:12px;font-size:.75rem;font-weight:500}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-numeros span{color:#C7D2E6!important;font-weight:500!important}
+html body #root .main-content .meta-mes:not(#_) .meta-mes-numeros b{color:#E8C476!important}
+
+/* Sininho ao lado da foto, no topo */
+html body #root .sidebar .sidebar-profile-area:not(#_) .profile-menu-trigger{order:6}
+html body #root .sidebar-profile-area:not(#_){display:flex;align-items:center;gap:10px}
+html body #root .sino:not(#_){position:relative;display:grid;place-items:center;flex:none;order:5;width:40px!important;height:40px!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:#E9EDF4!important;color:#0A1F44!important;box-shadow:none!important;cursor:pointer}
+html body #root .sino:not(#_)::before{content:"";position:absolute;inset:-2px}
+html body #root .sino:not(#_)>i{position:absolute;top:7px;right:8px;width:9px;height:9px;box-sizing:content-box;border:1.5px solid #fff;border-radius:50%;background:#D9A441}
+html body #root .sino:not(#_):focus-visible{outline:3px solid #C9A24A;outline-offset:2px}
+@media(max-width:1023px){
+html body #root .sidebar .profile-menu-trigger .user-avatar:not(#_):not(#__){background:#0A1F44!important;color:#E8C476!important;border:2px solid #D9A441!important}
+}
+@media(max-width:720px){
+html body #root .sidebar .profile-menu-trigger>.user-avatar:not(#_){width:42px!important;height:42px!important;font-size:.85rem!important}
+html.ff-topo-mini body #root .sino:not(#_){width:32px!important;height:32px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 1px 6px rgba(15,27,77,.28)!important}
+html.ff-topo-mini body #root .sino:not(#_) svg{width:17px;height:17px}
+html.ff-topo-mini body #root .sino:not(#_)>i{top:4px;right:5px}
+}
+@media(min-width:1024px){
+html body #root .hero .balance-focus:not(#_)>.saldo-card:not(#_){max-width:640px;margin:0!important;justify-self:start;padding:20px 24px 18px}
+html body #root .hero .balance-focus .saldo-value:not(#_){font-size:2.3rem!important}
+/* sem meta ativa não há segunda linha: a lateral não pode reservar espaço para ela */
+html body #root .main-content:has(.desk-kpis):not(:has(.meta-mes)):not(#_)>.home-side{grid-row:auto!important}
+html body #root .main-content .hero.hero-home .home-actionrow .hero-quick:not(#_){gap:22px!important}
+html body #root .sidebar .sidebar-profile-area:not(#_) .profile-menu-trigger{order:4;flex:1;grid-template-columns:40px minmax(0,1fr)!important;min-width:0!important;width:auto!important}
+html body #root .sidebar .sidebar-profile-area:not(#_) .profile-menu-trigger>.user-avatar{width:40px!important;height:40px!important}
+html body #root .sidebar .sidebar-profile-area:not(#_) .profile-chevron{display:none!important}
+}

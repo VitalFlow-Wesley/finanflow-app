@@ -5,7 +5,7 @@ import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { lequeState } from "./leque-state.js";
-import { KeyRound, ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, Target, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { KeyRound, ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, Bell, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { changeForm, createTransactionForm, formSummary, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
@@ -34,6 +34,8 @@ const Planejamento = screen("Planejamento");
 const AuthScreen = lazy(() => import("./Entrada.jsx"));
 const FormScreen = lazy(() => import("./FormScreen.jsx"));
 const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
+const MetaDoMes = lazy(() => import("./MetaDoMes.jsx"));
+const Avisos = lazy(() => import("./Avisos.jsx"));
 const AdminApp = lazy(() => import("./AdminGate.jsx"));
 const InviteAccept = lazy(() => import("./InviteAccept.jsx"));
 const TrialEnded = lazy(() => import("./TrialEnded.jsx"));
@@ -236,6 +238,7 @@ export default function App() {
   const [announcements,setAnnouncements]=useState([]);
   const spaceRequestId = useRef(0);
   const profileMenuRef = useRef(null);
+  const [avisosAbertos, setAvisosAbertos] = useState(false);
 
   const firstName = user?.name?.split(" ")?.[0] || "Wesley";
   const individualSpace = spaces.find((space) => space.type === "individual");
@@ -1042,6 +1045,8 @@ export default function App() {
     return <Suspense fallback={<BootLoading />}><InviteAccept invite={inviteInfo} loading={loading} message={message} acceptInvite={acceptInvite} /></Suspense>;
   }
 
+  const avisoGeral = platformConfig?.globalNoticeEnabled ? platformConfig.globalNotice : "";
+  const temAviso = Boolean(avisoGeral || announcements.length || dueEntries.length); // a bolinha só acende com aviso de verdade
   return (
     <main className={`finanflow-app ${hideValues ? "values-hidden" : ""}`}>
       <aside className="sidebar">
@@ -1100,6 +1105,7 @@ export default function App() {
               <button type="button" className="profile-menu-action logout" role="menuitem" onClick={() => { setProfileMenuOpen(false); logout(); }}><LogOut size={18} aria-hidden="true" />Sair da conta</button>
             </section>
           )}
+          <button type="button" className="sino" aria-label={temAviso ? "Avisos: há aviso para ver" : "Avisos"} aria-haspopup="dialog" onClick={() => { setProfileMenuOpen(false); setAvisosAbertos(true); }}><Bell size={20} aria-hidden="true" />{temAviso && <i aria-hidden="true" />}</button>
           <button type="button" className="sidebar-profile profile-menu-trigger" aria-label="Abrir menu do perfil" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen((open) => !open)}>
             {activeCoupleSpace?.members?.length ? (
               <span className="sidebar-couple-avatars" aria-label="Perfis do casal">
@@ -1120,10 +1126,10 @@ export default function App() {
       <section className="main-content">
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={(activeMenu === "Início" || activeMenu === "Lançamentos") && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && (activeMenu === "Início" || activeMenu === "Lançamentos") ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={platformFeatures.assistente === true ? () => setActiveMenu("Assistente") : undefined} onCoupleSpace={() => setActiveMenu("Casal")} />}
+        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={activeMenu === "Lançamentos" && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && activeMenu === "Lançamentos" ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={() => setActiveMenu("Assistente")} onCoupleSpace={() => setActiveMenu("Casal")} />}
         {/* Na página (não flutua): nunca cobre o menu Novo, o Enviar nem outro botão. */}
         {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
-        {activeMenu === "Início" && <Inicio summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
+        {activeMenu === "Início" && <Inicio hideValues={hideValues} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos onSettle={setPayConfirm} cancelRecurrence={cancelRecurrence} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<Esqueleto tipo="contas" rotulo="Carregando contas…" />}><MultiAccounts userId={user?.id || user?._id} hideValues={hideValues} onToggleHide={toggleValuePrivacy} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
@@ -1147,6 +1153,7 @@ export default function App() {
       {switchingSpace && !tourOpen && <BootLoading cover />}
       {tourOpen && <Suspense fallback={<BootLoading cover />}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
       {needsFirstAccount && <Suspense fallback={<BootLoading cover />}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
+      {avisosAbertos && <Suspense fallback={null}><Avisos geral={avisoGeral} comunicados={announcements} vencimentos={dueEntries} onClose={() => setAvisosAbertos(false)} onVencimentos={() => { setAvisosAbertos(false); setActiveMenu("Lançamentos"); }} /></Suspense>}
       <BottomBar activeMenu={activeMenu} go={setActiveMenu} openTransfer={openTransfer} disponiveis={{ transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false, assistente: true }} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
     </main>
   );
@@ -1263,9 +1270,6 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
   const monthExpense = monthRows.filter((item) => item.type === "despesa" || item.type === "divida").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const isCouple = Boolean(coupleSpace);
   const hasNegativeBalance = hasData && summary.balance < 0;
-  const monthNet = hasData ? Number(summary.received || 0) - Number(summary.paidExpenses || 0) - Number(summary.paidDebt || 0) : 0;
-  const monthStart = hasData ? Number(summary.balance || 0) - monthNet : 0;
-  const monthPct = hasData && monthNet !== 0 && monthStart > 0 ? (monthNet / monthStart) * 100 : null; // variação real do mês; sem base positiva, não aparece
   const coupleMembers = (coupleSpace?.members?.slice(0, 2) || []).map((member) => String(member.id) === String(user?.id || user?._id) ? { ...member, profilePhoto: user?.profilePhoto || member.profilePhoto } : member);
   const coupleName = coupleMembers.length
     ? coupleMembers.map((member) => member.firstName || String(member.name || "Pessoa").split(/\s+/)[0]).join(" e ")
@@ -1276,7 +1280,7 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
         {isCouple && coupleMembers.length ? <span className="couple-avatars" aria-label={`Participantes: ${coupleName}`}>{coupleMembers.map((member) => <Avatar key={member.id || member.name} name={member.firstName || member.name} photo={member.profilePhoto} size="large" />)}</span> : <Avatar name={firstName} photo={user?.profilePhoto} size="large" />}
         <div>
         <span className="eyebrow">{isCouple ? "Controle financeiro compartilhado" : "Controle financeiro individual"}</span>
-        <h1>{["Lançamentos", "Contas", "Planejamento", "Relatórios"].includes(activeMenu) ? activeMenu : isCouple ? coupleName : `Olá, ${firstName}!`}</h1>
+        <h1>{["Lançamentos", "Contas", "Planejamento", "Relatórios"].includes(activeMenu) ? activeMenu : isCouple ? coupleName : <>Olá, {firstName}!{activeMenu === "Início" && <span aria-hidden="true"> 👋</span>}</>}</h1>
         <p>
           {isCouple
             ? <><span>Você está no espaço do casal.</span><span>Organize as finanças compartilhadas com tranquilidade.</span></>
@@ -1288,11 +1292,7 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
         <div className="saldo-card">
           <div className="saldo-label"><span>Saldo total</span><button type="button" className="saldo-eye" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={14} /> : <Eye size={14} />}</button></div>
           <strong className={`saldo-value${hasData ? "" : " no-data"}${hasData && !hideValues && money(summary.balance).length > 13 ? " is-long" : ""}${hasData && !hideValues && money(summary.balance).length > 15 ? " is-longer" : ""}`} data-money>{!hasData ? "Aguardando dados" : hideValues ? MASK : money(summary.balance)}</strong>
-          {hasNegativeBalance && <small className="saldo-warn">Atenção: o saldo está negativo.</small>}
-          {(monthPct !== null || balanceView) && <div className="saldo-trend">
-            {monthPct !== null && <span className="saldo-pct" data-money>{hideValues ? MASK : <>{monthPct < 0 ? "−" : "+"} {Math.abs(monthPct).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% este mês</>} <TrendingUp size={14} aria-hidden="true" /></span>}
-            {balanceView && <button type="button" className="balance-view-toggle" onClick={() => onBalanceView(balanceView === "total" ? "principal" : "total")}>{balanceView === "total" ? "Principal" : "Total"}</button>}
-          </div>}
+          {balanceView && <div className="saldo-trend"><button type="button" className="balance-view-toggle" onClick={() => onBalanceView(balanceView === "total" ? "principal" : "total")}>{balanceView === "total" ? "Principal" : "Total"}</button></div>}
           {activeMenu === "Início" && <div className="saldo-split">
             <div className="saldo-item income"><span className="saldo-arrow" aria-hidden="true"><ArrowUp size={22} /></span><span>Receitas<strong data-money>{hasData ? (hideValues ? MASK : money(monthIncome)) : "—"}</strong></span></div>
             <div className="saldo-item expense"><span className="saldo-arrow" aria-hidden="true"><ArrowDown size={22} /></span><span>Despesas<strong data-money>{hasData ? (hideValues ? MASK : money(monthExpense)) : "—"}</strong></span></div>
@@ -1306,7 +1306,7 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
           <button type="button" className="ghost-button round-action" aria-label="Transferir (só controle)" onClick={onTransfer}><span className="round-icon"><ArrowLeftRight size={20} aria-hidden="true" /></span><span className="round-label" aria-hidden="true">Transferir</span></button>
           {onReports && <button type="button" className="ghost-button round-action" onClick={onReports}><span className="round-icon"><BarChart3 size={20} aria-hidden="true" /></span><span className="round-label">Relatórios</span></button>}
           {onPlanning && <button type="button" className="ghost-button round-action" onClick={onPlanning}><span className="round-icon"><TrendingUp size={20} aria-hidden="true" /></span><span className="round-label">Planejamento</span></button>}
-          {onAssistant && <button type="button" className="ghost-button round-action" onClick={onAssistant}><span className="round-icon"><Sparkles size={20} aria-hidden="true" /></span><span className="round-label">Assistente</span></button>}
+          <button type="button" className="ghost-button round-action" onClick={onAssistant}><span className="round-icon"><Sparkles size={20} aria-hidden="true" /></span><span className="round-label">Assistente</span></button>
           <button type="button" className="ghost-button round-action" onClick={onCoupleSpace}><span className="round-icon"><HeartHandshake size={20} aria-hidden="true" /></span><span className="round-label">Espaço do casal</span></button>
         </div>
       </div>}
@@ -1363,36 +1363,14 @@ function HomeSide({ transactions, selectedMonthKey, setActiveMenu }) {
   );
 }
 
-function HomeGoalsCouple({ transactions, selectedMonthKey, setActiveMenu }) {
-  const allGoals = transactions.filter((item) => item.type === "meta");
-  const goals = allGoals.slice(0, 3);
-  const monthGoals = allGoals.filter((item) => String(item.date || "").slice(0, 7) === selectedMonthKey);
-  const goalTotal = monthGoals.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  const goalDone = monthGoals.filter((item) => item.status === "pago").reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  const goalPct = goalTotal > 0 ? Math.min(100, Math.round((goalDone / goalTotal) * 100)) : 0;
-  return (
-    <section className="home-split">
-      {goalTotal > 0 && <article className="panel month-goal">
-        <div className="mg-head"><span className="mg-icon"><Target size={20} aria-hidden="true" /></span><div><span className="eyebrow">Meta do mês</span><h2>Economizar <span data-money>{money(goalTotal)}</span></h2></div><strong className="mg-pct">{goalPct}%</strong></div>
-        <div className="mg-bar" role="progressbar" aria-valuenow={goalPct} aria-label="Progresso da meta do mês"><i style={{ width: `${goalPct}%` }} /></div>
-        <p><span data-money>{money(goalDone)}</span> de <span data-money>{money(goalTotal)}</span></p>
-      </article>}
-      <article className="panel home-goals">
-        <div className="panel-head"><div><span className="eyebrow">Dinheiro separado</span><h2>Metas</h2></div><button type="button" className="text-action" onClick={() => setActiveMenu("Planejamento")}>Ver metas</button></div>
-        {goals.length ? <ul>{goals.map((item) => <li key={item._id}><Target size={18} aria-hidden="true" /><span>{item.description}</span><strong>{money(item.amount)}</strong></li>)}</ul> : <p className="home-empty">Nenhuma meta ainda. Crie uma no Planejamento.</p>}
-      </article>
-    </section>
-  );
-}
-
-function Inicio({ summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode }) {
+function Inicio({ hideValues, onPlanning, summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode }) {
   const hasNegativeFreeBalance = hasData && summary.free < 0;
   return (
     <>
       <HomeHero transactions={transactions} />
       <Suspense fallback={<section className="panel recent-panel" aria-busy="true"><div className="skeleton-row" aria-hidden="true" /></section>}><RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} /></Suspense>
       <HomeSide transactions={transactions} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
-      <HomeGoalsCouple selectedMonthKey={selectedMonthKey} transactions={transactions} setActiveMenu={setActiveMenu} />
+      <Suspense fallback={null}><MetaDoMes transactions={transactions} hideValues={hideValues} onOpen={onPlanning} /></Suspense>
       <section className="stats-grid">
         <StatCard title="Saldo atual" value={hasData ? money(summary.balance) : "Aguardando dados"} text="Contas cadastradas no espaço atual" tone={hasData && summary.balance < 0 ? "red" : "cyan"} />
         <StatCard title="Vale-refeição" value={hasData ? money(summary.mealBalance) : "Aguardando dados"} text="Uso exclusivo em alimentação" tone="green" />

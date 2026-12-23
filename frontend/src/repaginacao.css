@@ -81,11 +81,6 @@ html body #root .stat-card.red strong { color: var(--ff-red) !important; }
 .hero-dues li strong { overflow-wrap: anywhere; }
 .hero-dues p { margin: 0; color: var(--ff-muted); }
 .home-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 16px 0; }
-.home-split ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.home-split li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--ff-radius-sm); background: var(--ff-surface-2); }
-.home-split li svg { color: var(--ff-gold); }
-.home-split .home-empty { margin: 0 0 10px; color: var(--ff-muted); line-height: 1.45; }
-.home-split .text-action { display: inline-flex; align-items: center; gap: 6px; }
 .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 
 /* Barra inferior: Resumo, Lançamentos, Contas e Mais (+ Novo) */

@@ -91,7 +91,7 @@ test("casal: sair desfaz o vínculo dos dois lados e libera convite novo; aguard
   await page.getByRole("button", { name: "Sair do espaço compartilhado", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Sair do espaço", exact: true }).click();
   await expect(page.getByRole("button", { name: "Criar convite do casal" }).or(page.getByRole("button", { name: "Início" }).first())).toBeVisible({ timeout: 15000 });
-  expect(await temCasal(page.request)).toBeUndefined();
+  await expect.poll(() => temCasal(page.request)).toBeUndefined();
   expect(await temCasal(ctxB.request), "o outro lado também saiu").toBeUndefined();
   // B, sem fazer nada, volta ao estado livre na própria tela (sondagem/foco) e já aceita um convite novo
   await pageB.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));

@@ -22,7 +22,7 @@ async function ir(page, info, leque, lateral) {
  if (info.project.name === "mobile") {
   await page.getByRole("button", { name: /Novo: abrir atalhos/ }).click();
   await page.getByRole("menuitem", { name: leque }).click();
- } else await page.getByRole("button", { name: lateral, exact: true }).click();
+ } else await page.locator(".sidebar-nav").getByRole("button", { name: lateral, exact: true }).click();
 }
 const falar = async (page, frase) => {
  await page.getByLabel("Escreva ou fale").fill(frase);

@@ -107,6 +107,49 @@ test("corrigir categoria e apagar o último (vai para a lixeira com registro)", 
   assert.ok(audit, "registro da exclusão com o nome do agente");
 });
 
+test("frases do dia a dia: mostra a conta da soma, pergunta na dúvida e não mistura", async () => {
+  const antes = (await txs(alice, aliceSpace)).length;
+  const soma = await say(alice, aliceSpace, "gastei 15 de pão e mais 22 de café na padaria");
+  assert.equal(soma.body.tipo, "confirmar"); assert.equal(soma.body.proposta.dados.valor, 37);
+  assert.equal(Object.fromEntries(soma.body.proposta.resumo).Valor, "R$ 37,00 (R$ 15,00 + R$ 22,00)");
+  const duvida = await say(alice, aliceSpace, "gastei 40 na loja 12");
+  assert.equal(duvida.body.tipo, "pergunta"); assert.equal(duvida.body.campo, "valor"); assert.match(duvida.body.reply, /R\$ 40,00.*R\$ 12,00/);
+  const valor = await say(alice, aliceSpace, "", { rascunho: duvida.body.rascunho, campo: "valor", resposta: "40" });
+  assert.equal(valor.body.tipo, "confirmar"); assert.equal(valor.body.proposta.dados.valor, 40);
+  const separar = await say(alice, aliceSpace, "gastei 15 de pão e mais 30 de uber");
+  assert.equal(separar.body.tipo, "resposta"); assert.equal(separar.body.proposta, undefined); assert.match(separar.body.reply, /um de cada vez/);
+  assert.equal((await txs(alice, aliceSpace)).length, antes, "nada foi salvo");
+});
+
+test("15 e 22: pergunta o total, não salva nada antes da resposta e usa o que a pessoa responder", async () => {
+  const antes = (await txs(alice, aliceSpace)).length;
+  const r = await say(alice, aliceSpace, "gastei 15 e 22 no mercado");
+  assert.equal(r.body.tipo, "pergunta"); assert.equal(r.body.campo, "valor"); assert.equal(r.body.proposta, undefined);
+  assert.match(r.body.reply, /R\$ 15,22.*R\$ 37,00.*total\?/);
+  const responder = (resposta) => say(alice, aliceSpace, "", { rascunho: r.body.rascunho, campo: "valor", resposta });
+  for (const [resposta, valor] of [["37", 37], ["15 mais 22", 37], ["15,22", 15.22], ["15 reais e 22 centavos", 15.22], ["38 e 50", 38.5]]) {
+    const c = await responder(resposta);
+    assert.equal(c.body.tipo, "confirmar", resposta); assert.equal(c.body.proposta.dados.valor, valor, resposta); assert.equal(c.body.proposta.dados.categoria, "Mercado");
+  }
+  assert.equal((await responder("15 reais e 22")).body.tipo, "pergunta", "resposta ainda ambígua: pergunta de novo");
+  assert.equal((await txs(alice, aliceSpace)).length, antes, "nada foi salvo");
+});
+
+test("consultas com período: gasto de ontem não traz o mês, e vencimento respeita o dia pedido", async () => {
+  const dia = (n) => { const d = new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" })}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const cria = async (description, amount, date, category, status) => assert.equal((await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie, { type: "despesa", description, amount, date, category, status })).status, 201);
+  await cria("Posto ontem", 151, dia(-1), "Transporte", "pago");
+  await cria("Cinema hoje", 61, dia(0), "Lazer", "pago");
+  await cria("Conta amanhã", 71, dia(1), "Moradia", "pendente");
+  await cria("Conta depois", 72, dia(5), "Moradia", "pendente");
+  const ontem = (await say(alice, aliceSpace, "quanto eu gastei ontem?")).body.reply;
+  assert.match(ontem, /Transporte: R\$ 151,00/); assert.doesNotMatch(ontem, /61,00/);
+  assert.ok(ontem.includes(dia(-1).split("-").reverse().join("/")), "diz de que dia é");
+  assert.match((await say(alice, aliceSpace, "quanto gastei com transporte ontem")).body.reply, /R\$ 151,00 pagos/);
+  const contas = (await say(alice, aliceSpace, "tem boleto pra pagar até amanhã?")).body.reply;
+  assert.match(contas, /Conta amanhã/); assert.doesNotMatch(contas, /Conta depois/);
+});
+
 test("isolamento: outra pessoa não confirma nem lê pelo espaço alheio", async () => {
   const alvo = (await txs(alice, aliceSpace))[0];
   assert.equal((await say(bob, aliceSpace, "qual meu saldo")).status, 403);

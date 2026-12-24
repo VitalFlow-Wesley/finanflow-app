@@ -13,6 +13,8 @@ html body #root .avisos:not(#_) .avisos-icone{display:grid;place-items:center;fl
 html body #root .avisos:not(#_) .avisos-texto{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
 html body #root .avisos:not(#_) strong{color:#0A1F44!important;font-size:.95rem}
 html body #root .avisos:not(#_) small{color:#55627A!important;font-size:.82rem;line-height:1.4}
+html body #root .avisos:not(#_) .avisos-novo{flex:none;margin-left:auto;padding:4px 10px;border-radius:999px;background:#0F1B4D;color:#fff;font-style:normal;font-size:.78rem;font-weight:700}
+html body #root .avisos:not(#_) .avisos-mais{width:100%;min-height:44px!important;margin-top:8px;padding:0 12px!important;border:1.5px solid #0F1B4D!important;border-radius:999px!important;background:#fff!important;color:#0F1B4D!important;box-shadow:none!important;font-weight:700;cursor:pointer}
 html body #root .avisos:not(#_) .avisos-vazio{display:grid;justify-items:center;gap:6px;padding:26px 10px 16px;text-align:center}
 html body #root .avisos:not(#_) .avisos-vazio svg{margin-bottom:4px;color:#8A6414}
 @media(min-width:1024px){html body #root .avisos:not(#_){justify-content:flex-start;padding:88px 0 0 264px}}

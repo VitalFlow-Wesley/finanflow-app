@@ -36,6 +36,7 @@ const FormScreen = lazy(() => import("./FormScreen.jsx"));
 const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
 const MetaDoMes = lazy(() => import("./MetaDoMes.jsx"));
 const Avisos = lazy(() => import("./Avisos.jsx"));
+const RelatoriosApp = lazy(() => import("./RelatoriosApp.jsx"));
 const AdminApp = lazy(() => import("./AdminGate.jsx"));
 const InviteAccept = lazy(() => import("./InviteAccept.jsx"));
 const TrialEnded = lazy(() => import("./TrialEnded.jsx"));
@@ -249,6 +250,8 @@ export default function App() {
   const spaceRequestId = useRef(0);
   const profileMenuRef = useRef(null);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
+  const [relatorioId, setRelatorioId] = useState(""); // relatório inteligente aberto
+  const [naoLidos, setNaoLidos] = useState(0);
 
   const firstName = user?.name?.split(" ")?.[0] || "Wesley";
   const individualSpace = spaces.find((space) => space.type === "individual");
@@ -1062,7 +1065,8 @@ export default function App() {
   }
 
   const avisoGeral = platformConfig?.globalNoticeEnabled ? platformConfig.globalNotice : "";
-  const temAviso = Boolean(avisoGeral || announcements.length || dueEntries.length); // a bolinha só acende com aviso de verdade
+  const temAviso = Boolean(avisoGeral || announcements.length || dueEntries.length || naoLidos); // a bolinha só acende com aviso de verdade
+  const openNew = () => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); };
   return (
     <main className={`finanflow-app ${hideValues ? "values-hidden" : ""}`}>
       <aside className="sidebar">
@@ -1156,7 +1160,7 @@ export default function App() {
         {activeMenu === "Assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando assistente..." />}><Agente key={activeSpaceId} api={api} spaceId={activeSpaceId} onChanged={() => loadSpaceData(activeSpaceId).catch(() => undefined)} onExtrato={() => setActiveMenu("Importar extrato")} onConectar={() => setActiveMenu("Conectar assistente")} ia={platformFeatures.assistente === true ? <Assistant api={api} spaceId={activeSpaceId} /> : null} /></Suspense>}
         {activeMenu === "Importar extrato" && <Suspense fallback={<Esqueleto rotulo="Carregando extrato..." />}><Extrato key={activeSpaceId} api={api} spaceId={activeSpaceId} onChanged={() => loadSpaceData(activeSpaceId).catch(() => undefined)} /></Suspense>}
         {activeMenu === "Conectar assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando..." />}><Conectar api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>}
-        {(activeMenu === "Configurações" || activeMenu === "Perfil") && <Config key={activeMenu} view={activeMenu === "Perfil" ? "perfil" : "hub"} logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} onSecurity={() => setSecurityOpen(true)} />}
+        {(activeMenu === "Configurações" || activeMenu === "Perfil") && <Config key={activeMenu} view={activeMenu === "Perfil" ? "perfil" : "hub"} logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} onSecurity={() => setSecurityOpen(true)} abrirRelatorio={setRelatorioId} />}
         {activeMenu === "Casal" && <Casal user={user} setActiveMenu={setActiveMenu} coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} leaveCoupleSpace={leaveCoupleSpace} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
         {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago", ok: true }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { const item = payConfirm; setPayConfirm(null); await markTransactionPaid(item); }} />}
         {transferChoiceOpen && <Suspense fallback={null}><TransferChoice accounts={accounts} api={api} setMessage={setMessage} onChanged={() => loadSpaceData(activeSpaceId)} onClose={() => setTransferChoiceOpen(false)} onOwn={() => { setTransferChoiceOpen(false); setTransferOpen(true); }} /></Suspense>}
@@ -1170,8 +1174,9 @@ export default function App() {
       {tourOpen && <Suspense fallback={<BootLoading cover />}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
       {needsFirstAccount && <Suspense fallback={<BootLoading cover />}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
       {ofertaOpen && <Suspense fallback={null}><OfertaDigital userId={user.id} onClose={(text) => { marcaOferta(""); if (text) setMessage(text); }} /></Suspense>}
-      {avisosAbertos && <Suspense fallback={null}><Avisos geral={avisoGeral} comunicados={announcements} vencimentos={dueEntries} onClose={() => setAvisosAbertos(false)} onVencimentos={() => { setAvisosAbertos(false); setActiveMenu("Lançamentos"); }} /></Suspense>}
-      <BottomBar activeMenu={activeMenu} go={setActiveMenu} openTransfer={openTransfer} disponiveis={{ transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false, assistente: true }} openNew={() => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); }} />
+      {avisosAbertos && <Suspense fallback={null}><Avisos api={api} onRelatorio={(id) => { setAvisosAbertos(false); setRelatorioId(id); }} geral={avisoGeral} comunicados={announcements} vencimentos={dueEntries} onClose={() => setAvisosAbertos(false)} onVencimentos={() => { setAvisosAbertos(false); setActiveMenu("Lançamentos"); }} /></Suspense>}
+      <Suspense fallback={null}><RelatoriosApp key={user.id} api={api} id={relatorioId} abrir={setRelatorioId} onNaoLidos={setNaoLidos} hideValues={hideValues} onAdicionar={() => { setRelatorioId(""); openNew(); }} /></Suspense>
+      <BottomBar activeMenu={activeMenu} go={setActiveMenu} openTransfer={openTransfer} disponiveis={{ transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false, assistente: true }} openNew={openNew} />
     </main>
   );
 }

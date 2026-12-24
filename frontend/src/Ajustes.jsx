@@ -12,6 +12,7 @@ import "./carregando.css";
 // Etapa 4 do layout: Configurações (lista), Perfil, páginas de cada assunto e Espaço do casal.
 // Tudo claro, marinho/dourado, botões redondos. As regras de negócio são as mesmas de antes.
 const AssistantAccess = lazy(() => import("./AssistantAccess.jsx"));
+const RelatoriosConfig = lazy(() => import("./RelatoriosConfig.jsx"));
 const today = new Date().toISOString().slice(0, 10);
 
 function resizeProfilePhoto(file) {
@@ -167,7 +168,7 @@ function SupportPage() {
   );
 }
 
-export function Config({ view = "hub", assistantAccess = false, onSecurity, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour }) {
+export function Config({ view = "hub", assistantAccess = false, onSecurity, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour, abrirRelatorio }) {
   const savedReserve = useSaved("reserve");
   const savedProfile = useSaved("profile");
   const root = view === "perfil" ? "perfil" : "hub";
@@ -310,6 +311,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
         <Row icon={HeartHandshake} tone="lilac" title="Modo casal" text={coupleText} switchOn={Boolean(coupleReady)} onClick={() => setActiveMenu("Casal")} />
       </Group>
       <Group title="Preferências">
+        <Row icon={BarChart3} tone="green" title="Relatórios inteligentes" text="Diário, semanal ou mensal, no seu horário" onClick={() => go("relatorios")} />
         <Row icon={Download} tone="blue" title="Aplicativo" text={isInstalled ? "FinanFlow instalado" : "Instalar na tela inicial"} onClick={() => go("app")} />
         <Row icon={Play} tone="gold" title="Tour" text="Conheça os recursos do app" badge="Novo" onClick={replayTour} />
         <Row icon={History} tone="grey" title="Histórico" text="Alterações e recuperação" onClick={() => go("historico")} />
@@ -419,6 +421,11 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
         </div>
         {trashMessage && <small className="aj-note" role="status">{trashMessage}</small>}
       </section>
+    </>;
+  } else if (page === "relatorios") {
+    content = <>
+      <Head title="Relatórios inteligentes" sub="O fechamento das suas contas, sem você pedir" onBack={back} />
+      <Suspense fallback={null}><RelatoriosConfig api={api} isInstalled={isInstalled} onInstalar={() => go("app")} abrirRelatorio={abrirRelatorio} /></Suspense>
     </>;
   } else if (page === "assistente") {
     content = <>

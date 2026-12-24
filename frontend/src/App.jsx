@@ -251,6 +251,8 @@ export default function App() {
   const profileMenuRef = useRef(null);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
   const [relatorioId, setRelatorioId] = useState(""); // relatório inteligente aberto
+  const [relatorioCompleto, setRelatorioCompleto] = useState(""); // o mesmo, inteiro, na área de Relatórios
+  useEffect(() => { if (activeMenu !== "Relatórios") setRelatorioCompleto(""); }, [activeMenu]);
   const [naoLidos, setNaoLidos] = useState(0);
 
   const firstName = user?.name?.split(" ")?.[0] || "Wesley";
@@ -1156,7 +1158,7 @@ export default function App() {
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}
         {activeMenu === "Planejamento" && debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => openDebtPlan(false)}><DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly /></PlanningGuard>}
         {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento monthKey={selectedMonthKey} onMonth={setSelectedMonthKey} monthChoices={monthOptions().map((item) => ({ value: item.key, label: item.label }))} openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
-        {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} />}
+        {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} relatorioId={relatorioCompleto} abrirRelatorio={setRelatorioCompleto} hideValues={hideValues} />}
         {activeMenu === "Assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando assistente..." />}><Agente key={activeSpaceId} api={api} spaceId={activeSpaceId} onChanged={() => loadSpaceData(activeSpaceId).catch(() => undefined)} onExtrato={() => setActiveMenu("Importar extrato")} onConectar={() => setActiveMenu("Conectar assistente")} ia={platformFeatures.assistente === true ? <Assistant api={api} spaceId={activeSpaceId} /> : null} /></Suspense>}
         {activeMenu === "Importar extrato" && <Suspense fallback={<Esqueleto rotulo="Carregando extrato..." />}><Extrato key={activeSpaceId} api={api} spaceId={activeSpaceId} onChanged={() => loadSpaceData(activeSpaceId).catch(() => undefined)} /></Suspense>}
         {activeMenu === "Conectar assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando..." />}><Conectar api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>}
@@ -1175,7 +1177,7 @@ export default function App() {
       {needsFirstAccount && <Suspense fallback={<BootLoading cover />}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
       {ofertaOpen && <Suspense fallback={null}><OfertaDigital userId={user.id} onClose={(text) => { marcaOferta(""); if (text) setMessage(text); }} /></Suspense>}
       {avisosAbertos && <Suspense fallback={null}><Avisos api={api} onRelatorio={(id) => { setAvisosAbertos(false); setRelatorioId(id); }} geral={avisoGeral} comunicados={announcements} vencimentos={dueEntries} onClose={() => setAvisosAbertos(false)} onVencimentos={() => { setAvisosAbertos(false); setActiveMenu("Lançamentos"); }} /></Suspense>}
-      <Suspense fallback={null}><RelatoriosApp key={user.id} api={api} id={relatorioId} abrir={setRelatorioId} onNaoLidos={setNaoLidos} hideValues={hideValues} onAdicionar={() => { setRelatorioId(""); openNew(); }} /></Suspense>
+      <Suspense fallback={null}><RelatoriosApp key={user.id} api={api} id={relatorioId} abrir={setRelatorioId} onNaoLidos={setNaoLidos} hideValues={hideValues} onAdicionar={() => { setRelatorioId(""); openNew(); }} onCompleto={platformFeatures.relatorios !== false && ((r) => { setRelatorioId(""); setRelatorioCompleto(r.id); setSelectedMonthKey(r.fim.slice(0, 7)); setActiveMenu("Relatórios"); })} /></Suspense>
       <BottomBar activeMenu={activeMenu} go={setActiveMenu} openTransfer={openTransfer} disponiveis={{ transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false, assistente: true }} openNew={openNew} />
     </main>
   );

@@ -1,5 +1,6 @@
-/* Relatórios inteligentes: tela do relatório (.rel) e partes próprias da configuração. Carrega sob demanda. */
-html body #root .rel:not(#_){position:fixed;inset:0;z-index:390;overflow:auto;overscroll-behavior:contain;background:#F8F5EC;color:#0F1B4D}
+/* Relatórios inteligentes: relatório curto (.rel-tela), relatório inteiro na área de Relatórios (.rel-completo) e partes próprias da configuração. Carrega sob demanda. */
+html body #root .rel:not(#_){color:#0F1B4D}
+html body #root .rel-tela:not(#_){position:fixed;inset:0;z-index:390;overflow:auto;overscroll-behavior:contain;background:#F8F5EC}
 html body #root .rel:not(#_) .rel-pagina{box-sizing:border-box;max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));display:grid;gap:12px}
 html body #root .rel:not(#_) header{display:flex;align-items:center;gap:12px}
 html body #root .rel:not(#_) header>div{flex:1;min-width:0}
@@ -21,7 +22,7 @@ html body #root .rel:not(#_) .rel-num.is-saldo strong{color:#fff}
 html body #root .rel:not(#_) .rel-cartao{margin:0;padding:14px 16px;border:1px solid #E6E0CC;border-radius:20px;background:#fff;color:#0F1B4D!important;display:grid;gap:8px}
 html body #root .rel:not(#_) .rel-cartao.is-alerta{border:2px solid #D93B30}
 html body #root .rel:not(#_) .rel-cartao.is-acao{border:2px solid #C9A24A;background:#FFFBEF}
-html body #root .rel:not(#_) h2{display:flex;align-items:center;gap:8px;margin:0;color:#0F1B4D!important;font-size:1.05rem;font-weight:800}
+html body #root .rel:not(#_) :is(h2,h4){display:flex;align-items:center;gap:8px;margin:0;color:#0F1B4D!important;font-size:1.05rem;font-weight:800}
 html body #root .rel:not(#_) .rel-cartao p,html body #root .rel:not(#_) .rel-cartao li{margin:0;color:#0F1B4D!important;font-size:.98rem;line-height:1.45;overflow-wrap:anywhere}
 html body #root .rel:not(#_) .rel-cartao ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 html body #root .rel:not(#_) .rel-cartao small{color:#5B6385!important;font-size:.86rem}
@@ -39,6 +40,30 @@ html body #root .rel:not(#_) .rel-fim button{display:inline-flex;align-items:cen
 html body #root .rel:not(#_) .rel-principal{border:0!important;background:#0F1B4D!important;color:#fff!important}
 html body #root .rel:not(#_) .rel-secundario{border:1.5px solid #0F1B4D!important;background:#fff!important;color:#0F1B4D!important}
 html body #root .rel:not(#_) .rel-conferido{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;margin:0;border-radius:999px;background:#1FA85A;color:#fff!important;font-weight:800}
+html body #root .rel:not(#_) .rel-curto{display:grid;gap:10px;padding:16px;border:1px solid #E6E0CC;border-radius:22px;background:#fff}
+html body #root .rel:not(#_) .rel-curto p{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;margin:0;color:#0F1B4D!important;font-size:1rem;line-height:1.4;overflow-wrap:anywhere}
+html body #root .rel:not(#_) .rel-curto small{color:#5B6385!important;font-size:.86rem}
+html body #root .rel:not(#_) :where(.rel-curto) :is(span,strong){color:inherit!important}
+html body #root .rel:not(#_) .rel-linha strong{font-size:1.15rem;font-weight:800;white-space:nowrap}
+html body #root .rel:not(#_) .rel-curto .rel-linha.is-entrou{padding-left:12px;border-left:4px solid #1FA85A}
+html body #root .rel:not(#_) .rel-curto .rel-linha.is-saiu{padding-left:12px;border-left:4px solid #D93B30}
+html body #root .rel:not(#_) .rel-curto .rel-linha.is-saldo{padding:12px 14px;border-radius:16px;background:#0F1B4D;color:#fff!important}
+html body #root .rel:not(#_) .rel-linha.is-saldo span{color:#E8C873!important}
+html body #root .rel:not(#_) .rel-curto .rel-risco{flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;color:#B3261E!important;font-weight:700}
+html body #root .rel:not(#_) .rel-risco svg{flex:none}
+html body #root .rel:not(#_) .rel-link{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:48px!important;padding:0 16px!important;border:1.5px solid #C9A24A!important;border-radius:999px!important;background:#fff!important;color:#0F1B4D!important;font-size:1rem!important;font-weight:700!important;box-shadow:none!important;cursor:pointer}
+html body #root .rel:not(#_) .rel-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html body #root .rel:not(#_) h3{margin:0;color:#0F1B4D!important;font-size:1.2rem;font-weight:800;line-height:1.25;outline:0;scroll-margin-top:90px}
+html body #root .rel:not(#_) .dashboard-select-trigger{min-height:46px!important;padding:0 18px!important;border:1.5px solid #C9A24A!important;border-radius:999px!important;background:#fff!important;box-shadow:none!important;color:#0F1B4D!important}
+html body #root .rel:not(#_) .dashboard-select-trigger :is(span,svg){color:#0F1B4D!important;text-transform:none!important}
+html body #root .rel:not(#_) .dashboard-select{position:relative!important;width:fit-content;max-width:100%}
+html body #root .rel:not(#_) .dashboard-select svg *{stroke:#0F1B4D!important}
+html body #root .rel:not(#_) .dashboard-select-menu{position:absolute!important;inset:calc(100% + 6px) auto auto 0!important;transform:none!important;z-index:30;width:max-content!important;min-width:100%!important;max-width:calc(100vw - 32px)!important;max-height:280px!important;overflow:auto!important;border:1px solid #E6E0CC!important;border-radius:18px!important;background:#fff!important}
+html body #root .rel:not(#_) .dashboard-select-menu button{min-height:44px!important;background:#fff!important;color:#0F1B4D!important;text-transform:none!important}
+html body #root .rel:not(#_) .dashboard-select-menu button :is(span,svg){color:#0F1B4D!important;text-transform:none!important}
+html body #root .rel:not(#_) .dashboard-select-menu button[aria-selected=true]{background:#F5EFE0!important}
+html body #root .rel-completo:not(#_){display:grid;gap:12px;min-width:0;margin:0 0 16px}
+@media print{html body #root .rel-completo:not(#_){display:none}}
 html body #root .rel:not(#_) .rel-pe{margin:0;color:#5B6385!important;font-size:.84rem;text-align:center;line-height:1.4}
 html body #root .rel:not(#_) button:focus-visible,html body #root .aj .rel-freq button:focus-visible{outline:3px solid #C9A24A!important;outline-offset:2px}
 html body #root .aj button.rel-liga{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:52px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#0F1B4D!important;text-align:left;cursor:pointer}

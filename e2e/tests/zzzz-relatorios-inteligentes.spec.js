@@ -16,7 +16,7 @@ async function print(page, info, nome, inteira) {
   await page.setViewportSize({ width, height: padrao });
 }
 const abrirConfig = async (page) => { await page.goto("/"); await page.evaluate(() => document.querySelector(".due-reminder")?.remove()); await page.getByRole("button", { name: "Configurações", exact: true }).locator("visible=true").first().click(); await page.getByRole("button", { name: /Relatórios inteligentes/ }).click(); };
-const semCorte = async (page) => expect(await page.evaluate(() => [...document.querySelectorAll(".rel *, .aj *, .avisos *")].filter((e) => e.clientWidth && e.getBoundingClientRect().right > innerWidth + 1).length)).toBe(0);
+const semCorte = async (page) => expect(await page.evaluate(() => [...document.querySelectorAll(".rel *, .rel-completo *, .aj *, .avisos *")].filter((e) => e.clientWidth && e.getBoundingClientRect().right > innerWidth + 1).length)).toBe(0);
 async function limpar(request, base) { for (const item of (await call(request, base)).body.transactions) await call(request, `${base}/${item._id}`, undefined, "DELETE"); }
 async function preparar(page, context, info) {
   const fixture = await actor(info.project.name, "reminders");
@@ -71,12 +71,26 @@ test("Relatórios: chega no sininho, abre, marca lido, confere e leva para lanç
   await print(page, info, "sininho");
   await item.click();
   const tela = page.getByRole("dialog", { name: "Relatório diário" });
-  await expect(tela).toContainText(/Ontem \(\d\d\/\d\d\) entrou R\$\s300,00 e saiu R\$\s1\.519,30, em 4 lançamentos\. Saldo total: R\$\s-219,30\./);
-  await expect(tela.locator(".rel-veredito .neg")).toHaveCSS("color", "rgb(255, 163, 163)");
-  await expect(tela).toContainText("Faltam 3 dias para Conta de luz vencer e o saldo não cobre");
+  await expect(tela.locator(".rel-linha")).toHaveText([/^Entrou\s*R\$\s300,00$/, /^Saiu\s*R\$\s1\.519,30$/, /^Saldo total\s*R\$\s-219,30$/]);
+  await expect(tela.locator(".rel-linha .neg")).toHaveCSS("color", "rgb(255, 163, 163)");
+  // Texto legível no cartão branco (o CSS antigo pinta span e strong de creme).
+  for (const alvo of [".rel-linha.is-entrou span", ".rel-linha.is-entrou strong", ".rel-linha.is-saiu strong", ".rel-vence > span >> nth=0", ".rel-vence > span >> nth=1"]) await expect(tela.locator(alvo)).toHaveCSS("color", "rgb(15, 27, 77)");
+  await expect(tela.locator(".rel-risco span")).toHaveCSS("color", "rgb(179, 38, 30)");
+  await expect(tela.locator(".rel-vence")).toHaveText(/^Pagar Conta de luz\s*\d\d\/\d\d · R\$\s189,90$/);
+  await expect(tela.locator(".rel-risco")).toHaveText("O saldo não cobre as contas a pagar.");
   await expect(tela.getByRole("heading", { name: "Falta adicionar alguma coisa?" })).toBeVisible();
+  for (const nome of ["Adicionar lançamento", "Tá tudo lançado", "Ver relatório completo"]) await expect(tela.getByRole("button", { name: nome })).toBeVisible();
+  for (const detalhe of ["Maiores gastos", "Onde mais pesou", "O que fazer", "Próximos 7 dias"]) await expect(tela.getByText(detalhe)).toHaveCount(0);
   await semCorte(page);
-  await print(page, info, "relatorio", true);
+  // Curto de verdade: cabe inteiro na tela do celular, sem rolar.
+  if (info.project.name === "mobile") {
+    const antes = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 700 });
+    expect(await page.locator(".rel").evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+    await semCorte(page);
+    await page.setViewportSize(antes);
+  }
+  await print(page, info, "relatorio-curto");
   await expect.poll(async () => (await call(page.request, "/api/reports")).body.naoLidos).toBe(0);
   await tela.getByRole("button", { name: "Tá tudo lançado" }).click();
   await expect(tela.getByText(/Conferido em/)).toBeVisible();
@@ -88,14 +102,57 @@ test("Relatórios: chega no sininho, abre, marca lido, confere e leva para lanç
   await limpar(page.request, base);
 });
 
+test("Relatórios: “Ver relatório completo” abre o mesmo relatório inteiro na área de Relatórios", async ({ page, context }, info) => {
+  const { base, criar } = await preparar(page, context, info);
+  await criar({ description: "Supermercado", amount: 1320.4, category: "Alimentação" });
+  await criar({ description: "Conta de luz", amount: 189.9, status: "pendente", date: dia(3) });
+  const { relatorio } = (await call(page.request, "/api/reports/generate", { tipo: "diario", fuso: await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone) })).body;
+  await page.goto(`/?relatorio=${relatorio.id}`);
+  await page.getByRole("button", { name: "Ver relatório completo" }).click();
+  await expect(page.getByRole("dialog", { name: "Relatório diário" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Relatórios", exact: true })).toBeVisible();
+  const completo = page.getByRole("region", { name: "Relatórios inteligentes" });
+  await expect(completo.getByRole("heading", { name: `Relatório diário · ${relatorio.periodo}` })).toBeInViewport();
+  await expect(completo.locator(".rel-veredito")).toContainText(/Ontem \(\d\d\/\d\d\) você gastou R\$\s1\.320,40/);
+  for (const parte of ["Maiores gastos", "Onde mais pesou", "O que fazer", "Próximos 7 dias"]) await expect(completo.getByRole("heading", { name: parte })).toBeVisible();
+  await expect(completo).toContainText("Faltam 3 dias para Conta de luz vencer e o saldo não cobre");
+  await semCorte(page);
+  await print(page, info, "relatorio-completo", true);
+  // Fecha, e dá para escolher de novo na própria área de Relatórios.
+  await completo.getByRole("button", { name: "Fechar relatório" }).click();
+  await expect(completo.locator(".rel-veredito")).toHaveCount(0);
+  await completo.getByRole("button", { name: "Escolher relatório" }).click();
+  // A lista abre colada no botão, não no topo da tela.
+  const botao = await completo.getByRole("button", { name: "Escolher relatório" }).boundingBox(), menu = await completo.getByRole("listbox").boundingBox();
+  expect(Math.abs(menu.y - botao.y - botao.height)).toBeLessThan(20);
+  await print(page, info, "relatorio-escolher");
+  await page.getByRole("option", { name: `Diário · ${relatorio.periodo}` }).click();
+  await expect(completo.locator(".rel-veredito")).toBeVisible();
+  await limpar(page.request, base);
+});
+
+test("Relatórios: o relatório de outra pessoa não abre, nem curto nem completo", async ({ page, context, browser }, info) => {
+  await preparar(page, context, info);
+  const outro = await browser.newContext({ baseURL: "http://127.0.0.1:5392" });
+  await useActor(outro, await actor(info.project.name, "accounts"));
+  const { relatorio } = (await call(outro.request, "/api/reports/generate", { tipo: "mensal" })).body;
+  await outro.close();
+  expect(relatorio.id).toBeTruthy();
+  await page.goto(`/?relatorio=${relatorio.id}`);
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Relatório não encontrado.");
+  await expect(page.getByRole("button", { name: "Ver relatório completo" })).toHaveCount(0);
+  expect((await call(page.request, "/api/reports")).body.relatorios.map((r) => r.id)).not.toContain(relatorio.id);
+});
+
 test("Relatórios: dia sem lançamento é honesto; o toque no aviso abre direto e o olho esconde os valores", async ({ page, context }, info) => {
   await preparar(page, context, info);
   await page.addInitScript(() => localStorage.setItem("finanflow_hide_values", "true"));
   const { relatorio } = (await call(page.request, "/api/reports/generate", { tipo: "semanal" })).body;
   await page.goto(`/?relatorio=${relatorio.id}`);
   const tela = page.getByRole("dialog", { name: "Relatório semanal" });
-  await expect(tela).toContainText("Nenhum lançamento na semana de");
-  await expect(tela).toContainText("Saldo total: R$ ••••");
+  await expect(tela).toContainText("Nenhum lançamento neste período.");
+  await expect(tela.locator(".rel-linha")).toHaveText([/^Saldo total\s*••••$/]);
+  await expect(tela).toContainText("Nada para vencer nos próximos 7 dias.");
   await expect(tela).not.toContainText("1.000,00");
   await expect(tela.getByText("Falta adicionar alguma coisa?")).toBeVisible();
   expect(new URL(page.url()).search).toBe("");
@@ -121,7 +178,7 @@ test("Relatórios: notificação negada não quebra nada; o relatório segue no 
   await expect(page.getByText(/As notificações estão bloqueadas neste aparelho/)).toBeVisible();
   expect(await page.evaluate(() => window.pediu)).toBe(1);
   await page.getByRole("button", { name: "Gerar agora" }).click();
-  await expect(page.getByRole("dialog", { name: "Relatório diário" })).toContainText("Nenhum lançamento ontem");
+  await expect(page.getByRole("dialog", { name: "Relatório diário" })).toContainText("Nenhum lançamento neste período.");
   await page.getByRole("button", { name: "Fechar relatório" }).click();
   await liga.click();
   await expect(liga).toHaveAttribute("aria-checked", "false");

@@ -13,3 +13,12 @@ export function resumoAgenda({ frequencias = {}, hora, diaSemana, diaMes }) {
   return partes.length ? `Chega ${partes.join("; ")}.` : "Escolha pelo menos uma frequência.";
 }
 export const fusoDoAparelho = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch { return undefined; } };
+export const dataCurta = (iso) => String(iso).slice(0, 10).split("-").reverse().slice(0, 2).join("/");
+export const dataHora = (valor) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(valor)).replace(",", " às");
+// Relatório curto (sininho): só escolhe o que mostrar do relatório já guardado; nenhum valor é calculado aqui.
+export function resumoCurto({ vazio, entrou, saiu, saldoPeriodo, saldoTotal, vencimentos, alertas }) {
+  const saldo = saldoTotal !== null ? [["Saldo total", saldoTotal]] : vazio ? [] : [["Saldo do período", saldoPeriodo]];
+  const vence = vencimentos.itens.find((v) => !v.receber) || vencimentos.itens[0] || null;
+  const alerta = alertas.some((a) => a.tipo === "saldo") ? "O saldo não cobre as contas a pagar." : alertas.find((a) => a.tipo === "atraso")?.texto || "";
+  return { linhas: [...(vazio ? [] : [["Entrou", entrou], ["Saiu", saiu]]), ...saldo], vence, outros: vence ? vencimentos.total - 1 : 0, alerta };
+}

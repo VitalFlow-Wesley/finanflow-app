@@ -11,6 +11,7 @@ import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransactio
 import { getCoupleMenuState } from "./space-menu.js";
 import OrionBrand from "./OrionBrand.jsx";
 import PurchaseCheck from "./PurchaseCheck.jsx";
+import RelatorioCompleto from "./RelatorioCompleto.jsx";
 import "./planejar-compra.css";
 import "./telas-escuras.css";
 import "./planejamento-relatorios.css";
@@ -23,7 +24,7 @@ import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
 import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
 import commitmentsCalendarIcon from "./assets/financial-icons/commitments-calendar.webp";
 import safeShieldIcon from "./assets/financial-icons/safe-shield.webp";
-export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode, summary, reserve }) {
+export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode, summary, reserve, relatorioId, abrirRelatorio, hideValues }) {
   const [debtReportState, setDebtReportState] = useState(null);
   const [pdfWaited, setPdfWaited] = useState(false);
   useEffect(() => { setPdfWaited(false); const timer = window.setTimeout(() => setPdfWaited(true), 8000); return () => window.clearTimeout(timer); }, [spaceId]);
@@ -121,6 +122,7 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
           <button type="button" className="report-action" disabled={!pdfReady} onClick={() => window.print()}><Printer size={16} />{pdfReady ? "PDF" : "Preparando PDF..."}</button>
         </div>
       </header>
+      <RelatorioCompleto id={relatorioId} abrir={abrirRelatorio} hideValues={hideValues} />
 
       <div className="report-meta-grid">
         <div className="report-period"><CalendarDays size={16} /><span>Período analisado</span><strong>{periodLabel}</strong></div>

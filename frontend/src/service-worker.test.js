@@ -38,7 +38,7 @@ test("Push shows the report title and the short summary, and never trusts a malf
  await w.fire("push",{data:{json:()=>({titulo:"Você gastou R$ 10,00",id:"/evil",corpo:{a:1}})}});
  await w.fire("push",{data:{json:()=>{throw Error("bad");}}});
  assert.deepEqual(w.shown.map(x=>x.title),["Relatório diário","FinanFlow","FinanFlow"]);
- assert.equal(w.shown[0].options.body,"Entrou: R$ 0,00\nSaiu: R$ 10,00");assert.ok(w.shown.slice(1).every(x=>x.options.body===undefined));assert.equal(w.shown[0].options.tag,"relatorio-"+reportId);assert.equal(w.shown[0].options.data.id,reportId);assert.equal(w.shown[1].options.data.id,"");
+ assert.equal(w.shown[0].options.body,"Entrou: R$ 0,00\nSaiu: R$ 10,00");assert.ok(w.shown.slice(1).every(x=>x.options.body===undefined));assert.equal(w.shown[0].options.tag,"relatorio-"+reportId);assert.equal(w.shown[0].options.renotify,true);assert.equal(w.shown[0].options.data.id,reportId);assert.equal(w.shown[1].options.data.id,"");
 });
 test("Tapping the push opens the report, reusing an open window without reloading it",async()=>{
  const notification={close:()=>undefined,data:{id:reportId}},closed=reports();

@@ -5,13 +5,14 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import express from "express";
 import { generateVAPIDKeys } from "web-push";
-import { criarPush, criarRelatorios, enderecoPushValido, relatoriosInteligentesLiberado, PushDevice, ReportConfig, SmartReport } from "./relatorios.js";
+import { criarPush, criarRelatorios, enderecoPushValido, registerReportRoutes, relatoriosInteligentesLiberado, PushDevice, ReportConfig, SmartReport } from "./relatorios.js";
 import { corpoDoAviso, dataLocal, somarDias } from "./relatorio-core.js";
 
 // Rotas de verdade (servidor à parte, com chaves VAPID descartáveis) e o agendador aqui dentro, com relógio controlado, no mesmo banco.
-let mongo, server, base, db, servico, logs = "";
-const avisos = [];
+let mongo, server, base, db, servico, outroProcesso, comEnvio, baseComEnvio, foraDoAr = false, logs = "";
+const avisos = [], limites = [];
 const origin = "http://localhost:5173", password = "Test-only-secret-947!", fuso = "America/Fortaleza";
 const vapid = generateVAPIDKeys();
 const env = { VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: "https://example.test" };
@@ -54,16 +55,22 @@ before(async () => {
   for (let i = 0; i < 150 && !ready; i += 1) { try { ready = (await request("/api/ready")).status === 200; } catch { /* ainda subindo */ } if (!ready) await new Promise((resolve) => setTimeout(resolve, 100)); }
   assert.ok(ready, logs);
   const solto = (nome, colecao) => mongoose.model(nome, new mongoose.Schema({}, { strict: false, collection: colecao }));
-  servico = criarRelatorios({
+  const pecas = {
     User: solto("User", "users"), Space: mongoose.model("Space", new mongoose.Schema({ type: String, ownerId: mongoose.Schema.Types.ObjectId }, { collection: "spaces", typeKey: "$type" })),
     Account: mongoose.model("Account", new mongoose.Schema({ spaceId: mongoose.Schema.Types.ObjectId, name: String, balance: Number }, { collection: "accounts" })),
     Transaction: mongoose.model("Transaction", new mongoose.Schema({ spaceId: { $type: mongoose.Schema.Types.ObjectId } }, { strict: false, collection: "transactions", typeKey: "$type" })),
     CategoryLimit: mongoose.model("CategoryLimit", new mongoose.Schema({ spaceId: mongoose.Schema.Types.ObjectId }, { strict: false, collection: "categorylimits" })),
     accessDenied: (user) => (user.get("accessStatus") === "blocked" ? "bloqueado" : ""),
-    push: criarPush({ env, enviar: async (destino, corpo, opcoes) => { avisos.push({ destino, corpo, opcoes }); if (destino.endpoint.endsWith("sumiu")) throw Object.assign(new Error("gone"), { statusCode: 410 }); } }),
-  });
+    push: criarPush({ env, enviar: async (destino, corpo, opcoes) => { avisos.push({ destino, corpo, opcoes }); if (destino.endpoint.endsWith("sumiu")) throw Object.assign(new Error("gone"), { statusCode: 410 }); if (foraDoAr || destino.endpoint.endsWith("falha")) throw Object.assign(new Error("fora do ar"), { statusCode: 503 }); } }),
+  };
+  servico = criarRelatorios(pecas); outroProcesso = criarRelatorios(pecas);
+  // As mesmas rotas com o envio de mentira: o servidor à parte usa o envio de verdade, que nunca chega em aparelho de teste.
+  const app = express(); app.use(express.json());
+  const auth = async (req, res, next) => { req.user = await pecas.User.findById(req.get("x-pessoa")); next(); };
+  registerReportRoutes(app, { auth, servico, rateLimit: (regra) => (req, _res, next) => { limites.push(regra.scope); next(); } });
+  comEnvio = app.listen(0, "127.0.0.1"); await once(comEnvio, "listening"); baseComEnvio = `http://127.0.0.1:${comEnvio.address().port}`;
 }, { timeout: 180000 });
-after(async () => { if (server && server.exitCode === null) { server.kill("SIGKILL"); await once(server, "exit"); } await mongoose.disconnect(); await mongo?.stop(); });
+after(async () => { comEnvio?.close(); if (server && server.exitCode === null) { server.kill("SIGKILL"); await once(server, "exit"); } await mongoose.disconnect(); await mongo?.stop(); });
 
 test("começa desligado; salva frequência, horário e fuso; recusa valor inválido", async () => {
   const ana = await person("Ana");
@@ -255,4 +262,98 @@ test("limite de tentativas no “Gerar agora” conta por pessoa; a trava do pla
   assert.equal((await request("/api/reports/generate", yan.cookie, { tipo: "diario", fuso })).status, 201);
   for (const planCode of ["FREE", "PLUS", "PREMIUM"]) assert.equal(relatoriosInteligentesLiberado({ planCode }), true);
   assert.equal((await request("/api/reports/settings", yan.cookie)).body.liberado, true);
+});
+
+// ---------- aviso de teste ----------
+async function testarAviso(user) {
+  const r = await fetch(`${baseComEnvio}/api/push/test`, { method: "POST", headers: { "Content-Type": "application/json", "x-pessoa": user.id }, body: JSON.stringify({ fuso }) });
+  return { status: r.status, body: await r.json().catch(() => null) };
+}
+const para = (nome) => avisos.filter((aviso) => aviso.destino.endpoint.includes(`aparelho-${nome}`));
+const registrar = async (user, nome) => assert.equal((await request("/api/push/devices", user.cookie, aparelho(nome))).body.registrado, true);
+
+test("aviso de teste: exige sessão e responde 0 para quem não tem aparelho", async () => {
+  assert.equal((await request("/api/push/test", null, {})).status, 401);
+  const ada = await person("Ada");
+  const r = await request("/api/push/test", ada.cookie, { fuso });
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(r.body, { enviados: 0 });
+});
+
+test("aviso de teste: vai só para os aparelhos da própria pessoa, com o relatório diário mais recente, e conta os que receberam", async () => {
+  const bel = await person("Bel"), cau = await person("Cau");
+  await ligar(bel); await ligar(cau);
+  for (const nome of ["bel1", "bel2", "bel-falha"]) await registrar(bel, nome);
+  await registrar(cau, "cau");
+  await gasto(bel, { amount: 77, date: somarDias(hoje(), -2) }); await gasto(bel, { amount: 33 });
+  const user = { _id: oid(bel.id) };
+  // O mais recente é o do período mais novo, mesmo que o antigo tenha sido gerado depois.
+  const recente = await servico.gerarAgora(user, { tipo: "diario", fuso });
+  await servico.gerarAgora(user, { tipo: "diario", fuso }, em(-1));
+  await servico.gerarAgora(user, { tipo: "semanal", fuso });
+  avisos.length = 0; limites.length = 0;
+  const r = await testarAviso(bel);
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(r.body, { enviados: 2 });
+  assert.deepEqual(limites, ["relatorios-escrita"]);
+  assert.equal(para("bel").length, 3); assert.equal(para("cau").length, 0);
+  const corpo = JSON.parse(avisos[0].corpo);
+  assert.equal(corpo.titulo, "Relatório diário"); assert.equal(corpo.id, String(recente._id)); assert.equal(corpo.corpo, corpoDoAviso(recente.conteudo));
+  assert.match(corpo.corpo, /Saiu: R\$\u00a033,00\n/);
+  assert.equal((await relatorios(bel)).length, 3, "não cria relatório quando já existe diário");
+});
+
+test("aviso de teste: sem relatório diário, gera o de ontem e usa ele; não gasta o aviso agendado", async () => {
+  const dan = await person("Dan");
+  await ligar(dan); await registrar(dan, "dan"); await gasto(dan, { amount: 12 });
+  avisos.length = 0;
+  assert.deepEqual((await testarAviso(dan)).body, { enviados: 1 });
+  const [feito, ...resto] = await relatorios(dan);
+  assert.equal(resto.length, 0); assert.equal(feito.tipo, "diario"); assert.equal(feito.inicio, ontem()); assert.equal(feito.origem, "agora"); assert.equal(feito.avisadoEm, null);
+  assert.equal(JSON.parse(para("dan")[0].corpo).id, String(feito._id));
+  // O agendado do mesmo período ainda avisa, uma vez.
+  await agendar(dan, "diario", new Date(em(0, 3))); avisos.length = 0;
+  await servico.porEmDia(oid(dan.id), new Date(em(0, 4)));
+  assert.equal(para("dan").length, 1); assert.ok((await relatorios(dan))[0].avisadoEm);
+});
+
+test("aviso de teste: um relatório agendado ainda sem aviso continua sem marca", async () => {
+  const edu = await person("Edu");
+  await ligar(edu); await agendar(edu, "diario", em(1, 11)); await servico.porEmDia(oid(edu.id), em(1));
+  await registrar(edu, "edu");
+  assert.deepEqual((await testarAviso(edu)).body, { enviados: 1 });
+  assert.equal((await relatorios(edu))[0].avisadoEm, null);
+});
+
+// ---------- aviso agendado sem perda ----------
+test("aviso agendado: se todos os envios falham, não marca e a próxima rodada tenta de novo; avisado não repete", async () => {
+  const fia = await person("Fia");
+  await ligar(fia); await registrar(fia, "fia1"); await registrar(fia, "fia2");
+  await agendar(fia, "diario", em(1, 11)); avisos.length = 0; foraDoAr = true;
+  try { await servico.rodada(em(1)); } finally { foraDoAr = false; }
+  assert.equal(para("fia").length, 2); assert.equal((await relatorios(fia))[0].avisadoEm, null);
+  avisos.length = 0;
+  // Dois processos ao mesmo tempo (troca de versão do servidor): sai um aviso só por aparelho.
+  await Promise.all([servico.rodada(em(1, 13)), outroProcesso.rodada(em(1, 13))]);
+  assert.equal(para("fia").length, 2); assert.ok((await relatorios(fia))[0].avisadoEm);
+  await servico.rodada(em(1, 14)); assert.equal(para("fia").length, 2);
+});
+
+test("aviso agendado: um aparelho que recebeu já basta para marcar", async () => {
+  const gui = await person("Gui");
+  await ligar(gui); await registrar(gui, "gui"); await registrar(gui, "gui-falha");
+  await agendar(gui, "diario", em(1, 11)); avisos.length = 0;
+  await servico.rodada(em(1)); await servico.rodada(em(1, 13));
+  assert.equal(para("gui").length, 2); assert.ok((await relatorios(gui))[0].avisadoEm);
+});
+
+test("aviso agendado: sem aparelho não marca; ao ligar o aparelho sai só o mais recente, e nunca um velho", async () => {
+  const hel = await person("Hel"), iza = await person("Iza");
+  for (const user of [hel, iza]) { await ligar(user); await agendar(user, "diario", em(1, 11)); await servico.porEmDia(oid(user.id), em(3)); }
+  assert.deepEqual((await relatorios(hel)).map((r) => r.avisadoEm), [null, null, null]);
+  await registrar(hel, "hel"); avisos.length = 0;
+  await servico.rodada(em(3, 13)); await servico.rodada(em(3, 14));
+  assert.equal(para("hel").length, 1);
+  assert.deepEqual((await relatorios(hel)).map((r) => Boolean(r.avisadoEm)), [false, false, true]);
+  // Mais de um dia depois, com a frequência já fora da fila, o aviso perdido não sai atrasado.
+  await agendar(iza, "diario", em(30)); await registrar(iza, "iza");
+  await servico.rodada(em(4, 13)); assert.equal(para("iza").length, 0);
 });

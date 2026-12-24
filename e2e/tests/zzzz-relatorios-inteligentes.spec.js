@@ -205,9 +205,7 @@ test("Relatórios: notificação negada não quebra nada; o relatório segue no 
 });
 
 // Aparelho de mentira (nada é registrado de verdade): instalado, com permissão e já inscrito no aviso.
-test("Relatórios: o botão de ligar o aviso é verde e o de desligar é vermelho", async ({ page, context }, info) => {
-  await preparar(page, context, info);
-  expect((await call(page.request, "/api/reports/settings", { ativo: true, frequencias: { diario: true }, hora: "07:03", diaSemana: 1, diaMes: 1 }, "PUT")).status).toBe(200);
+async function aparelhoLigado(page) {
   await page.addInitScript(() => {
     const original = window.matchMedia.bind(window);
     window.matchMedia = (consulta) => (consulta === "(display-mode: standalone)" ? { matches: true, addEventListener() {}, removeEventListener() {} } : original(consulta));
@@ -221,6 +219,53 @@ test("Relatórios: o botão de ligar o aviso é verde e o de desligar é vermelh
   });
   await page.route("**/api/push/devices", (route) => route.fulfill({ json: { registrado: true } }));
   await page.route("**/api/reports/settings", async (route) => { if (route.request().method() !== "GET") return route.continue(); const resposta = await route.fetch(); return route.fulfill({ json: { ...(await resposta.json()), pushKey: "BPubTest" } }); });
+}
+
+test("Relatórios: enviar aviso de teste diz quantos aparelhos receberam", async ({ page, context }, info) => {
+  await preparar(page, context, info);
+  expect((await call(page.request, "/api/reports/settings", { ativo: true, frequencias: { diario: true }, hora: "08:00", diaSemana: 1, diaMes: 1 }, "PUT")).status).toBe(200);
+  // O servidor de teste não tem chaves de push: o pedido de verdade responde que ninguém recebeu.
+  const real = await call(page.request, "/api/push/test", {});
+  expect(real.status).toBe(200); expect(real.body).toEqual({ enviados: 0 });
+  await aparelhoLigado(page);
+  let pedidos = 0, resposta = { json: { enviados: 1 } }, soltar;
+  await page.route("**/api/push/test", async (route) => { pedidos += 1; await new Promise((resolve) => { soltar = resolve; }); await route.fulfill(resposta); });
+  const mobile = info.project.name === "mobile", pasta = process.env.PRINTS_AVISO_TESTE;
+  await page.setViewportSize({ width: mobile ? 390 : 1280, height: 844 });
+  await abrirConfig(page);
+  const cartao = page.locator(".aj-card", { has: page.getByRole("heading", { name: "Aviso fora do app" }) });
+  const botao = cartao.getByRole("button", { name: "Enviar aviso de teste", exact: true });
+  const foto = async (nome) => { if (!pasta) return; await cartao.evaluate((e) => e.scrollIntoView({ block: "center" })); await page.waitForTimeout(1500); await page.screenshot({ path: `${pasta}/${nome}-${mobile ? "celular-390" : "pc-1280"}.png` }); };
+  await expect(botao).toBeVisible();
+  await semCorte(page);
+  await foto("botao");
+  await botao.dblclick();
+  await expect(cartao.getByRole("button", { name: "Enviando...", exact: true })).toBeDisabled();
+  soltar();
+  await expect(cartao.getByRole("status")).toHaveText("Aviso de teste enviado para 1 aparelho.");
+  expect(pedidos).toBe(1);
+  await semCorte(page);
+  await foto("mensagem");
+  for (const [proxima, texto] of [[{ json: { enviados: 0 } }, /^Nenhum aparelho recebeu o aviso/], [{ status: 429, json: { message: "Muitas tentativas. Aguarde alguns minutos e tente novamente." } }, /^Muitas tentativas/]]) {
+    resposta = proxima; soltar = null;
+    await botao.click();
+    await expect.poll(() => Boolean(soltar)).toBe(true);
+    soltar();
+    await expect(cartao.getByRole("status")).toHaveText(texto);
+    await expect(botao).toBeEnabled();
+  }
+  // Só aparece com o aviso ligado neste aparelho.
+  await page.getByRole("button", { name: "Desligar aviso neste aparelho", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ligar aviso neste aparelho", exact: true })).toBeVisible();
+  await expect(botao).toHaveCount(0);
+  await page.getByRole("switch", { name: "Receber relatórios" }).click();
+  await expect(page.getByRole("switch", { name: "Receber relatórios" })).toHaveAttribute("aria-checked", "false");
+});
+
+test("Relatórios: o botão de ligar o aviso é verde e o de desligar é vermelho", async ({ page, context }, info) => {
+  await preparar(page, context, info);
+  expect((await call(page.request, "/api/reports/settings", { ativo: true, frequencias: { diario: true }, hora: "07:03", diaSemana: 1, diaMes: 1 }, "PUT")).status).toBe(200);
+  await aparelhoLigado(page);
   const mobile = info.project.name === "mobile", width = mobile ? 390 : 1280;
   await page.setViewportSize({ width, height: 844 });
   await abrirConfig(page);

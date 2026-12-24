@@ -1,6 +1,6 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { chaveParaBytes, desligarAparelho, estadoPush, ligarAparelho, pedirPermissao, sincronizarAparelho } from "./relatorio-push.js";
+import { chaveParaBytes, desligarAparelho, enviarTeste, estadoPush, ligarAparelho, pedirPermissao, sincronizarAparelho } from "./relatorio-push.js";
 
 function aparelho({ permissao = "default", resposta = "granted", sub = null } = {}) {
   const estado = { sub, chamadas: [], cancelado: false };
@@ -44,5 +44,13 @@ test("liga, sincroniza ao abrir e desliga o aparelho", async () => {
 test("chave do servidor trocada: refaz a assinatura antiga", async () => {
   const a = aparelho({ permissao: "granted", sub: "https://push/velho" }); a.recusa = true;
   assert.equal(await ligarAparelho(a.api, chave), true); assert.ok(a.cancelado); assert.equal(a.sub.endpoint, "https://push/novo");
+});
+test("aviso de teste: chama o servidor e diz quantos aparelhos receberam, inclusive nenhum", async () => {
+  const chamadas = [], api = (enviados) => async (caminho, opcoes) => { chamadas.push([opcoes.method, caminho, JSON.parse(opcoes.body)]); return { enviados }; };
+  assert.equal(await enviarTeste(api(1), "America/Fortaleza"), "Aviso de teste enviado para 1 aparelho.");
+  assert.equal(await enviarTeste(api(3), "America/Fortaleza"), "Aviso de teste enviado para 3 aparelhos.");
+  assert.match(await enviarTeste(api(0), "America/Fortaleza"), /^Nenhum aparelho recebeu o aviso\. Confira se o aviso está ligado neste aparelho/);
+  assert.deepEqual(chamadas[0], ["POST", "/api/push/test", { fuso: "America/Fortaleza" }]);
+  await assert.rejects(enviarTeste(async () => { throw new Error("Sem conexão."); }), /Sem conexão/);
 });
 test("chave pública vira os bytes certos", () => { assert.deepEqual([...chaveParaBytes("_-8A")], [255, 239, 0]); });

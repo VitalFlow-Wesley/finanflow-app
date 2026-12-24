@@ -61,7 +61,8 @@ self.addEventListener("push", (event) => {
   const id = /^[a-f0-9]{24}$/.test(data.id) ? data.id : "";
   const title = REPORT_TITLES.includes(data.titulo) ? data.titulo : "FinanFlow";
   const body = typeof data.corpo === "string" && data.corpo ? data.corpo.slice(0, 500) : undefined;
-  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/finanflow-192.png", badge: "/icons/finanflow-192.png", tag: `relatorio-${id}`, data: { id } }));
+  // renotify: repetir o aviso do mesmo relatório (aviso de teste) alerta de novo, em vez de trocar o anterior em silêncio.
+  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/finanflow-192.png", badge: "/icons/finanflow-192.png", tag: `relatorio-${id}`, renotify: true, data: { id } }));
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

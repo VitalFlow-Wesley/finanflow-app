@@ -38,7 +38,8 @@ const reportSchema = new Schema({
   geradoEm: { type: Date, required: true },
   lidoEm: { type: Date, default: null },
   conferidoEm: { type: Date, default: null },
-  avisadoEm: { type: Date, default: null },
+  avisadoEm: { type: Date, default: null }, // só depois que pelo menos um aparelho recebeu
+  avisandoEm: { type: Date, default: null }, // envio em andamento: dois processos nunca mandam o mesmo aviso
 }, { timestamps: true });
 // Um relatório por pessoa, tipo e período: rodar de novo (ou em dois processos) nunca duplica.
 reportSchema.index({ userId: 1, tipo: 1, inicio: 1 }, { unique: true });
@@ -95,6 +96,8 @@ export function criarPush({ env = process.env, enviar = webPush.sendNotification
 }
 
 // ---------- geração ----------
+const RESERVA_AVISO_MS = 2 * 60000; // o envio leva no máximo 10 s; reserva mais velha que isso é de um processo que caiu
+const INSISTIR_AVISO_MS = 24 * 3600000; // aviso que não chegou é tentado de novo a cada rodada, por até um dia
 const MAX_POR_RODADA = 31; // atraso maior que isso continua na rodada seguinte; nada é pulado
 
 export function criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied, push = criarPush() }) {
@@ -160,9 +163,29 @@ export function criarRelatorios({ User, Space, Account, Transaction, CategoryLim
     if (total && !(await User.exists({ _id: user._id }))) await apagarTudoDeRelatorios(user._id);
     return total;
   }
+  // Marca "avisado" só com pelo menos um envio certo. Sem nenhum (falha ou sem aparelho), fica para a próxima rodada.
   async function avisarUmaVez(user, relatorio) {
-    const vez = await SmartReport.updateOne({ _id: relatorio._id, origem: "agendado", avisadoEm: null }, { $set: { avisadoEm: new Date() } });
-    if (vez.modifiedCount) await push.avisar(user, relatorio);
+    const reserva = new Date(), meu = { _id: relatorio._id, avisadoEm: null };
+    const vez = await SmartReport.updateOne({ ...meu, origem: "agendado", $or: [{ avisandoEm: null }, { avisandoEm: { $lt: new Date(reserva - RESERVA_AVISO_MS) } }] }, { $set: { avisandoEm: reserva } });
+    if (!vez.modifiedCount) return;
+    let enviados = 0;
+    try { enviados = await push.avisar(user, relatorio); } finally {
+      await SmartReport.updateOne({ ...meu, avisandoEm: reserva }, { $set: { avisandoEm: null, ...(enviados > 0 ? { avisadoEm: new Date() } : {}) } });
+    }
+  }
+  // Tenta de novo os avisos que não chegaram a nenhum aparelho: só o relatório mais recente de cada tipo, nunca um velho.
+  async function avisarPendentes(agora) {
+    const pendentes = await SmartReport.find({ userId: { $in: await PushDevice.distinct("userId") }, origem: "agendado", avisadoEm: null, geradoEm: { $gt: new Date(agora - INSISTIR_AVISO_MS), $lte: agora } }).lean();
+    for (const relatorio of pendentes) {
+      const { userId, tipo, inicio } = relatorio;
+      try {
+        const config = await ReportConfig.findOne({ userId, ativo: true, [`frequencias.${tipo}`]: true }).lean();
+        if (!config || config.proximo?.[tipo] <= agora) continue; // ainda há relatório mais novo para sair
+        if (await SmartReport.exists({ userId, tipo, origem: "agendado", inicio: { $gt: inicio } })) continue;
+        const user = await User.findById(userId);
+        if (user && !accessDenied(user) && relatoriosInteligentesLiberado(user)) await avisarUmaVez(user, relatorio);
+      } catch (error) { console.error("Falha ao repetir aviso:", error?.name, error?.message); }
+    }
   }
 
   const vencidos = (agora) => ({ ativo: true, $or: TIPOS.map((tipo) => ({ [`frequencias.${tipo}`]: true, [`proximo.${tipo}`]: { $lte: agora } })) });
@@ -172,6 +195,8 @@ export function criarRelatorios({ User, Space, Account, Transaction, CategoryLim
     rodando = true;
     let total = 0;
     try {
+      // Antes de gerar: o que falhar agora só é tentado de novo na próxima rodada.
+      await avisarPendentes(agora).catch((error) => console.error("Falha ao repetir avisos:", error?.name, error?.message));
       for (const config of await ReportConfig.find(vencidos(agora))) {
         try { total += await processar(config, agora); } catch (error) { console.error("Falha ao gerar relatório:", error?.name, error?.message); }
       }
@@ -224,7 +249,13 @@ export function criarRelatorios({ User, Space, Account, Transaction, CategoryLim
     return (await gravar({ userId: user._id, tipo, dia: dataLocal(agora, fuso), fuso, origem: "agora", agora, dados: await dadosDaPessoa(user._id) })).relatorio;
   }
 
-  return { push, rodada, porEmDia, processar, iniciar, salvarConfig, gerarAgora };
+  // Aviso de teste: envio de verdade, com o relatório diário mais recente (ou o de ontem, gerado na hora). Não mexe em "avisadoEm".
+  async function testarAviso(user, body) {
+    const relatorio = await SmartReport.findOne({ userId: user._id, tipo: "diario" }).sort({ inicio: -1 }) || await gerarAgora(user, { tipo: "diario", fuso: body?.fuso });
+    return push.avisar(user, relatorio);
+  }
+
+  return { push, rodada, porEmDia, processar, iniciar, salvarConfig, gerarAgora, testarAviso };
 }
 
 // ---------- rotas ----------
@@ -291,6 +322,9 @@ export function registerReportRoutes(app, { auth, rateLimit, servico }) {
     const sobras = await PushDevice.find({ userId: req.user._id }).sort({ updatedAt: -1 }).skip(10).select("_id").lean();
     if (sobras.length) await PushDevice.deleteMany({ _id: { $in: sobras.map((item) => item._id) } });
     return res.json({ registrado: true });
+  }));
+  app.post("/api/push/test", escrita, exigirLiberado, wrap(async (req, res) => {
+    res.json({ enviados: await servico.testarAviso(req.user, req.body) });
   }));
   app.delete("/api/push/devices", escrita, wrap(async (req, res) => {
     await PushDevice.deleteOne({ userId: req.user._id, endpoint: String(req.body?.endpoint || "") });

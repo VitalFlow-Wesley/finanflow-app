@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BellRing, CalendarDays, Check, FileText } from "lucide-react";
 import { flashSaved, useSaved } from "./saved-flash.js";
-import { desligarAparelho, estadoPush, ligarAparelho, pedirPermissao } from "./relatorio-push.js";
+import { desligarAparelho, enviarTeste, estadoPush, ligarAparelho, pedirPermissao } from "./relatorio-push.js";
 import { DIAS_SEMANA, FREQUENCIAS, HORAS, MINUTOS, fusoDoAparelho, resumoAgenda, trocarHora } from "./relatorio-texto.js";
 import "./relatorio.css";
 
@@ -23,6 +23,7 @@ export default function RelatoriosConfig({ api, isInstalled, onInstalar, abrirRe
   const [push, setPush] = useState("");
   const [ocupado, setOcupado] = useState("");
   const [mensagem, setMensagem] = useState("");
+  const [teste, setTeste] = useState("");
   const [tipo, setTipo] = useState("diario");
   const salvo = useSaved("relatorios");
   const verPush = useCallback((pushKey) => estadoPush({ chave: pushKey, instalado: isInstalled }).then(setPush).catch(() => setPush("sem-suporte")), [isInstalled]);
@@ -42,7 +43,7 @@ export default function RelatoriosConfig({ api, isInstalled, onInstalar, abrirRe
   const mudar = (parte) => { setMensagem(""); setForm({ ...form, ...parte }); };
   const algumaFrequencia = FREQUENCIAS.some(([nome]) => form.frequencias[nome]);
   async function fazer(nome, acao) {
-    setOcupado(nome); setMensagem("");
+    setOcupado(nome); setMensagem(""); setTeste("");
     try { await acao(); } catch (error) { setMensagem(error.message); } finally { setOcupado(""); }
   }
   const gravar = async (dados) => setForm((await api("/api/reports/settings", { method: "PUT", body: JSON.stringify({ ...dados, fuso: fusoDoAparelho() }) })).config);
@@ -64,6 +65,8 @@ export default function RelatoriosConfig({ api, isInstalled, onInstalar, abrirRe
     if (await pedirPermissao({ chave, instalado: isInstalled }) === "granted" && !(await ligarAparelho(api, chave).catch(() => false))) setMensagem("Não foi possível ligar o aviso neste aparelho. O relatório continua chegando no sininho.");
     await verPush(chave);
   });
+  // A resposta aparece ao lado do botão, não no topo da tela.
+  const testarAviso = () => fazer("teste", async () => setTeste(await enviarTeste(api, fusoDoAparelho()).catch((error) => error.message)));
 
   return <>
     <section className="aj-card">
@@ -94,6 +97,8 @@ export default function RelatoriosConfig({ api, isInstalled, onInstalar, abrirRe
       {push === "instalar" && <button type="button" className="aj-outline" onClick={onInstalar}>Ver como instalar</button>}
       {push === "desligado" && <button type="button" className="aj-outline rel-ligar" disabled={Boolean(ocupado)} onClick={ligarAviso}>{ocupado === "push" ? "Ligando..." : "Ligar aviso neste aparelho"}</button>}
       {push === "ligado" && <p className="rel-ligado"><Check size={18} aria-hidden="true" />Ligado neste aparelho</p>}
+      {push === "ligado" && <button type="button" className="aj-outline" disabled={Boolean(ocupado)} onClick={testarAviso}>{ocupado === "teste" ? "Enviando..." : "Enviar aviso de teste"}</button>}
+      {push === "ligado" && teste && <small className="aj-note" role="status">{teste}</small>}
       {push === "ligado" && <button type="button" className="aj-outline rel-desligar" disabled={Boolean(ocupado)} onClick={() => fazer("push", async () => { await desligarAparelho(api); await verPush(chave); })}>Desligar aviso neste aparelho</button>}
     </section>}
     <section className="aj-card">

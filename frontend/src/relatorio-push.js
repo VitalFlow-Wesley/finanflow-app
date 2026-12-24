@@ -46,6 +46,12 @@ export async function desligarAparelho(api) {
   await api("/api/push/devices", { method: "DELETE", body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => undefined);
   await sub.unsubscribe().catch(() => undefined);
 }
+// Envio de verdade, para os aparelhos da pessoa. Devolve a frase que a tela mostra.
+export async function enviarTeste(api, fuso) {
+  const { enviados } = await api("/api/push/test", { method: "POST", body: JSON.stringify({ fuso }) });
+  if (!enviados) return "Nenhum aparelho recebeu o aviso. Confira se o aviso está ligado neste aparelho: desligue, ligue de novo e repita o teste.";
+  return `Aviso de teste enviado para ${enviados} ${enviados === 1 ? "aparelho" : "aparelhos"}.`;
+}
 // Ao abrir o app: liga este aparelho à sessão de agora (ou o solta, se quem entrou não usa os relatórios).
 export async function sincronizarAparelho(api) {
   if (!temApi() || Notification.permission !== "granted") return;

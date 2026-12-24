@@ -92,7 +92,7 @@ export default function RelatoriosConfig({ api, isInstalled, onInstalar, abrirRe
       <h2 className="aj-card-title"><BellRing size={20} aria-hidden="true" />Aviso fora do app</h2>
       <p>{AVISO[push]}</p>
       {push === "instalar" && <button type="button" className="aj-outline" onClick={onInstalar}>Ver como instalar</button>}
-      {push === "desligado" && <button type="button" className="aj-outline" disabled={Boolean(ocupado)} onClick={ligarAviso}>{ocupado === "push" ? "Ligando..." : "Ligar aviso neste aparelho"}</button>}
+      {push === "desligado" && <button type="button" className="aj-outline rel-ligar" disabled={Boolean(ocupado)} onClick={ligarAviso}>{ocupado === "push" ? "Ligando..." : "Ligar aviso neste aparelho"}</button>}
       {push === "ligado" && <p className="rel-ligado"><Check size={18} aria-hidden="true" />Ligado neste aparelho</p>}
       {push === "ligado" && <button type="button" className="aj-outline rel-desligar" disabled={Boolean(ocupado)} onClick={() => fazer("push", async () => { await desligarAparelho(api); await verPush(chave); })}>Desligar aviso neste aparelho</button>}
     </section>}

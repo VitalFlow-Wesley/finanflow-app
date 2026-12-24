@@ -28,6 +28,7 @@ async function preparar(page, context, info) {
 
 const VERDE = "rgb(221, 244, 230)", VERDE_ESCURO = "rgb(20, 104, 59)"; // o par de "ligado" de ajustes.css; contraste acima de 4,5:1
 async function verde(botao) { await expect(botao).toHaveCSS("background-color", VERDE); await expect(botao).toHaveCSS("color", VERDE_ESCURO); await expect(botao).toHaveCSS("border-top-color", VERDE_ESCURO); }
+async function vermelho(botao) { await expect(botao).toHaveCSS("background-color", "rgb(251, 224, 221)"); for (const cor of ["color", "border-top-color"]) await expect(botao).toHaveCSS(cor, "rgb(179, 38, 30)"); }
 async function neutro(botao) { await expect(botao).toHaveCSS("background-color", "rgb(255, 255, 255)"); await expect(botao).toHaveCSS("color", "rgb(15, 27, 77)"); }
 
 test("Relatórios: ligar, salvar frequência e horário, e desligar", async ({ page, context }, info) => {
@@ -204,7 +205,7 @@ test("Relatórios: notificação negada não quebra nada; o relatório segue no 
 });
 
 // Aparelho de mentira (nada é registrado de verdade): instalado, com permissão e já inscrito no aviso.
-test("Relatórios: aviso ligado neste aparelho fica verde; desligado volta ao neutro", async ({ page, context }, info) => {
+test("Relatórios: o botão de ligar o aviso é verde e o de desligar é vermelho", async ({ page, context }, info) => {
   await preparar(page, context, info);
   expect((await call(page.request, "/api/reports/settings", { ativo: true, frequencias: { diario: true }, hora: "07:03", diaSemana: 1, diaMes: 1 }, "PUT")).status).toBe(200);
   await page.addInitScript(() => {
@@ -227,7 +228,7 @@ test("Relatórios: aviso ligado neste aparelho fica verde; desligado volta ao ne
   await expect(page.getByLabel("Hora", { exact: true })).toHaveValue("07");
   await expect(page.getByLabel("Minuto", { exact: true })).toHaveValue("03");
   const desligar = page.getByRole("button", { name: "Desligar aviso neste aparelho", exact: true });
-  await verde(desligar);
+  await vermelho(desligar);
   await expect(page.getByText("Ligado neste aparelho", { exact: true })).toHaveCSS("color", VERDE_ESCURO);
   await expect(page.getByText(/resumo curto \(entrou, saiu, saldo e o que vence\)/)).toBeVisible();
   await expect(page.locator(".aj")).not.toContainText("nenhum valor");
@@ -244,10 +245,11 @@ test("Relatórios: aviso ligado neste aparelho fica verde; desligado volta ao ne
   }
   await desligar.click();
   const ligar = page.getByRole("button", { name: "Ligar aviso neste aparelho", exact: true });
-  await neutro(ligar);
+  await verde(ligar);
   await expect(page.getByText("Ligado neste aparelho", { exact: true })).toHaveCount(0);
+  if (pasta) { await page.waitForTimeout(500); await page.screenshot({ path: `${pasta}/aviso-desligado-${mobile ? "celular-390" : "pc-1280"}.png` }); }
   await ligar.click();
-  await verde(desligar);
+  await vermelho(desligar);
   await page.getByRole("switch", { name: "Receber relatórios" }).click();
   await expect(page.getByRole("switch", { name: "Receber relatórios" })).toHaveAttribute("aria-checked", "false");
 });

@@ -115,3 +115,62 @@ test("Relatórios claro", async ({ page, context }, info) => {
   expect(await css(main.locator(".report-chart-down .report-chart-trace"), "stroke")).toBe("rgb(217, 59, 48)");
   await shot(page, "relatorios", info);
 });
+// Topo dos Relatórios: seletor, Planilha, PDF e período sem borda dupla, sem encostar um no outro e sem corte.
+test("Relatórios: topo limpo", async ({ page, context }, info) => {
+  await seed(page, context, info);
+  let liberar; const espera = new Promise((resolve) => { liberar = resolve; });
+  await page.route(/\/debt-plans?(\?|$)/, async (route) => { await espera; await route.continue(); }); // segura o "Preparando PDF..."
+  await go(page, "Relatórios");
+  const acoes = page.locator(".reports-actions"), periodo = page.locator(".report-period").first();
+  const mobile = info.project.name === "mobile";
+  const medir = () => page.evaluate(() => {
+    const seletor = document.querySelector(".reports-actions .dashboard-select");
+    const itens = [seletor, ...document.querySelectorAll(".reports-actions .report-action"), document.querySelector(".report-period"), document.querySelector(".report-funds-note"), seletor.querySelector("button")];
+    const cortado = [...document.querySelectorAll(".reports-actions button, .reports-actions button span, .report-period, .report-period *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").length;
+    const estilo = (e) => { const s = getComputedStyle(e); return { borda: s.borderTopWidth, sombra: s.boxShadow, fundo: s.backgroundColor }; };
+    return { caixas: itens.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }), cortado, seletor: estilo(seletor), gatilho: estilo(seletor.querySelector("button")), periodo: estilo(document.querySelector(".report-period")), rola: document.documentElement.scrollWidth > innerWidth };
+  });
+  const conferir = async (largura) => {
+    await page.setViewportSize({ width: largura, height: 844 });
+    await page.waitForTimeout(300);
+    const m = await medir(), [sel, planilha, pdf, faixa, nota, gatilho] = m.caixas;
+    expect(m.rola, `rolagem em ${largura}`).toBe(false);
+    expect(m.cortado, `texto cortado em ${largura}`).toBe(0);
+    expect([m.seletor.borda, m.seletor.sombra, m.gatilho.borda, m.gatilho.sombra]).toEqual(["0px", "none", "1px", "none"]);
+    expect([m.periodo.borda, m.periodo.sombra, m.periodo.fundo]).toEqual(["0px", "none", "rgba(0, 0, 0, 0)"]);
+    for (const caixa of [sel, planilha, pdf]) expect(Math.round(caixa.h)).toBe(44);
+    expect(gatilho).toEqual(sel); // a pílula do seletor é uma só
+    expect(sel.x).toBeCloseTo(nota.x, 0); // alinhado aos cartões
+    expect(faixa.x).toBeCloseTo(nota.x, 0);
+    await expect(page.locator(".report-period:visible")).toHaveCount(1); // "Gerado em" e "Espaço" só na impressão
+    expect(planilha.y).toBeCloseTo(pdf.y, 0);
+    expect(pdf.x - planilha.x - planilha.w).toBeCloseTo(10, 0);
+    if (largura <= 720) {
+      expect(planilha.w).toBeCloseTo(pdf.w, 0);
+      expect(planilha.y - sel.y - sel.h).toBeCloseTo(10, 0);
+      expect(sel.w).toBeCloseTo(nota.w, 0);
+      expect(pdf.x + pdf.w).toBeCloseTo(nota.x + nota.w, 0);
+    } else { expect(sel.y).toBeCloseTo(planilha.y, 0); expect(planilha.x - sel.x - sel.w).toBeCloseTo(10, 0); }
+    expect(faixa.y - pdf.y - pdf.h).toBeGreaterThanOrEqual(12);
+    expect(nota.y - faixa.y - faixa.h).toBeGreaterThanOrEqual(12);
+  };
+  const foto = async (nome) => { if (!PRINTS) return; await mkdir(PRINTS, { recursive: true }); await page.setViewportSize({ width: mobile ? 390 : 1280, height: mobile ? 844 : 900 }); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(1200); await page.screenshot({ path: `${PRINTS}/${mobile ? "celular" : "pc"}-${nome}.png` }); };
+  await expect(acoes.getByRole("button", { name: "Preparando PDF..." })).toBeDisabled();
+  await foto("preparando-pdf");
+  for (const largura of mobile ? [390, 360, 320] : [1280, 768]) await conferir(largura);
+  liberar();
+  await expect(acoes.getByRole("button", { name: "PDF", exact: true })).toBeEnabled();
+  await foto("topo");
+  for (const largura of mobile ? [390, 360, 320] : [1280, 768]) await conferir(largura);
+  // o seletor continua com as mesmas opções e muda o período
+  const antes = await periodo.locator("strong").innerText();
+  await acoes.getByRole("button", { name: "Período do relatório" }).click();
+  const opcoes = page.getByRole("listbox", { name: "Período do relatório" }).getByRole("option");
+  await expect(opcoes).toHaveText(["Mês atual", "3 meses", "6 meses", "1 ano"]);
+  if (mobile) for (const caixa of await opcoes.evaluateAll((lista) => lista.map((e) => e.getBoundingClientRect().height))) expect(caixa).toBeGreaterThanOrEqual(44);
+  await foto("seletor-aberto");
+  await expect(opcoes.first().locator("span")).toHaveCSS("color", "rgb(15, 27, 77)"); // marinho sobre branco
+  await expect(page.getByRole("listbox", { name: "Período do relatório" })).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await opcoes.filter({ hasText: "3 meses" }).click();
+  await expect(periodo.locator("strong")).not.toHaveText(antes);
+});

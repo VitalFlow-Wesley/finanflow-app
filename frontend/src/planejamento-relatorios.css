@@ -128,10 +128,27 @@ html body #root:has(.hero-home) .main-content.main-content .plan-summary-card > 
 html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action:not(#_) { background: var(--pr-navy) !important; color: #F2D9A3 !important; border: 1px solid var(--pr-gold) !important; border-radius: 999px !important; min-height: 44px !important; font-weight: 800 !important; box-shadow: none !important; }
 html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action.secondary:not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1.5px solid var(--pr-navy) !important; }
 html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action :is(svg, span):not(#_) { color: inherit !important; }
-html body #root:has(.hero-home) .main-content.main-content .reports-actions :is(.dashboard-select, .dashboard-select > button):not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1px solid #D5CDB6 !important; border-radius: 999px !important; }
+/* topo: a pílula é só o botão (o contêiner do seletor não tem borda nem fundo); controles com 44px e 10px entre eles */
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select:not(#_) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select > button:not(#_) { background: #fff !important; color: var(--pr-navy) !important; border: 1px solid #D5CDB6 !important; border-radius: 999px !important; box-shadow: none !important; padding: 0 16px !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions > :is(button, .dashboard-select):not(#_), html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select > button:not(#_) { height: 44px !important; min-height: 44px !important; margin: 0 !important; font-size: .875rem !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action:not(#_) { padding: 0 18px !important; white-space: nowrap !important; }
 html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select * :not(#_) { color: var(--pr-navy) !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select-menu:not(#_) { background: #fff !important; border: 1px solid #D5CDB6 !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select-menu .selected:not(#_) { background: var(--pr-cream) !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-toolbar:not(#_) { padding-inline: 0 !important; }
 html body #root:has(.hero-home) .main-content.main-content .report-period:not(#_) { background: var(--pr-cream) !important; border: 1px solid var(--pr-line) !important; border-radius: 14px !important; box-shadow: none !important; }
 html body #root:has(.hero-home) .main-content.main-content .report-period *:not(#_) { color: var(--pr-navy) !important; opacity: 1 !important; }
+/* na tela o período é uma linha de texto, sem cara de cartão; na impressão continua como estava */
+@media screen { html body #root:has(.hero-home) .main-content.main-content .report-period:not(#_) { flex-wrap: wrap !important; gap: 4px 8px !important; width: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; font-size: .875rem !important; }
+html body #root:has(.hero-home) .main-content.main-content .report-period strong:not(#_) { margin-left: 0 !important; font-size: inherit !important; } }
+@media screen and (max-width: 720px) { html body #root:has(.hero-home) .main-content.main-content .reports-toolbar:not(#_) { grid-template-columns: minmax(0, 1fr) !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select > button:not(#_) { width: 100% !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions:not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select:not(#_) { grid-column: 1 / -1 !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action:not(#_) { padding: 0 6px !important; font-size: clamp(.72rem, 3.5vw, .875rem) !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select-menu:not(#_) { width: 100% !important; box-sizing: border-box !important; }
+html body #root:has(.hero-home) .main-content.main-content .reports-actions .dashboard-select-menu button:not(#_) { height: 44px !important; min-height: 44px !important; font-size: .875rem !important; } }
 html body #root:has(.hero-home) .main-content.main-content .report-funds-note:not(#_) { background: #fff !important; border: 1px solid var(--pr-line) !important; border-radius: 14px !important; padding: 12px 14px !important; font-size: .92rem !important; color: var(--pr-navy) !important; }
 /* cartões de resumo: só o aro colorido; números na cor normal */
 html body #root:has(.hero-home) .main-content.main-content .report-summary-grid:not(#_) { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 14px !important; }

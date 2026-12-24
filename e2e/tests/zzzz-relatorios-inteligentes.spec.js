@@ -221,13 +221,16 @@ async function aparelhoLigado(page) {
   await page.route("**/api/reports/settings", async (route) => { if (route.request().method() !== "GET") return route.continue(); const resposta = await route.fetch(); return route.fulfill({ json: { ...(await resposta.json()), pushKey: "BPubTest" } }); });
 }
 
-test("Relatórios: enviar aviso de teste diz quantos aparelhos receberam", async ({ page, context }, info) => {
+// A tela trata a pessoa como administrador; no servidor ela segue comum.
+const comoAdmin = (page) => page.route("**/api/me", async (route) => { if (route.request().method() !== "GET") return route.continue(); const resposta = await route.fetch(), corpo = await resposta.json(); return route.fulfill({ response: resposta, json: { ...corpo, user: { ...corpo.user, isAdmin: true } } }); });
+
+test("Relatórios: administrador envia aviso de teste e vê quantos aparelhos receberam", async ({ page, context }, info) => {
   await preparar(page, context, info);
   expect((await call(page.request, "/api/reports/settings", { ativo: true, frequencias: { diario: true }, hora: "08:00", diaSemana: 1, diaMes: 1 }, "PUT")).status).toBe(200);
-  // O servidor de teste não tem chaves de push: o pedido de verdade responde que ninguém recebeu.
-  const real = await call(page.request, "/api/push/test", {});
-  expect(real.status).toBe(200); expect(real.body).toEqual({ enviados: 0 });
+  // Pessoa comum não consegue nem chamando o servidor direto.
+  expect((await call(page.request, "/api/push/test", {})).status).toBe(403);
   await aparelhoLigado(page);
+  await comoAdmin(page);
   let pedidos = 0, resposta = { json: { enviados: 1 } }, soltar;
   await page.route("**/api/push/test", async (route) => { pedidos += 1; await new Promise((resolve) => { soltar = resolve; }); await route.fulfill(resposta); });
   const mobile = info.project.name === "mobile", pasta = process.env.PRINTS_AVISO_TESTE;
@@ -269,6 +272,10 @@ test("Relatórios: o botão de ligar o aviso é verde e o de desligar é vermelh
   const mobile = info.project.name === "mobile", width = mobile ? 390 : 1280;
   await page.setViewportSize({ width, height: 844 });
   await abrirConfig(page);
+  // Pessoa comum vê o aviso ligado, sem o botão de teste.
+  await expect(page.getByText("Ligado neste aparelho", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enviar aviso de teste" })).toHaveCount(0);
+  if (process.env.PRINTS_AVISO_TESTE) { await page.locator(".rel-ligado").evaluate((e) => e.scrollIntoView({ block: "center" })); await page.waitForTimeout(1500); await page.screenshot({ path: `${process.env.PRINTS_AVISO_TESTE}/pessoa-comum-${mobile ? "celular-390" : "pc-1280"}.png` }); }
   // Um horário fora dos minutos redondos abre intacto.
   await expect(page.getByLabel("Hora", { exact: true })).toHaveValue("07");
   await expect(page.getByLabel("Minuto", { exact: true })).toHaveValue("03");

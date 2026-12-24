@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import express from "express";
 import { generateVAPIDKeys } from "web-push";
 import { criarPush, criarRelatorios, enderecoPushValido, registerReportRoutes, relatoriosInteligentesLiberado, PushDevice, ReportConfig, SmartReport } from "./relatorios.js";
+import { canAccessAdmin } from "./admin-policy.js";
 import { corpoDoAviso, dataLocal, somarDias } from "./relatorio-core.js";
 
 // Rotas de verdade (servidor à parte, com chaves VAPID descartáveis) e o agendador aqui dentro, com relógio controlado, no mesmo banco.
@@ -67,7 +68,8 @@ before(async () => {
   // As mesmas rotas com o envio de mentira: o servidor à parte usa o envio de verdade, que nunca chega em aparelho de teste.
   const app = express(); app.use(express.json());
   const auth = async (req, res, next) => { req.user = await pecas.User.findById(req.get("x-pessoa")); next(); };
-  registerReportRoutes(app, { auth, servico, rateLimit: (regra) => (req, _res, next) => { limites.push(regra.scope); next(); } });
+  const adminOnly = (req, res, next) => (canAccessAdmin(req.user.get("role")) ? next() : res.status(403).json({}));
+  registerReportRoutes(app, { auth, adminOnly, servico, rateLimit: (regra) => (req, _res, next) => { limites.push(regra.scope); next(); } });
   comEnvio = app.listen(0, "127.0.0.1"); await once(comEnvio, "listening"); baseComEnvio = `http://127.0.0.1:${comEnvio.address().port}`;
 }, { timeout: 180000 });
 after(async () => { comEnvio?.close(); if (server && server.exitCode === null) { server.kill("SIGKILL"); await once(server, "exit"); } await mongoose.disconnect(); await mongo?.stop(); });
@@ -269,19 +271,28 @@ async function testarAviso(user) {
   const r = await fetch(`${baseComEnvio}/api/push/test`, { method: "POST", headers: { "Content-Type": "application/json", "x-pessoa": user.id }, body: JSON.stringify({ fuso }) });
   return { status: r.status, body: await r.json().catch(() => null) };
 }
+const tornarAdmin = (user) => db.collection("users").updateOne({ _id: oid(user.id) }, { $set: { role: "ADMIN" } });
 const para = (nome) => avisos.filter((aviso) => aviso.destino.endpoint.includes(`aparelho-${nome}`));
 const registrar = async (user, nome) => assert.equal((await request("/api/push/devices", user.cookie, aparelho(nome))).body.registrado, true);
 
-test("aviso de teste: exige sessão e responde 0 para quem não tem aparelho", async () => {
+test("aviso de teste: só o administrador usa; pessoa comum recebe 403 e nada é enviado nem gerado", async () => {
   assert.equal((await request("/api/push/test", null, {})).status, 401);
   const ada = await person("Ada");
+  await ligar(ada); await registrar(ada, "ada"); avisos.length = 0;
+  assert.equal((await request("/api/push/test", ada.cookie, { fuso })).status, 403);
+  assert.equal((await testarAviso(ada)).status, 403);
+  assert.equal(para("ada").length, 0); assert.equal((await relatorios(ada)).length, 0);
+  // O aviso agendado de quem não é administrador continua saindo.
+  await agendar(ada, "diario", em(1, 11)); await servico.porEmDia(oid(ada.id), em(1));
+  assert.equal(para("ada").length, 1);
+  await PushDevice.deleteMany({ userId: oid(ada.id) }); await tornarAdmin(ada);
   const r = await request("/api/push/test", ada.cookie, { fuso });
   assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(r.body, { enviados: 0 });
 });
 
 test("aviso de teste: vai só para os aparelhos da própria pessoa, com o relatório diário mais recente, e conta os que receberam", async () => {
   const bel = await person("Bel"), cau = await person("Cau");
-  await ligar(bel); await ligar(cau);
+  await ligar(bel); await ligar(cau); await tornarAdmin(bel);
   for (const nome of ["bel1", "bel2", "bel-falha"]) await registrar(bel, nome);
   await registrar(cau, "cau");
   await gasto(bel, { amount: 77, date: somarDias(hoje(), -2) }); await gasto(bel, { amount: 33 });
@@ -303,7 +314,7 @@ test("aviso de teste: vai só para os aparelhos da própria pessoa, com o relat�
 
 test("aviso de teste: sem relatório diário, gera o de ontem e usa ele; não gasta o aviso agendado", async () => {
   const dan = await person("Dan");
-  await ligar(dan); await registrar(dan, "dan"); await gasto(dan, { amount: 12 });
+  await ligar(dan); await tornarAdmin(dan); await registrar(dan, "dan"); await gasto(dan, { amount: 12 });
   avisos.length = 0;
   assert.deepEqual((await testarAviso(dan)).body, { enviados: 1 });
   const [feito, ...resto] = await relatorios(dan);
@@ -318,7 +329,7 @@ test("aviso de teste: sem relatório diário, gera o de ontem e usa ele; não ga
 test("aviso de teste: um relatório agendado ainda sem aviso continua sem marca", async () => {
   const edu = await person("Edu");
   await ligar(edu); await agendar(edu, "diario", em(1, 11)); await servico.porEmDia(oid(edu.id), em(1));
-  await registrar(edu, "edu");
+  await registrar(edu, "edu"); await tornarAdmin(edu);
   assert.deepEqual((await testarAviso(edu)).body, { enviados: 1 });
   assert.equal((await relatorios(edu))[0].avisadoEm, null);
 });

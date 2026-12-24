@@ -17,7 +17,7 @@ const AVISO = {
 const Parte = ({ id, rotulo, valor, opcoes, onChange }) => <div><label htmlFor={id}>{rotulo}</label><select id={id} value={valor} onChange={(event) => onChange(event.target.value)}>{opcoes.map((opcao) => <option key={opcao}>{opcao}</option>)}</select></div>;
 
 // Configurações → Relatórios inteligentes.
-export default function RelatoriosConfig({ api, isInstalled, onInstalar, abrirRelatorio }) {
+export default function RelatoriosConfig({ api, admin, isInstalled, onInstalar, abrirRelatorio }) {
   const [form, setForm] = useState(null);
   const [chave, setChave] = useState(null);
   const [push, setPush] = useState("");
@@ -97,8 +97,8 @@ export default function RelatoriosConfig({ api, isInstalled, onInstalar, abrirRe
       {push === "instalar" && <button type="button" className="aj-outline" onClick={onInstalar}>Ver como instalar</button>}
       {push === "desligado" && <button type="button" className="aj-outline rel-ligar" disabled={Boolean(ocupado)} onClick={ligarAviso}>{ocupado === "push" ? "Ligando..." : "Ligar aviso neste aparelho"}</button>}
       {push === "ligado" && <p className="rel-ligado"><Check size={18} aria-hidden="true" />Ligado neste aparelho</p>}
-      {push === "ligado" && <button type="button" className="aj-outline" disabled={Boolean(ocupado)} onClick={testarAviso}>{ocupado === "teste" ? "Enviando..." : "Enviar aviso de teste"}</button>}
-      {push === "ligado" && teste && <small className="aj-note" role="status">{teste}</small>}
+      {admin && push === "ligado" && <button type="button" className="aj-outline" disabled={Boolean(ocupado)} onClick={testarAviso}>{ocupado === "teste" ? "Enviando..." : "Enviar aviso de teste"}</button>}
+      {admin && push === "ligado" && teste && <small className="aj-note" role="status">{teste}</small>}
       {push === "ligado" && <button type="button" className="aj-outline rel-desligar" disabled={Boolean(ocupado)} onClick={() => fazer("push", async () => { await desligarAparelho(api); await verPush(chave); })}>Desligar aviso neste aparelho</button>}
     </section>}
     <section className="aj-card">

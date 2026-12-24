@@ -125,7 +125,7 @@ export default function AuthScreen({ pendingInvite, authMode, setAuthMode, authF
               </div>
               <div className="ent-enter-row">
                 <button className="ent-enter" disabled={loading || reading}>{loading ? <><span className="cg-mini cg-tarde" aria-hidden="true" />Aguarde…</> : "Entrar"}</button>
-                {passkey && <button type="button" className="ent-enter ent-digital" onClick={continueWithPasskey} disabled={loading || reading} aria-label="Entrar com digital ou Face ID" title="Entrar com digital ou Face ID">{reading ? <span className="cg-mini cg-tarde" aria-hidden="true" /> : <Fingerprint size={28} aria-hidden="true" />}</button>}
+                {passkey && <button type="button" className="ent-enter ent-digital" onClick={continueWithPasskey} disabled={loading || reading} aria-label={`Entrar com digital ou Face ID${lastMethod === "digital" ? ", último usado" : ""}`} title="Entrar com digital ou Face ID">{reading ? <span className="cg-mini cg-tarde" aria-hidden="true" /> : <Fingerprint size={28} aria-hidden="true" />}{lastMethod === "digital" && <em className="ent-last">Último usado</em>}</button>}
               </div>
             </form>
             <p className="ent-or"><span>ou continue com</span></p>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mascarar, resumoAgenda, resumoCurto, separarNegativos } from "./relatorio-texto.js";
+import { HORAS, MINUTOS, mascarar, resumoAgenda, resumoCurto, separarNegativos, trocarHora } from "./relatorio-texto.js";
 const N = "\u00a0";
 test("olho fechado some com os valores do texto e mantém o resto", () => {
   const texto = `Ontem (22/12) você gastou R$${N}1.170,19 em 3 lançamentos. Saldo total: R$${N}-967,94.`;
@@ -38,4 +38,13 @@ test("curto: alerta só com risco real (saldo que não cobre ou conta em atraso)
   assert.equal(resumoCurto(conteudo({ alertas: [saldo, atraso] })).alerta, "O saldo não cobre as contas a pagar.");
   assert.equal(resumoCurto(conteudo({ alertas: [atraso, limite] })).alerta, atraso.texto);
   assert.equal(resumoCurto(conteudo({ alertas: [limite, padrao] })).alerta, "");
+});
+test("o seletor tem 24 horas e todos os 60 minutos", () => {
+  assert.deepEqual([HORAS.length, HORAS[0], HORAS[23]], [24, "00", "23"]);
+  assert.deepEqual([MINUTOS.length, MINUTOS[3], MINUTOS[59]], [60, "03", "59"]);
+});
+test("trocar hora ou minuto mantém a outra parte e o formato HH:MM", () => {
+  assert.equal(trocarHora("08:03", { hora: "07" }), "07:03");
+  assert.equal(trocarHora("08:03", { minuto: "05" }), "08:05");
+  assert.equal(trocarHora("", { hora: "09" }), "09:00");
 });

@@ -53,14 +53,15 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Relatórios inteligentes: o aviso traz só o título e o id. Nenhum valor aparece na tela bloqueada.
+// Relatórios inteligentes: o aviso traz o título, o id e o resumo curto (entrou, saiu, saldo e o que vence).
 const REPORT_TITLES = ["Relatório diário", "Relatório semanal", "Relatório mensal"];
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data?.json() || {}; } catch { /* aviso sem conteúdo legível */ }
   const id = /^[a-f0-9]{24}$/.test(data.id) ? data.id : "";
   const title = REPORT_TITLES.includes(data.titulo) ? data.titulo : "FinanFlow";
-  event.waitUntil(self.registration.showNotification(title, { icon: "/icons/finanflow-192.png", badge: "/icons/finanflow-192.png", tag: `relatorio-${id}`, data: { id } }));
+  const body = typeof data.corpo === "string" && data.corpo ? data.corpo.slice(0, 500) : undefined;
+  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/finanflow-192.png", badge: "/icons/finanflow-192.png", tag: `relatorio-${id}`, data: { id } }));
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

@@ -7,7 +7,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { generateVAPIDKeys } from "web-push";
 import { criarPush, criarRelatorios, enderecoPushValido, relatoriosInteligentesLiberado, PushDevice, ReportConfig, SmartReport } from "./relatorios.js";
-import { dataLocal, somarDias } from "./relatorio-core.js";
+import { corpoDoAviso, dataLocal, somarDias } from "./relatorio-core.js";
 
 // Rotas de verdade (servidor à parte, com chaves VAPID descartáveis) e o agendador aqui dentro, com relógio controlado, no mesmo banco.
 let mongo, server, base, db, servico, logs = "";
@@ -203,17 +203,21 @@ test("casal: o relatório de um nunca traz dado do outro", async () => {
   assert.equal((await request(`/api/reports/${doRui.id}`, sol.cookie)).status, 404);
 });
 
-test("push: só título e id, some quando o aparelho cancela, e para ao sair ou trocar a senha", async () => {
+test("push: título, id e resumo curto; some quando o aparelho cancela, e para ao sair ou trocar a senha", async () => {
   const teo = await person("Teo");
   await ligar(teo);
   assert.equal((await request("/api/push/devices", teo.cookie, { ...aparelho("x"), endpoint: "http://169.254.169.254/latest" })).status, 400);
   assert.equal((await request("/api/push/devices", teo.cookie, aparelho("teo"))).body.registrado, true);
   await request("/api/push/devices", teo.cookie, aparelho("teo-sumiu"));
-  avisos.length = 0; await gasto(teo, { amount: 987.65 }); await agendar(teo, "diario", em(1, 11));
+  avisos.length = 0; await gasto(teo, { amount: 987.65, date: hoje() }); await agendar(teo, "diario", em(1, 11));
   await servico.porEmDia(oid(teo.id), em(1));
   assert.equal(avisos.length, 2);
   const corpo = JSON.parse(avisos[0].corpo);
-  assert.deepEqual(Object.keys(corpo).sort(), ["id", "titulo"]); assert.equal(corpo.titulo, "Relatório diário");
+  assert.deepEqual(Object.keys(corpo).sort(), ["corpo", "id", "titulo"]); assert.equal(corpo.titulo, "Relatório diário");
+  // Os números do aviso são os do relatório guardado que o toque abre.
+  const guardado = (await relatorios(teo)).find((r) => String(r._id) === corpo.id);
+  assert.equal(corpo.corpo, corpoDoAviso(guardado.conteudo));
+  assert.match(corpo.corpo, /Saiu: R\$\u00a0987,65\n/); assert.match(corpo.corpo, /\nFalta adicionar alguma coisa\?$/);
   assert.equal(await PushDevice.countDocuments({ userId: oid(teo.id) }), 1);
   // Outra pessoa entra no mesmo aparelho: o endereço muda de dono, nunca fica com os dois.
   const uli = await person("Uli"); await ligar(uli);

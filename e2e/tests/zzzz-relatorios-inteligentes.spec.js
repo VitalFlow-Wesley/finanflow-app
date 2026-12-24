@@ -26,6 +26,10 @@ async function preparar(page, context, info) {
   return { base, criar: async (extra) => expect((await call(page.request, base, transaction({ accountId: fixture.accountId, status: "pago", date: dia(-1), ...extra }))).status).toBe(201) };
 }
 
+const VERDE = "rgb(221, 244, 230)", VERDE_ESCURO = "rgb(20, 104, 59)"; // o par de "ligado" de ajustes.css; contraste acima de 4,5:1
+async function verde(botao) { await expect(botao).toHaveCSS("background-color", VERDE); await expect(botao).toHaveCSS("color", VERDE_ESCURO); await expect(botao).toHaveCSS("border-top-color", VERDE_ESCURO); }
+async function neutro(botao) { await expect(botao).toHaveCSS("background-color", "rgb(255, 255, 255)"); await expect(botao).toHaveCSS("color", "rgb(15, 27, 77)"); }
+
 test("Relatórios: ligar, salvar frequência e horário, e desligar", async ({ page, context }, info) => {
   await preparar(page, context, info);
   await abrirConfig(page);
@@ -35,21 +39,36 @@ test("Relatórios: ligar, salvar frequência e horário, e desligar", async ({ p
   await expect(liga).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("button", { name: "Diário", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Semanal", exact: true }).click();
-  await page.getByLabel("Horário").fill("19:30");
+  // Verde claro de ligado só nas escolhidas; as outras seguem brancas.
+  await verde(page.getByRole("button", { name: "Diário", exact: true }));
+  await verde(page.getByRole("button", { name: "Semanal", exact: true }));
+  await neutro(page.getByRole("button", { name: "Mensal", exact: true }));
+  // Horário: dois campos pequenos na própria tela, sem o relógio do aparelho.
+  const hora = page.getByLabel("Hora", { exact: true }), minuto = page.getByLabel("Minuto", { exact: true });
+  await expect(page.locator(".aj input[type=time]")).toHaveCount(0);
+  await expect(hora.locator("option")).toHaveCount(24);
+  await expect(minuto.locator("option")).toHaveCount(60);
+  const [h, m] = [await hora.boundingBox(), await minuto.boundingBox()];
+  expect(Math.abs(h.y - m.y)).toBeLessThan(1);
+  expect(m.x + m.width - h.x).toBeLessThan(260);
+  expect(Math.min(h.height, m.height)).toBeGreaterThanOrEqual(44);
+  await hora.selectOption("07");
+  await minuto.selectOption("05");
   await page.getByLabel("Dia da semana").selectOption({ label: "Domingo" });
-  await expect(page.getByText(/Chega todo dia às 19:30, sobre o dia anterior; todo domingo/)).toBeVisible();
+  await expect(page.getByText(/Chega todo dia às 07:05, sobre o dia anterior; todo domingo/)).toBeVisible();
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("button", { name: "✓ Salvo" })).toBeVisible();
   await expect(page.getByText(/ainda não foi ligado/)).toBeVisible(); // servidor sem chaves de push
   await semCorte(page);
   await print(page, info, "configuracao", true);
   const salvo = (await call(page.request, "/api/reports/settings")).body.config;
-  expect(salvo).toMatchObject({ ativo: true, frequencias: { diario: true, semanal: true, mensal: false }, hora: "19:30", diaSemana: 0 });
+  expect(salvo).toMatchObject({ ativo: true, frequencias: { diario: true, semanal: true, mensal: false }, hora: "07:05", diaSemana: 0 });
   await abrirConfig(page);
-  await expect(page.getByLabel("Horário")).toHaveValue("19:30");
+  await expect(hora).toHaveValue("07");
+  await expect(minuto).toHaveValue("05");
   await liga.click();
   await expect(liga).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByLabel("Horário")).toHaveCount(0);
+  await expect(hora).toHaveCount(0);
   expect((await call(page.request, "/api/reports/settings")).body.config.ativo).toBe(false);
 });
 
@@ -182,4 +201,53 @@ test("Relatórios: notificação negada não quebra nada; o relatório segue no 
   await page.getByRole("button", { name: "Fechar relatório" }).click();
   await liga.click();
   await expect(liga).toHaveAttribute("aria-checked", "false");
+});
+
+// Aparelho de mentira (nada é registrado de verdade): instalado, com permissão e já inscrito no aviso.
+test("Relatórios: aviso ligado neste aparelho fica verde; desligado volta ao neutro", async ({ page, context }, info) => {
+  await preparar(page, context, info);
+  expect((await call(page.request, "/api/reports/settings", { ativo: true, frequencias: { diario: true }, hora: "07:03", diaSemana: 1, diaMes: 1 }, "PUT")).status).toBe(200);
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = (consulta) => (consulta === "(display-mode: standalone)" ? { matches: true, addEventListener() {}, removeEventListener() {} } : original(consulta));
+    window.Notification = class { static permission = "granted"; static async requestPermission() { return "granted"; } };
+    window.PushManager = class {};
+    const nova = () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/teste", toJSON() { return { endpoint: this.endpoint, keys: { p256dh: "a", auth: "b" } }; }, async unsubscribe() { inscricao = null; return true; } });
+    let inscricao = nova();
+    const pushManager = { getSubscription: async () => inscricao, subscribe: async () => (inscricao = nova()) };
+    const registro = { pushManager, addEventListener() {}, update: async () => undefined };
+    Object.defineProperty(navigator, "serviceWorker", { value: { ready: Promise.resolve(registro), controller: null, register: async () => registro, getRegistration: async () => registro, getRegistrations: async () => [registro], addEventListener() {}, removeEventListener() {} } });
+  });
+  await page.route("**/api/push/devices", (route) => route.fulfill({ json: { registrado: true } }));
+  await page.route("**/api/reports/settings", async (route) => { if (route.request().method() !== "GET") return route.continue(); const resposta = await route.fetch(); return route.fulfill({ json: { ...(await resposta.json()), pushKey: "BPubTest" } }); });
+  const mobile = info.project.name === "mobile", width = mobile ? 390 : 1280;
+  await page.setViewportSize({ width, height: 844 });
+  await abrirConfig(page);
+  // Um horário fora dos minutos redondos abre intacto.
+  await expect(page.getByLabel("Hora", { exact: true })).toHaveValue("07");
+  await expect(page.getByLabel("Minuto", { exact: true })).toHaveValue("03");
+  const desligar = page.getByRole("button", { name: "Desligar aviso neste aparelho", exact: true });
+  await verde(desligar);
+  await expect(page.getByText("Ligado neste aparelho", { exact: true })).toHaveCSS("color", VERDE_ESCURO);
+  await expect(page.getByText(/resumo curto \(entrou, saiu, saldo e o que vence\)/)).toBeVisible();
+  await expect(page.locator(".aj")).not.toContainText("nenhum valor");
+  await semCorte(page);
+  const pasta = process.env.PRINTS_VERDE_HORARIO;
+  if (pasta) {
+    await page.waitForTimeout(1500);
+    await page.getByLabel("Hora", { exact: true }).focus();
+    if (mobile) { await page.getByLabel("Hora", { exact: true }).evaluate((e) => e.scrollIntoView({ block: "center" })); await page.waitForTimeout(400); await page.screenshot({ path: `${pasta}/horario-celular-390.png` }); }
+    await page.evaluate(() => document.activeElement.blur());
+    await page.setViewportSize({ width, height: Math.max(844, await page.evaluate(() => document.documentElement.scrollHeight)) });
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(500);
+    await page.screenshot({ path: `${pasta}/configuracao-${mobile ? "celular-390" : "pc-1280"}.png` });
+  }
+  await desligar.click();
+  const ligar = page.getByRole("button", { name: "Ligar aviso neste aparelho", exact: true });
+  await neutro(ligar);
+  await expect(page.getByText("Ligado neste aparelho", { exact: true })).toHaveCount(0);
+  await ligar.click();
+  await verde(desligar);
+  await page.getByRole("switch", { name: "Receber relatórios" }).click();
+  await expect(page.getByRole("switch", { name: "Receber relatórios" })).toHaveAttribute("aria-checked", "false");
 });

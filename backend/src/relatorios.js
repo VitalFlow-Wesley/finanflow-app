@@ -4,7 +4,7 @@
 import mongoose from "mongoose";
 import * as webPush from "web-push";
 import { InputError, oneOf } from "./validation.js";
-import { FUSO_PADRAO, TIPOS, TITULOS, dataLocal, fusoValido, montarRelatorio, nomePeriodo, periodoFechado, proximoHorario } from "./relatorio-core.js";
+import { FUSO_PADRAO, TIPOS, TITULOS, corpoDoAviso, dataLocal, fusoValido, montarRelatorio, nomePeriodo, periodoFechado, proximoHorario } from "./relatorio-core.js";
 
 // TRAVA DO PLANO PAGO: hoje liberado para todos. Quando virar recurso pago, a regra entra SÓ aqui (ex.: return usuario.planCode === "PREMIUM").
 // Já é conferida ao ligar, ao gerar na hora e na geração agendada; a tela recebe "liberado" em GET /api/reports/settings.
@@ -78,10 +78,10 @@ export function criarPush({ env = process.env, enviar = webPush.sendNotification
   }
   return {
     chave: publicKey,
-    // O aviso leva só o título e o id do relatório: nenhum valor passa pelo serviço de push nem aparece na tela bloqueada.
+    // O aviso leva o título, o id e o resumo curto com os valores, para ler sem abrir o app. O conteúdo vai cifrado até o aparelho.
     async avisar(usuario, relatorio) {
       const aparelhos = await PushDevice.find({ userId: usuario._id, passwordVersion: Number(usuario.passwordVersion || 0) }).lean();
-      const corpo = JSON.stringify({ titulo: TITULOS[relatorio.tipo], id: String(relatorio._id) });
+      const corpo = JSON.stringify({ titulo: TITULOS[relatorio.tipo], id: String(relatorio._id), corpo: corpoDoAviso(relatorio.conteudo) });
       const envios = await Promise.all(aparelhos.map(async (aparelho) => {
         try { await enviar({ endpoint: aparelho.endpoint, keys: aparelho.keys }, corpo, { vapidDetails, TTL: 86400, timeout: 10000 }); return true; } catch (error) {
           if ([404, 410].includes(error?.statusCode)) await PushDevice.deleteOne({ _id: aparelho._id }); // o aparelho cancelou

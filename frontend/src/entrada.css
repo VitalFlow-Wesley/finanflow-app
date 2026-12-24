@@ -69,8 +69,9 @@ html body #root .ent-shell .ent-legal a { color: #F6EAD6; text-decoration: under
 
 /* tudo é medido pela altura da tela (--u): cabe sem rolagem no celular e no computador */
 
-/* digital ou Face ID: ao lado de "Entrar", na mesma linha e altura (não cria rolagem) */
-.ent-enter-row { display: flex; align-items: stretch; gap: 10px; }
-html body #root .ent-shell button.ent-digital:not(#_) { position: relative; flex: 0 0 auto; width: clamp(52px, calc(var(--u) * 7.4), 66px); padding: 0; display: grid; place-items: center; }
+/* digital ou Face ID: ao lado de "Entrar", na mesma linha e do mesmo tamanho (não cria rolagem) */
+.ent-enter-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+html body #root .ent-shell button.ent-digital:not(#_) { position: relative; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 html body #root .ent-shell button.ent-digital:not(#_) svg { color: #E8C873; }
-.ent-digital .ent-last { right: -1px; top: -13px; white-space: nowrap; line-height: 1.2; }
+html body #root .ent-shell button.ent-digital:not(#_) .ent-digital-nome { color: #fff; }
+.ent-digital .ent-last { right: 12px; top: -13px; white-space: nowrap; line-height: 1.2; }

@@ -4,6 +4,12 @@ export const mascarar = (texto, esconder) => (esconder ? String(texto).replace(/
 export const separarNegativos = (texto) => String(texto).split(/(R\$\s?-[\d.]*\d(?:,\d+)?)/);
 export const DIAS_SEMANA = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 export const FREQUENCIAS = [["diario", "Diário"], ["semanal", "Semanal"], ["mensal", "Mensal"]];
+const doisDigitos = (total) => Array.from({ length: total }, (_, i) => String(i).padStart(2, "0"));
+export const HORAS = doisDigitos(24), MINUTOS = doisDigitos(60);
+export function trocarHora(atual, { hora, minuto }) {
+  const [h, m] = String(atual || "00:00").split(":");
+  return `${hora ?? h}:${minuto ?? m}`;
+}
 // Uma frase com o que vai acontecer, igual à regra do servidor: sempre o último período fechado.
 export function resumoAgenda({ frequencias = {}, hora, diaSemana, diaMes }) {
   const partes = [];

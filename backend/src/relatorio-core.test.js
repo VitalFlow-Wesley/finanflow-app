@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fusoValido, instanteLocal, montarRelatorio, periodoFechado, proximoHorario } from "./relatorio-core.js";
+import { corpoDoAviso, fusoValido, instanteLocal, montarRelatorio, periodoFechado, proximoHorario } from "./relatorio-core.js";
 
 const limpo = (texto) => String(texto).replaceAll("\u00a0", " ");
 const conta = { _id: "c1", name: "Conta", balance: 100 };
@@ -95,4 +95,17 @@ test("conta em atraso, limite por categoria e gasto fora do padrão", () => {
   const fora = montarRelatorio({ ...dia22, accounts: [{ ...conta, balance: 5000 }], transactions: [...dias, tx({ amount: 60 })] });
   assert.deepEqual(fora.alertas.map((a) => a.tipo), ["padrao"]);
   assert.deepEqual(montarRelatorio({ ...dia22, accounts: [{ ...conta, balance: 5000 }], transactions: [...dias, tx({ amount: 59 })] }).alertas, []);
+});
+
+test("corpo do aviso: entrou, saiu, saldo, o que vence e a pergunta, uma por linha", () => {
+  const transactions = [tx({ amount: 1519.3 }), tx({ type: "receita", amount: 300 }), tx({ type: "receita", status: "pendente", description: "Salário", amount: 900, date: "2026-12-24" }), tx({ status: "pendente", description: "Conta de luz", amount: 189.9, date: "2026-12-26" }), tx({ status: "pendente", description: "Internet", amount: 99, date: "2026-12-27" })];
+  const corpo = limpo(corpoDoAviso(montarRelatorio({ ...dia22, accounts: [{ ...conta, balance: 1000 }], transactions })));
+  assert.equal(corpo, "Entrou: R$ 300,00\nSaiu: R$ 1.519,30\nSaldo total: R$ -219,30\nVence 26/12: Conta de luz, R$ 189,90 (e mais 2)\nFalta adicionar alguma coisa?");
+});
+test("corpo do aviso: só a receber, descrição enorme e dia sem movimento", () => {
+  const receber = limpo(corpoDoAviso(montarRelatorio({ ...dia22, transactions: [tx({ type: "receita", status: "pendente", description: "Freela", amount: 50, date: "2026-12-24" })] })));
+  assert.match(receber, /\nA receber 24\/12: Freela, R\$ 50,00\n/);
+  const longa = corpoDoAviso(montarRelatorio({ ...dia22, transactions: [tx({ status: "pendente", description: "x".repeat(500), date: "2026-12-24" })] }));
+  assert.ok(longa.length < 250);
+  assert.equal(limpo(corpoDoAviso(montarRelatorio({ ...dia22, accounts: [], transactions: [] }))), "Entrou: R$ 0,00\nSaiu: R$ 0,00\nSaldo do período: R$ 0,00\nNada para vencer nos próximos 7 dias.\nFalta adicionar alguma coisa?");
 });

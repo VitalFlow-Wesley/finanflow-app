@@ -71,8 +71,14 @@ html body #root .aj .rel-liga>span:first-child{display:grid;gap:2px}
 html body #root .aj .rel-liga strong{color:#0F1B4D;font-size:1.15rem}
 html body #root .aj .rel-freq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 html body #root .aj .rel-freq button{min-height:48px!important;padding:0 6px!important;border-radius:999px!important;border:1.5px solid #C9CFE3!important;background:#fff!important;color:#0F1B4D!important;font-size:1rem!important;font-weight:700!important;box-shadow:none!important;cursor:pointer}
-html body #root .aj .rel-freq button[aria-pressed=true]{border-color:#0F1B4D!important;background:#0F1B4D!important;color:#fff!important}
+html body #root .aj .rel-freq button[aria-pressed=true],html body #root .aj button.aj-outline.rel-ligar{border-color:#14683B!important;background:#DDF4E6!important;color:#14683B!important}
+html body #root .aj button.aj-outline.rel-desligar{border-color:#B3261E!important;background:#FBE0DD!important;color:#B3261E!important}
+html body #root .aj p.rel-ligado:not(#_){display:flex;align-items:center;gap:6px;margin:0;color:#14683B!important;font-weight:800}
 html body #root .aj .rel-campos{display:grid;gap:12px}
+html body #root .aj .rel-hora{display:flex;align-items:flex-end;gap:8px}
+html body #root .aj .rel-hora>div{display:grid;gap:6px;width:92px}
+html body #root .aj .rel-hora label{color:#0F1B4D!important;font-weight:700;font-size:.98rem}
+html body #root .aj .rel-hora>span{line-height:52px;color:#0F1B4D;font-size:1.3rem;font-weight:800}
 @media(min-width:1024px){html body #root .rel:not(#_) .rel-pagina{padding-top:36px}}
 @media(prefers-reduced-motion:no-preference){html body #root .rel:not(#_) .rel-pagina{animation:rel-entra .22s ease-out}}
 @keyframes rel-entra{from{opacity:0;transform:translateY(12px)}}

@@ -178,3 +178,17 @@ export function montarRelatorio({ tipo, periodo, hoje, accounts = [], transactio
     vencimentos, alertas, acao,
   };
 }
+
+// Corpo do aviso no aparelho: o mesmo resumo curto do sininho (resumoCurto em frontend/src/relatorio-texto.js), uma informação por linha.
+// Os valores aparecem no aviso a pedido do Wesley (24/12/2026). A descrição é cortada para o aviso expandido mostrar tudo.
+export function corpoDoAviso({ entrou, saiu, saldoPeriodo, saldoTotal, vencimentos }) {
+  const vence = vencimentos.itens.find((v) => !v.receber) || vencimentos.itens[0], outros = vencimentos.total - 1;
+  const nome = vence && (vence.descricao.length > 40 ? `${vence.descricao.slice(0, 39).trimEnd()}…` : vence.descricao);
+  return [
+    `Entrou: ${reais(entrou)}`,
+    `Saiu: ${reais(saiu)}`,
+    saldoTotal === null ? `Saldo do período: ${reais(saldoPeriodo)}` : `Saldo total: ${reais(saldoTotal)}`,
+    vence ? `${vence.receber ? "A receber" : "Vence"} ${diaMes(vence.data)}: ${nome}, ${reais(vence.valor)}${outros > 0 ? ` (e mais ${outros})` : ""}` : `Nada para vencer nos próximos ${vencimentos.dias} dias.`,
+    "Falta adicionar alguma coisa?",
+  ].join("\n");
+}

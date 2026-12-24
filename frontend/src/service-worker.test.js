@@ -32,13 +32,13 @@ function reports(windows=[]){
  return {fire,shown,opened};
 }
 const reportId="a".repeat(24);
-test("Push shows only the report title, never an amount or free text",async()=>{
+test("Push shows the report title and the short summary, and never trusts a malformed payload",async()=>{
  const w=reports();
- await w.fire("push",{data:{json:()=>({titulo:"Relatório diário",id:reportId,corpo:"R$ 10,00"})}});
- await w.fire("push",{data:{json:()=>({titulo:"Você gastou R$ 10,00",id:"/evil"})}});
+ await w.fire("push",{data:{json:()=>({titulo:"Relatório diário",id:reportId,corpo:"Entrou: R$ 0,00\nSaiu: R$ 10,00"})}});
+ await w.fire("push",{data:{json:()=>({titulo:"Você gastou R$ 10,00",id:"/evil",corpo:{a:1}})}});
  await w.fire("push",{data:{json:()=>{throw Error("bad");}}});
  assert.deepEqual(w.shown.map(x=>x.title),["Relatório diário","FinanFlow","FinanFlow"]);
- assert.ok(w.shown.every(x=>x.options.body===undefined));assert.equal(w.shown[0].options.data.id,reportId);assert.equal(w.shown[1].options.data.id,"");
+ assert.equal(w.shown[0].options.body,"Entrou: R$ 0,00\nSaiu: R$ 10,00");assert.ok(w.shown.slice(1).every(x=>x.options.body===undefined));assert.equal(w.shown[0].options.tag,"relatorio-"+reportId);assert.equal(w.shown[0].options.data.id,reportId);assert.equal(w.shown[1].options.data.id,"");
 });
 test("Tapping the push opens the report, reusing an open window without reloading it",async()=>{
  const notification={close:()=>undefined,data:{id:reportId}},closed=reports();

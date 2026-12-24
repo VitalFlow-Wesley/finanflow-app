@@ -24,6 +24,7 @@ import { registerAssistantRoutes } from "./assistant-routes.js";
 import { AssistantKey, AssistantKeyLog, registerAssistantKeyRoutes } from "./assistant-key-routes.js";
 import { registerAgentRoutes } from "./agente-routes.js";
 import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
+import { apagarRelatorios, criarRelatorios, esquecerAparelhos, registerReportRoutes } from "./relatorios.js";
 import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, assertCanMerge, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
 
 dotenv.config();
@@ -68,11 +69,12 @@ app.use((_req, res, next) => {
 });
 
 const requestBuckets = new Map();
+// "porUsuario" conta por pessoa em vez de por IP (só em rotas que já passaram pelo auth).
 // "scope" junta rotas com parte variável no caminho (ex.: /api/invites/:code) no mesmo contador; sem ele vale o caminho exato.
-function rateLimit({ windowMs, max, scope }) {
+function rateLimit({ windowMs, max, scope, porUsuario = false }) {
   return (req, res, next) => {
     const now = Date.now();
-    const key = `${req.ip}:${scope || req.path}`;
+    const key = `${porUsuario && req.user ? req.user._id : req.ip}:${scope || req.path}`;
     const bucket = requestBuckets.get(key);
     if (!bucket || bucket.resetAt <= now) requestBuckets.set(key, { count: 1, resetAt: now + windowMs });
     else {
@@ -1024,11 +1026,12 @@ app.post("/api/auth/session", authLimiter, async (req, res) => {
 app.post("/api/auth/logout-all", auth, asyncHandler(async (req, res) => {
   if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({ message: "Origem inválida." });
   const result = await Session.deleteMany({ userId: req.user._id });
+  await esquecerAparelhos({ userId: req.user._id });
   res.clearCookie(SESSION_COOKIE, sessionOptions);
   res.set("Cache-Control", "no-store");
   res.json({ ok: true, revoked: result.deletedCount || 0 });
 }));
-app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({message:"Origem inválida."}); const token=readCookie(req,SESSION_COOKIE); if(token){const h=hashResetToken(token);await Session.deleteOne({$or:[{tokenHash:h},{previousTokenHash:h}]});} res.clearCookie(SESSION_COOKIE, sessionOptions); res.set("Cache-Control","no-store"); res.json({ ok: true }); });
+app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({message:"Origem inválida."}); const token=readCookie(req,SESSION_COOKIE); if(token){const h=hashResetToken(token);const session=await Session.findOneAndDelete({$or:[{tokenHash:h},{previousTokenHash:h}]});if(session)await esquecerAparelhos({sessionId:session._id});} res.clearCookie(SESSION_COOKIE, sessionOptions); res.set("Cache-Control","no-store"); res.json({ ok: true }); });
 
 registerMfaRoutes(app, { User, Session, auth, adminOnly: adminRoleOnly, authLimiter, setSession, publicUser, JWT_SECRET });
 registerPasskeyRoutes(app, { User, auth, authLimiter, confirmPassword, setSession, publicUser, loginDenied, frontendUrl: FRONTEND_URL, origins: CORS_ORIGINS });
@@ -1954,6 +1957,7 @@ app.delete("/api/spaces/:spaceId/reset", auth, asyncHandler(async (req, res) => 
   await PurchasePlan.deleteMany({ spaceId: req.params.spaceId });
   await CategoryLimit.deleteMany({ spaceId: req.params.spaceId });
   await Account.deleteMany({ spaceId: req.params.spaceId });
+  if (space?.type === "individual") await apagarRelatorios(space.ownerId); // os relatórios guardam números destes lançamentos
   if (space?.type === "couple") {
     await Account.create({ spaceId: req.params.spaceId, name: "Conta conjunta", ownerName: "Casal", balance: 0 });
   } else if (!(await multiAccountOn(req.user))) {
@@ -2004,6 +2008,8 @@ registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction });
 // Assistente financeiro: atrás da chave "assistente" (desligada) e da variável ANTHROPIC_API_KEY.
 registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
 registerAgentRoutes(app, { auth, User, Account, Transaction, userCanAccessSpace, userWriteSpaceId, spaceViewIds, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
+const relatorios = criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied });
+registerReportRoutes(app, { auth, rateLimit, servico: relatorios });
 registerAssistantRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, userCanAccessSpace, spaceViewIds });
 
 app.use((_req, res) => res.status(404).json({ message: "Rota não encontrada." }));
@@ -2039,6 +2045,7 @@ async function start() {
   for (const pending of await User.find({ publicId: { $exists: false } }).select("_id")) await ensurePublicId(pending);
   await seedAdminDefaults();
   app.listen(PORT, () => console.log(`FinanFlow API rodando na porta ${PORT}`));
+  relatorios.iniciar();
 }
 
 start().catch((error) => {

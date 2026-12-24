@@ -1,5 +1,6 @@
 import { MfaCredential } from "./mfa.js";
 import { Passkey } from "./passkeys.js";
+import { apagarTudoDeRelatorios } from "./relatorios.js";
 import mongoose from "mongoose";
 
 export async function deleteUserData(models, userId) {
@@ -36,6 +37,8 @@ export async function deleteUserData(models, userId) {
       [AdminAudit, { $or: [{ adminId: userId }, { targetUserId: userId }] }], [MfaCredential, { userId }], [Passkey, { userId }], [Session, { userId }], [User, { _id: userId }]
     ];
     for (const [Model, filter] of filters) await Model.deleteMany(filter, { session });
+    // Relatórios inteligentes: configuração, relatórios guardados e aparelhos avisados.
+    await apagarTudoDeRelatorios(userId, session);
     // Assistente (opcional): registros técnicos e contadores diários da pessoa. Não há conversas guardadas.
     if (AssistantLog) await AssistantLog.deleteMany({ userId }, { session });
     if (AssistantUsage) await AssistantUsage.deleteMany({ scope: "user-day", key: { $regex: `^${String(userId)}:` } }, { session });

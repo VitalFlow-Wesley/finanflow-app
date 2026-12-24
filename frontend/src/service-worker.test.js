@@ -24,3 +24,25 @@ test("PWA refreshes navigation, supports offline shell and never substitutes HTM
 test("PWA activation does not reload open forms",async()=>{
  const w=worker();let finished;w.listeners.activate({waitUntil:promise=>finished=promise});await finished;assert.equal(w.navigations,0);
 });
+function reports(windows=[]){
+ const listeners={},shown=[],opened=[];
+ const self={location:{origin:"https://app.example"},addEventListener:(name,handler)=>listeners[name]=handler,registration:{showNotification:async(title,options)=>shown.push({title,options})},clients:{matchAll:async()=>windows,openWindow:async url=>opened.push(url)}};
+ vm.runInNewContext(code,{self,caches:{},URL});
+ const fire=async(name,event)=>{let done;listeners[name]({...event,waitUntil:promise=>done=promise});await done;};
+ return {fire,shown,opened};
+}
+const reportId="a".repeat(24);
+test("Push shows only the report title, never an amount or free text",async()=>{
+ const w=reports();
+ await w.fire("push",{data:{json:()=>({titulo:"Relatório diário",id:reportId,corpo:"R$ 10,00"})}});
+ await w.fire("push",{data:{json:()=>({titulo:"Você gastou R$ 10,00",id:"/evil"})}});
+ await w.fire("push",{data:{json:()=>{throw Error("bad");}}});
+ assert.deepEqual(w.shown.map(x=>x.title),["Relatório diário","FinanFlow","FinanFlow"]);
+ assert.ok(w.shown.every(x=>x.options.body===undefined));assert.equal(w.shown[0].options.data.id,reportId);assert.equal(w.shown[1].options.data.id,"");
+});
+test("Tapping the push opens the report, reusing an open window without reloading it",async()=>{
+ const notification={close:()=>undefined,data:{id:reportId}},closed=reports();
+ await closed.fire("notificationclick",{notification});assert.deepEqual(closed.opened,["/?relatorio="+reportId]);
+ const sent=[];let focused=0;const open=reports([{postMessage:message=>sent.push({...message}),focus:async()=>focused++}]);
+ await open.fire("notificationclick",{notification});assert.deepEqual(sent,[{tipo:"abrir-relatorio",id:reportId}]);assert.equal(focused,1);assert.deepEqual(open.opened,[]);
+});

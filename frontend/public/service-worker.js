@@ -52,3 +52,24 @@ self.addEventListener("fetch", (event) => {
     }))
   );
 });
+
+// Relatórios inteligentes: o aviso traz só o título e o id. Nenhum valor aparece na tela bloqueada.
+const REPORT_TITLES = ["Relatório diário", "Relatório semanal", "Relatório mensal"];
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data?.json() || {}; } catch { /* aviso sem conteúdo legível */ }
+  const id = /^[a-f0-9]{24}$/.test(data.id) ? data.id : "";
+  const title = REPORT_TITLES.includes(data.titulo) ? data.titulo : "FinanFlow";
+  event.waitUntil(self.registration.showNotification(title, { icon: "/icons/finanflow-192.png", badge: "/icons/finanflow-192.png", tag: `relatorio-${id}`, data: { id } }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const id = event.notification.data?.id;
+  // Os outros avisos do app (vencimentos) só abrem o app.
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {
+    const open = windows[0];
+    if (!open) return self.clients.openWindow(id ? `/?relatorio=${id}` : "/");
+    if (id) open.postMessage({ tipo: "abrir-relatorio", id });
+    return open.focus();
+  }));
+});

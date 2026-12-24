@@ -39,14 +39,10 @@ test("ativa a digital em Segurança, entra sem senha, remove e ela deixa de vale
   await page.emulateMedia({ reducedMotion: "reduce" });
   const celular = await aparelho(page);
   await page.goto(SITE);
-  await expect(digital(page)).toBeVisible();
-  // alinhado com "Entrar", sem ocupar outra linha
-  const a = await page.getByRole("button", { name: "Entrar", exact: true }).boundingBox(), b = await digital(page).boundingBox();
-  expect(Math.abs(a.y - b.y)).toBeLessThan(2); expect(Math.abs(a.height - b.height)).toBeLessThan(2); expect(b.width).toBeGreaterThanOrEqual(44);
+  // ninguém ativou ainda: o botão da digital não aparece
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+  await expect(digital(page)).toHaveCount(0);
   await shot(page, "1-entrar", info);
-  // ninguém ativou ainda: mensagem clara, sem entrar
-  await digital(page).click();
-  await expect(page.locator(".ent-msg")).toContainText("ative em Configurações → Segurança", { timeout: 40000 });
 
   await entrarComSenha(page, info);
   await pergunta(page).getByRole("button", { name: "Agora não" }).click(); // ativar depois continua em Configurações
@@ -88,6 +84,11 @@ test("ativa a digital em Segurança, entra sem senha, remove e ela deixa de vale
   await cartao.getByRole("button", { name: "Confirmar remoção" }).click();
   await expect(cartao.locator("li")).toHaveCount(0);
   await sair(page);
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+  await expect(digital(page)).toHaveCount(0); // removida aqui: o botão some
+  // removida em outro aparelho: este ainda mostra o botão, mas ela não abre mais a conta
+  await page.evaluate(() => localStorage.setItem("finanflow_digital_teste", JSON.stringify({ ativa: "removida" })));
+  await page.goto(SITE);
   await digital(page).click();
   await expect(page.locator(".ent-msg")).toContainText("Não reconhecemos esta digital");
 });
@@ -98,8 +99,7 @@ test("primeira entrada pergunta da digital; ativar não pede a senha de novo e a
   await page.emulateMedia({ reducedMotion: "reduce" });
   await aparelho(page);
   await page.goto(SITE);
-  await expect(digital(page)).toBeVisible();
-  await foto(page, "entrar-digital", info);
+  await expect(digital(page)).toHaveCount(0);
   await entrarComSenha(page, info);
   await expect(pergunta(page)).toBeVisible();
   await expect(pergunta(page)).toContainText("nunca é enviada para nós");
@@ -116,6 +116,8 @@ test("primeira entrada pergunta da digital; ativar não pede a senha de novo e a
   expect(await digitais(page)).toHaveLength(1);
 
   await sair(page);
+  await expect(digital(page)).toBeVisible(); // cadastrada aqui: o botão aparece
+  await foto(page, "entrar-digital", info);
   await entrarComSenha(page, info);
   await semPergunta(page);
   // removida em outro lugar: a digital deste aparelho não vale mais, então volta a perguntar
@@ -200,6 +202,7 @@ test("aparelho sem biometria não mostra o botão nem faz a pergunta", async ({ 
 test("com o botão de digital, a entrada segue numa tela só", async ({ page }) => {
   await page.route("**/api/auth/providers", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ google: true }) }));
   await aparelho(page);
+  await page.addInitScript(() => localStorage.setItem("finanflow_digital_teste", JSON.stringify({ ativa: "p1" })));
   for (const [width, height] of [[400, 800], [390, 700], [360, 640], [1280, 720]]) {
     await page.setViewportSize({ width, height });
     await page.goto(SITE);

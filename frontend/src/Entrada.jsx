@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff, Fingerprint, LockKeyhole, Mail, Mic, TrendingUp, UserRound, Users, X } from "lucide-react";
 import FinanFlowMark from "./FinanFlowMark.jsx";
 import { API_URL, api } from "./app-shared.js";
+import { digitalNesteAparelho } from "./digital-oferta.js";
 import { enterWithPasskey, passkeyAvailable } from "./passkey.js";
 import { passkeyMessage } from "./passkey-message.js";
 import "./entrada.css";
@@ -26,14 +27,14 @@ export default function AuthScreen({ pendingInvite, authMode, setAuthMode, authF
   const [recoveryLoading, setRecoveryLoading] = useState(false);
   const [recoveryMessage, setRecoveryMessage] = useState("");
   const [googleAvailable, setGoogleAvailable] = useState(null);
-  const [passkey, setPasskey] = useState(false); // aparelho com digital ou Face ID
+  const [passkey, setPasskey] = useState(false); // digital ou Face ID já cadastrada neste aparelho
   const [reading, setReading] = useState(false);
   let lastMethod = "";
   try { lastMethod = localStorage.getItem("finanflow_last_method") || ""; } catch { /* sem armazenamento */ }
 
   useEffect(() => { api("/api/auth/providers").then((data) => setGoogleAvailable(Boolean(data.google))).catch(() => setGoogleAvailable(false)); }, []);
 
-  useEffect(() => { passkeyAvailable().then(setPasskey); }, []);
+  useEffect(() => { if (digitalNesteAparelho()) passkeyAvailable().then(setPasskey); }, []);
 
   async function continueWithPasskey() {
     setReading(true);
@@ -125,7 +126,7 @@ export default function AuthScreen({ pendingInvite, authMode, setAuthMode, authF
               </div>
               <div className="ent-enter-row">
                 <button className="ent-enter" disabled={loading || reading}>{loading ? <><span className="cg-mini cg-tarde" aria-hidden="true" />Aguarde…</> : "Entrar"}</button>
-                {passkey && <button type="button" className="ent-enter ent-digital" onClick={continueWithPasskey} disabled={loading || reading} aria-label="Entrar com digital ou Face ID" title="Entrar com digital ou Face ID">{reading ? <span className="cg-mini cg-tarde" aria-hidden="true" /> : <Fingerprint size={28} aria-hidden="true" />}</button>}
+                {passkey && <button type="button" className="ent-enter ent-digital" onClick={continueWithPasskey} disabled={loading || reading} aria-label={`Entrar com digital ou Face ID${lastMethod === "digital" ? ", último usado" : ""}`} title="Entrar com digital ou Face ID">{reading ? <span className="cg-mini cg-tarde" aria-hidden="true" /> : <Fingerprint size={28} aria-hidden="true" />}<span className="ent-digital-nome">Digital</span>{lastMethod === "digital" && <em className="ent-last">Último usado</em>}</button>}
               </div>
             </form>
             <p className="ent-or"><span>ou continue com</span></p>

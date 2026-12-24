@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DISPENSA_MS, deveOferecer, lerMarca, marcarAtiva, marcarDispensa } from "./digital-oferta.js";
+import { DISPENSA_MS, deveOferecer, digitalNesteAparelho, lerMarca, marcarAtiva, marcarDispensa } from "./digital-oferta.js";
 
 const agora = Date.UTC(2026, 11, 23), dia = 86400000;
-const memoria = () => { const dados = new Map(); return { getItem: (chave) => dados.get(chave) ?? null, setItem: (chave, valor) => dados.set(chave, valor) }; };
+const memoria = () => { const dados = new Map(); return { getItem: (chave) => dados.get(chave) ?? null, setItem: (chave, valor) => dados.set(chave, valor), key: (n) => [...dados.keys()][n] ?? null, get length() { return dados.size; } }; };
 
 test("aparelho sem marca: pergunta", () => {
   assert.equal(deveOferecer({}, [], agora), true);
@@ -24,6 +24,20 @@ test("'Agora não' vale 30 dias", () => {
 });
 test("limite de 10 aparelhos: não oferece o que o servidor recusaria", () => {
   assert.equal(deveOferecer({}, Array.from({ length: 10 }, (_, id) => ({ id })), agora), false);
+});
+test("botão da digital: só com digital cadastrada neste aparelho, de qualquer pessoa", () => {
+  const caixa = memoria();
+  caixa.setItem("finanflow_last_method", "digital");
+  assert.equal(digitalNesteAparelho(caixa), false);
+  marcarDispensa("ana", agora, caixa); caixa.setItem("finanflow_digital_lixo", "{");
+  assert.equal(digitalNesteAparelho(caixa), false, "'Agora não' não é digital cadastrada");
+  marcarAtiva("bia", "p1", caixa);
+  assert.equal(digitalNesteAparelho(caixa), true);
+  marcarDispensa("bia", agora, caixa);
+  assert.equal(digitalNesteAparelho(caixa), false, "removida em Configurações");
+  marcarAtiva("caio", true, caixa);
+  assert.equal(digitalNesteAparelho(caixa), true);
+  assert.equal(digitalNesteAparelho({ get length() { throw new Error("bloqueado"); } }), false);
 });
 test("a marca é de cada pessoa e aguenta lixo no armazenamento", () => {
   const caixa = memoria();

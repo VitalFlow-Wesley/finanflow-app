@@ -2009,7 +2009,7 @@ registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction });
 registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
 registerAgentRoutes(app, { auth, User, Account, Transaction, userCanAccessSpace, userWriteSpaceId, spaceViewIds, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
 const relatorios = criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied });
-registerReportRoutes(app, { auth, rateLimit, servico: relatorios });
+registerReportRoutes(app, { auth, adminOnly: adminRoleOnly, rateLimit, servico: relatorios });
 registerAssistantRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, userCanAccessSpace, spaceViewIds });
 
 app.use((_req, res) => res.status(404).json({ message: "Rota não encontrada." }));

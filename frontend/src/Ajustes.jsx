@@ -425,7 +425,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
   } else if (page === "relatorios") {
     content = <>
       <Head title="Relatórios inteligentes" sub="O fechamento das suas contas, sem você pedir" onBack={back} />
-      <Suspense fallback={null}><RelatoriosConfig api={api} isInstalled={isInstalled} onInstalar={() => go("app")} abrirRelatorio={abrirRelatorio} /></Suspense>
+      <Suspense fallback={null}><RelatoriosConfig api={api} admin={Boolean(user?.isAdmin)} isInstalled={isInstalled} onInstalar={() => go("app")} abrirRelatorio={abrirRelatorio} /></Suspense>
     </>;
   } else if (page === "assistente") {
     content = <>

@@ -263,7 +263,7 @@ const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, 
 const configPublica = (c) => ({ ativo: Boolean(c?.ativo), frequencias: Object.fromEntries(TIPOS.map((tipo) => [tipo, c?.frequencias?.[tipo] === true])), hora: c?.hora || "08:00", diaSemana: c?.diaSemana ?? 1, diaMes: c?.diaMes ?? 1, fuso: c?.fuso || FUSO_PADRAO });
 const resumoPublico = (r) => ({ id: String(r._id), tipo: r.tipo, titulo: TITULOS[r.tipo], periodo: nomePeriodo(r.tipo, r), inicio: r.inicio, fim: r.fim, origem: r.origem, geradoEm: r.geradoEm, lido: Boolean(r.lidoEm), conferidoEm: r.conferidoEm, veredito: r.conteudo.veredito });
 
-export function registerReportRoutes(app, { auth, rateLimit, servico }) {
+export function registerReportRoutes(app, { auth, adminOnly, rateLimit, servico }) {
   const teto = (padrao) => Number(process.env.REPORT_RATE_LIMIT_MAX) || padrao;
   // O limite conta por pessoa (vem depois do auth): pela Vercel, muita gente chega com o mesmo IP.
   const leitura = [auth, rateLimit({ windowMs: 15 * 60000, max: teto(300), scope: "relatorios-leitura", porUsuario: true })];
@@ -323,7 +323,8 @@ export function registerReportRoutes(app, { auth, rateLimit, servico }) {
     if (sobras.length) await PushDevice.deleteMany({ _id: { $in: sobras.map((item) => item._id) } });
     return res.json({ registrado: true });
   }));
-  app.post("/api/push/test", escrita, exigirLiberado, wrap(async (req, res) => {
+  // Só o administrador testa; o aviso agendado continua igual para todos.
+  app.post("/api/push/test", escrita, adminOnly, exigirLiberado, wrap(async (req, res) => {
     res.json({ enviados: await servico.testarAviso(req.user, req.body) });
   }));
   app.delete("/api/push/devices", escrita, wrap(async (req, res) => {

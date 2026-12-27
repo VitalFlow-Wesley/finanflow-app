@@ -128,3 +128,18 @@ test("conectar meu assistente: explica, gera chave com validade e permissões, r
  await page.getByRole("button", { name: "Revogar" }).first().click();
  await expect(page.getByText("Javis teste")).toHaveCount(0, { timeout: 10000 });
 });
+
+test("importar extrato: CSV do banco em Windows-1252 com 'Data Lançamento' mostra acentos, descrição e sinal certos", async ({ page, context }, info) => {
+ await entrar(page, context, info);
+ await ir(page, info, /Importar extrato/, "Importar extrato");
+ const csv = "Data Lançamento;Histórico;Descrição;Valor;Saldo\r\n10/12/2026;Pix enviado;Padaria do João;25,90 D;900,00\r\n11/12/2026;Pix recebido;Salário Empresa;3.500,00 C;4.400,00\r\n";
+ await page.getByLabel("Arquivo do extrato").setInputFiles({ name: "banco.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "latin1") });
+ const itens = page.locator(".agt-linhas > li");
+ await expect(itens).toHaveCount(2);
+ await expect(itens.nth(0)).toContainText("Padaria do João");
+ await expect(itens.nth(0)).toContainText("10/12/2026 · Despesa");
+ await expect(itens.nth(1)).toContainText("Salário Empresa");
+ await expect(itens.nth(1)).toContainText("Receita");
+ await expect(page.getByText("Preparando suas finanças")).toHaveCount(0, { timeout: 15000 });
+ await shot(page, info, "extrato-acentos");
+});

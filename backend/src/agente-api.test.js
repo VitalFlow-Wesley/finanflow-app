@@ -183,6 +183,7 @@ test("importar extrato: prévia com categoria sugerida, saldo antes e duplicado;
   const semCategoria = await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { confirmado: true, linhas: p.body.linhas });
   assert.equal(semCategoria.status, 400, "item sem categoria exige escolha");
   assert.equal((await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { linhas: p.body.linhas })).status, 400, "exige confirmação");
+  assert.equal((await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { confirmado: true, linhas: [null] })).status, 400, "item vazio é recusado, não derruba");
   assert.equal((await txs(alice, aliceSpace)).length, antes, "nada foi salvo");
   const linhas = p.body.linhas.map((l) => (l.categoria ? l : { ...l, categoria: "Compras" }));
   const ok = await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { confirmado: true, linhas });

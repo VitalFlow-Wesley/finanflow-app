@@ -198,6 +198,9 @@ function acharPeriodo(t, hoje) {
 }
 const semPeriodo = (t) => semDiaSemana(t).replace(/\b(?:(?:n[ao]|d[ao]|n?ess[ae]|n?est[ae]) )?(?:semana passada|semana|mes passado|anteontem|ontem|hoje|dia \d{1,2})\b/g, " ").replace(/\s+([?.!])/g, "$1").replace(/\s+/g, " ").trim();
 
+// "em 3x", "em dez vezes", "12x de 150", "parcelado": compra parcelada. "Segunda parcela" ou "fui 3 vezes" não são.
+export const ehParcelado = (texto) => /\b(em|por) (\d{1,2}|duas|dois|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|dezoito|vinte e quatro) ?(x|vezes|parcelas)\b|\b\d{1,2} ?(x|parcelas) de\b|\bparcel(ei|ado|ada|amos)\b/.test(norm(texto));
+
 export const COMANDOS = [
   "Lançar: “gastei 25 na padaria no débito”, “recebi 1500 de salário”",
   "Consultar: “quanto gastei com alimentação este mês”, “qual meu saldo”, “o que vence esta semana”, “quanto falta pra meta viagem”",

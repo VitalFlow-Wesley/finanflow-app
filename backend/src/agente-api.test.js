@@ -219,3 +219,10 @@ test("importar extrato: duas compras iguais no mesmo dia entram as duas, e repet
   const repetido = await request(`/api/spaces/${aliceSpace}/import/confirm`, alice.cookie, { confirmado: true, linhas: [{ ...linhas[0], id: "imp:mesmo" }, { ...linhas[0], id: "imp:mesmo" }] });
   assert.equal(repetido.status, 201, "id repetido no pedido não quebra"); assert.equal(repetido.body.criados, 1);
 });
+test("compra parcelada: o agente não lança o valor inteiro como pago; avisa onde parcelar", async () => {
+  for (const texto of ["comprei um tênis de 199,90 em 3x no cartão", "comprei uma geladeira de 1800 em dez vezes", "gastei 300 na farmácia parcelado em 2 parcelas", "comprei um celular em 12x de 150"]) {
+    const r = await say(alice, aliceSpace, texto);
+    assert.equal(r.body.tipo, "resposta", texto); assert.match(r.body.reply, /parcelad/i); assert.match(r.body.reply, /Parcelamento/);
+  }
+  for (const texto of ["paguei 100 da segunda parcela do curso", "gastei 25 na padaria no débito"]) assert.equal((await say(alice, aliceSpace, texto)).body.tipo, "confirmar", texto);
+});

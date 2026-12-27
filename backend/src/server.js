@@ -1104,14 +1104,16 @@ app.patch("/api/me/tour", auth, asyncHandler(async (req, res) => {
 app.patch("/api/me/profile", auth, async (req, res) => {
   try {
     const name = requiredText(req.body?.name ?? req.user.name, "Nome", 80);
-    const profilePhoto = String(req.body?.profilePhoto || "");
+    // Sem o campo da foto, a foto fica como está; vazio remove.
+    const profilePhoto = req.body?.profilePhoto === undefined ? String(req.user.profilePhoto || "") : String(req.body.profilePhoto || "");
     if (profilePhoto && !isProfilePhoto(profilePhoto)) {
       return res.status(400).json({ message: "A foto de perfil não é válida ou ficou muito grande." });
     }
     const user = await User.findByIdAndUpdate(req.user._id, { name, profilePhoto }, { new: true, runValidators: true }).select("name email profilePhoto");
     await Transaction.updateMany({ createdBy: user._id }, { responsibleName: name.split(/\s+/)[0] });
     res.json({ user: publicUser(user), message: "Perfil atualizado." });
-  } catch {
+  } catch (error) {
+    if (error instanceof InputError) return res.status(400).json({ message: error.message });
     res.status(500).json({ message: "Erro ao salvar o perfil." });
   }
 });
@@ -1132,14 +1134,18 @@ app.get("/api/me/password-status", auth, asyncHandler(async (req, res) => {
 }));
 app.patch("/api/me/password", auth, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select("+passwordHash");
+    const user = await User.findById(req.user._id).select("+passwordHash +failedLoginAttempts +loginLockedUntil");
     if (!user) return res.status(400).json({ message: "A senha atual está incorreta." });
     const creating = !user.passwordHash;
-    const currentPassword = creating ? "" : validatePassword(req.body?.currentPassword, "A senha atual");
+    // A atual não passa pela regra de força: senha antiga e curta precisa poder ser trocada.
+    const currentPassword = creating ? "" : req.body?.currentPassword;
+    if (!creating && (typeof currentPassword !== "string" || !currentPassword)) throw new InputError("A senha atual é obrigatória.");
     const newPassword = validatePassword(req.body?.newPassword, "A nova senha");
     if (!creating) {
       if (currentPassword === newPassword) return res.status(400).json({ message: "A nova senha deve ser diferente da atual." });
-      if (!await bcrypt.compare(currentPassword, user.passwordHash)) return res.status(400).json({ message: "A senha atual está incorreta." });
+      const check = await confirmPassword(user, currentPassword);
+      if (check === "locked") return res.status(429).json({ message: "Muitas tentativas. Tente novamente em 15 minutos." });
+      if (check !== "ok") return res.status(400).json({ message: "A senha atual está incorreta." });
     }
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     user.passwordChangedAt = new Date();
@@ -1937,9 +1943,18 @@ app.post("/api/spaces/:spaceId/history/:auditId/restore", auth, asyncHandler(asy
   const audit = await AuditLog.findOne({ _id: req.params.auditId, spaceId: { $in: [...viewIds, req.params.spaceId] }, userId: req.user._id, action: "delete", entityType: "transaction", restoredAt: { $exists: false } });
   if (!audit) return res.status(404).json({ message: "Este lançamento não está mais disponível para restauração." });
   const snapshots = Array.isArray(audit.before) ? audit.before : [audit.before];
+  const documents = snapshots.filter(Boolean).map((snapshot) => plainDocument(snapshot));
+  // A conta pode ter sido excluída depois: o lançamento volta para a principal, nunca para uma conta que não existe.
+  const contaIds = documents.flatMap((item) => [item.accountId, item.toAccountId]).filter(Boolean);
+  const vivas = new Set((await Account.find({ _id: { $in: contaIds }, spaceId: audit.spaceId }).select("_id").lean()).map((item) => String(item._id)));
+  const semConta = documents.filter((item) => [item.accountId, item.toAccountId].some((id) => id && !vivas.has(String(id))));
+  if (semConta.some((item) => item.type === "transferencia")) return res.status(409).json({ message: "Uma das contas desta transferência foi excluída. Restaure a conta antes." });
+  if (semConta.length) {
+    const principal = await normalizeAccountIdForSpace(undefined, audit.spaceId, req.user.name, { multi: await multiAccountOn(req.user) });
+    for (const item of semConta) item.accountId = principal;
+  }
   const restored = [];
-  for (const snapshot of snapshots.filter(Boolean)) {
-    const document = plainDocument(snapshot);
+  for (const document of documents) {
     const exists = document?._id && await Transaction.exists({ _id: document._id });
     if (!exists) restored.push(await Transaction.create(document));
   }

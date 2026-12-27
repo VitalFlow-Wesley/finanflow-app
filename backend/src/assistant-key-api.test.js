@@ -611,11 +611,17 @@ test("autonomia: transferências seguem as travas do app", async () => {
   const person = { ...base, _id: new mongoose.Types.ObjectId(), type: "transferencia_enviada", description: "Para outra pessoa" };
   await db.collection("transactions").insertMany([own, person]);
   const seen = await listAll(key);
-  for (const row of [own, person]) {
-    assert.equal(seen.find((item) => item.id === String(row._id)).editavelPeloAssistente, false);
-    const r = await api(key, `transactions/${row._id}`, { type: "despesa" }, "PATCH");
-    assert.equal(r.status, 409); assert.equal(r.body.code, "transfer_locked");
-  }
+  assert.equal(seen.find((item) => item.id === String(person._id)).editavelPeloAssistente, false);
+  assert.equal(seen.find((item) => item.id === String(own._id)).editavelPeloAssistente, true);
+  const locked = await api(key, `transactions/${person._id}`, { type: "despesa" }, "PATCH");
+  assert.equal(locked.status, 409); assert.equal(locked.body.code, "transfer_locked");
+  // entre contas próprias: sem virar despesa/receita não edita; virando, limpa a conta de destino
+  assert.equal((await api(key, `transactions/${own._id}`, { amount: 6 }, "PATCH")).body.code, "transfer_locked");
+  await db.collection("transactions").updateOne({ _id: own._id }, { $set: { toAccountId: new mongoose.Types.ObjectId() } });
+  const converted = await api(key, `transactions/${own._id}`, { type: "despesa" }, "PATCH");
+  assert.equal(converted.status, 200, JSON.stringify(converted.body));
+  assert.equal(converted.body.transaction.type, "despesa");
+  assert.equal(converted.body.transaction.toAccountId, null);
   assert.equal((await api(key, `transactions/${person._id}`, undefined, "DELETE")).body.code, "transfer_locked");
   assert.equal(await db.collection("transactions").countDocuments({ _id: person._id }), 1);
   assert.equal((await api(key, `transactions/${own._id}`, undefined, "DELETE")).status, 200);

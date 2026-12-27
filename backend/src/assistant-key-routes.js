@@ -48,7 +48,6 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/
 const publicKey = (key) => ({ id: String(key._id), name: key.name, hint: key.hint, permissions: key.permissions, createdAt: key.createdAt, expiresAt: key.expiresAt || null, state: keyState(key), renewedFromId: key.renewedFromId ? String(key.renewedFromId) : null, lastUsedAt: key.lastUsedAt || null, uses: key.uses || 0, revokedAt: key.revokedAt || null , scope: key.coupleSpaceId ? "couple" : "individual" });
 // Todos os campos do lançamento (lidos do próprio registro, então campo novo aparece sozinho), menos os
 // identificadores internos de dono/espaço/chave. accountId/toAccountId sempre presentes (null se vazio).
-const isTransfer = (type) => String(type).startsWith("transferencia");
 const publicTransaction = (item) => {
   const plain = typeof item?.toObject === "function" ? item.toObject() : item;
   const out = { id: String(plain._id), accountId: null, toAccountId: null, origin: "app" };
@@ -57,8 +56,9 @@ const publicTransaction = (item) => {
     out[field] = value instanceof mongoose.Types.ObjectId ? String(value) : value instanceof Date ? value.toISOString() : Array.isArray(value) ? [...value] : value;
   }
   out.origin = plain.origin || "app";
-  // Qualquer origem é editável (app, assistente, importação). Transferência não se edita, nem no app.
-  out.editavelPeloAssistente = !isTransfer(plain.type);
+  // Qualquer origem é editável (app, assistente, importação). Só transferência entre pessoas não se edita, nem no app;
+  // transferência entre contas próprias pode virar despesa/receita (correção de lançamento errado).
+  out.editavelPeloAssistente = !(plain.type === "transferencia_enviada" || plain.type === "transferencia_recebida");
   return out;
 };
 
@@ -282,8 +282,10 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
   app.patch("/api/assistant-api/v1/transactions/:id", keyAuth("edit_own"), wrap(async (req, res) => {
     const existing = await findInScope(req.key, req.params.id);
     if (!existing) return notFound(res);
-    if (isTransfer(existing.type)) return res.status(409).json({ code: "transfer_locked", message: "Transferências não são editadas (nem no app): exclua e crie outra." });
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    if (isPersonTransfer(existing.type)) return res.status(409).json({ code: "transfer_locked", message: "Transferências entre pessoas aceitas não são editadas (nem no app)." });
+    // Transferência entre contas próprias só se edita virando despesa/receita (era lançamento errado, não transferência).
+    if (existing.type === "transferencia" && !["despesa", "receita"].includes(body.type)) return res.status(409).json({ code: "transfer_locked", message: "Transferência entre contas próprias só se corrige virando despesa ou receita (mande type). Para mudar valor ou contas, exclua e crie outra." });
     const sent = Object.keys(body);
     if (!sent.length) throw new InputError(`Envie ao menos um campo para alterar. Campos aceitos: ${PATCHABLE.join(", ")}.`);
     const protectedSent = sent.filter((field) => PROTECTED_TRANSACTION_FIELDS.includes(field));
@@ -296,6 +298,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const before = existing.toObject();
     for (const field of PATCHABLE) if (field !== "accountId") existing.set(field, input[field]);
     existing.accountId = accountId;
+    if (input.type !== "transferencia") existing.toAccountId = undefined; // virou despesa/receita: não sobra conta de destino
     existing.reminderDate = undefined; // igual ao app: mudou o lançamento, o lembrete reagendado cai
     Object.assign(existing, { lastEditedByKind: "assistente", lastEditedByName: req.key.name, lastEditedAt: new Date() });
     existing.lastEditedByUserId = undefined;

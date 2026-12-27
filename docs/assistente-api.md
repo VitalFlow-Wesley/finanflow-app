@@ -33,7 +33,7 @@ Leitura (`read`), só do espaço individual do dono da chave (na chave de casal,
 - `GET /accounts`, `GET /balances` — saldo por conta e total. Cada conta traz **`id`** (é o `accountId` que a criação e a edição aceitam), `nome`, `principal`, saldo e se está arquivada.
 - `GET /summary?month=AAAA-MM`, `GET /month` — receitas/despesas do mês, compromissos, saldo livre seguro
 - `GET /categories` — categorias já usadas
-- `GET /transactions?month|from|to&type&status&limit` (limite 1–50) e `GET /recent-transactions` — cada lançamento traz **`id`, `accountId` e todos os campos** do registro (lista na seção *Campos do lançamento*), mais `editavelPeloAssistente` (`false` só em transferências), para conferir antes de editar.
+- `GET /transactions?month|from|to&type&status&limit` (limite 1–50) e `GET /recent-transactions` — cada lançamento traz **`id`, `accountId` e todos os campos** do registro (lista na seção *Campos do lançamento*), mais `editavelPeloAssistente` (`false` só em transferência entre pessoas), para conferir antes de editar.
 - `GET /spending-by-category?month=`
 - `GET /dues?days=30` — contas e dívidas pendentes com vencimento (atrasadas marcadas)
 - `GET /reserve` — reserva mínima, saldo atual e saldo livre seguro
@@ -41,7 +41,7 @@ Leitura (`read`), só do espaço individual do dono da chave (na chave de casal,
 
 Escrita:
 - `POST /transactions` (`create`) — campos na seção *Campos do lançamento*. `requestId` evita duplicar. `accountId` precisa ser conta ativa do espaço da chave (o id vem de `GET /accounts`); inexistente, de outro espaço ou arquivada dá `400 Conta inválida…`, **nunca** cai na conta padrão em silêncio.
-- `PATCH /transactions/:id` (`edit_own`) — **paridade total com a criação**: aceita todos os campos da criação, com a mesma validação; mande só o que muda. Vale para qualquer origem (app, assistente, importação). Transferência não se edita, nem no app (`409 transfer_locked`). Detalhes e exceções abaixo.
+- `PATCH /transactions/:id` (`edit_own`) — **paridade total com a criação**: aceita todos os campos da criação, com a mesma validação; mande só o que muda. Vale para qualquer origem (app, assistente, importação). Transferência entre pessoas aceita não se edita, nem no app (`409 transfer_locked`); transferência entre contas próprias só se corrige virando despesa ou receita (mande `type`, a conta de destino é limpa). Detalhes e exceções abaixo.
 - `DELETE /transactions/:id` (`delete_own`) — qualquer lançamento ao alcance da chave. Em série vale a regra do app (parcelado: todas as parcelas; conta mensal: o mês escolhido e os pendentes); se sair mais de uma linha, a primeira chamada responde `409 series_confirm` com `count`, e só `?serie=true` executa. Transferência entre pessoas aceita não se exclui, nem no app (`409 transfer_locked`). **Não apaga de vez:** vai para a lixeira (Configurações → Lixeira), registrado como feito pelo assistente, e o dono restaura (no casal, o dono do lançamento também o vê na própria lixeira). O dono liga/desliga editar e excluir numa chave existente em Configurações → Acesso do assistente (`PATCH /api/assistant-keys/:id/permissions`, `{edit_own?, delete_own?}`).
 - `POST /transactions/batch` (`import_batch`) — `{confirmed: true, transactions: [...]}`, até 50, **tudo ou nada**.
 

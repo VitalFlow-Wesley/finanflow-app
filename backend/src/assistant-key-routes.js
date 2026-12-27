@@ -17,8 +17,8 @@ const FAIL_PER_MINUTE = Number(process.env.ASSISTANT_KEY_FAIL_PER_MINUTE) || 8;
 const keySchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   spaceId: { type: mongoose.Schema.Types.ObjectId, ref: "Space", required: true },
-  // Escopo "casal": só LEITURA do espaço do casal do qual o dono da chave faz parte (conferido a cada chamada).
-  // Escritas e edições continuam sempre no espaço individual do dono (spaceId), nunca na parte do parceiro.
+  // Escopo "casal": o espaço do casal do qual o dono da chave faz parte (vínculo conferido a cada chamada).
+  // Ler, editar e excluir valem para os dois lados; o que o assistente CRIA vai sempre para o espaço do dono (spaceId).
   coupleSpaceId: { type: mongoose.Schema.Types.ObjectId, ref: "Space" },
   name: { type: String, required: true, maxlength: 60 },
   keyHash: { type: String, required: true, unique: true },
@@ -56,11 +56,13 @@ const publicTransaction = (item) => {
     out[field] = value instanceof mongoose.Types.ObjectId ? String(value) : value instanceof Date ? value.toISOString() : Array.isArray(value) ? [...value] : value;
   }
   out.origin = plain.origin || "app";
-  out.editavelPeloAssistente = out.origin === "assistente";
+  // Qualquer origem é editável (app, assistente, importação). Só transferência entre pessoas não se edita, nem no app;
+  // transferência entre contas próprias pode virar despesa/receita (correção de lançamento errado).
+  out.editavelPeloAssistente = !(plain.type === "transferencia_enviada" || plain.type === "transferencia_recebida");
   return out;
 };
 
-export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit }) {
+export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction }) {
   const overLimit = createKeyLimiter(undefined, KEY_RATE_PER_MINUTE);
   const failures = createFailureLimiter(undefined, FAIL_PER_MINUTE);
   // O IP nunca é guardado em claro: só um resumo curto, suficiente para agrupar tentativas.
@@ -104,7 +106,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     if (scope === "couple" && !coupleSpaceId) throw new InputError("Você não faz parte de um espaço do casal.");
     const { key, hash, hint } = generateKey();
     const created = await AssistantKey.create({ userId: req.user._id, spaceId: space._id, ...(coupleSpaceId ? { coupleSpaceId } : {}), name, keyHash: hash, hint, permissions, expiresAt: expiryFrom(new Date(), validityDays) });
-    await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.create", status: 201, summary: `Chave criada: ${name} (${permissions.join(", ")}), ${coupleSpaceId ? "vê o espaço do casal" : "vê só os seus dados"}, vale ${KEY_VALID_DAYS} dias` });
+    await AssistantKeyLog.create({ keyId: created._id, userId: req.user._id, origin: "usuario", action: "key.create", status: 201, summary: `Chave criada: ${name} (${permissions.join(", ")}), ${coupleSpaceId ? "alcança o espaço do casal" : "alcança só os seus dados"}, vale ${KEY_VALID_DAYS} dias` });
     // A chave completa só aparece nesta resposta. Depois só existe o hash no servidor.
     res.set("Cache-Control", "no-store").status(201).json({ key, item: publicKey(created) });
   }));
@@ -252,13 +254,25 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     res.status(duplicate ? 200 : 201).json({ transaction: publicTransaction(document), duplicate: Boolean(duplicate) });
   }));
 
-  // Conta do lançamento: sempre uma conta do espaço da chave. Conta inexistente, de outro espaço ou arquivada é
+  // Alcance de editar e excluir: qualquer lançamento do dono da chave, tenha sido criado no app, importado ou pelo
+  // assistente; na chave de casal, também os do parceiro. Fora disso o lançamento não existe para a chave (404).
+  async function findInScope(key, id) {
+    if (!mongoose.isValidObjectId(id)) return null;
+    const spaceIds = key.coupleSpaceId ? await spaceViewIds(key.coupleSpaceId) : [key.spaceId];
+    return Transaction.findOne({ _id: id, spaceId: { $in: spaceIds } });
+  }
+  const notFound = (res) => res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
+
+  // Conta do lançamento: sempre uma conta do espaço do lançamento. Conta inexistente, de outro espaço ou arquivada é
   // recusada com erro claro (nunca cai na padrão em silêncio). Com Múltiplas contas desligadas só existe a
   // conta principal: pedir outra é recusado, em vez de ser ignorado.
-  async function accountFor(req, requested, currentAccountId) {
+  async function accountFor(req, requested, currentAccountId, spaceId = req.key.spaceId) {
     const asked = requested !== undefined && requested !== null && requested !== "";
-    const multi = await multiAccountOn(req.keyUser);
-    const resolved = await normalizeAccountIdForSpace(asked ? requested : currentAccountId, req.key.spaceId, req.keyUser.name, { multi, currentAccountId });
+    // No lançamento do parceiro valem as contas (e o recurso de múltiplas contas) do parceiro.
+    const owner = String(spaceId) === String(req.key.spaceId) ? req.keyUser : await User.findById((await Space.findById(spaceId).select("ownerId").lean())?.ownerId).select("-passwordHash");
+    if (!owner) throw new InputError("O dono deste lançamento não foi encontrado.");
+    const multi = await multiAccountOn(owner);
+    const resolved = await normalizeAccountIdForSpace(asked ? requested : currentAccountId, spaceId, owner.name, { multi, currentAccountId });
     if (!multi && asked && String(requested) !== String(resolved)) throw new InputError("As múltiplas contas estão desligadas: só existe a conta principal. Ligue o recurso no app para escolher outra conta.");
     return resolved;
   }
@@ -266,11 +280,12 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
   const PATCHABLE = [...Object.keys(transactionInput({ type: "meta", description: "x", amount: 1, date: "2000-01-01", goalTarget: 1 }, undefined, { _id: "x", name: "x" })).filter((field) => field !== "createdBy"), "accountId"];
 
   app.patch("/api/assistant-api/v1/transactions/:id", keyAuth("edit_own"), wrap(async (req, res) => {
-    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
-    const existing = await Transaction.findOne({ _id: req.params.id, spaceId: req.key.spaceId });
-    if (!existing) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
-    if (existing.origin !== "assistente") return res.status(403).json({ code: "not_assistant_created", message: "O assistente só pode editar lançamentos criados por ele." });
+    const existing = await findInScope(req.key, req.params.id);
+    if (!existing) return notFound(res);
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    if (isPersonTransfer(existing.type)) return res.status(409).json({ code: "transfer_locked", message: "Transferências entre pessoas aceitas não são editadas (nem no app)." });
+    // Transferência entre contas próprias só se edita virando despesa/receita (era lançamento errado, não transferência).
+    if (existing.type === "transferencia" && !["despesa", "receita"].includes(body.type)) return res.status(409).json({ code: "transfer_locked", message: "Transferência entre contas próprias só se corrige virando despesa ou receita (mande type). Para mudar valor ou contas, exclua e crie outra." });
     const sent = Object.keys(body);
     if (!sent.length) throw new InputError(`Envie ao menos um campo para alterar. Campos aceitos: ${PATCHABLE.join(", ")}.`);
     const protectedSent = sent.filter((field) => PROTECTED_TRANSACTION_FIELDS.includes(field));
@@ -278,31 +293,32 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const unknown = sent.filter((field) => !PATCHABLE.includes(field));
     if (unknown.length) throw new InputError(`Campos desconhecidos: ${unknown.join(", ")}. Campos aceitos: ${PATCHABLE.join(", ")}.`);
     // Parcela/recorrência: edita só ESTA linha (mesmos campos da criação); as demais parcelas e a série não são tocadas.
-    const accountId = await accountFor(req, body.accountId, existing.accountId);
+    const accountId = await accountFor(req, body.accountId, existing.accountId, existing.spaceId);
     const input = transactionInput({ ...existing.toObject(), ...body }, accountId, req.keyUser);
     const before = existing.toObject();
     for (const field of PATCHABLE) if (field !== "accountId") existing.set(field, input[field]);
     existing.accountId = accountId;
+    if (input.type !== "transferencia") existing.toAccountId = undefined; // virou despesa/receita: não sobra conta de destino
     existing.reminderDate = undefined; // igual ao app: mudou o lançamento, o lembrete reagendado cai
     Object.assign(existing, { lastEditedByKind: "assistente", lastEditedByName: req.key.name, lastEditedAt: new Date() });
     existing.lastEditedByUserId = undefined;
     await existing.save();
-    await recordAudit({ spaceId: req.key.spaceId, user: req.keyUser, action: "update", entityType: "transaction", entityId: existing._id, summary: `Assistente editou: ${existing.description}`.slice(0, 180), actorKind: "assistente", actorName: req.key.name, before, after: existing });
+    await recordAudit({ spaceId: existing.spaceId, user: req.keyUser, action: "update", entityType: "transaction", entityId: existing._id, summary: `Assistente editou: ${existing.description}`.slice(0, 180), actorKind: "assistente", actorName: req.key.name, before, after: existing });
     await record(req, 200, `Lançamento editado: ${existing.description} (${sent.join(", ")})`, [existing._id]);
     res.json({ transaction: publicTransaction(existing) });
   }));
 
-  // Excluir: só lançamento criado pelo assistente e fora de série. Vai para a lixeira (restaurável pelo dono no app).
+  // Excluir: vai para a lixeira (restaurável no app), pela mesma regra de série do app. Quando o pedido leva mais de
+  // uma linha, a API avisa quantas são e só segue com ?serie=true, para uma parcela não virar a série toda sem querer.
   app.delete("/api/assistant-api/v1/transactions/:id", keyAuth("delete_own"), wrap(async (req, res) => {
-    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
-    const existing = await Transaction.findOne({ _id: req.params.id, spaceId: req.key.spaceId });
-    if (!existing) return res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
-    if (existing.origin !== "assistente") return res.status(403).json({ code: "not_assistant_created", message: "O assistente só pode excluir lançamentos criados por ele." });
-    if (existing.seriesId) return res.status(409).json({ code: "series_locked", message: "Este lançamento faz parte de uma série (parcelas ou conta fixa mensal). Excluir apaga a série inteira, e a API do assistente não apaga séries: exclua no app (vai para a lixeira). Para ajustar só esta parcela, use PATCH." });
-    await recordAudit({ spaceId: req.key.spaceId, user: req.keyUser, action: "delete", entityType: "transaction", entityId: existing._id, summary: `Lançamento excluído: ${existing.description}`.slice(0, 180), actorKind: "assistente", actorName: req.key.name, before: existing });
-    await Transaction.deleteOne({ _id: existing._id });
-    await record(req, 200, `Lançamento enviado para a lixeira: ${existing.description}`, [existing._id]);
-    res.json({ ok: true, trashed: true, id: String(existing._id) });
+    const existing = await findInScope(req.key, req.params.id);
+    if (!existing) return notFound(res);
+    if (isPersonTransfer(existing.type)) return res.status(409).json({ code: "transfer_locked", message: "Transferências entre pessoas aceitas não podem ser excluídas (nem no app)." });
+    const rows = await rowsToRemove(existing);
+    if (rows.length > 1 && req.query.serie !== "true") return res.status(409).json({ code: "series_confirm", count: rows.length, message: `Este lançamento faz parte de uma série: excluir manda ${rows.length} lançamentos para a lixeira${existing.recurrence === "monthly" ? " (este e os meses pendentes)" : " (todas as parcelas)"}. Confirme com o usuário e repita com ?serie=true. Para ajustar só este, use PATCH.` });
+    await trashTransaction(existing, rows, { user: req.keyUser, actorKind: "assistente", actorName: req.key.name });
+    await record(req, 200, `Enviado para a lixeira: ${existing.description}${rows.length > 1 ? ` (${rows.length} lançamentos da série)` : ""}`, rows.map((row) => row._id));
+    res.json({ ok: true, trashed: true, id: String(existing._id), count: rows.length });
   }));
 
   // Lote conferido: o assistente só envia depois de mostrar a lista a você (confirmed:true).

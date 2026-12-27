@@ -26,5 +26,8 @@ test("com permissão de excluir, descreve o DELETE e a lixeira", () => {
   const text = buildAssistantInstructions({ baseUrl: "https://x.test", permissions: ["read", "create", "delete_own"] });
   assert.match(text, /DELETE \/transactions\/:id/);
   assert.match(text, /lixeira/);
+  assert.match(text, /inclusive os que eu criei/);
+  assert.match(text, /serie=true/);
+  assert.doesNotMatch(text, /criado por você|você mesmo criou/);
   assert.equal(text.includes("Nunca apague lançamento"), false);
 });

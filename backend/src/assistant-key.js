@@ -6,11 +6,13 @@ import crypto from "node:crypto";
 export const KEY_PREFIX = "ffk_";
 export const MAX_ACTIVE_KEYS = 5;
 export const MAX_BATCH_ITEMS = 50;
+// edit_own/delete_own: "own" = lançamentos ao alcance da chave (do dono e, na chave de casal, do casal), de qualquer
+// origem. O nome ficou para não invalidar as chaves já criadas.
 export const KEY_PERMISSIONS = Object.freeze({
   read: "Ler contas, categorias, lançamentos e resumos",
   create: "Criar lançamentos",
-  edit_own: "Editar lançamentos criados pelo assistente",
-  delete_own: "Excluir lançamentos criados pelo assistente (vão para a lixeira e dá para restaurar)",
+  edit_own: "Editar qualquer lançamento, inclusive os que você criou",
+  delete_own: "Excluir qualquer lançamento, inclusive os que você criou (vão para a lixeira e dá para restaurar)",
   import_batch: "Importar lote de lançamentos já conferidos"
 });
 

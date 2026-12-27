@@ -116,7 +116,7 @@ test("escrita: criar, deduplicar, marcar origem 'assistente' e registrar", async
   assert.match(audit.summary, /Assistente criou/);
 });
 
-test("editar: só o que o assistente criou, só campos permitidos", async () => {
+test("editar: qualquer lançamento do dono da chave, só campos permitidos", async () => {
   const ok = await api(alice.fullKey, `transactions/${alice.txId}`, { amount: 15, description: "Café corrigido" }, "PATCH");
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.equal(ok.body.transaction.amount, 15);
@@ -124,8 +124,8 @@ test("editar: só o que o assistente criou, só campos permitidos", async () => 
   assert.equal((await api(alice.fullKey, `transactions/${alice.txId}`, { spaceId: "x" }, "PATCH")).status, 400, "espaço é protegido");
   assert.equal((await api(alice.fullKey, `transactions/${alice.txId}`, { origin: "app" }, "PATCH")).status, 400, "origem é protegida");
   const mine = await db.collection("transactions").findOne({ description: "Aluguel de teste" });
-  const denied = await api(alice.fullKey, `transactions/${mine._id}`, { amount: 1 }, "PATCH");
-  assert.equal(denied.status, 403, "lançamento feito por você no app não é do assistente");
+  const own = await api(alice.fullKey, `transactions/${mine._id}`, { notes: "ajustado pelo assistente" }, "PATCH");
+  assert.equal(own.status, 200, "lançamento feito pelo dono no app também é editável");
   const others = await db.collection("transactions").findOne({ description: "SEGREDO DO BOB" });
   assert.equal((await api(alice.fullKey, `transactions/${others._id}`, { amount: 1 }, "PATCH")).status, 404, "lançamento de outro usuário não existe para esta chave");
 });
@@ -390,9 +390,8 @@ test("assistente lança, edita e exclui; vai para a lixeira com quem apagou e vo
   assert.equal(back.status, 200, JSON.stringify(back.body));
   assert.equal((await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie)).body.transactions.some((row) => row._id === id && row.description === "Corrigido"), true);
   assert.equal((await request(`/api/spaces/${aliceSpace}/trash`, alice.cookie)).body.items.some((row) => row.id === item.id), false);
-  // exclusão pelo app (dono) também vai para a lixeira, marcada como "dono"; lançamento do app o assistente não apaga
+  // exclusão pelo app (dono) também vai para a lixeira, marcada como "dono"
   const mine = (await request(`/api/spaces/${aliceSpace}/transactions`, alice.cookie)).body.transactions.find((row) => row.description === "Aluguel de teste");
-  assert.equal((await api(key, `transactions/${mine._id}`, undefined, "DELETE")).status, 403, "só o que o assistente criou");
   assert.equal((await request(`/api/spaces/${aliceSpace}/transactions/${mine._id}`, alice.cookie, undefined, "DELETE")).status, 200);
   const trash2 = (await request(`/api/spaces/${aliceSpace}/trash`, alice.cookie)).body.items.find((row) => row.description === "Aluguel de teste");
   assert.equal(trash2.deletedBy.kind, "dono");
@@ -513,7 +512,7 @@ test("Múltiplas contas desligadas: pedir outra conta é recusado (não é ignor
   assert.equal((await api(key, "transactions", { type: "despesa", description: "x", amount: 1, date: today, accountId: new mongoose.Types.ObjectId().toString() })).status, 400);
 });
 
-test("parcela/recorrência: edita só a linha do assistente sem quebrar a série; excluir série continua no app, com explicação", async () => {
+test("parcela/recorrência: edita só a linha do assistente sem quebrar a série; excluir a série exige confirmação explícita", async () => {
   await setFlag(true, "ALL"); await setMulti(false); await freeKeys(alice, bob);
   const key = (await newKey(alice, ["read", "create", "edit_own", "delete_own"], "Série")).body.key;
   const made = await api(key, "transactions", { type: "despesa", description: "Parcela 1", amount: 100, date: today, status: "pendente", requestId: "serie-1" });
@@ -535,9 +534,124 @@ test("parcela/recorrência: edita só a linha do assistente sem quebrar a série
   assert.equal(rows[0].totalAmount, 300, "estrutura da série intocada");
   assert.equal((await api(key, `transactions/${id}`, { installmentCount: 5 }, "PATCH")).status, 400, "estrutura da série é protegida");
   const del = await api(key, `transactions/${id}`, undefined, "DELETE");
-  assert.equal(del.status, 409); assert.match(del.body.message, /série/);
+  assert.equal(del.status, 409); assert.equal(del.body.code, "series_confirm"); assert.equal(del.body.count, 3); assert.match(del.body.message, /serie=true/);
   assert.equal(await db.collection("transactions").countDocuments({ seriesId }), 3);
-  // parcela criada pelo app (de outra origem) continua fora do alcance
-  const appRow = rows[1];
-  assert.equal((await api(key, `transactions/${appRow._id}`, { amount: 1 }, "PATCH")).status, 403);
+  // parcela criada pelo app também é editável, e só ela muda
+  assert.equal((await api(key, `transactions/${rows[1]._id}`, { amount: 90 }, "PATCH")).status, 200);
+  // com serie=true a série inteira vai para a lixeira num item só, e volta inteira ao restaurar
+  const all = await api(key, `transactions/${id}?serie=true`, undefined, "DELETE");
+  assert.equal(all.status, 200, JSON.stringify(all.body)); assert.equal(all.body.count, 3);
+  assert.equal(await db.collection("transactions").countDocuments({ seriesId }), 0);
+  const item = (await request(`/api/spaces/${aliceSpace}/trash`, alice.cookie)).body.items.find((row) => row.count === 3);
+  assert.equal(item.deletedBy.name, "Série");
+  assert.equal((await request(`/api/spaces/${aliceSpace}/history/${item.id}/restore`, alice.cookie, {})).status, 200);
+  assert.equal(await db.collection("transactions").countDocuments({ seriesId }), 3);
+});
+
+// ---------- autonomia total nos lançamentos do dono (27/12/2026) ----------
+const oid = (value) => new mongoose.Types.ObjectId(String(value));
+const seed = async (user, space, description, extra = {}) => {
+  const r = await request(`/api/spaces/${space}/transactions`, user.cookie, { type: "despesa", description, amount: 40, date: today, category: "Outro", status: "pago", requestId: `aut-${description}`, ...extra });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  return db.collection("transactions").findOne({ description });
+};
+
+test("autonomia: edita lançamento criado pelo dono no app e grava quem editou", async () => {
+  await setFlag(true, "ALL"); await setMulti(false); await freeKeys(alice, bob);
+  const key = (await newKey(alice, ["read", "edit_own"], "Javis total")).body.key;
+  const row = await seed(alice, aliceSpace, "Feito no app");
+  assert.equal((await listAll(key)).find((item) => item.id === String(row._id)).editavelPeloAssistente, true);
+  const r = await api(key, `transactions/${row._id}`, { amount: 55 }, "PATCH");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const stored = await db.collection("transactions").findOne({ _id: row._id });
+  assert.equal(stored.amount, 55);
+  assert.equal(stored.origin, "app", "a origem não muda");
+  assert.equal(String(stored.createdBy), String(row.createdBy), "quem criou não muda");
+  assert.equal(stored.lastEditedByKind, "assistente");
+  assert.equal(stored.lastEditedByName, "Javis total");
+  assert.ok(stored.lastEditedAt instanceof Date);
+  const audit = await db.collection("auditlogs").findOne({ entityId: String(row._id), action: "update" });
+  assert.equal(audit.actorKind, "assistente"); assert.equal(audit.actorName, "Javis total");
+  assert.equal(audit.before.amount, 40); assert.equal(audit.after.amount, 55);
+});
+
+test("autonomia: exclui para a lixeira lançamento criado pelo dono, com autoria, e o dono restaura", async () => {
+  await freeKeys(alice, bob);
+  const key = (await newKey(alice, ["read", "delete_own"], "Javis total")).body.key;
+  const row = await seed(alice, aliceSpace, "Apagar do app");
+  const r = await api(key, `transactions/${row._id}`, undefined, "DELETE");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(await db.collection("transactions").countDocuments({ _id: row._id }), 0);
+  const item = (await request(`/api/spaces/${aliceSpace}/trash`, alice.cookie)).body.items.find((entry) => entry.description === "Apagar do app");
+  assert.deepEqual(item.deletedBy, { kind: "assistente", name: "Javis total" });
+  assert.ok(item.deletedAt);
+  assert.equal((await request(`/api/spaces/${aliceSpace}/history/${item.id}/restore`, alice.cookie, {})).status, 200);
+  const back = await db.collection("transactions").findOne({ _id: row._id });
+  assert.equal(back.origin, "app"); assert.equal(back.amount, 40);
+});
+
+test("autonomia: conta mensal com serie=true tira só os meses pendentes; os pagos ficam", async () => {
+  await freeKeys(alice, bob);
+  const key = (await newKey(alice, ["read", "delete_own"], "Mensal")).body.key;
+  await seed(alice, aliceSpace, "Internet mensal", { recurrence: "monthly" });
+  const rows = await db.collection("transactions").find({ description: "Internet mensal" }).sort({ date: 1 }).toArray();
+  assert.ok(rows.length > 2); assert.equal(rows[0].status, "pago");
+  assert.equal((await api(key, `transactions/${rows[1]._id}`, undefined, "DELETE")).body.count, rows.length - 1);
+  const r = await api(key, `transactions/${rows[1]._id}?serie=true`, undefined, "DELETE");
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.count, rows.length - 1);
+  const left = await db.collection("transactions").find({ description: "Internet mensal" }).toArray();
+  assert.deepEqual(left.map((row) => [row.status, row.recurrence]), [["pago", "none"]]);
+});
+
+test("autonomia: transferências seguem as travas do app", async () => {
+  await freeKeys(alice, bob);
+  const key = (await newKey(alice, ["read", "edit_own", "delete_own"], "Transf")).body.key;
+  const base = { spaceId: oid(aliceSpace), amount: 5, date: today, status: "pago", createdBy: oid(alice.id || alice._id), createdAt: new Date(), updatedAt: new Date() };
+  const own = { ...base, _id: new mongoose.Types.ObjectId(), type: "transferencia", description: "Entre contas minhas" };
+  const person = { ...base, _id: new mongoose.Types.ObjectId(), type: "transferencia_enviada", description: "Para outra pessoa" };
+  await db.collection("transactions").insertMany([own, person]);
+  const seen = await listAll(key);
+  for (const row of [own, person]) {
+    assert.equal(seen.find((item) => item.id === String(row._id)).editavelPeloAssistente, false);
+    const r = await api(key, `transactions/${row._id}`, { type: "despesa" }, "PATCH");
+    assert.equal(r.status, 409); assert.equal(r.body.code, "transfer_locked");
+  }
+  assert.equal((await api(key, `transactions/${person._id}`, undefined, "DELETE")).body.code, "transfer_locked");
+  assert.equal(await db.collection("transactions").countDocuments({ _id: person._id }), 1);
+  assert.equal((await api(key, `transactions/${own._id}`, undefined, "DELETE")).status, 200);
+});
+
+test("autonomia: outro usuário continua barrado; no casal só a chave de casal alcança o parceiro, e perde ao sair", async () => {
+  await freeKeys(alice, bob);
+  const row = await seed(bob, bobSpace, "Lançamento do Bob");
+  const perms = ["read", "edit_own", "delete_own"];
+  const own = (await newKey(alice, perms, "Individual")).body.key;
+  const barred = async (key, status) => {
+    assert.equal((await api(key, `transactions/${row._id}`, { amount: 1 }, "PATCH")).status, status);
+    assert.equal((await api(key, `transactions/${row._id}`, undefined, "DELETE")).status, status);
+    assert.equal((await db.collection("transactions").findOne({ _id: row._id })).amount, 40, "intocado");
+  };
+  await barred(own, 404);
+  const coupleId = new mongoose.Types.ObjectId();
+  await db.collection("members").deleteMany({ userId: oid(bob.id || bob._id), spaceId: { $ne: oid(bobSpace) } });
+  await db.collection("spaces").insertOne({ _id: coupleId, name: "Casal autonomia", type: "couple", ownerId: oid(alice.id || alice._id), reserve: 0, createdAt: new Date(), updatedAt: new Date() });
+  await db.collection("members").insertMany([alice, bob].map((user) => ({ spaceId: coupleId, userId: oid(user.id || user._id), role: "member", createdAt: new Date(), updatedAt: new Date() })));
+  await barred(own, 404); // chave individual não ganha o parceiro por estar no casal
+  const made = await request("/api/assistant-keys", alice.cookie, { name: "Casal total", permissions: perms, scope: "couple", consent: true });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const couple = made.body.key;
+  const edited = await api(couple, `transactions/${row._id}`, { notes: "ok" }, "PATCH");
+  assert.equal(edited.status, 200, JSON.stringify(edited.body));
+  const stored = await db.collection("transactions").findOne({ _id: row._id });
+  assert.equal(String(stored.spaceId), String(bobSpace), "continua no espaço do parceiro");
+  assert.equal(String(stored.accountId), String(row.accountId), "e na conta do parceiro");
+  assert.equal(String(stored.createdBy), String(row.createdBy));
+  assert.equal(stored.lastEditedByName, "Casal total");
+  // o dono do lançamento vê na própria lixeira e restaura, mesmo sem ter sido ele a excluir
+  assert.equal((await api(couple, `transactions/${row._id}`, undefined, "DELETE")).status, 200);
+  const item = (await request(`/api/spaces/${bobSpace}/trash`, bob.cookie)).body.items.find((entry) => entry.description === "Lançamento do Bob");
+  assert.deepEqual(item?.deletedBy, { kind: "assistente", name: "Casal total" });
+  assert.equal((await request(`/api/spaces/${bobSpace}/history/${item.id}/restore`, bob.cookie, {})).status, 200);
+  await db.collection("members").deleteOne({ spaceId: coupleId, userId: oid(alice.id || alice._id) });
+  await barred(couple, 403);
 });

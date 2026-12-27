@@ -52,7 +52,7 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
   return (
     <section className="settings-card assistant-access" aria-label="Acesso do assistente">
       <h2>Acesso do assistente</h2>
-      <p>Gere uma chave para um assistente (como o Javis) ler seus dados e lançar por você, <strong>só com as permissões que você marcar</strong>. Se ele lançar errado, pode corrigir: editar e excluir ficam com você para ligar ou desligar, e o que ele excluir vai para a Lixeira. Ele nunca troca senha, apaga conta nem mexe em plano. Você pode revogar quando quiser.</p>
+      <p>Gere uma chave para um assistente (como o Javis) ler seus dados e lançar por você, <strong>só com as permissões que você marcar</strong>. Com editar e excluir ligados, ele mexe em qualquer lançamento, inclusive nos que você criou: tudo fica marcado como feito por ele, e o que ele excluir vai para a Lixeira. Ele nunca troca senha, apaga conta nem mexe em plano. Você pode revogar quando quiser.</p>
       {fresh && <div className="aa-fresh" role="alert">
         <strong>Copie agora: esta chave não será mostrada de novo.</strong>
         <code>{fresh}</code>
@@ -71,9 +71,9 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
       ))}</ul>}
       <form onSubmit={create}>
         <label>Nome da chave<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
-        {hasCouple && <fieldset><legend>Quais dados o assistente enxerga</legend>
+        {hasCouple && <fieldset><legend>Quais dados o assistente alcança</legend>
           <label className="aa-check"><input type="radio" name="aa-scope" checked={scope === "individual"} onChange={() => setScope("individual")} />Só os meus dados</label>
-          <label className="aa-check"><input type="radio" name="aa-scope" checked={scope === "couple"} onChange={() => setScope("couple")} />Espaço do casal (leitura dos dois lados; o que o assistente lançar vai só para o meu espaço)</label>
+          <label className="aa-check"><input type="radio" name="aa-scope" checked={scope === "couple"} onChange={() => setScope("couple")} />Espaço do casal (ler, editar e excluir valem para os dois lados, conforme o que você marcar abaixo; o que ele lançar vai só para o meu espaço)</label>
         </fieldset>}
         <fieldset><legend>O que o assistente poderá fazer</legend>
           {Object.entries(data.permissions).map(([key, label]) => <label key={key} className="aa-check"><input type="checkbox" checked={picked.includes(key)} onChange={() => toggle(key)} />{label}</label>)}

@@ -1896,28 +1896,37 @@ app.delete("/api/spaces/:spaceId/transactions/:transactionId", auth, asyncHandle
   if (!transaction) return res.status(404).json({ message: "Lançamento não encontrado." });
   if (isPersonTransfer(transaction.type)) return res.status(400).json({ message: "Transferências entre pessoas aceitas não podem ser excluídas." });
   if (String(transaction.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou o lançamento pode excluí-lo." });
-  // Conta fixa mensal: excluir remove só os meses pendentes (igual cancelar recorrência); os pagos ficam.
-  // Se o item escolhido já está pago, só ele é removido, por pedido explícito.
-  const monthly = transaction.recurrence === "monthly" && transaction.seriesId;
-  const removed = monthly
-    ? (await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId })).filter((row) => row.status === "pendente" || String(row._id) === String(transaction._id))
-    : transaction.seriesId
-      ? await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId })
-      : [transaction];
-  if (monthly) {
-    await Transaction.deleteMany({ _id: { $in: removed.map((row) => row._id) } });
-    await Transaction.updateMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId }, { $set: { recurrence: "none" } });
-  } else if (transaction.seriesId) await Transaction.deleteMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId });
-  else await Transaction.deleteOne({ _id: transaction._id });
-  await recordAudit({ spaceId: transaction.spaceId, user: req.user, action: "delete", entityType: "transaction", entityId: transaction._id, summary: `Lançamento excluído: ${transaction.description}`, before: removed });
+  await trashTransaction(transaction, await rowsToRemove(transaction), { user: req.user });
   res.json({ ok: true });
 }));
+
+// Excluir, no app e na API do assistente: a mesma regra para os dois.
+// Conta fixa mensal: remove só os meses pendentes (igual cancelar recorrência); os pagos ficam.
+// Se o item escolhido já está pago, ele também é removido, por pedido explícito. Parcelado: a série inteira.
+const isMonthlySeries = (transaction) => transaction.recurrence === "monthly" && Boolean(transaction.seriesId);
+async function rowsToRemove(transaction) {
+  if (!transaction.seriesId) return [transaction];
+  const rows = await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId });
+  return isMonthlySeries(transaction) ? rows.filter((row) => row.status === "pendente" || String(row._id) === String(transaction._id)) : rows;
+}
+// A cópia para a lixeira é gravada ANTES de apagar: se ela falhar, nada se perde.
+async function trashTransaction(transaction, rows, { user, actorKind, actorName }) {
+  await recordAudit({ spaceId: transaction.spaceId, user, action: "delete", entityType: "transaction", entityId: transaction._id, summary: `Lançamento excluído: ${transaction.description}`, actorKind, actorName, before: rows });
+  await Transaction.deleteMany({ _id: { $in: rows.map((row) => row._id) } });
+  if (isMonthlySeries(transaction)) await Transaction.updateMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId }, { $set: { recurrence: "none" } });
+}
+// Lixeira de cada pessoa: o que ela (ou o assistente dela) excluiu e o que saiu do espaço individual dela, mesmo
+// que tenha sido o assistente do parceiro.
+async function trashOwnership(userId) {
+  const own = await Space.find({ type: "individual", ownerId: userId }).select("_id").lean();
+  return { $or: [{ userId }, { spaceId: { $in: own.map((item) => item._id) } }] };
+}
 
 // Lixeira: tudo o que foi excluído (por você ou pelo assistente) fica aqui e pode ser restaurado. Nada some de vez.
 app.get("/api/spaces/:spaceId/trash", auth, asyncHandler(async (req, res) => {
   if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
   const viewIds = await spaceViewIds(req.params.spaceId);
-  const rows = await AuditLog.find({ spaceId: { $in: [...viewIds, req.params.spaceId] }, userId: req.user._id, action: "delete", entityType: "transaction", restoredAt: { $exists: false } }).sort({ createdAt: -1 }).limit(200).lean();
+  const rows = await AuditLog.find({ spaceId: { $in: [...viewIds, req.params.spaceId] }, ...(await trashOwnership(req.user._id)), action: "delete", entityType: "transaction", restoredAt: { $exists: false } }).sort({ createdAt: -1 }).limit(200).lean();
   const items = rows.map((row) => {
     const snapshots = (Array.isArray(row.before) ? row.before : [row.before]).filter(Boolean);
     const main = snapshots.find((item) => String(item._id) === String(row.entityId)) || snapshots[0] || {};
@@ -1940,7 +1949,7 @@ app.get("/api/spaces/:spaceId/history", auth, asyncHandler(async (req, res) => {
 app.post("/api/spaces/:spaceId/history/:auditId/restore", auth, asyncHandler(async (req, res) => {
   if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
   const viewIds = await spaceViewIds(req.params.spaceId);
-  const audit = await AuditLog.findOne({ _id: req.params.auditId, spaceId: { $in: [...viewIds, req.params.spaceId] }, userId: req.user._id, action: "delete", entityType: "transaction", restoredAt: { $exists: false } });
+  const audit = await AuditLog.findOne({ _id: req.params.auditId, spaceId: { $in: [...viewIds, req.params.spaceId] }, ...(await trashOwnership(req.user._id)), action: "delete", entityType: "transaction", restoredAt: { $exists: false } });
   if (!audit) return res.status(404).json({ message: "Este lançamento não está mais disponível para restauração." });
   const snapshots = Array.isArray(audit.before) ? audit.before : [audit.before];
   const documents = snapshots.filter(Boolean).map((snapshot) => plainDocument(snapshot));
@@ -2021,7 +2030,7 @@ app.patch("/api/admin/users/:userId/access", auth, adminOnly, asyncHandler(async
 registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser:(actor,target)=>canManageUser(actor,target,ADMIN_EMAILS),deleteAccount,sendRecovery:sendRecoveryForUser});
 registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction });
 // Assistente financeiro: atrás da chave "assistente" (desligada) e da variável ANTHROPIC_API_KEY.
-registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
+registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction });
 registerAgentRoutes(app, { auth, User, Account, Transaction, userCanAccessSpace, userWriteSpaceId, spaceViewIds, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
 const relatorios = criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied });
 registerReportRoutes(app, { auth, adminOnly: adminRoleOnly, rateLimit, servico: relatorios });

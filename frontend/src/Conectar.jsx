@@ -12,8 +12,8 @@ export default function Conectar({ api, hasCouple }) {
       <ul>
         <li><Eye size={18} aria-hidden="true" /><span><b>Ler</b>: ver saldo, contas e lançamentos.</span></li>
         <li><PlusCircle size={18} aria-hidden="true" /><span><b>Lançar</b>: criar despesas e receitas.</span></li>
-        <li><PenLine size={18} aria-hidden="true" /><span><b>Editar</b>: corrigir o que ele mesmo lançou.</span></li>
-        <li><Trash2 size={18} aria-hidden="true" /><span><b>Excluir</b>: mandar para a lixeira o que ele lançou (dá para restaurar).</span></li>
+        <li><PenLine size={18} aria-hidden="true" /><span><b>Editar</b>: corrigir qualquer lançamento, inclusive os seus.</span></li>
+        <li><Trash2 size={18} aria-hidden="true" /><span><b>Excluir</b>: mandar qualquer lançamento para a lixeira (dá para restaurar).</span></li>
       </ul>
       <p>Você escolhe a <strong>validade</strong>, pode <strong>revogar</strong> a qualquer momento e vê abaixo o <strong>registro de quem fez o quê</strong>.</p>
     </div>

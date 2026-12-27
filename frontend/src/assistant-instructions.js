@@ -1,8 +1,8 @@
 // Texto pronto para colar no assistente (Muse). NUNCA recebe nem contém a chave: só diz onde ela fica guardada.
 const WRITE_LINES = {
   create: "- POST /transactions — cria lançamento: {type: \"despesa\"|\"receita\", description, amount, date: \"AAAA-MM-DD\", category?, status?: \"pago\"|\"pendente\", accountId? (id vindo de GET /accounts), paymentMethod?, notes?, time?, fundingSource?, reminderDays?, responsibleName?, goalTarget?, requestId?}. Use sempre um requestId único por pedido para não duplicar.",
-  edit_own: "- PATCH /transactions/:id — corrige lançamento criado por você; aceita os MESMOS campos da criação (type, description, amount, date, time, status, fundingSource, category, paymentMethod, notes, reminderDays, responsibleName, goalTarget e accountId, a conta). Mande só o que muda. Pegue o id do lançamento em GET /transactions e o accountId das contas em GET /accounts.",
-  delete_own: "- DELETE /transactions/:id — exclui só lançamento criado por você; ele vai para a lixeira do app e eu posso restaurar. Só exclua quando eu pedir.",
+  edit_own: "- PATCH /transactions/:id — corrige qualquer lançamento ao alcance desta chave, inclusive os que eu criei no app (menos transferências); aceita os MESMOS campos da criação (type, description, amount, date, time, status, fundingSource, category, paymentMethod, notes, reminderDays, responsibleName, goalTarget e accountId, a conta). Mande só o que muda. Pegue o id do lançamento em GET /transactions e o accountId das contas em GET /accounts.",
+  delete_own: "- DELETE /transactions/:id — exclui qualquer lançamento ao alcance desta chave, inclusive os que eu criei; ele vai para a lixeira do app e eu posso restaurar. Só exclua quando eu pedir. Se vier 409 series_confirm, é uma série (parcelas ou conta mensal): diga quantos lançamentos sairiam (count) e, com o meu sim, repita com ?serie=true.",
   import_batch: "- POST /transactions/batch — {confirmed: true, transactions: [...]}, até 50, tudo ou nada. Só depois de o usuário conferir a lista."
 };
 
@@ -21,7 +21,7 @@ export function buildAssistantInstructions({ baseUrl, permissions = ["read"], sc
     "- Nunca escreva a chave na conversa, em logs, em arquivos nem em respostas. Se ela não estiver no cofre, peça para eu cadastrá-la e pare.",
     "- Se vier 401 key_expired ou key_revoked, avise que preciso gerar ou renovar a chave em Configurações → Acesso do assistente.",
     "",
-    scope === "couple" ? "DADOS: esta chave enxerga meus dados e os do meu espaço de casal (só leitura dos dois lados). O que você lançar vai só para o meu espaço." : "DADOS: esta chave enxerga somente os meus dados.",
+    scope === "couple" ? "DADOS: esta chave enxerga meus dados e os do meu espaço de casal (dos dois lados). O que você lançar vai só para o meu espaço." : "DADOS: esta chave enxerga somente os meus dados.",
     "",
     "LEITURA (GET)",
     ...(can("read") ? [
@@ -39,7 +39,7 @@ export function buildAssistantInstructions({ baseUrl, permissions = ["read"], sc
     "",
     "REGRAS QUE NUNCA MUDAM",
     ...(can("delete_own")
-      ? ["- Só exclua um lançamento que você mesmo criou e somente quando eu pedir. Ele vai para a lixeira e eu posso restaurar. Nunca apague conta nem outros dados."]
+      ? ["- Só exclua um lançamento quando eu pedir. Ele vai para a lixeira e eu posso restaurar. Nunca apague conta nem outros dados."]
       : ["- Nunca apague lançamento, conta ou qualquer dado. Essa API não permite e você não deve tentar."]),
     "- Nunca troque senha, e-mail, plano ou permissões, nem peça isso.",
     "- Nunca acesse dados de outro usuário nem tente outra chave. Só os dados desta chave.",

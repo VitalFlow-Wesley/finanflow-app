@@ -31,3 +31,10 @@ test("com permissão de excluir, descreve o DELETE e a lixeira", () => {
   assert.doesNotMatch(text, /criado por você|você mesmo criou/);
   assert.equal(text.includes("Nunca apague lançamento"), false);
 });
+test("saldo inicial da conta só aparece para chave que edita", () => {
+  const editor = buildAssistantInstructions({ baseUrl: "https://x.test", permissions: ["read", "edit_own"] });
+  assert.match(editor, /PATCH \/accounts\/:id/);
+  assert.match(editor, /initialBalance/);
+  const other = buildAssistantInstructions({ baseUrl: "https://x.test", permissions: ["read", "create", "delete_own", "import_batch"] });
+  assert.doesNotMatch(other, /PATCH \/accounts|initialBalance/);
+});

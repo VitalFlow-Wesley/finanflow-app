@@ -6,7 +6,7 @@ import { InputError } from "./validation.js";
 import { calculateAccountBalances } from "./finance-core.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { dueItems } from "./assistant-key.js";
-import { CATEGORIAS_DESPESA, CATEGORIAS_RECEITA, COMANDOS, acharData, acharValor, anonimizar, categoriaPorNome, categorizar, interpretar, lerValor, norm } from "./regras.js";
+import { CATEGORIAS_DESPESA, CATEGORIAS_RECEITA, COMANDOS, acharData, acharValor, anonimizar, categoriaPorNome, categorizar, interpretar, ehParcelado, lerValor, norm } from "./regras.js";
 import { idLinha, lerExtrato, marcaDuplicado, MAX_LINHAS } from "./extrato.js";
 
 const AGENTE = "Agente FinanFlow";
@@ -77,6 +77,8 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
         return res.json({ tipo: "resposta", reply: `Achei mais de um lançamento na mesma frase (${lido.partes.map(reais).join(" e ")}). Para não misturar, me diga um de cada vez.` });
       }
       case "lancar": {
+        // Nunca lançar o valor inteiro como pago à vista: parcelamento só pelo formulário, que cria as parcelas certas.
+        if (texto && ehParcelado(texto)) return res.json({ tipo: "resposta", reply: "Compra parcelada eu ainda não lanço por aqui, para não registrar o valor errado. Use Novo lançamento → Lançamento manual → Mais → Parcelamento." });
         if (lido.valor == null) {
           const achados = Array.isArray(lido.valores) ? lido.valores.map(reais) : [];
           if (lido.centavos && achados.length === 2) {

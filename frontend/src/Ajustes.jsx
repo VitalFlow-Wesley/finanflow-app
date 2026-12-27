@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Bell, Camera, Check, ChevronRight, Copy, Crown, Database, Download, Eye, EyeOff, FileDown, FileText, Gift, Headphones, History, Heart, HeartHandshake, LockKeyhole, LogOut, MonitorSmartphone, Pencil, Play, Send, ShieldCheck, ShieldHalf, Trash2, UserPlus, UserRound, Wallet, BarChart3 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, BookOpen, Camera, Check, ChevronRight, Copy, Crown, Database, Download, Eye, EyeOff, FileDown, FileText, Gift, Headphones, History, Heart, HeartHandshake, LockKeyhole, LogOut, MonitorSmartphone, Pencil, Play, Send, ShieldCheck, ShieldHalf, Trash2, UserPlus, UserRound, Wallet, BarChart3 } from "lucide-react";
 import { Avatar, ConfirmationModal, PasswordInput } from "./app-parts.jsx";
 import { api, money } from "./app-shared.js";
 import { flashSaved, useSaved } from "./saved-flash.js";
@@ -13,6 +13,7 @@ import "./carregando.css";
 // Tudo claro, marinho/dourado, botões redondos. As regras de negócio são as mesmas de antes.
 const AssistantAccess = lazy(() => import("./AssistantAccess.jsx"));
 const RelatoriosConfig = lazy(() => import("./RelatoriosConfig.jsx"));
+const Manual = lazy(() => import("./Manual.jsx")); // manual só baixa ao tocar em "Manual" (fora do carregamento inicial)
 const today = new Date().toISOString().slice(0, 10);
 
 function resizeProfilePhoto(file) {
@@ -314,6 +315,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
         <Row icon={BarChart3} tone="green" title="Relatórios inteligentes" text="Diário, semanal ou mensal, no seu horário" onClick={() => go("relatorios")} />
         <Row icon={Download} tone="blue" title="Aplicativo" text={isInstalled ? "FinanFlow instalado" : "Instalar na tela inicial"} onClick={() => go("app")} />
         <Row icon={Play} tone="gold" title="Tour" text="Conheça os recursos do app" badge="Novo" onClick={replayTour} />
+        <Row icon={BookOpen} tone="navy" title="Manual" text="Passo a passo de cada tela do app" badge="Novo" onClick={() => go("manual")} />
         <Row icon={History} tone="grey" title="Histórico" text="Alterações e recuperação" onClick={() => go("historico")} />
         <Row icon={Trash2} tone="red" title="Lixeira" text="Lançamentos excluídos, com opção de restaurar" onClick={() => go("lixeira")} />
         {assistantAccess && <Row icon={LockKeyhole} tone="blue" title="Acesso do assistente" text="Chaves de leitura" onClick={() => go("assistente")} />}
@@ -451,6 +453,11 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
         <p>Ao criar uma despesa pendente você escolhe quantos dias antes quer ser lembrado. Ao abrir o app, o resumo dos vencimentos do dia aparece na tela.</p>
         <button type="button" className="aj-main" onClick={() => setActiveMenu("Lançamentos")}>Ver lançamentos<ArrowRight size={18} aria-hidden="true" /></button>
       </section>
+    </>;
+  } else if (page === "manual") {
+    content = <>
+      <Head title="Manual" sub="Passo a passo de cada tela, sem sair do app" onBack={back} />
+      <Suspense fallback={null}><Manual onFechar={back} /></Suspense>
     </>;
   } else if (page === "suporte") {
     content = <>

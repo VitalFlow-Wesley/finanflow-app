@@ -1,0 +1,64 @@
+/* Manual dentro do app: claro, marinho/dourado, botões redondos (mesmo visual de Configurações).
+   Importado só pelo Manual.jsx (lazy): não pesa no carregamento inicial. */
+html body #root .aj .mn { display: grid; gap: 14px; color: #0F1B4D; min-width: 0; }
+html body #root .aj .mn > * { min-width: 0; }
+html body #root .aj .mn h2 { margin: 0; font-size: clamp(1.45rem, 5.6vw, 1.9rem); line-height: 1.15; letter-spacing: -.02em; font-weight: 800; }
+
+html body #root .aj .mn-etapas { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+html body #root .aj .mn-etapas::-webkit-scrollbar { display: none; }
+html body #root .aj button.mn-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 42px !important; padding: 8px 16px !important; border-radius: 999px !important; background: #fff !important; color: #0F1B4D !important; border: 1px solid #E6E9F4 !important; box-shadow: 0 4px 12px rgba(15,27,77,.07) !important; font-weight: 700; font-size: .95rem; cursor: pointer; }
+html body #root .aj button.mn-chip.is-on { background: #0F1B4D !important; color: #fff !important; border-color: #0F1B4D !important; }
+html body #root .aj button.mn-chip.is-on svg { color: #E8C873; }
+
+html body #root .aj .mn-capa, html body #root .aj .mn-pagina, html body #root .aj .mn-resumo {
+  background: #fff; border: 1px solid #E6E9F4; border-radius: 22px;
+  box-shadow: 0 10px 26px rgba(15,27,77,.07); padding: 20px 18px; display: grid; gap: 12px;
+}
+html body #root .aj .mn-capa > p, html body #root .aj .mn-intro { margin: 0; color: #5B6385; line-height: 1.5; font-size: 1.02rem; }
+html body #root .aj .mn-capa-nota { font-size: .92rem !important; color: #8A90AC !important; }
+
+html body #root .aj .mn-indice-grupo { display: grid; gap: 8px; margin-top: 6px; }
+html body #root .aj .mn-indice-grupo h3 { margin: 0; display: flex; align-items: baseline; gap: 9px; font-size: 1.05rem; font-weight: 800; }
+html body #root .aj .mn-indice-grupo h3 span { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #0F1B4D; color: #E8C873; font-size: .85rem; align-self: center; }
+html body #root .aj .mn-indice-grupo h3 small { color: #8A90AC; font-weight: 600; font-size: .9rem; }
+html body #root .aj .mn-indice { display: grid; gap: 8px; }
+html body #root .aj button.mn-indice-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px !important; padding: 12px 16px !important; border-radius: 16px !important; background: #F7F8FC !important; color: #0F1B4D !important; border: 1px solid #E6E9F4 !important; box-shadow: none !important; font-weight: 700; font-size: 1rem; text-align: left; cursor: pointer; }
+html body #root .aj button.mn-indice-item svg { color: #C9A24A; flex: none; }
+
+html body #root .aj .mn-etapa-rotulo { margin: 0; color: #C9A24A; font-weight: 800; font-size: .82rem; letter-spacing: .12em; text-transform: uppercase; }
+html body #root .aj .mn-corpo { display: grid; gap: 18px; justify-items: center; }
+html body #root .aj .mn-tela { margin: 0; width: min(300px, 86vw); display: grid; gap: 8px; justify-items: center; }
+html body #root .aj .mn-tela img { width: 100%; height: auto; display: block; border-radius: 30px; border: 6px solid #0F1B4D; box-shadow: 0 16px 34px rgba(15,27,77,.22); background: #F7F8FC; }
+html body #root .aj .mn-tela figcaption { color: #8A90AC; font-size: .88rem; font-weight: 600; }
+html body #root .aj .mn-passos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; width: 100%; }
+html body #root .aj .mn-passos li { display: flex; gap: 12px; align-items: flex-start; background: #F7F8FC; border: 1px solid #E6E9F4; border-radius: 16px; padding: 13px 15px; }
+html body #root .aj .mn-passos li span { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #0F1B4D; color: #E8C873; font-weight: 800; font-size: .9rem; }
+html body #root .aj .mn-passos p { margin: 3px 0 0; color: #3A4672; line-height: 1.5; font-size: 1rem; }
+
+html body #root .aj .mn-resumo-cartoes { display: grid; gap: 10px; }
+html body #root .aj .mn-resumo-cartao { display: grid; gap: 4px; background: #F7F8FC; border: 1px solid #E6E9F4; border-radius: 16px; padding: 15px 16px; }
+html body #root .aj .mn-resumo-cartao svg { color: #C9A24A; }
+html body #root .aj .mn-resumo-cartao strong { font-size: 1.05rem; }
+html body #root .aj .mn-resumo-cartao p { margin: 0; color: #5B6385; line-height: 1.45; }
+html body #root .aj button.mn-fechar { justify-self: start; min-height: 50px !important; padding: 12px 22px !important; border-radius: 999px !important; background: #0F1B4D !important; color: #fff !important; border: 0 !important; font-weight: 800; font-size: 1rem; cursor: pointer; }
+
+html body #root .aj .mn-nav { position: sticky; bottom: 96px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: rgba(255,255,255,.94); border: 1px solid #E6E9F4; border-radius: 999px; box-shadow: 0 12px 28px rgba(15,27,77,.14); padding: 8px; }
+html body #root .aj button.mn-nav-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 48px !important; padding: 10px 13px !important; border-radius: 999px !important; background: #EEF1F8 !important; color: #0F1B4D !important; border: 0 !important; box-shadow: none !important; font-weight: 800; font-size: 1rem; cursor: pointer; }
+html body #root .aj button.mn-nav-btn.is-next { background: #0F1B4D !important; color: #fff !important; }
+html body #root .aj button.mn-nav-btn.is-next svg { color: #E8C873; }
+html body #root .aj button.mn-nav-btn:disabled { opacity: .38; cursor: default; }
+html body #root .aj .mn-nav-pos { color: #5B6385; font-weight: 700; font-size: .9rem; white-space: nowrap; }
+html body #root .aj .mn-progresso { height: 6px; border-radius: 999px; background: #E6E9F4; overflow: hidden; }
+html body #root .aj .mn-progresso i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0F1B4D, #C9A24A); transition: width .25s ease; }
+
+@media (min-width: 1024px) {
+  html body #root .aj .mn-nav { bottom: 12px; }
+}
+@media (min-width: 640px) {
+  html body #root .aj .mn-corpo { grid-template-columns: 300px 1fr; align-items: start; justify-items: stretch; }
+  html body #root .aj .mn-tela { width: 300px; }
+  html body #root .aj .mn-resumo-cartoes { grid-template-columns: repeat(3, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #root .aj .mn-progresso i { transition: none; }
+}

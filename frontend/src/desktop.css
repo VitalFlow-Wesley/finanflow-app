@@ -36,6 +36,8 @@
   html body #root .sidebar button.profile-menu-trigger { display: grid !important; grid-template-columns: 48px minmax(0, 1fr) 16px !important; align-items: center !important; gap: 10px !important; width: 100% !important; min-height: 64px !important; padding: 8px 10px !important; justify-content: stretch !important; text-align: left !important; border: 1px solid rgba(201, 162, 90, .35) !important; border-radius: 14px !important; background: rgba(255, 255, 255, .04) !important; }
   html body #root .sidebar .profile-menu-trigger > .user-avatar, html body #root .sidebar .profile-menu-trigger .sidebar-couple-avatars .user-avatar { width: 46px !important; height: 46px !important; font-size: 14px !important; }
   html body #root .sidebar .profile-menu-trigger .sidebar-couple-avatars { flex-direction: row !important; }
+  html body #root .sidebar button.profile-menu-trigger:has(.sidebar-couple-avatars):not(#_):not(#__) { grid-template-columns: auto minmax(0, 1fr) !important; gap: 8px !important; }
+  html body #root .sidebar .profile-menu-trigger .sidebar-couple-avatars .user-avatar:not(#_) { width: 36px !important; height: 36px !important; font-size: 12px !important; }
   html body #root .sidebar .profile-menu-trigger .sidebar-couple-avatars .user-avatar + .user-avatar { margin-left: -14px !important; margin-top: 0 !important; }
   html body #root .sidebar .profile-menu-trigger .profile-trigger-copy { display: grid !important; min-width: 0 !important; gap: 2px !important; }
   html body #root .sidebar .profile-menu-trigger .profile-trigger-copy strong { font-size: 15px !important; color: #F6EAD6 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
@@ -55,7 +57,9 @@
   html body #root .sidebar .sidebar-nav .nav-label-short { display: none !important; }
   html body #root .sidebar .sidebar-nav button:hover { background: rgba(255, 255, 255, .07) !important; }
   html body #root .sidebar .sidebar-nav button.active { background: linear-gradient(135deg, #E3C079, #C9A25A) !important; color: #0F1535 !important; }
-  html body #root .sidebar .sidebar-nav button.active svg { color: #0F1535 !important; }
+  html body #root .sidebar .sidebar-nav button.active :is(svg, span) { color: #0F1535 !important; }
+  .undo-bar { bottom: 24px; }
+  html body #root .side-panel button.text-action:not(#_) { color: #0F1535 !important; }
 
   /* contas no pé da barra: nome à esquerda, saldo à direita, e o total */
   html body #root .sidebar .sidebar-accounts { display: grid !important; gap: 8px !important; margin-top: auto !important; padding: 12px 10px 10px !important; border: 1px solid rgba(201, 162, 90, .35) !important; border-radius: 14px !important; background: rgba(255, 255, 255, .04) !important; color: #F6EAD6 !important; }

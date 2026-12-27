@@ -51,7 +51,7 @@ html body #root .agt .agt-l-txt b { overflow-wrap: anywhere; } html body #root .
 html body #root .agt .agt-check strong.neg { color: #B3261E; } html body #root .agt .agt-check strong.pos { color: #137A3E; }
 html body #root .agt .agt-dup { color: #8A5A00 !important; }
 html body #root .agt .agt-cat { display: grid; gap: 4px; color: #3A4672; font-size: .92rem; font-weight: 600; }
-html body #root .agt .agt-cat em { color: #B3261E; font-style: normal; }
+html body #root .agt .agt-cat em:not(#_) { color: #B3261E !important; font-style: normal; }
 html body #root .agt .agt-cat select { min-height: 46px; border-radius: 12px; border: 1.5px solid #C9D0E6; padding: 0 10px; background: #fff; color: #0F1B4D; font: inherit; }
 html body #root .agt .agt-saldo { padding: 12px; border-radius: 16px; background: #F1F3FA; }
 html body #root .agt label.agt-learn:not(#_), html body #root .agt label.agt-check:not(#_) { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; }

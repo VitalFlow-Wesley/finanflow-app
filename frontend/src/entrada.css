@@ -75,3 +75,7 @@ html body #root .ent-shell button.ent-digital:not(#_) { position: relative; padd
 html body #root .ent-shell button.ent-digital:not(#_) svg { color: #E8C873; }
 html body #root .ent-shell button.ent-digital:not(#_) .ent-digital-nome { color: #fff; }
 .ent-digital .ent-last { right: 12px; top: -13px; white-space: nowrap; line-height: 1.2; }
+/* Janela Recuperar senha: texto escuro no branco (herdava o creme da tela escura) e botões na paleta. */
+html body #root .ent-shell .modal-card:not(#_) :is(h2, p) { color: #0F1B4D !important; }
+html body #root .ent-shell .modal-card:not(#_) .eyebrow { color: #7D5A17 !important; }
+html body #root .ent-shell .modal-card:not(#_) button { background: #0F1B4D !important; color: #fff !important; }

@@ -70,6 +70,13 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
 - Olho de esconder valores: um estado só, mascara com `••••` (Início: card principal/Previsto; Contas: saldo total e de cada conta).
 - Removidos por decisão do Wesley: card do casal no Início e quadro "Repetir último / Falar gasto" em Lançamentos (o quadro saiu; o "Adicionar falando" segue dentro do novo lançamento, ver abaixo).
 
+## Teste geral de 27/12/2026 (#165, #166 e a PR de leitura)
+
+- **O site publica a partir do fork** `VitalFlow-Wesley/finanflow-app`: depois de cada merge, sincronizar a `main` do fork, senão `/version.json` fica na versão antiga (a API vem do repositório principal).
+- **Extrato (#165)**: aceita acento em windows-1252, "Data Lançamento", valor com D/C ou menos no fim, coluna de tipo e fatura do Nubank (sinal invertido, ignora "Pagamento recebido" e linhas de saldo).
+- **Senha, perfil, lixeira e agente (#166)**: trocar senha trava 15 min após 5 erros; senha antiga curta pode ser trocada; perfil inválido é 400 e a foto não some; restaurar lançamento de conta excluída vai para a principal (transferência: 409); o agente **não lança parcelado**, avisa onde fazer.
+- **Leitura**: barra "Desfazer" só em Início e Lançamentos, acima do menu no celular e no rodapé no PC; no modo casal do PC as fotos não tapam o nome. Teste: `zzzz-leitura-e-desfazer.spec.js`. Prints em `docs/prints-teste-geral/`.
+
 ## Regras do pacote de críticos (teste real de 21/12/2026)
 
 - **Datas**: só anos 2000 a 2100, na API (`isoDate`/`yearInRange` em `validation.js`) e na tela (`DateInput.jsx`). O laço da conta mensal (`missingMonthlyRows` em `recurrence.js`) tem número fixo de voltas e ignora série com data fora da faixa.

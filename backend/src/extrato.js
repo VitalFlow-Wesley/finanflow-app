@@ -5,14 +5,17 @@ import { norm } from "./regras.js";
 
 export const MAX_LINHAS = 300;
 
-const num = (texto) => {
-  let s = String(texto ?? "").trim().replace(/[^\d,.\-+]/g, "");
-  if (!s) return null;
-  const negativo = s.startsWith("-") || /\(.*\)/.test(String(texto));
+// milhar: no CSV brasileiro "1.234" é mil duzentos e trinta e quatro; no OFX o ponto é sempre decimal.
+const num = (texto, milhar = false) => {
+  const bruto = String(texto ?? "").trim().replace(/[\u2212\u2013]/g, "-");
+  let s = bruto.replace(/[^\d,.\-+]/g, "");
+  if (!/\d/.test(s)) return null;
+  // Saída: "-10", "(10)", "10-" ou "10 D" (marca de débito do banco).
+  const negativo = s.startsWith("-") || s.endsWith("-") || /\(.*\)/.test(bruto) || /\d\s*D$/i.test(bruto);
   s = s.replace(/[-+]/g, "");
   if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
   else if (s.includes(",")) s = s.replace(",", ".");
-  else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, "");
+  else if ((s.match(/\./g) || []).length > 1 || (milhar && /^[1-9]\d{0,2}\.\d{3}$/.test(s))) s = s.replace(/\./g, "");
   const v = Number(s);
   return Number.isFinite(v) ? Math.round((negativo ? -v : v) * 100) / 100 : null;
 };
@@ -72,16 +75,25 @@ export function parseCSV(texto) {
   if (h < 0) h = 0;
   const cab = linhas[h].map((c) => norm(c).trim());
   const col = (re) => cab.findIndex((c) => re.test(c));
-  const iData = col(/^(data|date)/), iDesc = col(/(descri|historico|memo|lancamento|estabelecimento|detalhe|title)/), iValor = col(/^(valor|amount|quantia)/), iCred = col(/^credito|entrada/), iDeb = col(/^debito|saida/);
+  const naoData = (re) => cab.findIndex((c) => re.test(c) && !/^(data|date)/.test(c));
+  const iData = col(/^(data|date)/), iValor = col(/^(valor|amount|quantia)/), iCred = col(/^credito|entrada/), iDeb = col(/^debito|saida/), iTipo = col(/^(tipo|natureza|d\/c|c\/d|debito\/credito|credito\/debito)/);
+  // "Data Lançamento" é data, não descrição; Descrição vence Histórico quando o banco manda as duas.
+  const iDesc = [/descri/, /historico|memo|title|estabelecimento|detalhe/, /lancamento/].map(naoData).find((i) => i >= 0) ?? -1;
+  // Fatura do cartão Nubank (date,title,amount): compra vem positiva; o pagamento da fatura não é receita.
+  const fatura = cab.join(",") === "date,title,amount";
   const linhasOk = [];
   for (const l of linhas.slice(h + 1)) {
     const data = lerData(l[iData >= 0 ? iData : 0]);
     let valor = null;
-    if (iValor >= 0) valor = num(l[iValor]);
-    else if (iCred >= 0 || iDeb >= 0) { const c = num(l[iCred]) || 0, d = Math.abs(num(l[iDeb]) || 0); valor = c - d; }
-    else valor = num(l[l.length - 1]);
+    if (iValor >= 0) {
+      valor = num(l[iValor], true);
+      if (valor > 0 && iTipo >= 0 && /^(d|debito|debit|saida)$/.test(norm(l[iTipo]).trim())) valor = -valor;
+    } else if (iCred >= 0 || iDeb >= 0) { const c = Math.abs(num(l[iCred], true) || 0), d = Math.abs(num(l[iDeb], true) || 0); valor = Math.round((c - d) * 100) / 100; }
+    else valor = num(l[l.length - 1], true);
     const descricao = String(l[iDesc >= 0 ? iDesc : 1] || "").replace(/\s+/g, " ").trim().slice(0, 120);
     if (!data || valor === null || valor === 0) continue;
+    if (/^saldo( (anterior|inicial|final|atual|total|disponivel|bloqueado|em conta|do dia|dia|do periodo)\b|$)/.test(norm(descricao).trim())) continue;
+    if (fatura) { if (/^pagamento recebido/.test(norm(descricao).trim())) continue; valor = -valor; }
     linhasOk.push({ data, descricao: descricao || "Sem descrição", valor });
   }
   return linhasOk;

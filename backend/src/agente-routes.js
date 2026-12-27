@@ -216,6 +216,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
     const itens = req.body?.linhas;
     if (!Array.isArray(itens) || !itens.length) throw new InputError("Não há lançamentos para importar.");
     if (itens.length > MAX_LINHAS) throw new InputError(`Importe até ${MAX_LINHAS} lançamentos por vez.`);
+    if (itens.some((l) => !l || typeof l !== "object")) throw new InputError("Há um item vazio na lista. Envie o arquivo de novo.");
     const accountId = await normalizeAccountIdForSpace(undefined, writeSpaceId, req.user.name, { multi: await multiAccountOn(req.user) });
     const ids = itens.map((l) => String(l.id || "").slice(0, 80));
     const jaFeitos = new Set((await Transaction.find({ spaceId: writeSpaceId, requestId: { $in: ids } }).select("requestId").lean()).map((t) => t.requestId));

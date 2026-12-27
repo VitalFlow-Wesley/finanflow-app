@@ -5,6 +5,8 @@ import "./agente.css";
 
 // Importar extrato (OFX e CSV), lido pelas regras do servidor. Mostra tudo antes de salvar; duplicados vêm desmarcados.
 const dataBr = (iso) => String(iso).split("-").reverse().join("/");
+// Muito banco salva o arquivo em Windows-1252, não em UTF-8: sem isto o acento vira "�" e o cabeçalho não é reconhecido.
+const lerTexto = (bytes) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return new TextDecoder("windows-1252").decode(bytes); } };
 export default function Extrato({ api, spaceId, onChanged }) {
   const [prev, setPrev] = useState(null), [linhas, setLinhas] = useState([]), [erro, setErro] = useState(""), [busy, setBusy] = useState(false), [fim, setFim] = useState(null), [nome, setNome] = useState("");
   const input = useRef(null);
@@ -16,7 +18,7 @@ export default function Extrato({ api, spaceId, onChanged }) {
     if (arq.size > 150_000) { setErro("O arquivo é grande demais. Envie um mês por vez."); return; }
     setBusy(true);
     try {
-      const conteudo = await arq.text();
+      const conteudo = lerTexto(await arq.arrayBuffer());
       const r = await api(`/api/spaces/${spaceId}/import/preview`, { method: "POST", body: JSON.stringify({ nome: arq.name, conteudo }) });
       setPrev(r); setLinhas(r.linhas.map((l) => ({ ...l, marcado: !l.duplicado })));
     } catch (e) { setErro(e.message); } finally { setBusy(false); }

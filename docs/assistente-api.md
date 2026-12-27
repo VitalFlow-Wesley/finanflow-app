@@ -20,7 +20,7 @@ assistente* e aparece uma única vez.
 |---|---|
 | `read` | ler contas, categorias, lançamentos e resumos |
 | `create` | criar lançamento |
-| `edit_own` | editar **qualquer lançamento** ao alcance da chave, inclusive os criados pelo dono no app |
+| `edit_own` | editar **qualquer lançamento** ao alcance da chave, inclusive os criados pelo dono no app, e o **saldo inicial** das contas ao alcance da chave |
 | `delete_own` | excluir **qualquer lançamento** ao alcance da chave (vai para a lixeira, restaurável no app) |
 | `import_batch` | importar lote já conferido (`confirmed: true`) |
 
@@ -43,6 +43,7 @@ Escrita:
 - `POST /transactions` (`create`) — campos na seção *Campos do lançamento*. `requestId` evita duplicar. `accountId` precisa ser conta ativa do espaço da chave (o id vem de `GET /accounts`); inexistente, de outro espaço ou arquivada dá `400 Conta inválida…`, **nunca** cai na conta padrão em silêncio.
 - `PATCH /transactions/:id` (`edit_own`) — **paridade total com a criação**: aceita todos os campos da criação, com a mesma validação; mande só o que muda. Vale para qualquer origem (app, assistente, importação). Transferência entre pessoas aceita não se edita, nem no app (`409 transfer_locked`); transferência entre contas próprias só se corrige virando despesa ou receita (mande `type`, a conta de destino é limpa). Detalhes e exceções abaixo.
 - `DELETE /transactions/:id` (`delete_own`) — qualquer lançamento ao alcance da chave. Em série vale a regra do app (parcelado: todas as parcelas; conta mensal: o mês escolhido e os pendentes); se sair mais de uma linha, a primeira chamada responde `409 series_confirm` com `count`, e só `?serie=true` executa. Transferência entre pessoas aceita não se exclui, nem no app (`409 transfer_locked`). **Não apaga de vez:** vai para a lixeira (Configurações → Lixeira), registrado como feito pelo assistente, e o dono restaura (no casal, o dono do lançamento também o vê na própria lixeira). O dono liga/desliga editar e excluir numa chave existente em Configurações → Acesso do assistente (`PATCH /api/assistant-keys/:id/permissions`, `{edit_own?, delete_own?}`).
+- `PATCH /accounts/:id` (`edit_own`) — muda **só o saldo inicial** da conta: `{"initialBalance": -35.49}` (número positivo, zero ou negativo, com a mesma validação e o mesmo arredondamento em centavos da edição de conta no app). O `id` vem de `GET /accounts`, onde o valor aparece como `saldoInicial`. Responde `{conta: {id, nome, principal, saldoAtual, saldoInicial, arquivada}}`, no formato de `GET /accounts`. Qualquer outro campo (nome, principal, arquivar…) dá `400` com a lista; conta arquivada dá `400` (reative no app antes); conta inexistente ou fora do alcance da chave dá `404 not_found`. Na chave de casal vale para as contas dos dois lados. Fica na auditoria com o valor anterior e o novo, registrado como feito pelo assistente.
 - `POST /transactions/batch` (`import_batch`) — `{confirmed: true, transactions: [...]}`, até 50, **tudo ou nada**.
 
 ## Campos do lançamento (criar = editar)

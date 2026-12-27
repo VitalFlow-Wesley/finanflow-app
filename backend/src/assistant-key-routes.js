@@ -4,7 +4,7 @@
 //     rota para senha, exclusão de conta/usuário, outro usuário, plano ou permissão.
 import mongoose from "mongoose";
 import { InputError } from "./validation.js";
-import { featureEnabledForUser } from "./accounts.js";
+import { featureEnabledForUser, parseAccountInput } from "./accounts.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { calculateSummary, calculateAccountBalances } from "./finance-core.js";
 import crypto from "node:crypto";
@@ -256,10 +256,10 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
 
   // Alcance de editar e excluir: qualquer lançamento do dono da chave, tenha sido criado no app, importado ou pelo
   // assistente; na chave de casal, também os do parceiro. Fora disso o lançamento não existe para a chave (404).
-  async function findInScope(key, id) {
+  async function findInScope(key, id, Model = Transaction) {
     if (!mongoose.isValidObjectId(id)) return null;
     const spaceIds = key.coupleSpaceId ? await spaceViewIds(key.coupleSpaceId) : [key.spaceId];
-    return Transaction.findOne({ _id: id, spaceId: { $in: spaceIds } });
+    return Model.findOne({ _id: id, spaceId: { $in: spaceIds } });
   }
   const notFound = (res) => res.status(404).json({ code: "not_found", message: "Lançamento não encontrado." });
 
@@ -319,6 +319,27 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     await trashTransaction(existing, rows, { user: req.keyUser, actorKind: "assistente", actorName: req.key.name });
     await record(req, 200, `Enviado para a lixeira: ${existing.description}${rows.length > 1 ? ` (${rows.length} lançamentos da série)` : ""}`, rows.map((row) => row._id));
     res.json({ ok: true, trashed: true, id: String(existing._id), count: rows.length });
+  }));
+
+  // Saldo inicial da conta (no banco: balance; em GET /accounts: saldoInicial). É o único campo de conta que a chave
+  // altera: nome, principal e arquivar continuam só no app. Mesma validação e arredondamento da edição de conta do app.
+  app.patch("/api/assistant-api/v1/accounts/:id", keyAuth("edit_own"), wrap(async (req, res) => {
+    const account = await findInScope(req.key, req.params.id, Account);
+    if (!account) return res.status(404).json({ code: "not_found", message: "Conta não encontrada." });
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const refused = Object.keys(body).filter((field) => field !== "initialBalance");
+    if (refused.length) throw new InputError(`Campos que o assistente não altera na conta: ${refused.join(", ")}. Campo aceito: initialBalance.`);
+    if (typeof body.initialBalance !== "number") throw new InputError("Envie initialBalance (saldo inicial) como número: positivo, zero ou negativo.");
+    const { balance } = parseAccountInput({ balance: body.initialBalance }, req.keyUser, { partial: true });
+    // Igual ao app, onde a conta arquivada só pode ser editada depois de reativada.
+    if (account.archived) throw new InputError("Esta conta está arquivada. Reative-a no app antes de mudar o saldo inicial.");
+    const before = account.toObject();
+    account.balance = balance;
+    await account.save();
+    await recordAudit({ spaceId: account.spaceId, user: req.keyUser, action: "update", entityType: "account", entityId: account._id, summary: `Assistente editou o saldo inicial: ${account.name}`.slice(0, 180), actorKind: "assistente", actorName: req.key.name, before, after: account });
+    await record(req, 200, `Saldo inicial editado: ${account.name} (${before.balance} → ${balance})`, [account._id]);
+    const { data } = executeAssistantTool("list_accounts", {}, await loadData(req.key));
+    res.json({ conta: data.contas.find((item) => item.id === String(account._id)) });
   }));
 
   // Lote conferido: o assistente só envia depois de mostrar a lista a você (confirmed:true).

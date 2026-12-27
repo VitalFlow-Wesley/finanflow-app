@@ -661,3 +661,100 @@ test("autonomia: outro usuário continua barrado; no casal só a chave de casal 
   await db.collection("members").deleteOne({ spaceId: coupleId, userId: oid(alice.id || alice._id) });
   await barred(couple, 403);
 });
+
+// ---------- saldo inicial da conta (27/12/2026) ----------
+const newAccount = async (user, space, name, balance) => {
+  const r = await request(`/api/spaces/${space}/accounts`, user.cookie, { name, balance });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  return r.body.account;
+};
+const storedAccount = (id) => db.collection("accounts").findOne({ _id: oid(id) });
+
+test("saldo inicial: edita positivo, negativo e zero, só o saldo muda, e fica na auditoria", async () => {
+  await setFlag(true, "ALL"); await setMulti(true); await freeKeys(alice, bob);
+  const key = (await newKey(alice, ["read", "create", "edit_own"], "Javis saldo")).body.key;
+  const account = await newAccount(alice, aliceSpace, "Conta saldo", 100);
+  assert.equal((await api(key, "transactions", { type: "despesa", description: "Gasto da conta saldo", amount: 30, date: today, status: "pago", accountId: account._id })).status, 201);
+  const original = await storedAccount(account._id);
+  for (const [sent, saved] of [[2500.5, 2500.5], [-35.49, -35.49], [0, 0], [10.239, 10.24]]) {
+    const r = await api(key, `accounts/${account._id}`, { initialBalance: sent }, "PATCH");
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(r.body, { conta: { id: account._id, principal: false, nome: "Conta saldo", saldoAtual: Math.round((saved - 30) * 100) / 100, saldoInicial: saved, arquivada: false } });
+    assert.deepEqual((await api(key, "accounts")).body.contas.find((item) => item.id === account._id), r.body.conta, "mesmo formato de GET /accounts");
+  }
+  const { balance, updatedAt, ...rest } = await storedAccount(account._id);
+  const { balance: _balance, updatedAt: _updatedAt, ...restBefore } = original;
+  assert.equal(balance, 10.24); assert.ok(updatedAt);
+  assert.deepEqual(rest, restBefore, "nenhum outro campo da conta muda");
+  const audits = await db.collection("auditlogs").find({ entityId: account._id, action: "update" }).sort({ createdAt: 1 }).toArray();
+  assert.deepEqual(audits.map((row) => [row.before.balance, row.after.balance]), [[100, 2500.5], [2500.5, -35.49], [-35.49, 0], [0, 10.24]]);
+  for (const row of audits) {
+    assert.equal(row.entityType, "account"); assert.equal(String(row.spaceId), aliceSpace);
+    assert.equal(row.actorKind, "assistente"); assert.equal(row.actorName, "Javis saldo");
+    assert.match(row.summary, /Conta saldo/);
+  }
+  const log = (await request("/api/assistant-keys/log", alice.cookie)).body.log;
+  assert.ok(log.some((row) => row.action === "PATCH /api/assistant-api/v1/accounts/:id" && row.status === 200 && row.entityIds.includes(account._id)));
+});
+
+test("saldo inicial: sem edit_own é 403 e nada muda", async () => {
+  await freeKeys(alice, bob);
+  const account = await newAccount(alice, aliceSpace, "Conta sem permissão", 70);
+  const key = (await newKey(alice, ["read", "create", "delete_own", "import_batch"], "Sem editar")).body.key;
+  const r = await api(key, `accounts/${account._id}`, { initialBalance: 1 }, "PATCH");
+  assert.equal(r.status, 403); assert.equal(r.body.code, "permission_denied");
+  assert.equal((await storedAccount(account._id)).balance, 70);
+});
+
+test("saldo inicial: valor inválido, corpo vazio, campo extra e conta arquivada são 400, sem gravar nada", async () => {
+  await freeKeys(alice, bob);
+  const key = (await newKey(alice, ["edit_own"], "Validação")).body.key;
+  const account = await newAccount(alice, aliceSpace, "Conta validação", 70);
+  const patch = (body) => api(key, `accounts/${account._id}`, body, "PATCH");
+  for (const bad of ["abc", "", "10", null, true, [5], {}, 1e15, -1e15]) {
+    const r = await patch({ initialBalance: bad });
+    assert.equal(r.status, 400, JSON.stringify(bad)); assert.match(r.body.message, /saldo/i);
+  }
+  for (const body of [{}, []]) assert.equal((await patch(body)).status, 400, "corpo sem o campo");
+  for (const field of ["name", "isPrimary", "archived", "balance", "spaceId", "saldoInicial"]) {
+    const r = await patch({ initialBalance: 5, [field]: "x" });
+    assert.equal(r.status, 400, field);
+    assert.match(r.body.message, new RegExp(`${field}.*initialBalance`), "lista o campo recusado e o aceito");
+  }
+  assert.equal((await storedAccount(account._id)).balance, 70);
+  assert.equal((await request(`/api/spaces/${aliceSpace}/accounts/${account._id}`, alice.cookie, { archived: true }, "PUT")).status, 200);
+  const archived = await patch({ initialBalance: 5 });
+  assert.equal(archived.status, 400); assert.match(archived.body.message, /arquivada/);
+  assert.equal((await storedAccount(account._id)).balance, 70);
+  assert.equal(await db.collection("auditlogs").countDocuments({ entityId: account._id, actorKind: "assistente" }), 0);
+});
+
+test("saldo inicial: fora do escopo é 404 igual a inexistente; a chave de casal alcança o parceiro", async () => {
+  await freeKeys(alice, bob);
+  const account = await newAccount(bob, bobSpace, "Conta do Bob saldo", 50);
+  const own = (await newKey(alice, ["read", "edit_own"], "Individual saldo")).body.key;
+  const missing = await api(own, `accounts/${new mongoose.Types.ObjectId()}`, { initialBalance: 1 }, "PATCH");
+  assert.equal(missing.status, 404); assert.equal(missing.body.code, "not_found");
+  // corpo inválido também não revela que a conta existe
+  for (const [id, body] of [[account._id, { initialBalance: 1 }], [account._id, { name: "x" }], ["nao-e-id", { initialBalance: 1 }]]) {
+    assert.deepEqual(await api(own, `accounts/${id}`, body, "PATCH"), missing);
+  }
+  assert.equal((await storedAccount(account._id)).balance, 50);
+
+  const coupleId = new mongoose.Types.ObjectId(), users = [alice, bob].map((user) => oid(user.id || user._id));
+  await db.collection("members").deleteMany({ userId: { $in: users }, spaceId: { $nin: [oid(aliceSpace), oid(bobSpace)] } });
+  await db.collection("spaces").insertOne({ _id: coupleId, name: "Casal saldo", type: "couple", ownerId: users[0], reserve: 0, createdAt: new Date(), updatedAt: new Date() });
+  await db.collection("members").insertMany(users.map((userId) => ({ spaceId: coupleId, userId, role: "member", createdAt: new Date(), updatedAt: new Date() })));
+  assert.deepEqual(await api(own, `accounts/${account._id}`, { initialBalance: 1 }, "PATCH"), missing, "chave individual não ganha o parceiro");
+  const couple = (await request("/api/assistant-keys", alice.cookie, { name: "Casal saldo", permissions: ["edit_own"], scope: "couple", consent: true })).body.key;
+  const r = await api(couple, `accounts/${account._id}`, { initialBalance: -20 }, "PATCH");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.conta.id, account._id); assert.equal(r.body.conta.saldoInicial, -20);
+  const stored = await storedAccount(account._id);
+  assert.equal(stored.balance, -20); assert.equal(String(stored.spaceId), bobSpace, "continua no espaço do parceiro");
+  const audit = await db.collection("auditlogs").findOne({ entityId: account._id, actorKind: "assistente" });
+  assert.equal(String(audit.spaceId), bobSpace); assert.equal(audit.actorName, "Casal saldo");
+  await db.collection("members").deleteOne({ spaceId: coupleId, userId: users[0] });
+  assert.equal((await api(couple, `accounts/${account._id}`, { initialBalance: 9 }, "PATCH")).status, 403);
+  assert.equal((await storedAccount(account._id)).balance, -20);
+});

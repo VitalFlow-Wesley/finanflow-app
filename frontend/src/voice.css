@@ -29,3 +29,6 @@ html body .voice-help .voice-help-tabs button.is-active { background: #0a5a40 !i
 html body .voice-help-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; line-height: 1.45; font-size: 1rem; color: #173a31; }
 html body .voice-help button.voice-help-retry { min-height: 52px; border: 0 !important; border-radius: 14px; background: #34d27b !important; color: #04180f !important; font-weight: 800; font-size: 1rem; cursor: pointer; }
 html body .voice-help .voice-help-tabs-small button { min-height: 38px; font-size: .9rem; font-weight: 600; }
+html body #root .voice-entry:not(#_) h2 { color: #0F1B4D !important; }
+html body #root .voice-entry:not(#_) .eyebrow { color: #7D5A17 !important; }
+html body #root .voice-entry:not(#_) .voice-field textarea { min-height: 76px !important; padding: 12px !important; line-height: 1.45 !important; }

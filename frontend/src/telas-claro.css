@@ -189,7 +189,8 @@ html body #root .settings-premium-grid:not(#_) button:not(.settings-remove):not(
 html body #root .settings-premium-grid:not(#_) button:not(.settings-remove):not(.danger):not(.danger-button):not(.inline-danger):not(.ghost-button) svg{color:#E8C873}
 html body #root .floating-message:not(#_),html body .floating-message:not(#_){background:#0F1B4D!important;background-image:none!important;color:#F5EFE0!important;border:1.5px solid #C9A24A!important}
 html body #root .undo-bar:not(#_){background:#0F1B4D!important;color:#F5EFE0!important;border:1.5px solid #C9A24A!important}
-html body #root .undo-bar:not(#_) button{background:#C9A24A!important;color:#0F1B4D!important;border:0!important}
+html body #root .undo-bar:not(#_) button{background:#C9A24A!important;color:#0F1B4D!important;border:0!important;flex:none}
+html body #root .undo-bar:not(#_) span{color:#F5EFE0!important}
 html body #root .empty-state:not(#_):before{background:#C9A24A!important;color:#0F1B4D!important}
 
 /* Contas: atalho para Pedidos de transferência */

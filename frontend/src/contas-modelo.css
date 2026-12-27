@@ -2,7 +2,7 @@
 html body #root .multi-accounts:not(#_){gap:14px}
 html body #root .multi-accounts .multi-accounts-head:not(#_){background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;color:#0F1B4D}
 html body #root .multi-accounts-head:not(#_) .panel-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
-html body #root .multi-accounts-head:not(#_) .eyebrow{color:#C9A24A!important;letter-spacing:.14em;font-size:.72rem;font-weight:800}
+html body #root .multi-accounts-head:not(#_) .eyebrow{color:#8A6414!important;letter-spacing:.14em;font-size:.72rem;font-weight:800}
 html body #root .multi-accounts-head:not(#_) h2{color:#0F1B4D!important;font-size:2rem;margin:0;line-height:1.1}
 html body #root .multi-accounts-head:not(#_) .multi-head-actions{flex-wrap:wrap!important;gap:8px!important}
 html body #root .multi-accounts-head:not(#_) .multi-head-actions button{min-height:40px!important;border-radius:999px!important;padding:8px 14px!important;font-size:.88rem!important}

@@ -76,6 +76,7 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
 - **Extrato (#165)**: aceita acento em windows-1252, "Data Lançamento", valor com D/C ou menos no fim, coluna de tipo e fatura do Nubank (sinal invertido, ignora "Pagamento recebido" e linhas de saldo).
 - **Senha, perfil, lixeira e agente (#166)**: trocar senha trava 15 min após 5 erros; senha antiga curta pode ser trocada; perfil inválido é 400 e a foto não some; restaurar lançamento de conta excluída vai para a principal (transferência: 409); o agente **não lança parcelado**, avisa onde fazer.
 - **Leitura**: barra "Desfazer" só em Início e Lançamentos, acima do menu no celular e no rodapé no PC; no modo casal do PC as fotos não tapam o nome. Teste: `zzzz-leitura-e-desfazer.spec.js`. Prints em `docs/prints-teste-geral/`.
+- **Tempo do CI**: a suíte de navegador (304 testes) leva ~18 min; teto do Playwright em 20 min (`globalTimeout`) e do job em 22. Antes de somar mais testes, dividir a suíte em partes.
 
 ## Regras do pacote de críticos (teste real de 21/12/2026)
 

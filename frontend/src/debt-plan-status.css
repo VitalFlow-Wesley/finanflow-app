@@ -1,1 +1,1 @@
-.dp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.dp-chips span{background:#fff2d8;color:#7a4d08;padding:5px 8px;border-radius:20px;font-size:.74rem;font-weight:700}.dp-debt .dp-chips span:nth-child(2),.dp-debt .dp-chips span:nth-child(3){background:#fff0f0;color:#9b2631}
+.dp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.dp-chips span{background:#fff2d8;color:#7a4d08;padding:4px 8px;border-radius:20px;font-size:var(--t1);font-weight:700}.dp-debt .dp-chips span:nth-child(2),.dp-debt .dp-chips span:nth-child(3){background:#fff0f0;color:#9b2631}

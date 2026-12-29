@@ -3,7 +3,7 @@
 
 /* 2. Esqueleto enquanto a lista carrega; item otimista ainda sem confirmação do servidor */
 @keyframes skeleton-shine { to { background-position: -200% 0; } }
-.skeleton-list, ul.multi-account-list[aria-busy] { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.skeleton-list, ul.multi-account-list[aria-busy] { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .skeleton-row { height: 68px; border-radius: 14px; background: linear-gradient(90deg, #e3ede8 25%, #f1f7f3 50%, #e3ede8 75%); background-size: 200% 100%; animation: skeleton-shine 1.3s linear infinite; }
 .transaction-row.optimistic-item { opacity: .6; pointer-events: none; }
 
@@ -11,8 +11,8 @@
 html body #root .modal-backdrop, html body #root .confirmation-backdrop, html body #root .reminder-date-backdrop, html body .admin-modal-bg { background: rgba(2, 14, 10, .78) !important; }
 
 /* 3. Cartão de conta expandido */
-.multi-account-list > li.is-open { display: grid; gap: 12px; padding: 0 0 14px; border-radius: 18px; background: #fff; border: 1px solid #cfe5d8; }
-.multi-account-list > li.is-open > .multi-account-detail { display: grid; gap: 14px; padding: 0 14px; }
+.multi-account-list > li.is-open { display: grid; gap: 8px; padding: 0 0 16px; border-radius: 18px; background: #fff; border: 1px solid #cfe5d8; }
+.multi-account-list > li.is-open > .multi-account-detail { display: grid; gap: 16px; padding: 0 16px; }
 
 /* 5. Uso frequente responde na hora: sem transição nem animação de entrada */
 html body #root .bottom-bar, html body #root .bottom-bar *:not(.bb-slide), html body #root .sidebar-nav button, html body #root [role="tab"] { transition: none !important; animation: none !important; }
@@ -23,9 +23,9 @@ html body #root .bottom-bar button:hover, html body #root .sidebar-nav button:ho
 }
 
 /* Fase 3: avisos de vencimento */
-html body #root .reminder-days{border:1px solid #d7e4de;border-radius:14px;padding:10px 12px;display:grid;gap:8px;margin:0}
-html body #root .reminder-days legend{font-weight:700;color:#0a4d36;padding:0 6px}
-html body #root label.reminder-check{display:flex!important;flex-direction:row!important;gap:10px!important;align-items:center!important;font-weight:500}
+html body #root .reminder-days{border:1px solid #d7e4de;border-radius:14px;padding:8px 16px;display:grid;gap:8px;margin:0}
+html body #root .reminder-days legend{font-weight:700;color:#0a4d36;padding:0 8px}
+html body #root label.reminder-check{display:flex!important;flex-direction:row!important;gap:8px!important;align-items:center!important;font-weight:500}
 html body #root label.reminder-check input{width:20px!important;height:20px;min-height:0!important;margin:0!important;flex:none}
 html body #root .due-reminder .due-paid{background:#e8f7f0}
 html body #root .due-reminder .due-paid em{color:#08734c;font-weight:800;font-style:normal}
@@ -39,5 +39,5 @@ html body #root .boot-loading.boot-cover{position:fixed;inset:0;z-index:310}
 html body #root .bottom-bar .bb-slide { position: absolute; top: 0; left: 0; width: 20%; height: 3px; pointer-events: none; background: linear-gradient(90deg, transparent 0 30%, #C9A24A 30% 70%, transparent 70% 100%); border-radius: 3px; }
 
 /* Quem lançou/editou o lançamento */
-html body #root .transaction-edited:not(#_) { display: block; margin-top: 2px; font-size: .8rem; font-weight: 700; color: #5B6385 !important; }
+html body #root .transaction-edited:not(#_) { display: block; margin-top: 2px; font-size: var(--t1); font-weight: 700; color: #5B6385 !important; }
 html body #root .transaction-edited.is-assistant:not(#_) { color: #7A5A12 !important; }

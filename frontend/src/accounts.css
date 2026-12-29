@@ -5,47 +5,47 @@
 .multi-accounts-head { background: linear-gradient(135deg, #087d55, #05503a) !important; color: #fff; }
 .multi-accounts-head .eyebrow, .multi-accounts-head h2 { color: #fff !important; }
 html body #root .multi-accounts-head .panel-head > button { background: #fff !important; color: #087d55 !important; }
-.multi-accounts-total { display: grid; gap: 4px; margin-top: 6px; }
+.multi-accounts-total { display: grid; gap: 4px; margin-top: 8px; }
 .multi-accounts-total span, .multi-accounts-total small { color: rgba(255,255,255,.82); }
-html body #root .multi-accounts-total strong { color: #fff !important; font-size: 2rem; letter-spacing: -0.03em; }
+html body #root .multi-accounts-total strong { color: #fff !important; font-size: var(--t4); letter-spacing: -0.03em; }
 
-.multi-account-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-html body #root .multi-accounts button.multi-account-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--line, #cfe5d8); border-radius: 18px; background: #fff !important; color: #173a31 !important; text-align: left; box-shadow: none !important; }
+.multi-account-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+html body #root .multi-accounts button.multi-account-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; padding: 16px; border: 1px solid var(--line, #cfe5d8); border-radius: 18px; background: #fff !important; color: #173a31 !important; text-align: left; box-shadow: none !important; }
 html body #root .multi-account-card svg { color: #647970 !important; }
 html body #root .multi-account-title small { color: #647970 !important; }
 html body #root .multi-account-amount { color: #087d55 !important; }
 .multi-account-card.is-archived { opacity: 0.8; }
-.multi-account-main { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+.multi-account-main { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
 .multi-account-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--panel-soft, #f0fdf4); color: var(--green, #059669); }
 .multi-account-title { display: grid; min-width: 0; }
 .multi-account-title strong { overflow-wrap: anywhere; }
-.multi-account-title small { color: var(--muted, #64746b); font-size: 0.8rem; }
-.multi-account-amount { font-size: 1.05rem; white-space: nowrap; }
+.multi-account-title small { color: var(--muted, #64746b); font-size: var(--t1); }
+.multi-account-amount { font-size: var(--t2); white-space: nowrap; }
 
 html body #root .multi-account-detail h2, html body #root .multi-account-detail h3 { margin: 0; color: #173a31 !important; }
-.multi-account-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.multi-account-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .multi-account-hero > div { display: grid; gap: 2px; }
 .multi-account-hero small, .multi-analysis small { color: var(--muted, #64746b); }
-html body #root .multi-account-hero strong { color: #173a31 !important; font-size: 2rem; letter-spacing: -0.03em; }
+html body #root .multi-account-hero strong { color: #173a31 !important; font-size: var(--t4); letter-spacing: -0.03em; }
 html body #root .multi-accounts .multi-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0; border: 0 !important; background: none !important; color: #087d55 !important; font-weight: 800; box-shadow: none !important; text-align: left; }
 .multi-statement { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.multi-statement li { color: #173a31; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 10px 12px; border: 1px solid var(--line, #cfe5d8); border-radius: 14px; background: #fff; font-size: 0.9rem; }
+.multi-statement li { color: #173a31; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; padding: 8px 16px; border: 1px solid var(--line, #cfe5d8); border-radius: 14px; background: #fff; font-size: var(--t2); }
 .multi-statement em { font-style: normal; font-weight: 700; }
-.multi-account-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-html body #root .multi-accounts .multi-account-tiles button { display: grid; justify-items: center; gap: 6px; padding: 16px 4px; border: 0 !important; border-radius: 18px; background: #e8f7ef !important; color: #08734c !important; font-weight: 800; font-size: 0.9rem; box-shadow: none !important; }
+.multi-account-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html body #root .multi-accounts .multi-account-tiles button { display: grid; justify-items: center; gap: 8px; padding: 16px 4px; border: 0 !important; border-radius: 18px; background: #e8f7ef !important; color: #08734c !important; font-weight: 800; font-size: var(--t2); box-shadow: none !important; }
 html body #root .multi-accounts .multi-account-tiles button.danger { background: #fdecec !important; color: #b3261e !important; }
 .multi-account-tiles button:disabled { opacity: 0.5; }
-.multi-analysis { display: grid; gap: 6px; padding: 18px; border: 1px solid var(--line, #cfe5d8); border-radius: 18px; background: #fff; }
-html body #root .multi-analysis strong { color: #173a31 !important; font-size: 1.8rem; }
+.multi-analysis { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--line, #cfe5d8); border-radius: 18px; background: #fff; }
+html body #root .multi-analysis strong { color: #173a31 !important; font-size: var(--t4); }
 
 .multi-account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.multi-account-actions button { display: inline-flex; align-items: center; gap: 6px; }
+.multi-account-actions button { display: inline-flex; align-items: center; gap: 8px; }
 
-.multi-account-form, .multi-account-delete { display: grid; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--line, #cfe5d8); }
-.multi-account-form label, .multi-account-delete label { display: grid; gap: 4px; font-size: 0.85rem; }
+.multi-account-form, .multi-account-delete { display: grid; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line, #cfe5d8); }
+.multi-account-form label, .multi-account-delete label { display: grid; gap: 4px; font-size: var(--t2); }
 .multi-account-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .multi-account-delete p { margin: 0; line-height: 1.45; }
-.multi-account-note { margin: 0; color: var(--muted, #64746b); font-size: 0.85rem; }
+.multi-account-note { margin: 0; color: var(--muted, #64746b); font-size: var(--t2); }
 .multi-account-archived summary, .multi-account-deleted summary { cursor: pointer; padding: 8px 2px; font-weight: 600; }
 .multi-account-archived .multi-account-list, .multi-account-deleted .multi-account-list { margin-top: 8px; }
 

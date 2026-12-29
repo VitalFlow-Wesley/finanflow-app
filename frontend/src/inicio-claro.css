@@ -42,7 +42,7 @@ html body #root:has(.hero-home) .main-content.main-content :is(.ghost-button, bu
 @media (max-width: 1023px) {
   html body #root:has(.hero-home) .sidebar { background: #F7F5EE !important; border-bottom: 0 !important; }
   html body #root:has(.hero-home) .sidebar .brand-icon img.ff-mark { width: 50px !important; height: 50px !important; }
-  html body #root:has(.hero-home) .sidebar .brand strong { color: #0F1B4D !important; font-size: 1.5rem !important; line-height: 1.1 !important; }
+  html body #root:has(.hero-home) .sidebar .brand strong { color: #0F1B4D !important; font-size: var(--t3) !important; line-height: 1.1 !important; }
   html body #root:has(.hero-home) .sidebar .brand strong b { color: #B98A36 !important; }
   html body #root:has(.hero-home) .sidebar .brand span { color: #5B6385 !important; }
   html body #root:has(.hero-home) .bottom-bar { background: #fff !important; border: 1px solid #E6DFCC !important; box-shadow: 0 -6px 22px rgba(15, 27, 77, .1) !important; }
@@ -56,7 +56,7 @@ html body #root:has(.hero-home) .main-content.main-content :is(.ghost-button, bu
 /* Início: alternador Principal | Total no cartão de saldo */
 html body #root .balance-label:not(#_){display:flex;align-items:center;justify-content:space-between;gap:8px}
 
-html body #root button.balance-view-toggle:not(#_){margin-left:auto;min-height:0!important;width:auto!important;padding:5px 16px!important;border:0!important;border-radius:999px!important;background:#C9A24A!important;color:#0F1B4D!important;font-size:.8rem!important;font-weight:800!important;box-shadow:none!important}
+html body #root button.balance-view-toggle:not(#_){margin-left:auto;min-height:0!important;width:auto!important;padding:4px 16px!important;border:0!important;border-radius:999px!important;background:#C9A24A!important;color:#0F1B4D!important;font-size:var(--t1)!important;font-weight:800!important;box-shadow:none!important}
 /* Seletor de período (DashboardSelect) sobre marinho: texto sempre claro, opção escolhida destacada com check */
 html body #root .dashboard-select-trigger:not(#_),html body #root .dashboard-select-trigger:not(#_) *{color:#F5EFE0!important}
 html body #root .dashboard-select-menu:not(#_){background:#16225A!important;border:1.5px solid #C9A24A!important;box-shadow:0 10px 24px rgba(15,27,77,.35)}

@@ -37,7 +37,7 @@ html[data-brand="orion"] .orion-wordmark img {
 html[data-brand="orion"] .orion-wordmark span {
   display: block !important;
   color: var(--orion-silver-300) !important;
-  font-size: 0.78rem;
+  font-size: var(--t1);
   letter-spacing: 0.04em;
 }
 

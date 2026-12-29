@@ -1,30 +1,30 @@
 /* Aba Contas no modelo aprovado: cards brancos espaçados, bolinha colorida com inicial, saldo limpo à direita. */
-html body #root .multi-accounts:not(#_){gap:14px}
+html body #root .multi-accounts:not(#_){gap:16px}
 html body #root .multi-accounts .multi-accounts-head:not(#_){background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;color:#0F1B4D}
-html body #root .multi-accounts-head:not(#_) .panel-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
-html body #root .multi-accounts-head:not(#_) .eyebrow{color:#8A6414!important;letter-spacing:.14em;font-size:.72rem;font-weight:800}
-html body #root .multi-accounts-head:not(#_) h2{color:#0F1B4D!important;font-size:2rem;margin:0;line-height:1.1}
+html body #root .multi-accounts-head:not(#_) .panel-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px}
+html body #root .multi-accounts-head:not(#_) .eyebrow{color:#8A6414!important;letter-spacing:.14em;font-size:var(--t1);font-weight:800}
+html body #root .multi-accounts-head:not(#_) h2{color:#0F1B4D!important;font-size:var(--t3);margin:0;line-height:1.1}
 html body #root .multi-accounts-head:not(#_) .multi-head-actions{flex-wrap:wrap!important;gap:8px!important}
-html body #root .multi-accounts-head:not(#_) .multi-head-actions button{min-height:40px!important;border-radius:999px!important;padding:8px 14px!important;font-size:.88rem!important}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions button{min-height:40px!important;border-radius:999px!important;padding:8px 16px!important;font-size:var(--t1)!important}
 html body #root .multi-accounts-head:not(#_) .multi-head-actions .multi-transfer-btn{background:transparent!important;border:1.5px solid #0F1B4D!important;color:#0F1B4D!important}
 html body #root .multi-accounts-head:not(#_) .multi-head-actions button:not(.multi-transfer-btn){background:#0F1B4D!important;color:#F8F5EC!important;border:0!important}
-html body #root .multi-accounts-head:not(#_) .multi-requests-btn{margin:12px 0 0;background:#fff!important;border:1px solid #E7DFC9!important;border-radius:16px;box-shadow:0 1px 3px rgba(15,27,77,.06)!important}
-html body #root .multi-accounts-head:not(#_) .multi-accounts-total{position:relative;margin-top:12px;padding:18px 20px;border-radius:20px;background:linear-gradient(135deg,#0F1B4D,#1B2A6B)!important;border:0!important;gap:6px}
+html body #root .multi-accounts-head:not(#_) .multi-requests-btn{margin:16px 0 0;background:#fff!important;border:1px solid #E7DFC9!important;border-radius:16px;box-shadow:0 1px 3px rgba(15,27,77,.06)!important}
+html body #root .multi-accounts-head:not(#_) .multi-accounts-total{position:relative;margin-top:16px;padding:16px 16px;border-radius:20px;background:linear-gradient(135deg,#0F1B4D,#1B2A6B)!important;border:0!important;gap:8px}
 html body #root .multi-accounts-head:not(#_) .multi-accounts-total span{color:#E8C873!important;font-weight:700}
-html body #root .multi-accounts-head:not(#_) .multi-accounts-total strong{color:#fff!important;font-size:2.1rem}
+html body #root .multi-accounts-head:not(#_) .multi-accounts-total strong{color:#fff!important;font-size:var(--t4)}
 html body #root .multi-accounts-head:not(#_) .multi-accounts-total small{color:rgba(248,245,236,.82)!important}
 html body #root .multi-accounts-head:not(#_) .multi-eye{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:0!important;background:rgba(255,255,255,.14)!important;color:#F8F5EC!important;box-shadow:none!important}
 html body #root .multi-accounts-head:not(#_) .multi-eye svg{color:#F8F5EC!important}
-html body #root .multi-accounts .multi-account-list:not(#_){gap:12px}
+html body #root .multi-accounts .multi-account-list:not(#_){gap:8px}
 html body #root .multi-accounts .multi-account-list>li:not(#_){border-radius:20px}
-html body #root .multi-accounts button.multi-account-card:not(#_){grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;padding:16px;border:1px solid #E7DFC9!important;border-radius:20px;background:#fff!important;box-shadow:0 1px 3px rgba(15,27,77,.06)!important;color:#0F1B4D!important}
-html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:44px;height:44px;border-radius:50%;border:0!important;color:#fff!important;font-weight:800;font-size:1.1rem}
-html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){color:#0F1B4D!important;font-size:1.02rem}
+html body #root .multi-accounts button.multi-account-card:not(#_){grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;padding:16px;border:1px solid #E7DFC9!important;border-radius:20px;background:#fff!important;box-shadow:0 1px 3px rgba(15,27,77,.06)!important;color:#0F1B4D!important}
+html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:44px;height:44px;border-radius:50%;border:0!important;color:#fff!important;font-weight:800;font-size:var(--t2)}
+html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){color:#0F1B4D!important;font-size:var(--t2)}
 html body #root .multi-accounts .multi-account-card .multi-account-title small:not(#_){color:#6B7285!important}
 html body #root .multi-accounts .multi-account-card .multi-account-amount:not(#_){color:#0F1B4D!important;font-weight:800}
 html body #root .multi-accounts .multi-account-card .multi-account-amount.negative:not(#_){color:#0F1B4D!important}
 html body #root .multi-accounts .multi-account-card svg:not(#_){color:#9AA0B4!important}
-html body #root .multi-accounts .multi-primary-badge:not(#_){color:#B88A1E;font-style:normal;font-size:.78rem;font-weight:800;white-space:nowrap}
+html body #root .multi-accounts .multi-primary-badge:not(#_){color:#B88A1E;font-style:normal;font-size:var(--t1);font-weight:800;white-space:nowrap}
 html body #root .multi-accounts .multi-account-list>li.is-open:not(#_){background:#fff;border:1px solid #E7DFC9;box-shadow:0 1px 3px rgba(15,27,77,.06)}
 html body #root .multi-accounts .multi-account-list>li.is-open>button.multi-account-card:not(#_){border:0!important;box-shadow:none!important}
 html body #root:has(.hero-home) .main-content.main-content .multi-accounts .multi-account-card .multi-account-icon:not(#_){background:var(--dot,#0F1B4D)!important;color:#fff!important;border:0!important}
@@ -34,39 +34,39 @@ html body #root .multi-accounts .multi-accounts-head:not(#_){overflow:visible!im
 html body #root .multi-accounts .multi-account-card .multi-account-icon.has-logo:not(#_),html body #root:has(.hero-home) .main-content.main-content .multi-accounts .multi-account-card .multi-account-icon.has-logo:not(#_){background:#fff!important;border:1px solid #E7DFC9!important;overflow:hidden;padding:0}
 .multi-account-icon.has-logo img,.bank-mark.has-logo img{width:100%;height:100%;object-fit:contain;display:block}
 /* Seletor de banco (criar e editar conta) */
-.bank-picker{display:grid;gap:6px;position:relative}
-.bank-picker-label{font-size:.85rem}
-html body #root .bank-picker .bank-picker-btn:not(#_){display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:1.5px solid #D8CFB5!important;border-radius:12px;background:#fff!important;color:#0F1B4D!important;text-align:left;font-weight:600;box-shadow:none!important}
+.bank-picker{display:grid;gap:8px;position:relative}
+.bank-picker-label{font-size:var(--t2)}
+html body #root .bank-picker .bank-picker-btn:not(#_){display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:8px 16px;border:1.5px solid #D8CFB5!important;border-radius:12px;background:#fff!important;color:#0F1B4D!important;text-align:left;font-weight:600;box-shadow:none!important}
 html body #root .bank-picker .bank-picker-btn:not(#_)>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
 html body #root .bank-picker svg:not(#_){color:#6B7285!important}
-.bank-mark{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--dot,#0F1B4D);color:#fff;font-weight:800;font-size:.9rem;overflow:hidden}
+.bank-mark{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--dot,#0F1B4D);color:#fff;font-weight:800;font-size:var(--t2);overflow:hidden}
 html body #root .bank-picker .bank-mark.has-logo:not(#_){background:#fff!important;border:1px solid #E7DFC9}
 html body #root .bank-picker .bank-mark.bank-none:not(#_){background:#F1ECDD!important;color:#6B7285}
-.bank-picker-panel{display:grid;gap:8px;padding:10px;border:1.5px solid #D8CFB5;border-radius:14px;background:#fff}
-html body #root .bank-picker label.bank-search:not(#_){display:flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:center;gap:8px;padding:0 10px;border:1.5px solid #D8CFB5;border-radius:12px;background:#fff}
+.bank-picker-panel{display:grid;gap:8px;padding:8px;border:1.5px solid #D8CFB5;border-radius:14px;background:#fff}
+html body #root .bank-picker label.bank-search:not(#_){display:flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:center;gap:8px;padding:0 8px;border:1.5px solid #D8CFB5;border-radius:12px;background:#fff}
 html body #root .bank-picker .bank-search input:not(#_){flex:1 1 0;width:auto!important;min-width:0;border:0!important;outline:0;box-shadow:none!important;background:transparent!important;color:#0F1B4D!important;min-height:42px}
 .bank-picker-panel ul{display:grid;gap:2px;margin:0;padding:0;list-style:none;max-height:260px;overflow-y:auto;overscroll-behavior:contain}
-html body #root .bank-picker-panel li>button:not(#_){display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 8px;border:0!important;border-radius:10px;background:transparent!important;color:#0F1B4D!important;text-align:left;font-weight:600;box-shadow:none!important}
+html body #root .bank-picker-panel li>button:not(#_){display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:8px 8px;border:0!important;border-radius:10px;background:transparent!important;color:#0F1B4D!important;text-align:left;font-weight:600;box-shadow:none!important}
 html body #root .bank-picker-panel li>button[aria-selected="true"]:not(#_){background:#F5EFE0!important}
 html body #root .bank-picker-panel li>button:not(#_):hover{background:#F8F5EC!important}
-.bank-empty{padding:10px;color:#6B7285;font-size:.85rem}
+.bank-empty{padding:8px;color:#6B7285;font-size:var(--t2)}
 /* Cards maiores: mais altura, respiro e logo maior */
 html body #root .multi-accounts .multi-account-list:not(#_){gap:16px}
-html body #root .multi-accounts button.multi-account-card:not(#_){min-height:92px!important;padding:20px 20px!important;gap:16px;border-radius:22px}
-html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:60px;height:60px;font-size:1.4rem}
+html body #root .multi-accounts button.multi-account-card:not(#_){min-height:92px!important;padding:16px 16px!important;gap:16px;border-radius:22px}
+html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:60px;height:60px;font-size:var(--t3)}
 html body #root .multi-accounts .multi-account-card .multi-account-title:not(#_){gap:4px}
-html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){font-size:1.15rem;line-height:1.25}
-html body #root .multi-accounts .multi-account-card .multi-account-title small:not(#_){font-size:.9rem}
-html body #root .multi-accounts .multi-account-card .multi-account-amount:not(#_){font-size:1.2rem}
-@media (max-width:720px){html body #root .multi-accounts button.multi-account-card:not(#_){min-height:88px!important;padding:18px 16px!important;gap:14px}html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:56px;height:56px}}
-html body #root .multi-accounts .multi-account-card .multi-account-icon.has-logo img:not(#_){padding:6px;box-sizing:border-box}
+html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){font-size:var(--t3);line-height:1.25}
+html body #root .multi-accounts .multi-account-card .multi-account-title small:not(#_){font-size:var(--t1);font-weight:500!important}
+html body #root .multi-accounts .multi-account-card .multi-account-amount:not(#_){font-size:var(--t3)}
+@media (max-width:720px){html body #root .multi-accounts button.multi-account-card:not(#_){min-height:88px!important;padding:16px 16px!important;gap:16px}html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:56px;height:56px}}
+html body #root .multi-accounts .multi-account-card .multi-account-icon.has-logo img:not(#_){padding:8px;box-sizing:border-box}
 /* Aviso de conta repetida do mesmo banco */
-.bank-duplicate{display:grid;gap:10px;padding:14px;border:1.5px solid #C9A24A;border-radius:14px;background:#FBF4DF;color:#0F1B4D}
+.bank-duplicate{display:grid;gap:8px;padding:16px;border:1.5px solid #C9A24A;border-radius:14px;background:#FBF4DF;color:#0F1B4D}
 .bank-duplicate p{margin:0;line-height:1.45}
-.form-error{margin:0;padding:10px 12px;border-radius:12px;background:#FDECEA;color:#B3261E;font-weight:600;font-size:.9rem}
+.form-error{margin:0;padding:8px 16px;border-radius:12px;background:#FDECEA;color:#B3261E;font-weight:600;font-size:var(--t2)}
 /* Mensagens do app ficavam atrás das telas de formulário (z-index menor): sobem para aparecer sempre */
 html body #root .floating-message:not(#_){z-index:400!important}
-@media (min-width:721px){html body #root .multi-accounts button.multi-account-card:not(#_){min-height:108px!important;padding:24px 28px!important;gap:22px}html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:72px;height:72px;font-size:1.6rem}html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){font-size:1.3rem}html body #root .multi-accounts .multi-account-card .multi-account-title small:not(#_){font-size:1rem}html body #root .multi-accounts .multi-account-card .multi-account-amount:not(#_){font-size:1.4rem}html body #root .multi-accounts .multi-account-list:not(#_){gap:18px}}
+@media (min-width:721px){html body #root .multi-accounts button.multi-account-card:not(#_){min-height:108px!important;padding:24px 24px!important;gap:24px}html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){width:72px;height:72px;font-size:var(--t3)}html body #root .multi-accounts .multi-account-card .multi-account-title strong:not(#_){font-size:var(--t3)}html body #root .multi-accounts .multi-account-card .multi-account-title small:not(#_){font-size:var(--t1);font-weight:500!important}html body #root .multi-accounts .multi-account-card .multi-account-amount:not(#_){font-size:var(--t3)}html body #root .multi-accounts .multi-account-list:not(#_){gap:16px}}
 /* Reordenar arrastando: alça à esquerda de cada card; o toque no card continua abrindo a conta */
 .multi-account-row{position:relative}
 .multi-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
@@ -74,7 +74,7 @@ html body #root .multi-accounts .multi-drag-handle:not(#_){position:absolute;lef
 html body #root .multi-accounts .multi-drag-handle:not(#_) svg{color:currentColor!important}
 html body #root .multi-accounts .multi-drag-handle:not(#_):hover,html body #root .multi-accounts .multi-drag-handle:not(#_):focus-visible{color:#0F1B4D!important;background:rgba(201,162,74,.14)!important}
 html body #root .multi-accounts button.multi-account-card.has-handle:not(#_){padding-left:32px!important}
-@media (min-width:721px){html body #root .multi-accounts button.multi-account-card.has-handle:not(#_){padding-left:38px!important}html body #root .multi-accounts .multi-drag-handle:not(#_){width:34px}}
+@media (min-width:721px){html body #root .multi-accounts button.multi-account-card.has-handle:not(#_){padding-left:40px!important}html body #root .multi-accounts .multi-drag-handle:not(#_){width:34px}}
 body.is-reordering{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .multi-account-list>li{position:relative}
 .multi-account-list>li.is-dragging{z-index:30;opacity:.97;cursor:grabbing;transition:none}

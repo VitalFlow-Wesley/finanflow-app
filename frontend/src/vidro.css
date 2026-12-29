@@ -3,7 +3,7 @@
   html body #root .bottom-bar {
     left: 10px !important; right: 10px !important;
     bottom: max(10px, env(safe-area-inset-bottom)) !important;
-    padding: 6px 4px !important;
+    padding: 8px 4px !important;
     border: 1px solid rgba(219, 182, 115, .85) !important;
     border-radius: 28px !important;
     background: linear-gradient(180deg, rgba(255, 248, 236, .78), rgba(249, 234, 216, .66)) !important;

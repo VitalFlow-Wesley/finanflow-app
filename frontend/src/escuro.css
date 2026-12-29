@@ -20,7 +20,7 @@ html body #root .avatar, html body #root .user-avatar { background: #DBB673 !imp
 /* Início */
 html body #root .hero, html body #root section.hero h1, html body #root .hero .hero-copy h1, html body #root .hero h1 { color: #F6EAD6 !important; }
 html body #root .hero .balance-focus .balance-value strong, html body #root .balance-focus .balance-value strong { color: #F6EAD6 !important; }
-html body #root .hero .balance-focus .balance-value strong.no-data { font-size: 1.5rem !important; white-space: normal !important; text-align: right; line-height: 1.15 !important; }
+html body #root .hero .balance-focus .balance-value strong.no-data { font-size: var(--t3) !important; white-space: normal !important; text-align: right; line-height: 1.15 !important; }
 html body #root .hero .balance-focus small, html body #root .balance-focus small { color: #CBBFA4 !important; }
 html body #root .hero .balance-focus .balance-label span, html body #root .balance-focus .balance-label span { background: rgba(219, 182, 115, .16) !important; border: 1.5px solid #DBB673 !important; color: #F2D9A3 !important; }
 html body #root .hero .balance-focus .privacy-toggle, html body #root .hero .balance-focus.negative .privacy-toggle, html body #root .balance-focus .privacy-toggle { background: #1D2656 !important; color: #F6EAD6 !important; border: 1.5px solid #DBB673 !important; }
@@ -104,7 +104,7 @@ html body #root .multi-account-card small { color: #CBBFA4 !important; }
 html body #root .multi-account-card .multi-account-amount { color: #F2D9A3 !important; }
 html body #root .multi-account-card .multi-account-icon { background: #1D2656 !important; color: #F2D9A3 !important; border: 1.5px solid #B98A36 !important; }
 html body #root .multi-account-card svg { color: #F2D9A3 !important; }
-html body #root .multi-accounts-total { border-radius: 18px !important; padding: 14px 16px !important; border: 1.5px solid #A07A33 !important; }
+html body #root .multi-accounts-total { border-radius: 18px !important; padding: 16px 16px !important; border: 1.5px solid #A07A33 !important; }
 html body #root .multi-accounts-total span { color: #E5C98C !important; font-weight: 700 !important; }
 html body #root .multi-accounts-total strong { color: #F6EAD6 !important; }
 html body #root .multi-link { background: transparent !important; color: #F2D9A3 !important; border: 0 !important; }
@@ -119,7 +119,7 @@ html body #root .empty-state strong { color: #F6EAD6 !important; }
 html body #root .empty-state p { color: #CBBFA4 !important; }
 
 /* saldo da home: espaço entre o olho, o sinal de negativo e o valor */
-html body #root .hero .balance-focus .balance-value { gap: 20px !important; }
+html body #root .hero .balance-focus .balance-value { gap: 16px !important; }
 html body #root .hero .balance-focus .balance-value strong .balance-sign { display: inline-block !important; margin-right: .2em !important; font-size: 1em !important; font-weight: 700 !important; line-height: 1 !important; color: inherit !important; background: none !important; border: 0 !important; padding: 0 !important; letter-spacing: 0 !important; }
 
 /* olho do saldo no lado esquerdo da tela; valor continua à direita */
@@ -139,7 +139,7 @@ html body #root .profile-menu-action:hover { background: rgba(219, 182, 115, .14
 html body #root .profile-menu-action.logout, html body #root .profile-menu-action.logout svg { color: #FF9F92 !important; }
 
 /* foto do perfil no topo da home: maior */
-@media (max-width: 720px) { html body #root .sidebar .profile-menu-trigger > .user-avatar, html body #root .profile-menu-trigger > .user-avatar { width: 54px !important; height: 54px !important; font-size: 1.1rem !important; } }
+@media (max-width: 720px) { html body #root .sidebar .profile-menu-trigger > .user-avatar, html body #root .profile-menu-trigger > .user-avatar { width: 54px !important; height: 54px !important; font-size: var(--t2) !important; } }
 
 
 /* Configurações: o cartão "Acesso do assistente" ocupa a linha inteira da grade (sem isso ficava numa coluna estreita e cobria o cartão de proteção) */

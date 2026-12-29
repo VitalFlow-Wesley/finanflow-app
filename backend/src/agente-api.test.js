@@ -57,14 +57,52 @@ test("lançar falando: mostra o que entendeu e NADA é salvo antes de confirmar"
   assert.equal((await txs(alice, aliceSpace)).length, 1);
 });
 
-test("categoria desconhecida: pergunta (nunca inventa); valor ausente: não entende", async () => {
+test("categoria desconhecida: pergunta (nunca inventa); valor ausente: pergunta quanto foi", async () => {
   const r = await say(alice, aliceSpace, "gastei 30 com a coisa do fulano");
   assert.equal(r.body.tipo, "pergunta"); assert.equal(r.body.campo, "categoria"); assert.ok(r.body.opcoes.includes("Saúde"));
   const bad = await say(alice, aliceSpace, "", { rascunho: r.body.rascunho, campo: "categoria", resposta: "Qualquer" });
   assert.equal(bad.status, 400, "só categorias da lista");
   const c = await say(alice, aliceSpace, "", { rascunho: r.body.rascunho, campo: "categoria", resposta: "Lazer" });
   assert.equal(c.body.tipo, "confirmar"); assert.equal(c.body.proposta.dados.categoria, "Lazer");
-  assert.equal((await say(alice, aliceSpace, "gastei na padaria")).body.tipo, "nao_entendi");
+  const antes = (await txs(alice, aliceSpace)).length;
+  const q = await say(alice, aliceSpace, "paguei a farmácia agorinha");
+  assert.equal(q.body.tipo, "pergunta"); assert.equal(q.body.campo, "valor"); assert.match(q.body.reply, /quanto foi\?/i); assert.equal(q.body.proposta, undefined);
+  const responder = (resposta) => say(alice, aliceSpace, "", { rascunho: q.body.rascunho, campo: "valor", resposta });
+  const v = await responder("32,50");
+  assert.equal(v.body.tipo, "confirmar"); assert.equal(v.body.proposta.dados.valor, 32.5); assert.equal(v.body.proposta.dados.categoria, "Saúde"); assert.equal(v.body.proposta.dados.status, "pago");
+  assert.equal((await responder("não sei")).body.tipo, "pergunta", "sem número continua perguntando");
+  const d = await responder("deixa pra lá");
+  assert.equal(d.body.tipo, "resposta"); assert.match(d.body.reply, /não salvei nada/i);
+  assert.equal((await say(alice, aliceSpace, "que horas passa o ônibus pro centro?")).body.tipo, "nao_entendi");
+  assert.equal((await say(alice, aliceSpace, "comprei um celular em 10x")).body.tipo, "resposta", "parcelado continua recusando");
+  assert.equal((await txs(alice, aliceSpace)).length, antes, "nada foi salvo");
+});
+
+test("futuro nunca é pago: conta a pagar com aviso e receita pendente", async () => {
+  const amanha = new Date(Date.parse(`${new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" })}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  const c = await say(alice, aliceSpace, "amanhã vence o boleto de 340 do condomínio");
+  assert.equal(c.body.tipo, "confirmar", JSON.stringify(c.body));
+  assert.deepEqual(c.body.proposta.dados, { tipo: "despesa", valor: 340, descricao: "Condomínio", categoria: "Moradia", formaPagamento: "Boleto", data: amanha, status: "pendente", lembrete: true });
+  const salvo = await confirm(alice, aliceSpace, { acao: "lancar", dados: c.body.proposta.dados });
+  assert.equal(salvo.status, 201, JSON.stringify(salvo.body));
+  const t = (await txs(alice, aliceSpace)).find((x) => x._id === salvo.body.id);
+  assert.equal(t.status, "pendente"); assert.equal(t.date, amanha); assert.deepEqual([...t.reminderDays].sort(), [0, 1]);
+
+  const a = await say(alice, aliceSpace, "amanhã pago 90 da academia");
+  assert.equal(a.body.campo, "categoria", "não sabe a categoria: pergunta");
+  const a2 = await say(alice, aliceSpace, "", { rascunho: a.body.rascunho, campo: "categoria", resposta: "Saúde" });
+  assert.equal(a2.body.proposta.dados.status, "pendente"); assert.equal(a2.body.proposta.dados.data, amanha); assert.equal(a2.body.proposta.dados.lembrete, true);
+
+  const r = await say(alice, aliceSpace, "vou receber 500 de freela");
+  assert.equal(r.body.campo, "data");
+  const r2 = await say(alice, aliceSpace, "", { rascunho: r.body.rascunho, campo: "data", resposta: "amanhã" });
+  assert.equal(r2.body.proposta.dados.status, "pendente"); assert.equal(Object.fromEntries(r2.body.proposta.resumo).Situação, "A receber");
+  assert.equal((await say(alice, aliceSpace, "vou pagar 900 do celular em 3x amanhã")).body.tipo, "resposta", "parcelado continua recusando");
+
+  const forcado = await confirm(alice, aliceSpace, { acao: "lancar", dados: { ...c.body.proposta.dados, lembrete: false, status: "pago", descricao: "Forçado" } });
+  assert.equal(forcado.status, 201);
+  assert.equal((await txs(alice, aliceSpace)).find((x) => x._id === forcado.body.id).status, "pendente", "o servidor não aceita futuro como pago");
+  for (const id of [salvo.body.id, forcado.body.id]) assert.equal((await request(`/api/spaces/${aliceSpace}/transactions/${id}`, alice.cookie, undefined, "DELETE")).status, 200);
 });
 
 test("consultas: gasto por categoria, saldo, vencimentos e meta", async () => {

@@ -79,7 +79,14 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
 - **Extrato (#165)**: aceita acento em windows-1252, "Data Lançamento", valor com D/C ou menos no fim, coluna de tipo e fatura do Nubank (sinal invertido, ignora "Pagamento recebido" e linhas de saldo).
 - **Senha, perfil, lixeira e agente (#166)**: trocar senha trava 15 min após 5 erros; senha antiga curta pode ser trocada; perfil inválido é 400 e a foto não some; restaurar lançamento de conta excluída vai para a principal (transferência: 409); o agente **não lança parcelado**, avisa onde fazer.
 - **Leitura**: barra "Desfazer" só em Início e Lançamentos, acima do menu no celular e no rodapé no PC; no modo casal do PC as fotos não tapam o nome. Teste: `zzzz-leitura-e-desfazer.spec.js`. Prints em `docs/prints-teste-geral/`.
-- **Tempo do CI**: a suíte de navegador (304 testes) leva ~18 min; teto do Playwright em 20 min (`globalTimeout`) e do job em 22. Antes de somar mais testes, dividir a suíte em partes.
+- **Tempo do CI**: a suíte de navegador (304 testes) leva ~18 min; teto do Playwright em 20 min (`globalTimeout`) e do job em 22. Desde a #174 roda em duas partes paralelas, `browser (desktop)` e `browser (mobile)` (~10 min cada); o check `browser` só fica verde se as duas passarem.
+
+## Agente de regras: teste semanal de 29/12/2026
+
+- **Futuro nunca é pago**: "amanhã pago", "vou pagar", "tenho que pagar" e "vence o boleto de 340" viram conta a pagar com aviso (sem dia dito, pergunta); receita futura fica "A receber". A rota e o `/agent/confirm` também trocam "pago" por "pendente" se a data for futura. Verbo no passado ("paguei a luz que vence amanhã") continua pago, com a data de hoje.
+- **Sem valor pergunta "quanto foi?"** só em frase clara de dinheiro; pergunta, negação ("não paguei") e conversa seguem "não entendi". "Cancela" ou "deixa pra lá" encerra a pergunta sem salvar.
+- "Deu 87,40 no açaí" e "fui no barbeiro, 35" só viram gasto com outra pista (categoria, forma de pagamento ou "reais"). "Me devolveu" é receita, Reembolso. "Fiz feira: X de fruta e Y de carne" soma em Mercado.
+- Frases do teste em `regras-semana-29-12.test.js`: a cada teste semanal, somar as que falharem. Prints em `docs/prints-agente-futuro/`.
 
 ## Regras do pacote de críticos (teste real de 21/12/2026)
 

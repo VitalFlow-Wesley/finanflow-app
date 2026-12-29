@@ -13,7 +13,7 @@
     transition: width .28s ease, height .28s ease, font-size .28s ease;
   }
   html.ff-topo-mini body #root .sidebar:not(#_):not(#__):not(#___) {
-    min-height: 48px !important; height: auto !important; padding: 8px 16px !important;
+    min-height: 48px !important; height: auto !important; padding: 4px 16px !important;
     background: transparent !important; background-color: transparent !important; background-image: none !important;
     border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important;
     pointer-events: none; /* o toque passa para o conteúdo; só logo e foto respondem */

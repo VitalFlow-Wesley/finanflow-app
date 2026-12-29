@@ -19,8 +19,8 @@ test("lançar: valor, lugar, categoria e forma de pagamento", () => {
   assert.equal(ler("gastei quarenta e cinco reais no pix na padaria").valor, 45);
   assert.equal(ler("gastei 12 no pix").formaPagamento, "Pix");
 });
-test("nunca inventa: sem valor não lança; sem regra a categoria fica vazia", () => {
-  assert.equal(ler("gastei na padaria").intencao, "desconhecido");
+test("nunca inventa: sem valor não inventa (fica vazio para perguntar); sem regra a categoria fica vazia", () => {
+  assert.equal(ler("gastei na padaria").valor, null);
   const r = ler("gastei 30 com a coisa do fulano");
   assert.equal(r.intencao, "lancar"); assert.equal(r.categoria, null);
 });

@@ -61,6 +61,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       lido = { ...rascunho };
       const campo = String(req.body?.campo || "");
       const resposta = String(req.body?.resposta ?? "").trim().slice(0, 120);
+      if (campo !== "descricao" && /^(cancel|deixa (pra|para) la|esquec|desist)/.test(norm(resposta))) return res.json({ tipo: "resposta", reply: "Tudo bem, não salvei nada." });
       if (campo === "categoria") { const c = categoriaPorNome(resposta); if (!c) throw new InputError("Escolha uma das categorias da lista."); lido.categoria = c; }
       else if (campo === "valor") { const l = lerValor(resposta); const v = l?.centavos ? acharValor(resposta) : l; if (v?.valor == null) return res.json({ tipo: "pergunta", reply: "Não achei o valor. Diga só o valor, por exemplo: 120 ou 45,90.", campo: "valor", rascunho: lido }); lido.valor = v.valor; delete lido.conta; if (v.conta) lido.conta = v.conta; }
       else if (campo === "data") { const d = acharData(resposta, hoje); if (!d.explicita) return res.json({ tipo: "pergunta", reply: "Não entendi a data. Diga, por exemplo: dia 10, amanhã ou hoje.", campo: "data", rascunho: lido }); lido.data = d.data; }
@@ -71,26 +72,29 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       lido = interpretar(texto, { hoje });
     }
 
+    // Nunca lançar o valor inteiro de uma compra parcelada: só pelo formulário, que cria as parcelas certas.
+    if (["lancar", "lembrete"].includes(lido.intencao) && texto && ehParcelado(texto)) return res.json({ tipo: "resposta", reply: "Compra parcelada eu ainda não lanço por aqui, para não registrar o valor errado. Use Novo lançamento → Lançamento manual → Mais → Parcelamento." });
+
     const data = await carregar(viewIds);
     switch (lido.intencao) {
       case "separar": {
         return res.json({ tipo: "resposta", reply: `Achei mais de um lançamento na mesma frase (${lido.partes.map(reais).join(" e ")}). Para não misturar, me diga um de cada vez.` });
       }
       case "lancar": {
-        // Nunca lançar o valor inteiro como pago à vista: parcelamento só pelo formulário, que cria as parcelas certas.
-        if (texto && ehParcelado(texto)) return res.json({ tipo: "resposta", reply: "Compra parcelada eu ainda não lanço por aqui, para não registrar o valor errado. Use Novo lançamento → Lançamento manual → Mais → Parcelamento." });
         if (lido.valor == null) {
           const achados = Array.isArray(lido.valores) ? lido.valores.map(reais) : [];
+          if (!achados.length) return res.json({ tipo: "pergunta", reply: lido.descricao ? `${lido.descricao}: quanto foi?` : "Quanto foi?", campo: "valor", rascunho: lido });
           if (lido.centavos && achados.length === 2) {
             const [a, b] = lido.valores.map(Number);
             return res.json({ tipo: "pergunta", reply: `Fiquei na dúvida: foi ${reais(a + b / 100)} ou ${achados.join(" + ")} = ${reais(a + b)}? Qual foi o valor total?`, campo: "valor", rascunho: lido });
           }
           return res.json({ tipo: "pergunta", reply: lido.cada ? `Achei ${achados.join(" e ")} cada, mas não tenho certeza da quantidade. Qual foi o valor total?` : `Achei mais de um valor (${achados.join(" e ")}). Qual foi o valor total?`, campo: "valor", rascunho: lido });
         }
+        if (!lido.data) return res.json({ tipo: "pergunta", reply: "Para qual dia? Diga, por exemplo: dia 10.", campo: "data", rascunho: lido });
         if (!lido.categoria) return res.json({ tipo: "pergunta", reply: `Entendi ${lido.tipo === "receita" ? "uma receita" : "uma despesa"} de ${reais(lido.valor)}${lido.descricao ? ` (${lido.descricao})` : ""}, mas não sei a categoria. Qual é?`, campo: "categoria", opcoes: lido.tipo === "receita" ? CATEGORIAS_RECEITA : CATEGORIAS_DESPESA, rascunho: lido });
         const descricao = lido.descricao || lido.categoria;
-        const dados = { tipo: lido.tipo, valor: lido.valor, descricao, categoria: lido.categoria, formaPagamento: lido.formaPagamento || "Não informado", data: lido.data, status: lido.status || "pago" };
-        return res.json({ tipo: "confirmar", reply: "Entendi assim. Confirma?", proposta: { acao: "lancar", dados, resumo: [["Tipo", dados.tipo === "receita" ? "Receita" : "Despesa"], ["Descrição", dados.descricao], ["Valor", `${reais(dados.valor)}${lido.conta ? ` (${String(lido.conta).slice(0, 120)})` : ""}`], ["Categoria", dados.categoria], ["Forma de pagamento", dados.formaPagamento], ["Data", dataBr(dados.data)], ["Situação", dados.status === "pago" ? (dados.tipo === "receita" ? "Recebido" : "Pago") : "Pendente"]] } });
+        const dados = { tipo: lido.tipo, valor: lido.valor, descricao, categoria: lido.categoria, formaPagamento: lido.formaPagamento || "Não informado", data: lido.data, status: lido.data > hoje ? "pendente" : lido.status || "pago" }; // futuro nunca é pago
+        return res.json({ tipo: "confirmar", reply: "Entendi assim. Confirma?", proposta: { acao: "lancar", dados, resumo: [["Tipo", dados.tipo === "receita" ? "Receita" : "Despesa"], ["Descrição", dados.descricao], ["Valor", `${reais(dados.valor)}${lido.conta ? ` (${String(lido.conta).slice(0, 120)})` : ""}`], ["Categoria", dados.categoria], ["Forma de pagamento", dados.formaPagamento], ["Data", dataBr(dados.data)], ["Situação", dados.status === "pago" ? (dados.tipo === "receita" ? "Recebido" : "Pago") : dados.tipo === "receita" ? "A receber" : "Pendente"]] } });
       }
       case "lembrete": {
         for (const [campo, falta, pergunta] of [["valor", lido.valor == null, "Qual é o valor da conta?"], ["data", !lido.data, "Para qual dia é o lembrete? Diga, por exemplo: dia 10."], ["descricao", !lido.descricao && !lido.categoria, "De que é o lembrete? Diga, por exemplo: Luz."]]) {
@@ -99,8 +103,8 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
         const descricao = lido.descricao || lido.categoria;
         const categoria = lido.categoria || categorizar(descricao) || null;
         if (!categoria) return res.json({ tipo: "pergunta", reply: `Lembrete de ${descricao} (${reais(lido.valor)}, dia ${dataBr(lido.data)}). Qual é a categoria?`, campo: "categoria", opcoes: CATEGORIAS_DESPESA, rascunho: { ...lido, descricao } });
-        const dados = { tipo: "despesa", valor: lido.valor, descricao, categoria, formaPagamento: "Não informado", data: lido.data, status: "pendente", lembrete: true };
-        return res.json({ tipo: "confirmar", reply: "Vou criar uma conta a pagar com aviso. Confirma?", proposta: { acao: "lancar", dados, resumo: [["Conta a pagar", dados.descricao], ["Valor", reais(dados.valor)], ["Vence em", dataBr(dados.data)], ["Categoria", categoria], ["Aviso", "1 dia antes e no dia"]] } });
+        const dados = { tipo: "despesa", valor: lido.valor, descricao, categoria, formaPagamento: lido.formaPagamento || "Não informado", data: lido.data, status: "pendente", lembrete: true };
+        return res.json({ tipo: "confirmar", reply: "Vou criar uma conta a pagar com aviso. Confirma?", proposta: { acao: "lancar", dados, resumo: [["Conta a pagar", dados.descricao], ["Valor", `${reais(dados.valor)}${lido.conta ? ` (${String(lido.conta).slice(0, 120)})` : ""}`], ["Vence em", dataBr(dados.data)], ["Categoria", categoria], ["Aviso", "1 dia antes e no dia"]] } });
       }
       case "gasto_categoria": {
         const p = lido.periodo;
@@ -165,7 +169,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       const requestId = typeof req.body?.requestId === "string" ? req.body.requestId.slice(0, 80) : "";
       if (requestId) { const igual = await Transaction.findOne({ spaceId: writeSpaceId, requestId }); if (igual) return res.json({ reply: "Já estava salvo.", duplicate: true }); }
       const accountId = await normalizeAccountIdForSpace(undefined, writeSpaceId, nome, { multi: await multiAccountOn(req.user) });
-      const input = transactionInput({ type: d.tipo, description: d.descricao, amount: d.valor, date: d.data, status: d.status, category: d.categoria, paymentMethod: d.formaPagamento, ...(d.lembrete ? { reminderDays: [1, 0] } : {}) }, accountId, req.user);
+      const input = transactionInput({ type: d.tipo, description: d.descricao, amount: d.valor, date: d.data, status: String(d.data) > hojeFortaleza() ? "pendente" : d.status, category: d.categoria, paymentMethod: d.formaPagamento, ...(d.lembrete ? { reminderDays: [1, 0] } : {}) }, accountId, req.user);
       if (!["receita", "despesa"].includes(input.type)) throw new InputError("O agente só lança despesa e receita.");
       const doc = await Transaction.create({ ...input, spaceId: writeSpaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "agente", ...(requestId ? { requestId } : {}) });
       await recordAudit({ spaceId: writeSpaceId, user: req.user, action: "create", entityType: "transaction", entityId: doc._id, summary: `Agente lançou: ${input.description}`.slice(0, 180), after: doc, actorKind: "assistente", actorName: AGENTE });

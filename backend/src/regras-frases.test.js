@@ -42,7 +42,7 @@ test("20 frases: consultas", () => {
 test("20 frases: corrigir, apagar, sem valor e fora do roteiro", () => {
   tem("esse último aí é lazer, não compras", { intencao: "corrigir_categoria", categoria: "Lazer" });
   tem("esquece o que eu acabei de lançar", { intencao: "apagar_ultimo" });
-  tem("paguei o dentista hoje", { intencao: "desconhecido" });
+  tem("paguei o dentista hoje", { intencao: "lancar", valor: null, valores: [] }); // desde 29/12/2026 pergunta quanto foi
   tem("que horas passa o ônibus pro centro?", { intencao: "desconhecido" });
 });
 
@@ -127,8 +127,8 @@ test("frases parecidas que não podem virar outra coisa", () => {
   tem("o último é bonito", { intencao: "desconhecido" });
   tem("esqueci o que eu acabei de lançar", { intencao: "desconhecido" });
 });
-test("quantidade não é preço: “um lanche” e “2 pizzas” sem valor não lançam", () => {
-  for (const f of ["comprei um lanche", "comprei 2 pizzas", "comprei duas pizzas", "fiz um pix pro pedreiro"]) assert.equal(ler(f).intencao, "desconhecido", f);
+test("quantidade não é preço: “um lanche” e “2 pizzas” sem valor não viram preço: pergunta quanto foi", () => {
+  for (const f of ["comprei um lanche", "comprei 2 pizzas", "comprei duas pizzas", "fiz um pix pro pedreiro"]) tem(f, { intencao: "lancar", valor: null, valores: [] });
   assert.equal(ler("me lembra de pagar uma conta de luz dia 28").valor, null);
   tem("gastei 40 com 2 pizzas", gasto(40, "Alimentação"));
 });

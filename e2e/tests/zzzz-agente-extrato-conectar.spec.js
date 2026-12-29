@@ -78,6 +78,33 @@ test("agente: lançar com confirmação, consultar, corrigir categoria, apagar p
  await expect(page.getByText("Não entendi. Eu sei fazer estas coisas:")).toBeVisible();
  await expect(page.getByText(/gastei 25 na padaria no débito/).last()).toBeVisible();
  await shot(page, info, "agente-conversa");
+
+ // Teste semanal de 29/12/2026: sem valor pergunta; futuro vira conta a pagar. Nada é salvo aqui (Cancelar).
+ const inteiro = async (alvo, nome) => {
+  await alvo.scrollIntoViewIfNeeded();
+  const corte = await page.evaluate(() => ({ pagina: document.documentElement.scrollWidth - window.innerWidth, itens: [...document.querySelectorAll(".agt-msg, .agt-msg p, .agt-prop, .agt-prop dd, .agt-botoes button, .agt-form")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > window.innerWidth + 1 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.className || e.textContent) }));
+  expect(corte.pagina, "sem rolagem lateral").toBeLessThanOrEqual(0);
+  expect(corte.itens, "nada cortado").toEqual([]);
+  await page.screenshot({ path: info.outputPath(`${nome}.png`) }); // vai no relatório do CI
+  await shot(page, info, nome);
+ };
+ await falar(page, "paguei a farmácia agorinha");
+ await expect(page.getByText("Farmácia: quanto foi?")).toBeVisible();
+ await inteiro(page.getByText("Farmácia: quanto foi?"), "agente-quanto-foi");
+ await falar(page, "32,50");
+ await expect(prop).toContainText("R$ 32,50");
+ await expect(prop).toContainText("Saúde");
+ await prop.getByRole("button", { name: "Cancelar" }).click();
+ await falar(page, "amanhã vence o boleto de 340 do condomínio");
+ await expect(prop).toContainText("Conta a pagar");
+ await expect(prop).toContainText("Condomínio");
+ await expect(prop).toContainText("R$ 340,00");
+ await inteiro(prop, "agente-conta-a-pagar");
+ await prop.getByRole("button", { name: "Cancelar" }).click();
+ await falar(page, "fiz feira: 132,50 de fruta e 96 de carne");
+ await expect(prop).toContainText("R$ 228,50 (R$ 132,50 + R$ 96,00)");
+ await inteiro(prop, "agente-feira");
+ await prop.getByRole("button", { name: "Cancelar" }).click();
 });
 
 test("importar extrato: prévia, categoria a escolher, duplicado marcado, saldo antes/depois, confirmação", async ({ page, context }, info) => {

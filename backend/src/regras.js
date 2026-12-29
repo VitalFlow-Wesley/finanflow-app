@@ -9,15 +9,15 @@ export const CATEGORIAS_RECEITA = ["Salário", "Renda extra", "Benefícios", "In
 // Palavra-chave -> categoria. Alimentação = comida do dia a dia; Mercado só para compra grande.
 const REGRAS = [
   ["Alimentação", ["padaria", "pao", "paes", "lanche", "restaurante", "almoco", "janta", "jantar", "cafe", "cafeteria", "pizza", "pizzaria", "hamburguer", "sorvete", "ifood", "lanchonete", "marmita", "sobremesa", "salgado", "acai"]],
-  ["Mercado", ["mercado", "supermercado", "hipermercado", "atacado", "atacadao", "feira", "acougue", "compra do mes", "compras do mes", "hortifruti"]],
+  ["Mercado", ["mercado", "supermercado", "hipermercado", "atacado", "atacadao", "feira", "acougue", "compra do mes", "compras do mes", "hortifruti", "fruta", "verdura", "legume", "legumes", "carne"]],
   ["Saúde", ["farmacia", "remedio", "remedios", "medico", "consulta", "dentista", "exame", "hospital", "plano de saude", "drogaria"]],
   ["Transporte", ["combustivel", "gasolina", "etanol", "diesel", "posto", "uber", "taxi", "onibus", "metro", "estacionamento", "pedagio", "oficina", "mecanico", "99"]],
   ["Moradia", ["aluguel", "condominio", "luz", "energia", "agua", "internet", "gas de cozinha", "iptu"]],
   ["Educação", ["escola", "faculdade", "curso", "mensalidade", "livro", "livraria"]],
   ["Lazer", ["cinema", "show", "viagem", "bar", "balada", "teatro", "parque", "jogo"]],
-  ["Assinaturas", ["netflix", "spotify", "assinatura", "disney", "youtube premium", "prime"]],
+  ["Assinaturas", ["netflix", "spotify", "assinatura", "disney", "youtube premium", "prime", "streaming", "globoplay", "hbo", "deezer"]],
   ["Pets", ["pet", "veterinario", "racao"]],
-  ["Compras", ["roupa", "roupas", "sapato", "tenis", "shopping", "loja"]],
+  ["Compras", ["roupa", "roupas", "sapato", "tenis", "shopping", "loja", "camiseta", "camisa", "calca", "vestido", "blusa", "bermuda", "jaqueta"]],
   ["Serviços", ["salao", "barbeiro", "lavanderia", "encanador", "eletricista", "pedreiro", "conserto"]],
   ["Salário", ["salario", "pagamento da empresa", "holerite"]],
   ["Renda extra", ["freela", "freelance", "bico", "extra"]],
@@ -26,7 +26,7 @@ const REGRAS = [
 ];
 const sentence = (words) => words.map((w) => w.trim()).filter(Boolean);
 export function categorizar(texto) {
-  const t = ` ${norm(texto).replace(/[^a-z0-9 ]/g, " ")} `;
+  const t = ` ${norm(String(texto || "").normalize("NFC").replace(/carnê/gi, "carnet")).replace(/[^a-z0-9 ]/g, " ")} `; // carnê não é carne
   for (const [categoria, palavras] of REGRAS) {
     if (palavras.some((p) => t.includes(` ${p} `) || t.includes(` ${p}s `))) return categoria;
   }
@@ -93,7 +93,7 @@ function acharNumeros(texto) {
     const depois = n[fim + 1] || "";
     const usados = []; for (let k = i; k <= fim; k += 1) usados.push(k);
     i = fim;
-    if (valor <= 0 || antes === "dia" || antes === "as" || (!marcado && UNIDADE.test(depois))) continue;
+    if (valor <= 0 || antes === "dia" || antes === "as" || (!marcado && UNIDADE.test(depois) && !(depois === "dia" && /^\d{1,2}$/.test(n[fim + 2] || "")))) continue;
     if (alvo === "99" && !marcado && /^(no|na|pelo|pela)$/.test(antes)) continue; // o aplicativo 99
     if (antes === "por" && (!depois || PALAVRAS_VAZIAS.has(depois))) marcado = true;
     const contagem = !marcado && Number.isInteger(valor) && valor <= 20
@@ -162,7 +162,8 @@ export function acharData(texto, hoje, { passado = false } = {}) {
   const t = norm(texto);
   if (/\banteontem\b/.test(t)) return { data: somaDias(hoje, -2), explicita: true };
   if (/\bontem\b/.test(t)) return { data: somaDias(hoje, -1), explicita: true };
-  if (/\bamanha\b/.test(t)) return { data: somaDias(hoje, 1), explicita: true };
+  // Em gasto já feito, "amanhã" e "que vem" falam de outra coisa ("pizza pro jantar de amanhã"), não do dia do gasto.
+  if (!passado && /\bamanha\b/.test(t)) return { data: somaDias(hoje, /\bdepois de amanha\b/.test(t) ? 2 : 1), explicita: true };
   if (/\bhoje\b/.test(t)) return { data: hoje, explicita: true };
   const dia = /\bdia (\d{1,2})\b/.exec(t);
   if (dia) {
@@ -175,14 +176,16 @@ export function acharData(texto, hoje, { passado = false } = {}) {
         while (monta() > hoje || !existe(monta())) { m -= 1; if (m < 1) { m = 12; a -= 1; } }
         return { data: monta(), explicita: true };
       }
-      if (monta() < hoje) { m += 1; if (m > 12) { m = 1; a += 1; } }
+      if (monta() < hoje || /\bmes que vem\b|\bproximo mes\b/.test(t)) { m += 1; if (m > 12) { m = 1; a += 1; } }
       if (existe(monta())) return { data: monta(), explicita: true };
     }
   }
   const semana = acharDiaSemana(t);
-  if (semana) {
+  const queVem = /\bque vem\b|\bproxim[ao]\b/.test(t);
+  if (semana && !(passado && queVem)) {
     const atual = diaDaSemana(hoje);
-    return { data: somaDias(hoje, passado ? -((atual - semana.dia + 7) % 7 || 7) : (semana.dia - atual + 7) % 7), explicita: true };
+    if (!passado && /\bsemana que vem\b|\bproxima semana\b/.test(t)) return { data: somaDias(hoje, 7 - (atual + 6) % 7 + (semana.dia + 6) % 7), explicita: true };
+    return { data: somaDias(hoje, passado ? -((atual - semana.dia + 7) % 7 || 7) : (semana.dia - atual + 7) % 7 || (queVem ? 7 : 0)), explicita: true };
   }
   return { data: hoje, explicita: false };
 }
@@ -204,22 +207,25 @@ export const ehParcelado = (texto) => /\b(em|por) (\d{1,2}|duas|dois|tres|quatro
 export const COMANDOS = [
   "Lançar: “gastei 25 na padaria no débito”, “recebi 1500 de salário”",
   "Consultar: “quanto gastei com alimentação este mês”, “qual meu saldo”, “o que vence esta semana”, “quanto falta pra meta viagem”",
-  "Lembrete: “me lembra de pagar a luz de 120 reais dia 10”",
+  "Lembrete: “me lembra de pagar a luz de 120 reais dia 10”, “amanhã vence o boleto de 340 do condomínio”",
   "Corrigir: “corrige a categoria do último para Saúde”",
   "Apagar: “apaga o último lançamento” (vai para a lixeira)"
 ];
 
-const PALAVRAS_VAZIAS = new Set(["gastei", "gasto", "paguei", "comprei", "recebi", "ganhei", "no", "na", "nos", "nas", "em", "de", "do", "da", "um", "uma", "uns", "pra", "para", "com", "reais", "real", "r$", "hoje", "ontem", "anteontem", "amanha", "dia", "e", "o", "a", "foi", "me", "lembra", "lembre", "lembrete", "pagar", "paguei", "despesa", "receita", "valor", "pelo", "pela", "por", "num", "numa", "as", "os", "pro", "pros", "ate", "mais", "cada", "conto", "contos", "torrei", "deixei", "fiz", "mandei", "vendi", "pagaram", "pagou"]);
+const PALAVRAS_VAZIAS = new Set(["gastei", "gasto", "paguei", "comprei", "recebi", "ganhei", "no", "na", "nos", "nas", "em", "de", "do", "da", "um", "uma", "uns", "pra", "para", "com", "reais", "real", "r$", "hoje", "ontem", "anteontem", "amanha", "dia", "e", "o", "a", "foi", "me", "lembra", "lembre", "lembrete", "pagar", "paguei", "despesa", "receita", "valor", "pelo", "pela", "por", "num", "numa", "as", "os", "pro", "pros", "ate", "mais", "cada", "conto", "contos", "torrei", "deixei", "fiz", "mandei", "vendi", "pagaram", "pagou",
+  "que", "eu", "meu", "minha", "meus", "minhas", "ja", "ainda", "agora", "agorinha", "depois", "daqui", "vem", "proximo", "proxima", "tinha", "emprestado", "devolveu", "devolveram", "deu", "deram", "fui", "fomos", "assinei", "veio", "vieram", "entrou", "caiu", "saiu",
+  "vou", "vamos", "vai", "vao", "ter", "tem", "tenho", "temos", "preciso", "devo", "receber", "comprar", "gastar", "pago", "paga", "pagam", "recebo", "compro", "cai", "cair", "entra", "entrar", "vence", "vencem", "vencer", "vencimento"]);
 function descricao(texto, usadosValor, formaTokens) {
   const partes = String(texto).split(/\s+/).filter(Boolean);
   const fora = new Set(usadosValor);
   const lim = partes.filter((p, i) => {
     if (fora.has(i)) return false;
     const w = norm(p).replace(/[^a-z0-9$]/g, "");
+    if (/^(mes|semana)$/.test(w) && (norm(partes[i + 1]) === "que" || /^proxim[ao]$/.test(norm(partes[i - 1])))) return false; // "mês que vem"
     if (!w || PALAVRAS_VAZIAS.has(w) || formaTokens.has(w) || /^\d+$/.test(w)) return false;
     return true;
   });
-  const frase = sentence(lim).join(" ").replace(/[.,;!?]+$/g, "").trim();
+  const frase = sentence(lim).join(" ").replace(/[.,;:!?]+$/g, "").trim();
   return frase ? frase.charAt(0).toUpperCase() + frase.slice(1) : "";
 }
 
@@ -231,6 +237,15 @@ function categoriaDita(t) {
   }
   return null;
 }
+
+// Quando foi: "vou pagar", "tenho que pagar" e "amanhã pago" ainda não aconteceram, então nunca viram pago.
+const PASSADO = /\b(gastei|paguei|comprei|recebi|ganhei|entrou|caiu|vendi|pagaram|pagou|saiu|torrei|deixei|fiz|mandei|fui|assinei|devolveu|devolveram)\b/;
+const VAI_SER = /\b(vou|vamos) (ter (que|de) )?(pagar|gastar|comprar|receber|ganhar)\b|\b(tenho|temos|preciso|devo) (que |de )?pagar\b|\b(vai|vao) (cair|entrar|me pagar)\b/;
+const PRESENTE = /(^|\b(eu|e|amanha|que vem|feira|domingo|segunda|terca|quarta|quinta|sexta|sabado|dia \d{1,2})[\s,]+)(eu )?(pago|compro|recebo|cai|entra)\b|\bme pagam?\b/;
+const DATA_FUTURA = /\bamanha\b|\bque vem\b|\bproxim[ao] (mes|semana|domingo|segunda|terca|quarta|quinta|sexta|sabado)\b|\bdaqui a\b/;
+const NEGADO = /\b(nao|nunca) (gastei|paguei|comprei|recebi|pago|recebo|(vou|vamos|tenho que|tenho de|preciso|devo) (pagar|gastar|comprar|receber))\b/;
+const PERGUNTA = /\?\s*$|\b(o que|quais|qual|quant[oa]s?|quando|onde|como|por que|alguma?|sera que)\b/;
+const FEIRA = /\bfiz (a |uma |umas |as )?(feira|compras?|mercado)\b/;
 
 export function interpretar(textoBruto, { hoje } = {}) {
   const texto = String(textoBruto || "").normalize("NFC").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -252,9 +267,15 @@ export function interpretar(textoBruto, { hoje } = {}) {
   const lido = lerValor(limpo);
   const lembra = /\b(lembra|lembre|lembrete|avisa|me avise)\b/.test(t);
 
+  const pergunta = PERGUNTA.test(t), passado = PASSADO.test(t);
+  // "amanhã vence o boleto de 340 do condomínio" conta uma conta a pagar; "o que vence amanhã" consulta.
+  const venceConta = !lembra && !passado && !pergunta && !/\bcontas a pagar\b|\bvencimentos\b/.test(t) && (lido
+    ? /\b(vence|vencem|vencimento|a pagar|(pra|para) pagar)\b/.test(t)
+    : /\bvence\b/.test(t) && !/^(e |ai )?(tem|tenho|mostr|list|ver\b|ve\b)/.test(t) && acharData(texto, hoje).explicita && Boolean(categorizar(limpo)));
+
   // Consultas
   if (/\b(saldo|quanto (eu )?(tenho|sobrou)|quanto sobrou)\b/.test(t) || (!lido && /\btem dinheiro\b|\bquanto (ainda )?tem na conta\b/.test(t))) return { intencao: "saldo" };
-  if (!lembra && (/\b(vence|vencem|vencimento|vencimentos|contas? a pagar|a pagar|proximas contas)\b/.test(t) || (!lido && /\b(boletos?|contas?)\b.*\b(pra|para) pagar\b/.test(t)))) {
+  if (!lembra && !venceConta && !(passado && !pergunta) && (/\b(vence|vencem|vencimento|vencimentos|contas? a pagar|a pagar|proximas contas)\b/.test(t) || (!lido && /\b(boletos?|contas?)\b.*\b(pra|para) pagar\b/.test(t)))) {
     const { data, explicita } = acharData(texto, hoje);
     const dias = explicita ? Math.max(0, Math.round((Date.parse(data) - Date.parse(hoje)) / 86400000)) : 7;
     return { intencao: "vencimentos", dias, ...(explicita && dias > 0 ? { ate: data } : {}) };
@@ -277,29 +298,59 @@ export function interpretar(textoBruto, { hoje } = {}) {
   }
 
   // Lançar despesa/receita
-  const recebeu = /\b(recebi|ganhei|entrou|caiu|vendi|me (pagaram|pagou))\b/.test(t);
+  if (NEGADO.test(t)) return { intencao: "desconhecido" };
+  const quando = acharData(texto, hoje);
+  const vaiSer = VAI_SER.test(t) || (PRESENTE.test(t) && (DATA_FUTURA.test(t) || (quando.explicita && !/\b(hoje|ontem|anteontem)\b/.test(t))));
+  const futuro = vaiSer || venceConta || (DATA_FUTURA.test(t) && !passado);
+  const recebeu = /\b(recebi|ganhei|entrou|caiu|vendi|me (pagaram|pagou|devolveu|devolveram|deu|deram))\b/.test(t)
+    || (futuro && /\b(recebo|receber|ganhar|cai|cair|entra|entrar|me pagam?|me pagar)\b/.test(t));
   const recebe = recebeu || /\b(receita|recebimento|salario)\b/.test(t);
-  const gasta = /\b(gastei|gasto|paguei|comprei|compra|despesa|saiu|pago|torrei|deixei(?! de\b)|(fiz|mandei) (um |o )?pix)\b/.test(t);
-  if (lido && (recebe || gasta)) {
-    const tipo = recebe && !gasta ? "receita" : "despesa";
+  let gasta = venceConta || FEIRA.test(t) || /\b(gastei|gasto|paguei|comprei|compra|despesa|saiu|pago|torrei|assinei|deixei(?! de\b)|(fiz|mandei) (um |o )?pix)\b/.test(t)
+    || (futuro && !recebeu && /\b(pagar|gastar|comprar|compro)\b/.test(t));
+
+  let forma = null; const formaTokens = new Set();
+  for (const [nome, chaves] of FORMAS) for (const c of chaves) if (new RegExp(`\\b${c}\\b`).test(t)) { if (!forma) forma = nome; c.split(" ").forEach((p) => formaTokens.add(p)); }
+  const palavras = limpo.split(" ");
+  const semValor = lido ? palavras.filter((_, i) => !lido.usados.includes(i)).join(" ") : limpo.replace(/\buma (nota|grana|fortuna)( preta)?\b/gi, " ");
+  const assunto = categorizar(semValor);
+
+  // "deu 87,40 no açaí", "fui no barbeiro, 35": o verbo sozinho não diz que é gasto ("deu 40 graus"), então precisa de mais uma pista.
+  if (!gasta && !recebe && lido && (lido.valor != null || lido.centavos)) {
+    const deu = /^deu$/.test(norm(palavras[lido.usados[0] - 1])), fui = /\b(fui|fomos) (n[oa]s?|a[os]?|em|pr[ao]|para)\b/.test(t);
+    gasta = ((deu || fui) && Boolean(assunto || forma)) || (deu && /r\$|\b(reais|contos?)\b/.test(t));
+  }
+  // Sem valor só segue (para perguntar quanto foi) quando a frase é claramente de dinheiro.
+  const semQuanto = !lido && !pergunta && (venceConta || FEIRA.test(t)
+    || (vaiSer && /\b(pagar|pago|receber|recebo)\b/.test(t))
+    || /\b(gastei|paguei|comprei|torrei|recebi|vendi|me (pagaram|pagou)|(fiz|mandei) (um |o )?pix)\b/.test(t)
+    || (/\bassinei\b/.test(t) && Boolean(assunto))
+    || (/\b(caiu|entrou|ganhei)\b/.test(t) && CATEGORIAS_RECEITA.includes(assunto)));
+
+  if ((lido || semQuanto) && (recebe || gasta)) {
+    const tipo = recebe && (!gasta || /\bme devolv/.test(t)) ? "receita" : "despesa";
     const lista = tipo === "receita" ? CATEGORIAS_RECEITA : CATEGORIAS_DESPESA;
     const doTipo = (c) => (lista.includes(c) ? c : null);
-    let forma = null; const formaTokens = new Set();
-    for (const [nome, chaves] of FORMAS) for (const c of chaves) if (new RegExp(`\\b${c}\\b`).test(t)) { if (!forma) forma = nome; c.split(" ").forEach((p) => formaTokens.add(p)); }
-    const semValor = limpo.split(" ").filter((_, i) => !lido.usados.includes(i)).join(" ");
-    let categoria = doTipo(categorizar(semValor));
-    // Uma receita e um gasto na mesma frase, ou gastos de categorias diferentes, não viram um lançamento só.
-    const valores = lido.partes || lido.valores || [];
-    if (recebeu && gasta && valores.length > 1) return { intencao: "separar", partes: valores };
-    if (lido.trechos) {
-      const cats = lido.trechos.filter((x) => descricao(x, [], formaTokens)).map((x) => doTipo(categorizar(x)));
-      const conhecidas = new Set(cats.filter(Boolean));
-      if (conhecidas.size > 1) return { intencao: "separar", partes: valores };
-      if (cats.includes(null)) categoria = null;
+    let categoria = doTipo(assunto) || (tipo === "receita" && /\bme devolv/.test(t) ? "Reembolso" : null);
+    // Uma receita e um gasto na mesma frase, algo já pago e algo a pagar, ou gastos de categorias diferentes, não viram um lançamento só.
+    const valores = lido?.partes || lido?.valores || [];
+    if (((recebeu && gasta) || (passado && vaiSer)) && valores.length > 1) return { intencao: "separar", partes: valores };
+    if (lido?.trechos) {
+      const antesDoValor = palavras.slice(0, lido.usados[0]).join(" ");
+      if (FEIRA.test(t) && categorizar(antesDoValor) === "Mercado") categoria = "Mercado"; // "fiz feira: ...": tudo é da feira
+      else {
+        const cats = lido.trechos.filter((x) => descricao(x, [], formaTokens)).map((x) => doTipo(categorizar(x)));
+        const conhecidas = new Set(cats.filter(Boolean));
+        if (conhecidas.size > 1) return { intencao: "separar", partes: valores };
+        if (cats.includes(null)) categoria = null;
+      }
     }
-    const { data } = acharData(texto, hoje, { passado: true });
-    const desc = descricao(limpo, lido.usados, formaTokens);
-    return { intencao: "lancar", tipo, valor: lido.valor, ...(lido.conta ? { conta: lido.conta } : {}), ...(lido.valor == null ? { valores: lido.valores, ...(lido.cada ? { cada: true } : {}), ...(lido.centavos ? { centavos: true } : {}) } : {}), descricao: desc || null, categoria, formaPagamento: forma, data, status: "pago" };
+    const desc = descricao(lido ? limpo : semValor, lido?.usados || [], formaTokens) || null;
+    const valor = lido?.valor ?? null, conta = lido?.conta ? { conta: lido.conta } : {};
+    const dataFutura = quando.explicita && quando.data >= hoje ? quando.data : null; // sem dia dito, a rota pergunta
+    if (futuro && tipo === "despesa") return { intencao: "lembrete", valor, ...conta, data: dataFutura, descricao: desc, categoria, formaPagamento: forma };
+    // "paguei a luz que vence dia 10": o dia 10 é do vencimento, não do pagamento.
+    const data = futuro ? dataFutura : acharData(t.replace(/\bque (vence|vencia|ia vencer)\b.*$/, ""), hoje, { passado: true }).data;
+    return { intencao: "lancar", tipo, valor, ...conta, ...(valor == null ? { valores: lido?.valores || [], ...(lido?.cada ? { cada: true } : {}), ...(lido?.centavos ? { centavos: true } : {}) } : {}), descricao: desc, categoria, formaPagamento: forma, data, status: futuro ? "pendente" : "pago" };
   }
   return { intencao: "desconhecido" };
 }

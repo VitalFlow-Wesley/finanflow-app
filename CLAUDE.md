@@ -81,6 +81,13 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
 - **Leitura**: barra "Desfazer" só em Início e Lançamentos, acima do menu no celular e no rodapé no PC; no modo casal do PC as fotos não tapam o nome. Teste: `zzzz-leitura-e-desfazer.spec.js`. Prints em `docs/prints-teste-geral/`.
 - **Tempo do CI**: a suíte de navegador (304 testes) leva ~18 min; teto do Playwright em 20 min (`globalTimeout`) e do job em 22. Antes de somar mais testes, dividir a suíte em partes.
 
+## Agente de regras: teste semanal de 29/12/2026
+
+- **Futuro nunca é pago**: "amanhã pago", "vou pagar", "tenho que pagar" e "vence o boleto de 340" viram conta a pagar com aviso (sem dia dito, pergunta); receita futura fica "A receber". A rota e o `/agent/confirm` também trocam "pago" por "pendente" se a data for futura. Verbo no passado ("paguei a luz que vence amanhã") continua pago, com a data de hoje.
+- **Sem valor pergunta "quanto foi?"** só em frase clara de dinheiro; pergunta, negação ("não paguei") e conversa seguem "não entendi". "Cancela" ou "deixa pra lá" encerra a pergunta sem salvar.
+- "Deu 87,40 no açaí" e "fui no barbeiro, 35" só viram gasto com outra pista (categoria, forma de pagamento ou "reais"). "Me devolveu" é receita, Reembolso. "Fiz feira: X de fruta e Y de carne" soma em Mercado.
+- Frases do teste em `regras-semana-29-12.test.js`: a cada teste semanal, somar as que falharem.
+
 ## Regras do pacote de críticos (teste real de 21/12/2026)
 
 - **Datas**: só anos 2000 a 2100, na API (`isoDate`/`yearInRange` em `validation.js`) e na tela (`DateInput.jsx`). O laço da conta mensal (`missingMonthlyRows` em `recurrence.js`) tem número fixo de voltas e ignora série com data fora da faixa.

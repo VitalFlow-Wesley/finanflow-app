@@ -1,0 +1,13 @@
+/* Símbolo da loja ou da categoria ao lado do lançamento. Carrega sob demanda. */
+html body #root .simbolo:not(#_){display:inline-grid!important;place-items:center;flex:none;box-sizing:border-box;width:32px;height:32px;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:var(--ri-bg)!important;color:var(--ri-fg)!important}
+html body #root .simbolo:not(#_):not(#__) svg{display:block;width:18px;height:18px;margin:0;color:var(--ri-fg)!important;stroke:var(--ri-fg)!important}
+html body #root .simbolo:not(#_):not(#__):not(#___) svg.loja{width:62%;height:62%}
+/* a regra dos gráficos do Início pinta todo <circle>; aqui ele volta à cor do símbolo */
+html body #root .simbolo:not(#_):not(#__) svg circle{fill:none!important;stroke:var(--ri-fg)!important}
+html body #root .com-simbolo:not(#_){display:flex!important;align-items:center;gap:8px;min-width:0}
+html body #root .com-simbolo:not(#_)>span:last-child{min-width:0;margin:0!important;padding:0!important;color:inherit!important;font:inherit!important;letter-spacing:inherit!important;overflow-wrap:anywhere}
+/* celular estreito: símbolo um pouco menor para o nome caber inteiro */
+@media(max-width:400px){html body #root .transaction-main .com-simbolo:not(#_){gap:4px}html body #root .transaction-main .simbolo:not(#_):not(#__){width:28px;height:28px}}
+/* extrato da conta: tudo na mesma linha no PC; no celular, nome em cima, data e valor embaixo */
+html body #root .multi-statement li:not(#_){align-items:center}
+@media(max-width:720px){html body #root .multi-statement li:not(#_){grid-template-columns:1fr auto}html body #root .multi-statement li:not(#_)>.com-simbolo{grid-column:1/-1;order:-1}}

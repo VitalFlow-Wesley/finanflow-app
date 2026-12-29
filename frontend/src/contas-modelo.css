@@ -13,8 +13,11 @@ html body #root .multi-accounts-head:not(#_) .multi-accounts-total{position:rela
 html body #root .multi-accounts-head:not(#_) .multi-accounts-total span{color:#E8C873!important;font-weight:700}
 html body #root .multi-accounts-head:not(#_) .multi-accounts-total strong{color:#fff!important;font-size:var(--t4)}
 html body #root .multi-accounts-head:not(#_) .multi-accounts-total small{color:rgba(248,245,236,.82)!important}
-html body #root .multi-accounts-head:not(#_) .multi-eye{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:0!important;background:rgba(255,255,255,.14)!important;color:#F8F5EC!important;box-shadow:none!important}
-html body #root .multi-accounts-head:not(#_) .multi-eye svg{color:#F8F5EC!important}
+/* olho: círculo de 32px com o ícone no centro; a área de toque (::before) tem 48px */
+html body #root .multi-accounts-head .multi-eye:not(#_):not(#__):not(#___){position:absolute;top:12px;right:12px;margin:0!important;display:grid!important;place-items:center;box-sizing:border-box;width:32px!important;height:32px!important;min-width:0!important;min-height:0!important;padding:0!important;border:1px solid rgba(232,200,115,.45)!important;border-radius:50%!important;background:rgba(255,255,255,.08)!important;box-shadow:none!important;color:#F8F5EC!important;cursor:pointer}
+html body #root .multi-accounts-head .multi-eye:not(#_)::before{content:"";position:absolute;inset:-9px}
+html body #root .multi-accounts-head .multi-eye:not(#_):not(#__):not(#___) svg circle{fill:none!important;stroke:currentColor!important}
+html body #root .multi-accounts-head .multi-eye:not(#_):not(#__):not(#___) svg{display:block;width:16px;height:16px;margin:0!important;color:inherit!important}
 html body #root .multi-accounts .multi-account-list:not(#_){gap:8px}
 html body #root .multi-accounts .multi-account-list>li:not(#_){border-radius:20px}
 html body #root .multi-accounts button.multi-account-card:not(#_){grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;padding:16px;border:1px solid #E7DFC9!important;border-radius:20px;background:#fff!important;box-shadow:0 1px 3px rgba(15,27,77,.06)!important;color:#0F1B4D!important}

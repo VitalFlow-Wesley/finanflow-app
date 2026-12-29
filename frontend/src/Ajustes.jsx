@@ -1,3 +1,4 @@
+import { TituloComSimbolo } from "./Simbolo.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Bell, BookOpen, Camera, Check, ChevronRight, Copy, Crown, Database, Download, Eye, EyeOff, FileDown, FileText, Gift, Headphones, History, Heart, HeartHandshake, LockKeyhole, LogOut, MonitorSmartphone, Pencil, Play, Send, ShieldCheck, ShieldHalf, Trash2, UserPlus, UserRound, Wallet, BarChart3 } from "lucide-react";
 import { Avatar, ConfirmationModal, PasswordInput } from "./app-parts.jsx";
@@ -418,7 +419,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
         <div className="aj-trash">
           {trash === null && <small>Carregando...</small>}
           {trash?.map((item) => <div key={item.id} className="aj-trash-item">
-            <span><strong>{item.description}{item.count > 1 ? ` (+${item.count - 1})` : ""}</strong><small>{item.amount !== undefined ? `${money(item.amount)} · ` : ""}{item.date ? `${item.date.split("-").reverse().join("/")} · ` : ""}{item.category || ""}</small><small className={`aj-who is-${item.deletedBy.kind}`}>Excluído por {WHO[item.deletedBy.kind]}{item.deletedBy.kind === "assistente" && item.deletedBy.name ? ` (${item.deletedBy.name})` : ""} · {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.deletedAt))}</small></span>
+            <span><TituloComSimbolo item={item}>{item.count > 1 ? ` (+${item.count - 1})` : ""}</TituloComSimbolo><small>{item.amount !== undefined ? `${money(item.amount)} · ` : ""}{item.date ? `${item.date.split("-").reverse().join("/")} · ` : ""}{item.category || ""}</small><small className={`aj-who is-${item.deletedBy.kind}`}>Excluído por {WHO[item.deletedBy.kind]}{item.deletedBy.kind === "assistente" && item.deletedBy.name ? ` (${item.deletedBy.name})` : ""} · {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.deletedAt))}</small></span>
             <button type="button" className="aj-pill" disabled={Boolean(restoring)} data-acao={restoredId === item.id ? "done" : restoring === item.id ? "working" : undefined} onClick={() => restoreTrashItem(item)}>{restoredId === item.id ? "✓ Pronto" : restoring === item.id ? "Restaurando..." : "Restaurar"}</button>
           </div>)}
           {trash?.length === 0 && <small>A lixeira está vazia.</small>}

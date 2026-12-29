@@ -1,3 +1,4 @@
+import { TituloComSimbolo } from "./Simbolo.jsx";
 import { useEffect, useState } from "react";
 import { CalendarClock, X } from "lucide-react";
 import { daysUntil, noticeLabel } from "./due-notices.js";
@@ -27,7 +28,7 @@ export default function DueReminder({ transactions, open, setOpen, markPaid, sno
         {transactions.slice(0, 5).map((item) => {
           const isOwner = String(item.createdBy || "") === String(currentUserId || "");
           const responsible = String(item.responsibleName || "Responsável").trim().split(/\s+/)[0];
-          return <article key={item._id}><span><strong>{item.description}</strong><small>{activeMode === "couple" && <b>{responsible} · </b>}{noticeLabel({ days: daysUntil(item.date, today) })} · {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</small></span><em className={item.type === "receita" ? "income" : ""}>{item.type === "receita" ? "+" : "−"}{money(item.amount)}</em>{isOwner ? <div className="due-reminder-actions"><button type="button" disabled={loading} onClick={() => markPaid(item)}>{item.type === "receita" ? "Marcar recebido" : "Marcar pago"}</button><button type="button" className="pending-action" disabled={loading} onClick={() => { setSnoozeItem(item); setSnoozeDate(tomorrow); }}>Continuar pendente</button></div> : <button type="button" className="waiting-owner" disabled>Aguardando confirmação de {responsible}</button>}</article>;
+          return <article key={item._id}><span><TituloComSimbolo item={item} /><small>{activeMode === "couple" && <b>{responsible} · </b>}{noticeLabel({ days: daysUntil(item.date, today) })} · {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</small></span><em className={item.type === "receita" ? "income" : ""}>{item.type === "receita" ? "+" : "−"}{money(item.amount)}</em>{isOwner ? <div className="due-reminder-actions"><button type="button" disabled={loading} onClick={() => markPaid(item)}>{item.type === "receita" ? "Marcar recebido" : "Marcar pago"}</button><button type="button" className="pending-action" disabled={loading} onClick={() => { setSnoozeItem(item); setSnoozeDate(tomorrow); }}>Continuar pendente</button></div> : <button type="button" className="waiting-owner" disabled>Aguardando confirmação de {responsible}</button>}</article>;
         })}
       </div>
       {transactions.length > 5 && <small className="due-reminder-more">Mais {transactions.length - 5} pendências no extrato.</small>}

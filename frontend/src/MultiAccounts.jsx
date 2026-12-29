@@ -1,3 +1,4 @@
+import { TituloComSimbolo } from "./Simbolo.jsx";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
 import NewAccountForm from "./NewAccountForm.jsx";
@@ -254,7 +255,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         </div>
         {statementOpen && (statement.length ? (
           <ul className="multi-statement" aria-label="Extrato da conta">
-            {statement.map((item) => <li key={item._id}><span>{String(item.date || "").slice(0, 10).split("-").reverse().join("/")}</span><strong>{item.description}</strong><em data-money>{(item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? "+" : ""}{hide((item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? money(item.amount) : formatBRL(-Math.abs(Number(item.amount || 0))))}</em></li>)}
+            {statement.map((item) => <li key={item._id}><span>{String(item.date || "").slice(0, 10).split("-").reverse().join("/")}</span><TituloComSimbolo item={item} /><em data-money>{(item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? "+" : ""}{hide((item.type === "receita" || (item.type === "transferencia" && String(item.toAccountId) === String(account._id))) ? money(item.amount) : formatBRL(-Math.abs(Number(item.amount || 0))))}</em></li>)}
           </ul>
         ) : <p className="multi-account-note">Nenhum lançamento nesta conta.</p>)}
         <div className="multi-account-tiles">

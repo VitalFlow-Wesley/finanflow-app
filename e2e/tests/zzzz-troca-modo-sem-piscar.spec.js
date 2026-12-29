@@ -14,7 +14,7 @@ async function shot(page, info, nome) {
 async function trocar(page, nome) {
  await expect(async () => {
   const lembrete = page.getByRole("button", { name: "Fechar lembrete", exact: true });
-  if (await lembrete.isVisible().catch(() => false)) await lembrete.click();
+  if (await lembrete.isVisible().catch(() => false)) await lembrete.click({ timeout: 2000 }).catch(() => undefined); // o vigia da página pode fechar antes
   await page.getByRole("button", { name: "Abrir menu do perfil", exact: true }).click({ timeout: 3000 });
   await page.getByRole("menuitemradio", { name: new RegExp(`^${nome}`) }).click({ timeout: 3000 });
  }).toPass({ timeout: 30000 });

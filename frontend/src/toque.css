@@ -1,0 +1,41 @@
+/* Acabamento do toque (lazy, via animacoes.js). Só scale/translate/opacity/filter: nada muda de lugar nem de cor aprovada. */
+
+/* 1. Todo botão afunda no mesmo instante do toque (data-toque vem do pointerdown em animacoes.js) e volta macio ao soltar. */
+button, [role="button"], summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html body :is(button, [role="button"], summary):is([data-toque], :active):not(:disabled):not(.multi-drag-handle):not(#_):not(#__) { filter: brightness(.93) !important; transition: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  html body #root :is(button, [role="button"], summary):not(.bb):not(:disabled) { transition: transform .12s ease-out, filter .15s ease-out, scale .18s ease-out; }
+  html body :is(button, [role="button"], summary):is([data-toque], :active):not(:disabled):not(.multi-drag-handle):not(#_):not(#__) { scale: .96; }
+  /* linha ou cartão inteiro: a mesma proporção num elemento largo pareceria um salto */
+  html body :is(.aj-row, .tr-choice-card, .launch-choice-grid > button, summary):is([data-toque], :active):not(:disabled):not(#_):not(#__):not(#___) { scale: .985; }
+}
+
+/* Salvando não parece botão desligado: mantém a cor e só o progresso corre por cima (transicoes.css). */
+html body button[data-acao="working"]:disabled:not(#_):not(#__):not(#___) { opacity: 1 !important; cursor: progress !important; }
+html body .aj button.aj-main[data-acao="working"]:disabled:not(#_):not(#__):not(#___) { background: linear-gradient(180deg, #14297A, #0A1B58) !important; color: #fff !important; }
+
+/* 2. Confirmação e formulário curto: folha presa embaixo no celular. */
+@media (max-width: 720px) {
+  html body :is(.modal-backdrop, .reminder-date-backdrop):not(#_):not(#__) { place-items: end stretch !important; align-items: end !important; padding: 0 !important; }
+  html body :is(.modal-backdrop > .modal-card, .reminder-date-modal):not(#_):not(#__) { box-sizing: border-box; width: 100% !important; max-width: none !important; max-height: 94dvh; margin: 0 !important; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0 !important; padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important; }
+}
+
+/* a margem entre blocos da tela encurtava o fundo e deixava uma faixa clara embaixo */
+html body :is(.modal-backdrop, .reminder-date-backdrop):not(#_):not(#__) { margin: 0 !important; }
+
+/* 3. Folha sobe de baixo no celular; no computador o cartão surge no lugar. Sem fill-mode: ao terminar não sobra transform. */
+@media (prefers-reduced-motion: no-preference) {
+  html body :is(.modal-backdrop, .reminder-date-backdrop):not(#_):not(#__) { animation: ff-fundo .18s ease-out 1; }
+  html body :is(.modal-backdrop > .modal-card, .reminder-date-modal, .form-screen, .transfer-screen, .dp-dialog):not(#_):not(#__) { animation: ff-cartao-surge .18s ease-out 1; }
+  @media (max-width: 720px) {
+    html body :is(.modal-backdrop > .modal-card, .reminder-date-modal, .form-screen, .transfer-screen, .dp-dialog):not(#_):not(#__) { animation: ff-folha-sobe .28s cubic-bezier(.2, .85, .25, 1) 1; }
+  }
+}
+@keyframes ff-fundo { from { opacity: 0; } }
+@keyframes ff-cartao-surge { from { opacity: 0; transform: translateY(12px); } }
+@keyframes ff-folha-sobe { from { transform: translateY(100%); } }
+
+/* 4. O giro do botão só ocupa espaço quando aparece (depois de 1 s): salvar rápido não empurra o texto. */
+html body button[data-acao="working"]:not(#_):not(#__):not(#___)::before { width: 0; margin-right: 0; border-width: 0; animation-name: cg-gira, ff-giro-abre; }
+@media (prefers-reduced-motion: reduce) { html body button[data-acao="working"]:not(#_):not(#__):not(#___)::before { animation-name: ff-giro-abre; } }
+@keyframes ff-giro-abre { to { opacity: 1; width: 14px; margin-right: 8px; border-width: 2.5px; } }

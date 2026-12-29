@@ -55,7 +55,7 @@ export function ConfirmationModal({ confirmation, loading, close, confirm }) {
         {required && <label className="confirmation-type">Para continuar, digite <strong>{required}</strong><input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="characters" disabled={loading} /></label>}
         {confirmation.askPassword && <PasswordInput id="confirm-password" label="Sua senha" value={password} onChange={setPassword} visible={visible} toggle={() => setVisible(!visible)} autoComplete="current-password" />}
         {confirmation.error && <p className="aj-status" role="alert">{confirmation.error}</p>}
-        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className={`confirmation-danger${confirmation.ok ? " confirmation-ok" : ""}`} data-acao={done ? "done" : loading ? "working" : undefined} disabled={loading || locked} onClick={(event) => confirm(confirmation.askPassword ? password : event)}>{done ? "✓ Pronto" : loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
+        <div className="confirmation-actions"><button type="button" className="ghost-button" disabled={loading} onClick={close}>Cancelar</button><button type="button" className={`confirmation-danger${confirmation.ok ? " confirmation-ok" : ""}`} data-acao={done ? "done" : loading ? "working" : undefined} disabled={loading || done || locked} onClick={(event) => confirm(confirmation.askPassword ? password : event)}>{done ? "✓ Pronto" : loading ? "Aguarde..." : confirmation.confirmLabel}</button></div>
       </section>
     </div>
   );

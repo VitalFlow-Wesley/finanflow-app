@@ -65,7 +65,7 @@ export default function OfertaDigital({ userId, onClose }) {
         </div>
         {askPassword && <PasswordInput id="oferta-digital-senha" label="Sua senha" value={password} onChange={setPassword} visible={visible} toggle={() => setVisible((current) => !current)} autoComplete="current-password" />}
         {error && <p className="od-erro" role="alert">{error}</p>}
-        <button type="submit" className="od-ativar" disabled={busy}>{busy ? "Aguarde..." : "Ativar digital"}</button>
+        <button type="submit" className="od-ativar" data-acao={busy ? "working" : undefined} disabled={busy}>{busy ? "Aguarde..." : "Ativar digital"}</button>
         <button type="button" className="od-nao" disabled={busy} onClick={notNow}>Agora não</button>
       </form>
     </dialog>

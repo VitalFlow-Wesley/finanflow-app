@@ -1,5 +1,6 @@
 import MoneyInput from "./MoneyInput.jsx";
 import BankPicker from "./BankPicker.jsx";
+import { acao } from "./saved-flash.js";
 import "./nova-conta.css";
 
 export const ACCOUNT_KIND_OPTIONS = [["corrente", "Conta corrente"], ["poupanca", "Poupança"], ["cartao", "Cartão"], ["investimento", "Investimento"], ["dinheiro", "Dinheiro"], ["outro", "Outro"]];
@@ -18,13 +19,13 @@ export default function NewAccountForm({ form, setForm, busy, saved, onSubmit, o
         <div className="bank-duplicate" role="alertdialog" aria-label="Conta repetida do mesmo banco">
           <p><strong>Você já tem uma conta {duplicateOf}.</strong> Quer mesmo criar outra conta desse banco? Faz sentido se uma for PF e a outra CNPJ.</p>
           <div className="multi-account-form-actions">
-            <button type="button" disabled={busy} onClick={onConfirmDuplicate}>{busy ? "Criando..." : "Sim, criar outra conta"}</button>
+            <button type="button" data-acao={acao(saved, busy)} disabled={busy} onClick={onConfirmDuplicate}>{saved ? "✓ Pronto" : busy ? "Criando..." : "Sim, criar outra conta"}</button>
             <button type="button" className="ghost-button" onClick={onCancelDuplicate}>Voltar</button>
           </div>
         </div>
       )}
       {!duplicateOf && <div className="multi-account-form-actions">
-        <button disabled={busy} className={saved ? "saved-pulse" : undefined}>{saved ? "✓ Salvo" : busy ? "Salvando..." : submitLabel}</button>
+        <button disabled={busy} data-acao={acao(saved, busy)}>{saved ? "✓ Pronto" : busy ? "Salvando..." : submitLabel}</button>
         {onCancel && <button type="button" className="ghost-button" onClick={onCancel}>Cancelar</button>}
       </div>}
     </form>

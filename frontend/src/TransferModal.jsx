@@ -5,10 +5,12 @@ import DateInput from "./DateInput.jsx";
 import { createPortal } from "react-dom";
 import { money, today } from "./app-shared.js";
 import { calculateAccountBalances } from "./account-balances.js";
+import { acao, useSaved } from "./saved-flash.js";
 
 // Tela de transferência entre contas próprias: só controle, sem dinheiro real.
 // Sai da origem, entra no destino; o saldo total não muda e não vira receita nem despesa.
 export default function TransferModal({ accounts = [], transactions = [], loading, onClose, onSave }) {
+  const done = useSaved("transfer");
   const active = accounts.filter((account) => !account.archived);
   const balances = new Map(calculateAccountBalances(accounts, transactions).accounts.map((item) => [String(item.id), item.balance]));
   const [from, setFrom] = useState(String(active[0]?._id || ""));
@@ -49,7 +51,7 @@ export default function TransferModal({ accounts = [], transactions = [], loadin
         </div>
         {from && from === to && <p className="form-error" role="alert">Origem e destino precisam ser contas diferentes.</p>}
         <p className="transfer-note" role="note"><Info size={18} aria-hidden="true" /><span><b>Apenas controle:</b> esta transferência é um registro no FinanFlow e não move dinheiro real entre bancos. O saldo total não muda e não conta como receita nem despesa.</span></p>
-        <button className="transfer-submit" disabled={loading || !valid}>{loading ? "Transferindo..." : "Transferir"}</button>
+        <button className="transfer-submit" data-acao={acao(done, loading)} disabled={loading || done || !valid}>{done ? "✓ Pronto" : loading ? "Transferindo..." : "Transferir"}</button>
       </form>
     </div>,
     document.body

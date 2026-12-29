@@ -338,15 +338,15 @@ test("servidor recusa o lançamento: o item some, o erro aparece e o formulário
  await expect(volta.getByLabel("Descrição",{exact:true})).toHaveValue("Lançamento recusado");
  await expect(volta.getByLabel("Valor",{exact:true})).toHaveValue("R$ 12,34");
 });
-test("configurações: salvar proteção vira '✓ Salvo' por cerca de 1 segundo e volta ao normal",async({page,context},info)=>{
+test("configurações: salvar proteção vira '✓ Pronto' por cerca de 1 segundo e volta ao normal",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"feedback");await useActor(context,fixture);
  await page.goto("/");
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
  await page.getByRole("menuitem",{name:"Configurações"}).click();
  await page.getByRole("button",{name:/^Proteção financeira/}).click();
- const botao=page.getByRole("button",{name:/Salvar proteção|✓ Salvo/});
+ const botao=page.getByRole("button",{name:/Salvar proteção|✓ Pronto/});
  await page.getByRole("button",{name:"Salvar proteção"}).click();
- await expect(page.getByRole("button",{name:"✓ Salvo"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"✓ Pronto"})).toBeVisible();
  await expect(page.getByRole("button",{name:"Salvar proteção"})).toBeVisible({timeout:3000});
  await expect(botao).toHaveCount(1);
 });

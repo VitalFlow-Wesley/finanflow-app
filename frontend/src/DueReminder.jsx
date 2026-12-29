@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CalendarClock, X } from "lucide-react";
 import { daysUntil, noticeLabel } from "./due-notices.js";
 import { formatBRL } from "./brl.js";
+import { acao, useSaved } from "./saved-flash.js";
 import "./due-reminder.css";
 
 const today = new Date().toLocaleDateString("en-CA");
@@ -13,6 +14,7 @@ export default function DueReminder({ transactions, open, setOpen, markPaid, sno
   useEffect(() => { import("./device-notice.js").then((module) => setDeviceState(module.deviceNoticeState())).catch(() => undefined); }, []);
   async function enableDevice() { const module = await import("./device-notice.js"); setDeviceState(await module.enableDeviceNotice()); }
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const snoozed = useSaved("snooze");
   const [snoozeItem, setSnoozeItem] = useState(null);
   const [snoozeDate, setSnoozeDate] = useState(tomorrow);
   const overdue = transactions.filter((item) => item.date < today).length;
@@ -33,7 +35,7 @@ export default function DueReminder({ transactions, open, setOpen, markPaid, sno
       {deviceState === "denied" && <small className="due-reminder-more">Este aparelho bloqueou notificações. Tudo bem: os avisos continuam aparecendo aqui no app.</small>}
       {deviceState === "granted" && <small className="due-reminder-more">Aviso do aparelho ligado: no máximo um por dia, quando você abre o FinanFlow (não é push com o app fechado).</small>}
       <button type="button" className="due-reminder-later" onClick={() => setOpen(false)}>Fechar lembrete</button>
-      {snoozeItem && <div className="reminder-date-backdrop"><form className="reminder-date-modal" onSubmit={async (event) => { event.preventDefault(); await snooze(snoozeItem, snoozeDate); setSnoozeItem(null); }}><CalendarClock size={25} /><span className="eyebrow">Continuar pendente</span><h3>Quando deseja receber o lembrete novamente?</h3><p>{snoozeItem.description} continuará pendente.</p><label>Nova data do lembrete<input type="date" min={tomorrow} max="2100-12-31" value={snoozeDate} onChange={(event) => setSnoozeDate(event.target.value)} required /></label><div><button type="button" className="ghost-button" onClick={() => setSnoozeItem(null)}>Cancelar</button><button disabled={loading}>{loading ? "Salvando..." : "Agendar lembrete"}</button></div></form></div>}
+      {snoozeItem && <div className="reminder-date-backdrop"><form className="reminder-date-modal" onSubmit={async (event) => { event.preventDefault(); await snooze(snoozeItem, snoozeDate); setSnoozeItem(null); }}><CalendarClock size={25} /><span className="eyebrow">Continuar pendente</span><h3>Quando deseja receber o lembrete novamente?</h3><p>{snoozeItem.description} continuará pendente.</p><label>Nova data do lembrete<input type="date" min={tomorrow} max="2100-12-31" value={snoozeDate} onChange={(event) => setSnoozeDate(event.target.value)} required /></label><div><button type="button" className="ghost-button" onClick={() => setSnoozeItem(null)}>Cancelar</button><button data-acao={acao(snoozed, loading)} disabled={loading}>{snoozed ? "✓ Pronto" : loading ? "Salvando..." : "Agendar lembrete"}</button></div></form></div>}
     </aside>
   );
 }

@@ -12,10 +12,6 @@ html, body, html body #root { overflow-x: clip !important; overflow-y: visible !
   .ff-reveal[data-ff-d="2"] { transition-delay: .1s; }
   .ff-reveal[data-ff-d="3"] { transition-delay: .15s; }
 
-  /* toque/clique: resposta imediata nos botões (a barra inferior tem a própria) */
-  html body #root button:not(.bb):not(:disabled) { transition: transform .12s ease-out, filter .15s ease-out; }
-  html body #root button:not(.bb):not(:disabled):active { transform: scale(.97); }
-
   /* menu preso: a sombra aparece quando a página rola por baixo dele */
   html body #root .sidebar { transition: box-shadow .2s ease-out; }
 }

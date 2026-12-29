@@ -51,7 +51,6 @@ html body #root .ent-shell button.ent-link:not(#_) { display: inline; width: aut
 
 
 html body #root .ent-shell button.ent-enter:not(#_) { width: 100%; min-height: clamp(44px, calc(var(--u) * 6.4), 60px) !important; height: auto; padding: 0 16px; border: 1.5px solid #2E4CB0; border-radius: 14px; background: linear-gradient(90deg, transparent, #E8C873, transparent) bottom center / 62% 2px no-repeat, linear-gradient(180deg, #1B3A9C 0%, #112778 100%) !important; color: #fff !important; font: inherit; font-size: clamp(17px, calc(var(--u) * 2.8), 22px) !important; font-weight: 700; letter-spacing: 0; text-transform: none; box-shadow: 0 10px 26px rgba(8, 20, 90, .55) !important; cursor: pointer; transition: transform .12s ease, filter .15s; }
-html body #root .ent-shell button.ent-enter:not(#_):active { transform: scale(.985); }
 html body #root .ent-shell button.ent-enter:not(#_):disabled { opacity: .7; }
 
 .ent-or { display: flex; align-items: center; gap: 14px; margin: 0; color: #E6E9F7; font-size: clamp(12.5px, calc(var(--u) * 2), 16px); }

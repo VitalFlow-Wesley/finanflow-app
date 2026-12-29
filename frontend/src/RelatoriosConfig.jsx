@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { BellRing, CalendarDays, Check, FileText } from "lucide-react";
-import { flashSaved, useSaved } from "./saved-flash.js";
+import { acao, flashSaved, useSaved } from "./saved-flash.js";
 import { desligarAparelho, enviarTeste, estadoPush, ligarAparelho, pedirPermissao } from "./relatorio-push.js";
 import { DIAS_SEMANA, FREQUENCIAS, HORAS, MINUTOS, fusoDoAparelho, resumoAgenda, trocarHora } from "./relatorio-texto.js";
 import "./relatorio.css";
@@ -89,7 +89,7 @@ export default function RelatoriosConfig({ api, admin, isInstalled, onInstalar, 
         {form.frequencias.mensal && <label className="aj-field">Dia do mês<select value={form.diaMes} onChange={(event) => mudar({ diaMes: Number(event.target.value) })}>{Array.from({ length: 28 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>}
       </div>
       <p>{form.hora ? resumoAgenda(form) : "Escolha um horário."}</p>
-      <button type="button" className={`aj-main${salvo ? " saved-pulse" : ""}`} disabled={Boolean(ocupado) || !algumaFrequencia || !form.hora} onClick={() => fazer("salvar", async () => { await gravar(form); flashSaved("relatorios"); })}>{salvo ? "✓ Salvo" : ocupado === "salvar" ? "Salvando..." : "Salvar"}</button>
+      <button type="button" className="aj-main" data-acao={acao(salvo, ocupado === "salvar")} disabled={Boolean(ocupado) || !algumaFrequencia || !form.hora} onClick={() => fazer("salvar", async () => { await gravar(form); flashSaved("relatorios"); })}>{salvo ? "✓ Pronto" : ocupado === "salvar" ? "Salvando..." : "Salvar"}</button>
     </section>}
     {form.ativo && push && <section className="aj-card">
       <h2 className="aj-card-title"><BellRing size={20} aria-hidden="true" />Aviso fora do app</h2>

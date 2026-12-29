@@ -144,13 +144,13 @@ test("Relatórios: topo limpo", async ({ page, context }, info) => {
     expect(faixa.x).toBeCloseTo(nota.x, 0);
     await expect(page.locator(".report-period:visible")).toHaveCount(1); // "Gerado em" e "Espaço" só na impressão
     expect(planilha.y).toBeCloseTo(pdf.y, 0);
-    expect(pdf.x - planilha.x - planilha.w).toBeCloseTo(10, 0);
+    expect(pdf.x - planilha.x - planilha.w).toBeCloseTo(8, 0);
     if (largura <= 720) {
       expect(planilha.w).toBeCloseTo(pdf.w, 0);
-      expect(planilha.y - sel.y - sel.h).toBeCloseTo(10, 0);
+      expect(planilha.y - sel.y - sel.h).toBeCloseTo(8, 0);
       expect(sel.w).toBeCloseTo(nota.w, 0);
       expect(pdf.x + pdf.w).toBeCloseTo(nota.x + nota.w, 0);
-    } else { expect(sel.y).toBeCloseTo(planilha.y, 0); expect(planilha.x - sel.x - sel.w).toBeCloseTo(10, 0); }
+    } else { expect(sel.y).toBeCloseTo(planilha.y, 0); expect(planilha.x - sel.x - sel.w).toBeCloseTo(8, 0); }
     expect(faixa.y - pdf.y - pdf.h).toBeGreaterThanOrEqual(12);
     expect(nota.y - faixa.y - faixa.h).toBeGreaterThanOrEqual(12);
   };

@@ -3,7 +3,7 @@
 :root { --tc-navy: #0F1B4D; --tc-gold: #D1A64B; --tc-line: #E6DFCC; --tc-red: #A33A2E; }
 /* barra do mês + Novo lançamento */
 html body #root:has(.hero-home) .main-content.main-content .transactions-toolbar { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
-html body #root:has(.hero-home) .main-content.main-content .transactions-toolbar > button:not(#_) { background: var(--tc-navy) !important; color: #F2D9A3 !important; border: 0 !important; border-radius: 999px !important; padding: 12px 20px !important; font-weight: 800 !important; box-shadow: 0 8px 18px rgba(15, 27, 77, .25) !important; }
+html body #root:has(.hero-home) .main-content.main-content .transactions-toolbar > button:not(#_) { background: var(--tc-navy) !important; color: #F2D9A3 !important; border: 0 !important; border-radius: 999px !important; padding: 8px 16px !important; font-weight: 800 !important; box-shadow: 0 8px 18px rgba(15, 27, 77, .25) !important; }
 html body #root:has(.hero-home) .main-content.main-content .transactions-period select, html body #root:has(.hero-home) .main-content.main-content .transactions-period button { background: #fff !important; color: var(--tc-navy) !important; border: 1px solid var(--tc-line) !important; border-radius: 999px !important; }
 /* lançamento rápido: chips */
 /* extrato: cartões brancos, valores sem verde */
@@ -21,16 +21,16 @@ html body #root:has(.hero-home) .main-content.main-content .row-actions .inline-
 html body #root:has(.hero-home) .main-content.main-content .transaction-group-title { color: #8A6414 !important; }
 /* Novo lançamento: três modos como cartões */
 html body #root:has(.hero-home) .main-content.main-content .launch-choice { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
-html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; margin: 0 0 12px !important; }
-html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) button:not(#_) { display: grid !important; justify-items: center !important; align-content: start !important; gap: 8px !important; min-height: 0 !important; padding: 16px 8px !important; text-align: center !important; background: #fff !important; color: var(--tc-navy) !important; border: 1px solid var(--tc-line) !important; border-radius: 18px !important; box-shadow: 0 6px 16px rgba(15, 27, 77, .08) !important; font-size: .85rem !important; font-weight: 700 !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; margin: 0 0 16px !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) button:not(#_) { display: grid !important; justify-items: center !important; align-content: start !important; gap: 8px !important; min-height: 0 !important; padding: 16px 8px !important; text-align: center !important; background: #fff !important; color: var(--tc-navy) !important; border: 1px solid var(--tc-line) !important; border-radius: 18px !important; box-shadow: 0 6px 16px rgba(15, 27, 77, .08) !important; font-size: var(--t2) !important; font-weight: 700 !important; }
 html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) button svg { width: 26px !important; height: 26px !important; color: var(--tc-navy) !important; }
 html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) button small, html body #root:has(.hero-home) .main-content.main-content .launch-choice-grid button b { display: none !important; }
-html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) button strong, html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) button span { color: inherit !important; font-size: .85rem !important; }
+html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) button strong, html body #root:has(.hero-home) .main-content.main-content :is(.launch-choice-grid, .mode-tabs) button span { color: inherit !important; font-size: var(--t2) !important; }
 html body #root:has(.hero-home) .main-content.main-content .mode-tabs button.on:not(#_) { background: var(--tc-navy) !important; color: #F6EAD6 !important; border: 2px solid var(--tc-gold) !important; }
 html body #root:has(.hero-home) .main-content.main-content .mode-tabs button.on svg { color: #F2D9A3 !important; }
 /* formulário: ordem do modelo (tipo, valor, descrição, categoria, conta, data) */
 html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel { background: #fff !important; border: 1px solid var(--tc-line) !important; border-radius: 22px !important; }
-html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel .field-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 14px 12px !important; }
+html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel .field-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 16px 8px !important; }
 html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel .field-grid > * { order: 20; grid-column: 1 / -1; }
 html body #root:has(.hero-home) .main-content.main-content .field-grid > [data-f="tipo"] { order: 1; }
 html body #root:has(.hero-home) .main-content.main-content .field-grid > [data-f="valor"] { order: 2; }
@@ -39,7 +39,7 @@ html body #root:has(.hero-home) .main-content.main-content .field-grid > [data-f
 html body #root:has(.hero-home) .main-content.main-content .field-grid > .account-select-note, html body #root:has(.hero-home) .main-content.main-content .field-grid > .automatic-account-note { order: 5; grid-column: auto; }
 html body #root:has(.hero-home) .main-content.main-content .field-grid > [data-f="data"] { order: 6; }
 html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel :is(input, select) { background: #fff !important; color: var(--tc-navy) !important; border: 1px solid #D5CDB6 !important; border-radius: 14px !important; min-height: 48px !important; }
-html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel [data-f="valor"] input { font-size: 1.4rem !important; font-weight: 800 !important; }
+html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel [data-f="valor"] input { font-size: var(--t3) !important; font-weight: 800 !important; }
 html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel .action-row button:not(.ghost-button):not(#_) { width: 100% !important; background: var(--tc-navy) !important; color: #F2D9A3 !important; border: 1px solid var(--tc-gold) !important; border-radius: 16px !important; min-height: 54px !important; font-weight: 800 !important; }
 html body #root:has(.hero-home) .main-content.main-content .icon-close:not(#_) { background: #fff !important; color: var(--tc-navy) !important; border: 1px solid var(--tc-line) !important; }
 /* Contas: cartões marinho com detalhe dourado; saldo creme, negativo vermelho claro */
@@ -57,7 +57,7 @@ html body #root:has(.hero-home) .main-content.main-content :is(.multi-account-ar
 /* cartão de saldo do cabeçalho: negativo em vermelho claro */
 html body #root:has(.hero-home) .main-content.main-content .balance-focus.negative .balance-value strong { color: #FF9F92 !important; }
 @media (max-width: 1023px) {
-  html body #root:has(.hero-home) .main-content.main-content .mode-tabs button { padding: 12px 4px !important; font-size: .74rem !important; }
+  html body #root:has(.hero-home) .main-content.main-content .mode-tabs button { padding: 8px 4px !important; font-size: var(--t1) !important; }
 }
 html body #root .main-content .hero.hero-home .balance-focus { width: auto !important; max-width: none !important; margin: 0 !important; justify-self: stretch !important; }
 html body #root:has(.hero-home) .main-content.main-content .multi-accounts-total :is(p, span, small, strong, h3) { color: #F6EAD6 !important; opacity: 1 !important; }
@@ -68,8 +68,8 @@ html body #root:has(.hero-home) .main-content.main-content :is(.quick-chips butt
 
 /* Transferência e repetir todo mês */
 html body #root .transaction-status.transfer{background:#EEF1FA!important;color:#0F1B4D!important;border:1px solid #D1A64B!important}
-html body .transfer-modal .transfer-preview{background:#FBF6E8;border:1px solid #E6DFCC;border-radius:12px;padding:10px 12px;color:#0F1B4D;font-size:.9rem;margin:0}
-html body #root .repeat-monthly{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 12px;border:1px solid #E6DFCC;border-radius:14px;background:#FFFDF7}
+html body .transfer-modal .transfer-preview{background:#FBF6E8;border:1px solid #E6DFCC;border-radius:12px;padding:8px 16px;color:#0F1B4D;font-size:var(--t2);margin:0}
+html body #root .repeat-monthly{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px;border:1px solid #E6DFCC;border-radius:14px;background:#FFFDF7}
 html body #root .repeat-monthly .repeat-toggle{display:flex;align-items:center;gap:8px;font-weight:700;color:#0F1B4D}
 html body #root .repeat-monthly small{flex-basis:100%;color:#5b6475}
 html body #root .transaction-row.transferencia .transaction-value em{color:#0F1B4D!important;opacity:1!important}
@@ -80,29 +80,29 @@ html body #root .repeat-monthly .repeat-toggle{flex-direction:row!important}
 /* Tela de transferência (cobre o app, no modelo claro marinho/dourado) */
 .transfer-screen{position:fixed;inset:0;z-index:200;overflow:auto;background:#F8F5EC;color:#0F1B4D;padding:16px 16px 40px}
 .transfer-screen>*{max-width:560px;margin-inline:auto}
-.transfer-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
-.transfer-head h2{margin:0;font-size:1.9rem;color:#0F1B4D}.transfer-head p{margin:0;color:#4b5570}
+.transfer-head{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.transfer-head h2{margin:0;font-size:var(--t3);color:#0F1B4D}.transfer-head p{margin:0;color:#4b5570}
 .transfer-back{width:44px;height:44px;border-radius:50%;border:1px solid #E6DFCC;background:#fff;color:#0F1B4D;display:grid;place-items:center;padding:0}
-.transfer-body{display:flex;flex-direction:column;gap:12px}
-.transfer-value{background:linear-gradient(135deg,#1c2a7a,#0F1B4D);border:1px solid #D1A64B66;border-radius:24px;padding:20px;color:#F8F5EC;display:flex;flex-direction:column;gap:8px}
-.transfer-value>span{letter-spacing:.14em;text-transform:uppercase;font-weight:800;font-size:.8rem;color:#E9D7A6}
-.transfer-value input{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;font-size:2.4rem!important;font-weight:800;padding:0!important;text-align:left!important;min-height:0!important}
+.transfer-body{display:flex;flex-direction:column;gap:8px}
+.transfer-value{background:linear-gradient(135deg,#1c2a7a,#0F1B4D);border:1px solid #D1A64B66;border-radius:24px;padding:16px;color:#F8F5EC;display:flex;flex-direction:column;gap:8px}
+.transfer-value>span{letter-spacing:.14em;text-transform:uppercase;font-weight:800;font-size:var(--t1);color:#E9D7A6}
+.transfer-value input{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;font-size:var(--t4)!important;font-weight:800;padding:0!important;text-align:left!important;min-height:0!important}
 .transfer-value small{color:#E8E4F5}
-.transfer-account{display:grid;grid-template-columns:1fr auto;gap:2px 12px;background:#fff;border:1px solid #E6DFCC;border-radius:18px;padding:14px 16px;position:relative}
-.transfer-account-tag{grid-column:1/-1;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8a6d1f}
-.transfer-account select{background:transparent!important;border:0!important;box-shadow:none!important;color:#0F1B4D!important;font-weight:800;font-size:1.15rem;padding:0!important;min-height:0!important}
-.transfer-account-balance{text-align:right;display:flex;flex-direction:column}.transfer-account-balance small{color:#4b5570}.transfer-account-balance strong{color:#0F1B4D;font-size:1.1rem}
+.transfer-account{display:grid;grid-template-columns:1fr auto;gap:2px 8px;background:#fff;border:1px solid #E6DFCC;border-radius:18px;padding:16px 16px;position:relative}
+.transfer-account-tag{grid-column:1/-1;font-size:var(--t1);font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8a6d1f}
+.transfer-account select{background:transparent!important;border:0!important;box-shadow:none!important;color:#0F1B4D!important;font-weight:800;font-size:var(--t3);padding:0!important;min-height:0!important}
+.transfer-account-balance{text-align:right;display:flex;flex-direction:column}.transfer-account-balance small{color:#4b5570}.transfer-account-balance strong{color:#0F1B4D;font-size:var(--t2)}
 .transfer-arrow{align-self:center;width:36px;height:36px;border-radius:50%;background:#D1A64B;color:#0F1B4D;display:grid;place-items:center;margin:-4px 0}
-.transfer-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.transfer-row label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:#4b5570;background:#fff;border:1px solid #E6DFCC;border-radius:16px;padding:10px 12px}
-.transfer-row input{background:transparent!important;border:0!important;color:#0F1B4D!important;padding:0!important;min-height:0!important;text-transform:none;letter-spacing:0;font-size:1rem}
-.transfer-note{display:flex;gap:10px;background:#FBF6E8;border:1px solid #E6DFCC;border-radius:14px;padding:12px;margin:0;color:#0F1B4D;font-size:.9rem}
-.transfer-submit{background:#0F1B4D!important;color:#F8F5EC!important;border:0!important;border-radius:16px!important;min-height:54px;font-size:1.1rem;font-weight:800}
+.transfer-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.transfer-row label{display:flex;flex-direction:column;gap:4px;font-size:var(--t1);letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:#4b5570;background:#fff;border:1px solid #E6DFCC;border-radius:16px;padding:8px 16px}
+.transfer-row input{background:transparent!important;border:0!important;color:#0F1B4D!important;padding:0!important;min-height:0!important;text-transform:none;letter-spacing:0;font-size:var(--t2)}
+.transfer-note{display:flex;gap:8px;background:#FBF6E8;border:1px solid #E6DFCC;border-radius:14px;padding:16px;margin:0;color:#0F1B4D;font-size:var(--t2)}
+.transfer-submit{background:#0F1B4D!important;color:#F8F5EC!important;border:0!important;border-radius:16px!important;min-height:54px;font-size:var(--t2);font-weight:800}
 .transfer-submit:disabled{opacity:.55}
 @media (max-width:520px){.transfer-row{grid-template-columns:1fr}}
 html body .transfer-screen:not(#_) .transfer-value>span{color:#E9D7A6!important}
 html body .transfer-screen:not(#_) .transfer-value small{color:#E8E4F5!important}
-html body .transfer-screen:not(#_) .transfer-value input{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#fff!important;font-size:2.4rem!important;text-align:left!important;padding:0!important}
+html body .transfer-screen:not(#_) .transfer-value input{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#fff!important;font-size:var(--t4)!important;text-align:left!important;padding:0!important}
 html body .transfer-screen:not(#_) .transfer-account select,html body .transfer-screen:not(#_) .transfer-row input{background:transparent!important;border:0!important;box-shadow:none!important;color:#0F1B4D!important;padding:0!important;min-height:0!important}
 html body .transfer-screen:not(#_) .transfer-row input::placeholder{color:#8a90a3!important}
 html body .transfer-screen:not(#_) .transfer-back{background:#fff!important;color:#0F1B4D!important;border:1px solid #E6DFCC!important}
@@ -121,29 +121,29 @@ html { scroll-padding-top: 104px; scroll-padding-bottom: 150px; }
   html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel .field-grid > [data-f="cat"],
   html body #root:has(.hero-home) .main-content.main-content .transaction-form-panel .field-grid > .account-select-note { grid-column: 1 / -1 !important; }
   /* barra inferior: rótulos completos, sem corte */
-  html body #root .bottom-bar .bb, html body #root .bottom-bar .bb span { font-size: 9.5px !important; letter-spacing: -0.2px !important; overflow: visible !important; text-overflow: clip !important; }
+  html body #root .bottom-bar .bb, html body #root .bottom-bar .bb span { font-size: var(--t1) !important; letter-spacing: -0.2px !important; overflow: visible !important; text-overflow: clip !important; }
 }
 
 /* Gerenciar contas */
-.multi-primary-badge{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px;border-radius:999px;background:#C9A24A;color:#0F1B4D;font-size:.72rem;font-weight:700}
+.multi-primary-badge{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px;border-radius:999px;background:#C9A24A;color:#0F1B4D;font-size:var(--t1);font-weight:700}
 .multi-color-picker{display:flex;flex-wrap:wrap;gap:8px}
 .multi-color-picker button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;padding:0}
 .multi-color-picker button[aria-pressed="true"]{border-color:#0F1B4D;box-shadow:0 0 0 2px #C9A24A}
-.multi-account-merge,.multi-merge-preview{display:grid;gap:10px;padding:12px;border-radius:14px;background:#FBF7EC;border:1px solid #E5D9B8;color:#0F1B4D}
-.multi-check{display:flex;gap:8px;align-items:flex-start;font-size:.9rem}
-.multi-account-empty{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;background:#FBF7EC;border:1px dashed #C9A24A;color:#0F1B4D}
+.multi-account-merge,.multi-merge-preview{display:grid;gap:8px;padding:16px;border-radius:14px;background:#FBF7EC;border:1px solid #E5D9B8;color:#0F1B4D}
+.multi-check{display:flex;gap:8px;align-items:flex-start;font-size:var(--t2)}
+.multi-account-empty{display:flex;gap:8px;align-items:flex-start;padding:16px;border-radius:16px;background:#FBF7EC;border:1px dashed #C9A24A;color:#0F1B4D}
 .multi-account-empty p{margin:0}
-html body .multi-account-merge:not(#_) .multi-check{display:flex;flex-direction:row;align-items:flex-start;gap:10px;font-weight:500;color:#0F1B4D}
+html body .multi-account-merge:not(#_) .multi-check{display:flex;flex-direction:row;align-items:flex-start;gap:8px;font-weight:500;color:#0F1B4D}
 html body .multi-account-merge:not(#_) .multi-check input{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0}
-html body .multi-account-merge:not(#_) .multi-merge-title{display:block;margin-bottom:4px;font-size:1.05rem}
-html body .multi-account-merge:not(#_) .multi-merge-preview{margin:0;font-size:.9rem;line-height:1.4}
+html body .multi-account-merge:not(#_) .multi-merge-title{display:block;margin-bottom:4px;font-size:var(--t2)}
+html body .multi-account-merge:not(#_) .multi-merge-preview{margin:0;font-size:var(--t2);line-height:1.4}
 html body .multi-account-merge:not(#_) label{color:#0F1B4D}
 html body .multi-account-merge:not(#_) select{width:100%;margin-top:4px}
-html body #root .multi-primary-badge:not(#_){display:inline-block;margin:4px 0 0;padding:2px 8px;border-radius:999px;background:#C9A24A;color:#0F1B4D;font-style:normal;font-size:.72rem;font-weight:700;white-space:nowrap}
-html body #root .multi-account-merge .multi-check:not(#_){display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:10px!important}
+html body #root .multi-primary-badge:not(#_){display:inline-block;margin:4px 0 0;padding:2px 8px;border-radius:999px;background:#C9A24A;color:#0F1B4D;font-style:normal;font-size:var(--t1);font-weight:700;white-space:nowrap}
+html body #root .multi-account-merge .multi-check:not(#_){display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:8px!important}
 html body #root .multi-account-merge .multi-check:not(#_) input{order:-1!important;width:20px!important;height:20px!important;flex:none!important}
 html body #root .multi-primary-badge:not(#_){color:#0F1B4D!important;background:#C9A24A!important;font-weight:700!important}
-html body #root .multi-color-picker:not(#_) button{width:30px!important;height:30px!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:2px solid #D8CDB0!important;background-clip:padding-box;color:#0F1B4D!important;font-size:.8rem}
+html body #root .multi-color-picker:not(#_) button{width:30px!important;height:30px!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:2px solid #D8CDB0!important;background-clip:padding-box;color:#0F1B4D!important;font-size:var(--t1)}
 html body #root .multi-color-picker:not(#_) button.on{border-color:#0F1B4D!important;box-shadow:0 0 0 2px #C9A24A}
 html body #root .multi-color-picker:not(#_) button:not([style]){background:#fff!important}
 html body #root .multi-color-picker:not(#_){align-items:center;gap:8px}
@@ -155,11 +155,11 @@ html body #root .multi-transfer-btn:not(#_){background:#fff;color:#0F1B4D;border
 html body #root .multi-head-actions:not(#_) .multi-transfer-btn{background:#fff!important;color:#0F1B4D!important;border:1.5px solid #C9A24A!important;box-shadow:none!important}
 
 /* Perfil: ID público — cartão claro, texto marinho */
-html body #root .public-id-field:not(#_){display:grid;gap:8px;padding:12px;border-radius:14px;background:#FBF7EC!important;border:1px solid #C9A24A!important;color:#0F1B4D!important}
-html body #root .public-id-field:not(#_) .public-id-label{font-size:.75rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7A5A12!important}
+html body #root .public-id-field:not(#_){display:grid;gap:8px;padding:16px;border-radius:14px;background:#FBF7EC!important;border:1px solid #C9A24A!important;color:#0F1B4D!important}
+html body #root .public-id-field:not(#_) .public-id-label{font-size:var(--t1);font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7A5A12!important}
 html body #root .public-id-field:not(#_) .public-id-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-html body #root .public-id-field:not(#_) .public-id-value{flex:1 1 150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.1rem;font-weight:800;letter-spacing:.06em;color:#0F1B4D!important}
-html body #root .public-id-field:not(#_) small{font-size:.82rem;line-height:1.4;color:#2B3766!important}
+html body #root .public-id-field:not(#_) .public-id-value{flex:1 1 150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--t2);font-weight:800;letter-spacing:.06em;color:#0F1B4D!important}
+html body #root .public-id-field:not(#_) small{font-size:var(--t1);line-height:1.4;color:#2B3766!important}
 
 /* Botões principais na paleta marinho/dourado (antes verdes) */
 html body #root .multi-head-actions:not(#_) button:not(.multi-transfer-btn),
@@ -176,8 +176,8 @@ html body #root .public-id-row:not(#_) button svg,html body #root .profile-photo
 /* Contas: título à esquerda, botões compactos no canto direito, mesma linha */
 html body #root .multi-accounts-head:not(#_) .panel-head{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px}
 html body #root .multi-accounts-head:not(#_) .panel-head>div:first-child{min-width:0;flex:0 1 auto}
-html body #root .multi-accounts-head:not(#_) .multi-head-actions{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin-left:auto;justify-content:flex-end;flex:0 0 auto}
-html body #root .multi-accounts-head:not(#_) .multi-head-actions button{min-height:36px!important;padding:6px 10px!important;font-size:.8rem!important;white-space:nowrap;gap:4px}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions{display:flex!important;flex-wrap:nowrap!important;gap:8px!important;margin-left:auto;justify-content:flex-end;flex:0 0 auto}
+html body #root .multi-accounts-head:not(#_) .multi-head-actions button{min-height:36px!important;padding:8px 8px!important;font-size:var(--t1)!important;white-space:nowrap;gap:4px}
 html body #root .multi-accounts-head:not(#_) .multi-head-actions button svg{width:14px;height:14px}
 
 /* Estado vazio no fundo marinho: texto claro e legível */
@@ -194,7 +194,7 @@ html body #root .undo-bar:not(#_) span{color:#F5EFE0!important}
 html body #root .empty-state:not(#_):before{background:#C9A24A!important;color:#0F1B4D!important}
 
 /* Contas: atalho para Pedidos de transferência */
-html body #root .multi-requests-btn:not(#_){display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#fff!important;color:#0F1B4D!important;border:1.5px solid #C9A24A!important;font-weight:800;box-shadow:none!important;text-align:left}
+html body #root .multi-requests-btn:not(#_){display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 0;padding:8px 16px;border-radius:14px;background:#fff!important;color:#0F1B4D!important;border:1.5px solid #C9A24A!important;font-weight:800;box-shadow:none!important;text-align:left}
 html body #root .multi-requests-btn:not(#_)>svg:last-child{margin-left:auto}
-.multi-requests-badge{background:#0F1B4D;color:#F8F5EC;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:.75rem;padding:0 6px}
+.multi-requests-badge{background:#0F1B4D;color:#F8F5EC;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:var(--t1);padding:0 8px}
 html body #root .multi-requests-btn:not(#_) .multi-requests-badge{background:#0F1B4D!important;color:#F8F5EC!important}

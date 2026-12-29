@@ -49,32 +49,32 @@ button:active {
 .sidebar {
   width: 232px !important;
   min-width: 232px !important;
-  padding: 20px 14px !important;
-  gap: 18px !important;
+  padding: 16px 16px !important;
+  gap: 16px !important;
   background: linear-gradient(180deg, rgba(3, 18, 28, 0.98), rgba(1, 8, 13, 0.98)) !important;
 }
 
 .brand {
-  gap: 10px !important;
-  padding: 6px 4px 16px !important;
+  gap: 8px !important;
+  padding: 8px 4px 16px !important;
 }
 
 .brand-icon {
   width: 38px !important;
   height: 38px !important;
   border-radius: 13px !important;
-  font-size: 16px !important;
+  font-size: var(--t2) !important;
 }
 
 .brand strong {
-  font-size: 16px !important;
+  font-size: var(--t2) !important;
   letter-spacing: -0.03em !important;
 }
 
 .sidebar-nav,
 .sidebar nav {
   min-width: 0;
-  gap: 7px !important;
+  gap: 8px !important;
 }
 
 .sidebar-nav button,
@@ -88,8 +88,8 @@ button:active {
 .sidebar nav button {
   min-height: 39px !important;
   border-radius: 12px !important;
-  padding: 0 12px !important;
-  font-size: 13px !important;
+  padding: 0 16px !important;
+  font-size: var(--t1) !important;
   font-weight: 760 !important;
 }
 
@@ -110,7 +110,7 @@ button:active {
 .password-field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .password-input input {
@@ -143,13 +143,13 @@ button:active {
 html body #root .auth-page .auth-card .form button.auth-forgot {
   width: fit-content !important;
   min-height: 30px !important;
-  margin: -5px 0 2px auto;
+  margin: -4px 0 2px auto;
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
   background-image: none !important;
   color: #059669 !important;
-  font-size: 12px !important;
+  font-size: var(--t1) !important;
   font-weight: 750 !important;
   box-shadow: none !important;
   transform: none !important;
@@ -172,7 +172,7 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
   z-index: 300;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: 16px;
   background: rgba(2, 18, 13, 0.72);
   backdrop-filter: blur(8px);
 }
@@ -180,7 +180,7 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 .modal-card {
   position: relative;
   width: min(100%, 470px);
-  padding: 28px;
+  padding: 24px;
   border: 1px solid rgba(16, 185, 129, 0.22);
   border-radius: 8px;
   background: var(--panel, #fff);
@@ -188,12 +188,12 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 }
 
 .modal-card h2 {
-  margin: 7px 0 8px;
-  font-size: 26px !important;
+  margin: 8px 0 8px;
+  font-size: var(--t3) !important;
 }
 
 .modal-card > p {
-  margin: 0 0 20px;
+  margin: 0 0 24px;
   color: var(--muted);
 }
 
@@ -216,7 +216,7 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 .password-settings-form {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  gap: 12px;
+  gap: 8px;
   align-items: end;
 }
 
@@ -226,7 +226,7 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 }
 
 .password-settings .status-box {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 @media (display-mode: standalone) {
@@ -237,14 +237,14 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 
 .main-content {
   width: min(100%, 1280px) !important;
-  padding: 24px 28px 56px !important;
+  padding: 24px 24px 56px !important;
 }
 
 .hero {
   min-height: 144px !important;
   border-radius: 24px !important;
-  padding: 24px 26px !important;
-  gap: 22px !important;
+  padding: 24px 24px !important;
+  gap: 24px !important;
   background:
     radial-gradient(circle at 100% 0%, rgba(34, 211, 238, 0.12), transparent 34%),
     linear-gradient(120deg, rgba(6, 18, 27, 0.98), rgba(6, 32, 39, 0.74)) !important;
@@ -257,13 +257,13 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 
 .eyebrow,
 .panel-head span {
-  font-size: 10.5px !important;
+  font-size: var(--t1) !important;
   letter-spacing: .15em !important;
   font-weight: 850 !important;
 }
 
 .hero h1 {
-  font-size: clamp(30px, 3.25vw, 42px) !important;
+  font-size: var(--t3) !important;
   letter-spacing: -0.065em !important;
   line-height: 1.02 !important;
   margin: 8px 0 8px !important;
@@ -271,7 +271,7 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 
 .hero p {
   max-width: 720px !important;
-  font-size: 14.5px !important;
+  font-size: var(--t2) !important;
   line-height: 1.55 !important;
   color: rgba(226, 232, 240, 0.84) !important;
 }
@@ -279,18 +279,18 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 .balance-focus {
   min-width: 238px !important;
   width: 290px !important;
-  padding: 16px 18px !important;
+  padding: 16px 16px !important;
   border-radius: 18px !important;
   background: rgba(2, 8, 14, 0.54) !important;
 }
 
 .balance-focus span {
-  font-size: 12px !important;
+  font-size: var(--t1) !important;
   margin-bottom: 8px !important;
 }
 
 .balance-focus strong {
-  font-size: clamp(28px, 2.6vw, 38px) !important;
+  font-size: var(--t4) !important;
   letter-spacing: -0.055em !important;
   line-height: 1 !important;
 }
@@ -307,30 +307,30 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 
 .panel,
 .quick-start {
-  padding: 20px !important;
+  padding: 16px !important;
   margin-top: 16px !important;
 }
 
 .panel-head {
-  margin-bottom: 15px !important;
+  margin-bottom: 16px !important;
 }
 
 .panel-head h2,
 .quick-start h2 {
-  font-size: clamp(20px, 2vw, 24px) !important;
+  font-size: var(--t3) !important;
   line-height: 1.12 !important;
   letter-spacing: -0.04em !important;
 }
 
 .quick-start {
   grid-template-columns: minmax(0, 1fr) minmax(300px, .85fr) !important;
-  gap: 18px !important;
+  gap: 16px !important;
   align-items: center !important;
   border-color: rgba(52, 211, 153, 0.20) !important;
 }
 
 .quick-start p {
-  font-size: 14px !important;
+  font-size: var(--t2) !important;
   line-height: 1.55 !important;
   max-width: 760px !important;
 }
@@ -341,8 +341,8 @@ html body #root .auth-page .auth-card .form button.auth-forgot:hover {
 button {
   min-height: 38px !important;
   border-radius: 12px !important;
-  padding: 0 14px !important;
-  font-size: 13px !important;
+  padding: 0 16px !important;
+  font-size: var(--t1) !important;
   font-weight: 820 !important;
 }
 
@@ -360,12 +360,12 @@ button {
 }
 
 .stats-grid {
-  gap: 14px !important;
+  gap: 16px !important;
   margin-top: 16px !important;
 }
 
 .stat-card {
-  padding: 17px !important;
+  padding: 16px !important;
   min-height: 124px !important;
   display: flex;
   flex-direction: column;
@@ -373,11 +373,11 @@ button {
   justify-content: flex-start;
   height: auto;
   overflow: hidden;
-  gap: 6px !important;
+  gap: 8px !important;
 }
 
 .stat-card span {
-  font-size: 12px !important;
+  font-size: var(--t1) !important;
   font-weight: 760 !important;
   color: rgba(203, 213, 225, 0.76) !important;
 }
@@ -385,7 +385,7 @@ button {
 .stat-card strong {
   max-width: 100%;
   margin: 4px 0 2px !important;
-  font-size: clamp(23px, 2vw, 29px) !important;
+  font-size: var(--t3) !important;
   line-height: 1.04 !important;
   letter-spacing: -0.045em !important;
   white-space: normal;
@@ -399,7 +399,7 @@ button {
 }
 
 .stat-card p {
-  font-size: 12.5px !important;
+  font-size: var(--t1) !important;
   line-height: 1.35 !important;
   color: rgba(203, 213, 225, 0.82) !important;
 }
@@ -422,64 +422,64 @@ textarea,
   background: rgba(2, 8, 14, 0.72) !important;
   color: var(--text) !important;
   border: 1px solid rgba(148, 163, 184, 0.16) !important;
-  padding: 0 12px !important;
-  font-size: 13px !important;
+  padding: 0 16px !important;
+  font-size: var(--t2) !important;
 }
 
 label,
 .field-grid label {
-  font-size: 11.5px !important;
-  gap: 6px !important;
+  font-size: var(--t1) !important;
+  gap: 8px !important;
 }
 
 .buy-grid,
 .field-grid {
   max-width: 100%;
   min-width: 0;
-  gap: 11px !important;
+  gap: 8px !important;
 }
 
 .transaction-row,
 .data-row {
   border-radius: 14px !important;
-  padding: 12px !important;
-  gap: 10px !important;
+  padding: 16px !important;
+  gap: 8px !important;
 }
 
 .transaction-row em,
 .data-row strong {
-  font-size: 14px !important;
+  font-size: var(--t2) !important;
 }
 
 .transaction-main strong {
-  font-size: 14px !important;
+  font-size: var(--t2) !important;
 }
 
 .transaction-main span,
 .data-row span {
-  font-size: 12px !important;
+  font-size: var(--t1) !important;
 }
 
 .decision-box {
-  margin-top: 13px !important;
-  padding: 13px 14px !important;
+  margin-top: 16px !important;
+  padding: 16px 16px !important;
   border-radius: 15px !important;
-  font-size: 14px !important;
+  font-size: var(--t2) !important;
   line-height: 1.4 !important;
 }
 
 .empty-state {
   min-height: 104px !important;
   border-radius: 16px !important;
-  padding: 18px !important;
+  padding: 16px !important;
 }
 
 .empty-state strong {
-  font-size: 16px !important;
+  font-size: var(--t2) !important;
 }
 
 .empty-state p {
-  font-size: 13px !important;
+  font-size: var(--t1) !important;
 }
 
 .invite-actions button,
@@ -496,9 +496,9 @@ label,
   transform: none;
   width: min(380px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
-  padding: 11px 13px !important;
+  padding: 8px 16px !important;
   border-radius: 14px !important;
-  font-size: 13px !important;
+  font-size: var(--t1) !important;
   line-height: 1.35;
   box-shadow: 0 18px 52px rgba(0, 0, 0, 0.36);
   z-index: 50;
@@ -515,7 +515,7 @@ label,
     width: 100% !important;
     min-width: 0 !important;
     height: auto !important;
-    padding: 14px !important;
+    padding: 16px !important;
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
@@ -537,7 +537,7 @@ label,
 
   .main-content {
     width: 100% !important;
-    padding: 20px 16px 52px !important;
+    padding: 16px 16px 56px !important;
   }
 
   .hero,
@@ -560,11 +560,11 @@ label,
 
 @media (max-width: 720px) {
   .modal-backdrop {
-    padding: 14px;
+    padding: 16px;
   }
 
   .modal-card {
-    padding: 24px 18px 20px;
+    padding: 24px 16px 16px;
   }
 
   .password-settings-form {
@@ -577,8 +577,8 @@ label,
 
   .sidebar {
     position: relative !important;
-    padding: 10px 12px !important;
-    gap: 10px !important;
+    padding: 8px 16px !important;
+    gap: 8px !important;
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
@@ -590,7 +590,7 @@ label,
   }
 
   .main-content {
-    padding: 15px 12px 96px !important;
+    padding: 16px 16px 96px !important;
   }
 
   .hero,
@@ -602,16 +602,16 @@ label,
 
   .hero {
     min-height: auto !important;
-    gap: 15px !important;
+    gap: 16px !important;
   }
 
   .hero h1 {
-    font-size: clamp(28px, 9vw, 36px) !important;
+    font-size: var(--t3) !important;
   }
 
   .hero p,
   .quick-start p {
-    font-size: 13.5px !important;
+    font-size: var(--t1) !important;
   }
 
   .stats-grid,
@@ -655,20 +655,20 @@ label,
     bottom: 78px;
     width: auto;
     max-width: none;
-    font-size: 12.5px !important;
+    font-size: var(--t1) !important;
   }
 }
 
 @media (max-width: 420px) {
   .brand strong {
-    font-size: 15px !important;
+    font-size: var(--t2) !important;
   }
 
   .hero h1 {
-    font-size: 30px !important;
+    font-size: var(--t3) !important;
   }
 
   .stat-card strong {
-    font-size: 24px !important;
+    font-size: var(--t3) !important;
   }
 }

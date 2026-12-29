@@ -1,12 +1,12 @@
 /* Card de entrada (primeira conta): centralizado, fundo claro branco, logo oficial no topo. */
 html body .first-account-overlay:not(#_){position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(120% 55% at 100% 0,rgba(201,162,74,.16),transparent 55%),radial-gradient(90% 45% at 0 100%,rgba(27,42,107,.09),transparent 60%),linear-gradient(180deg,#fff,#F3F5FB)}
-html body .first-account-card:not(#_){width:min(100%,460px);margin:auto;display:grid;gap:14px;padding:26px 22px 22px;border-radius:30px;background:#fff;border:1px solid #EDEFF7;box-shadow:0 22px 54px rgba(15,27,77,.12);color:#0F1B4D}
+html body .first-account-card:not(#_){width:min(100%,460px);margin:auto;display:grid;gap:16px;padding:24px 24px 24px;border-radius:30px;background:#fff;border:1px solid #EDEFF7;box-shadow:0 22px 54px rgba(15,27,77,.12);color:#0F1B4D}
 html body .first-account-card:not(#_) .ff-logo-oficial{justify-self:center}
-html body .first-account-card:not(#_) h2{margin:6px 0 0;text-align:center;font-size:1.9rem;line-height:1.1;letter-spacing:-.02em;color:#0F1B4D}
-html body .first-account-card:not(#_) p.first-account-sub{margin:0;text-align:center;line-height:1.4;color:#5B6385;font-size:1.05rem}
+html body .first-account-card:not(#_) h2{margin:8px 0 0;text-align:center;font-size:var(--t3);line-height:1.1;letter-spacing:-.02em;color:#0F1B4D}
+html body .first-account-card:not(#_) p.first-account-sub{margin:0;text-align:center;line-height:1.4;color:#5B6385;font-size:var(--t2)}
 html body .first-account-card:not(#_) .multi-account-form{box-shadow:none!important;border:0!important;padding:0!important;background:transparent!important;margin:0!important}
-html body .first-account-logout:not(#_){justify-self:center;background:transparent!important;border:0!important;box-shadow:none!important;color:#5B6385!important;text-decoration:underline;font-size:.95rem}
-html body .first-account-seguro:not(#_){display:flex;align-items:center;justify-content:center;gap:8px;margin:0;color:#5B6385;font-size:.9rem}
+html body .first-account-logout:not(#_){justify-self:center;background:transparent!important;border:0!important;box-shadow:none!important;color:#5B6385!important;text-decoration:underline;font-size:var(--t2)}
+html body .first-account-seguro:not(#_){display:flex;align-items:center;justify-content:center;gap:8px;margin:0;color:#5B6385;font-size:var(--t2)}
 html body #root .floating-message:not(#_){z-index:400!important}
 /* Erro legível: a camada escura pintava o texto de creme sobre o fundo rosado. */
 html body .first-account-card .form-error:not(#_):not(#__){color:#A3201A!important;background:#FDECEA!important}

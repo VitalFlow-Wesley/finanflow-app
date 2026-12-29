@@ -54,11 +54,11 @@ test("Receber verde e Pagar vermelho; confirmar vira progresso, depois verde 'Pr
  const fixture = await actor(info.project.name, "finance");
  await useActor(context, fixture);
  await page.goto("/");
- for (const extra of [{ description: `Luz` }, { description: `Freela`, type: "receita", category: "Salário" }])
+ for (const extra of [{ description: "Luz do toque" }, { description: "Freela do toque", type: "receita", category: "Salário" }])
   expect((await call(page.request, `/api/spaces/${fixture.spaceId}/transactions`, transaction({ amount: 12, date: hoje(), ...extra }))).status).toBeLessThan(300);
  await abrir(page, context, info);
  await menu(page, "Lançamentos");
- const luz = page.locator(".transaction-row", { hasText: `Luz` }), freela = page.locator(".transaction-row", { hasText: `Freela` });
+ const luz = page.locator(".transaction-row", { hasText: "Luz do toque" }), freela = page.locator(".transaction-row", { hasText: "Freela do toque" });
  const pagar = luz.getByRole("button", { name: "Pagar", exact: true }), receber = freela.getByRole("button", { name: "Receber", exact: true });
  await expect(pagar).toHaveCSS("background-color", VERMELHO);
  await expect(receber).toHaveCSS("background-color", VERDE);
@@ -85,7 +85,7 @@ test("pagar com erro no servidor: fecha a folha, avisa e não mostra 'Pronto'", 
  const fixture = await actor(info.project.name, "finance");
  await useActor(context, fixture);
  await page.goto("/");
- const nome = "Gás";
+ const nome = "Gás do toque";
  await call(page.request, `/api/spaces/${fixture.spaceId}/transactions`, transaction({ description: nome, amount: 5, date: hoje() }));
  await abrir(page, context, info);
  await menu(page, "Lançamentos");
@@ -104,7 +104,7 @@ test("formulário e confirmação sobem de baixo como folha no celular; reduzir 
  const fixture = await actor(info.project.name, "finance");
  await useActor(context, fixture);
  await page.goto("/");
- const nome = "Conta de água";
+ const nome = "Água do toque";
  await call(page.request, `/api/spaces/${fixture.spaceId}/transactions`, transaction({ description: nome, amount: 7, date: hoje() }));
  await abrir(page, context, info);
  // já baixado antes do primeiro toque: abrir não espera a rede

@@ -30,6 +30,7 @@ const olho = (alvo) => alvo.evaluate((el) => {
   centrado: Math.abs(s.x + s.width / 2 - cx) < 0.6 && Math.abs(s.y + s.height / 2 - cy) < 0.6,
   toque44: [toca(-21, 0), toca(21, 0), toca(0, -21), toca(0, 21)].join() };
 });
+// O botão afunda ao toque (scale): expect.poll espera a animação terminar antes de cobrar a medida exata.
 const CERTO = { largura: 32, altura: 32, raio: "50%", icone: 16, centrado: true, toque44: "true,true,true,true" };
 const sobra = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
@@ -56,18 +57,18 @@ test("olho pequeno e redondo; cada lançamento com o símbolo da loja ou da cate
  await aba("Contas");
  await expect(page.locator(".multi-eye")).toBeVisible();
  await shot(page, info, "contas");
- expect.soft(await olho(page.locator(".multi-eye")), "Contas").toEqual(CERTO);
+ await expect.poll(() => olho(page.locator(".multi-eye")), "Contas").toEqual(CERTO);
  expect(await sobra(page)).toBe(0);
  await page.locator(".multi-eye").click();
  await expect(page.locator(".multi-accounts-total")).toContainText("••••");
  await shot(page, info, "contas-escondido");
- expect.soft(await olho(page.locator(".multi-eye")), "Contas escondido").toEqual(CERTO);
+ await expect.poll(() => olho(page.locator(".multi-eye")), "Contas escondido").toEqual(CERTO);
  await page.locator(".multi-eye").click();
  for (const nome of ["Lançamentos", "Início"]) {
   await aba(nome);
   await page.locator(".saldo-eye").scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
-  expect.soft(await olho(page.locator(".saldo-eye")), nome).toEqual(CERTO);
+  await expect.poll(() => olho(page.locator(".saldo-eye")), nome).toEqual(CERTO);
   expect(await sobra(page)).toBe(0);
   const lista = nome === "Início" ? LINHAS.slice(0, 5) : LINHAS;
   for (const [descricao, , simbolo] of lista) {

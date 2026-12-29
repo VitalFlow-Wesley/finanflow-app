@@ -726,6 +726,7 @@ export default function App() {
         setTimeout(() => setJustPaid((list) => list.filter((item) => item._id !== transaction._id)), 1600);
       }
       setMessage(transaction.type === "receita" ? "Recebimento confirmado." : "Pagamento confirmado.");
+      flashSaved("confirm", 900); await pause();
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -738,6 +739,7 @@ export default function App() {
     setLoading(true);
     try {
       await api(`/api/spaces/${activeSpaceId}/transactions/${transaction._id}/reminder`, { method: "PATCH", body: JSON.stringify({ reminderDate }) });
+      flashSaved("snooze"); await pause();
       await loadSpaceData(activeSpaceId);
       setMessage(`Lembrete reagendado para ${new Intl.DateTimeFormat("pt-BR").format(new Date(`${reminderDate}T12:00:00`))}.`);
     } catch (error) {
@@ -763,6 +765,7 @@ export default function App() {
     try {
       await api(`/api/spaces/${activeSpaceId}/transfers`, { method: "POST", body: JSON.stringify(payload) });
       await loadSpaceData(activeSpaceId);
+      flashSaved("transfer"); await pause();
       setTransferOpen(false);
       setMessage("Transferência registrada. O saldo total não mudou.");
     } catch (error) {
@@ -1164,7 +1167,7 @@ export default function App() {
         {activeMenu === "Conectar assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando..." />}><Conectar api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>}
         {(activeMenu === "Configurações" || activeMenu === "Perfil") && <Config key={activeMenu} view={activeMenu === "Perfil" ? "perfil" : "hub"} logoutEverywhere={logoutEverywhere} reserve={reserve} setReserve={setReserve} saveReserve={saveReserve} user={user} setUser={setUser} firstName={firstName} email={user.email} coupleSpace={coupleSpace} coupleReady={coupleReady} setActiveMenu={setActiveMenu} activeMode={activeMode} activeSpaceId={activeSpaceId} refreshSpaceData={() => loadSpaceData(activeSpaceId)} leaveCoupleSpace={leaveCoupleSpace} logout={logout} resetSpaceData={resetSpaceData} deleteUserAccount={deleteUserAccount} loading={loading} installPrompt={installPrompt} isInstalled={isInstalled} installApp={installApp} accounts={accounts} transactions={transactions} replayTour={() => { setTourReplay(true); }} assistantAccess={platformFeatures.acesso_do_assistente === true} onSecurity={() => setSecurityOpen(true)} abrirRelatorio={setRelatorioId} />}
         {activeMenu === "Casal" && <Casal user={user} setActiveMenu={setActiveMenu} coupleSpace={coupleSpace} coupleReady={coupleReady} coupleInvite={coupleInvite} createCouple={createCouple} leaveCoupleSpace={leaveCoupleSpace} refreshCoupleStatus={refreshCoupleStatus} setMessage={setMessage} firstName={firstName} loading={loading} />}
-        {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago", ok: true }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { const item = payConfirm; setPayConfirm(null); await markTransactionPaid(item); }} />}
+        {payConfirm && <ConfirmationModal confirmation={{ eyebrow: payConfirm.type === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", title: `Marcar “${payConfirm.description}” como ${payConfirm.type === "receita" ? "recebido" : "pago"}?`, description: `${money(payConfirm.amount)} ${payConfirm.type === "receita" ? "entrarão" : "sairão"} do seu saldo agora.`, note: "Você pode corrigir depois editando o lançamento.", confirmLabel: payConfirm.type === "receita" ? "Marcar recebido" : "Marcar pago", ok: true }} loading={loading} close={() => setPayConfirm(null)} confirm={async () => { await markTransactionPaid(payConfirm); setPayConfirm(null); }} />}
         {transferChoiceOpen && <Suspense fallback={null}><TransferChoice accounts={accounts} api={api} setMessage={setMessage} onChanged={() => loadSpaceData(activeSpaceId)} onClose={() => setTransferChoiceOpen(false)} onOwn={() => { setTransferChoiceOpen(false); setTransferOpen(true); }} /></Suspense>}
         {transferOpen && <Suspense fallback={null}><TransferModal accounts={accounts} transactions={transactions} loading={loading} onClose={() => setTransferOpen(false)} onSave={saveTransfer} /></Suspense>}
         {transactionToDelete && <ConfirmationModal confirmation={{ eyebrow: "Excluir lançamento", title: `Excluir “${transactionToDelete.description}”?`, description: transactionToDelete.type === "transferencia" ? `A transferência de ${money(transactionToDelete.amount)} será desfeita: o valor volta para a conta de origem e sai da conta de destino.` : `${transactionToDelete.type === "receita" ? "A receita de" : "O valor de"} ${money(transactionToDelete.amount)} será removido do seu histórico.`, note: transactionToDelete.seriesId && transactionToDelete.recurrence === "monthly" ? "Esta é uma conta fixa. Os meses pendentes, inclusive os próximos, serão excluídos; os meses já pagos ficam no histórico." : transactionToDelete.seriesId && Number(transactionToDelete.installmentCount || 1) > 1 ? `Este lançamento faz parte de um parcelamento. Todas as ${transactionToDelete.installmentCount} parcelas serão excluídas.` : "Somente este lançamento será excluído. Ele vai para a Lixeira (Configurações), onde dá para restaurar.", confirmLabel: "Excluir lançamento" }} loading={loading} close={() => setTransactionToDelete(null)} confirm={confirmDeleteTransaction} />}
@@ -1621,7 +1624,7 @@ function Contas({ accounts, setAccounts, updateAccount, summary, activeMode, loa
         {account && (
           <div className="initial-balance-form">
             <label>Saldo inicial<MoneyInput value={account.balance} onValue={updateInitialBalance} allowNegative /></label>
-            <button type="button" disabled={loading} className={savedBalance ? "saved-pulse" : undefined} onClick={() => updateAccount(account)}>{savedBalance ? "✓ Salvo" : loading ? "Salvando..." : "Salvar saldo inicial"}</button>
+            <button type="button" disabled={loading} data-acao={savedBalance ? "done" : loading ? "working" : undefined} onClick={() => updateAccount(account)}>{savedBalance ? "✓ Pronto" : loading ? "Salvando..." : "Salvar saldo inicial"}</button>
           </div>
         )}
       </section>

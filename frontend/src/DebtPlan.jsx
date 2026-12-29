@@ -1,6 +1,7 @@
 import { Component, useEffect, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
 import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, ChevronDown, CircleDollarSign, FileText, HandCoins, Plus, RefreshCw, ShieldCheck, Target, TriangleAlert, WalletCards } from "lucide-react";
+import { acao, flashSaved, pause, useSaved } from "./saved-flash.js";
 import "./debt-plan.css";
 import "./debt-plan-status.css";
 import { formatBRL } from "./brl.js";
@@ -77,6 +78,7 @@ export function DebtPlanReport({ api, spaceId, onReady }) {
 export default function DebtPlanPage({ api, spaceId, currentUserId, back, embedded = false, monthlyOnly = false, openMonthly }) {
   const { data, error, busy, load, mutate } = usePlan(api, spaceId);
   const [modal, setModal] = useState(null), [filter, setFilter] = useState("all"), [typeFilter, setTypeFilter] = useState("all"), [payment, setPayment] = useState(""), [monthsVisible, setMonthsVisible] = useState(6);
+  const [savingPayment, setSavingPayment] = useState(false), savedPayment = useSaved("debt-payment");
   const monthlyView = monthlyOnly;
   const hasOpenDebt = Boolean(data?.debts?.some(debt => debt.currentBalance > 0));
   useEffect(() => { if (data) setPayment(data.userPayment == null ? "" : String(data.userPayment / 100)); }, [data]);
@@ -90,8 +92,8 @@ export default function DebtPlanPage({ api, spaceId, currentUserId, back, embedd
         <div className="dp-notice"><ShieldCheck size={22} /><div><strong>Você pode direcionar até {money(data.capacity.recommended)} neste mês sem ultrapassar seu limite protegido.</strong><p>A estimativa usa receitas recebidas, obrigações e reserva de {money(data.capacity.protectedAmount)}. Confirme novamente a cada mês.</p></div></div>
         {data.spaceType === "couple" && <p className="dp-muted">Este plano inclui apenas dívidas deste espaço. Os dados privados individuais não são importados. A capacidade usa somente valores registrados no espaço compartilhado.</p>}
         <details><summary>Como calculamos o valor disponível</summary><dl className="dp-facts"><div><dt>Receitas realizadas no mês</dt><dd>{money(data.capacity.received)}</dd></div><div><dt>Obrigações já pagas no mês</dt><dd>{money(data.capacity.paid)}</dd></div><div><dt>Obrigações pendentes e atrasadas</dt><dd>{money(data.capacity.pending)}</dd></div><div><dt>Compromissos conhecidos do próximo mês</dt><dd>{money(data.capacity.future)}</dd></div><div><dt>Parcelas exclusivas do plano</dt><dd>{money(data.capacity.unlinkedMinimums)}</dd></div><div><dt>Saldo disponível após proteção</dt><dd>{money(data.capacity.safeFree)}</dd></div></dl></details>
-        <form className="dp-settings" onSubmit={async e => { e.preventDefault(); await mutate("/debt-plan", { strategy: data.strategy, monthlyPaymentAmount: payment === "" ? null : payment, generate: true }, "PUT"); }}>
-          <label>Valor que eu posso pagar por mês (R$)<MoneyInput value={payment} onValue={setPayment} placeholder="Ex.: R$ 400,00" /></label><button disabled={busy}>Salvar valor</button>
+        <form className="dp-settings" onSubmit={async e => { e.preventDefault(); setSavingPayment(true); if (await mutate("/debt-plan", { strategy: data.strategy, monthlyPaymentAmount: payment === "" ? null : payment, generate: true }, "PUT")) flashSaved("debt-payment"); setSavingPayment(false); }}>
+          <label>Valor que eu posso pagar por mês (R$)<MoneyInput value={payment} onValue={setPayment} placeholder="Ex.: R$ 400,00" /></label><button data-acao={acao(savedPayment, savingPayment)} disabled={busy}>{savedPayment ? "✓ Pronto" : savingPayment ? "Salvando..." : "Salvar valor"}</button>
         </form>
         {data.budgetWarning && <p className="dp-notice warning">Seu valor informado está acima da capacidade protegida atual. O plano simula sua escolha, mas não altera a proteção financeira do FinanFlow.</p>}{data.belowMinimums && <p className="dp-notice danger">O valor informado não cobre todas as parcelas mínimas; o plano distribui o orçamento sem ultrapassar o valor escolhido.</p>}
         <div className="dp-strategies" aria-label="Estratégia">{Object.entries(strategies).map(([key, label]) => <button key={key} className={data.strategy === key ? "selected" : ""} aria-pressed={data.strategy === key} disabled={busy} onClick={() => mutate("/debt-plan", { strategy: key, monthlyPaymentAmount: payment === "" ? null : payment }, "PUT")}><span className="dp-strategy-icon">{key === "recommended" ? <Target size={23} /> : key === "avalanche" ? <TriangleAlert size={23} /> : <CircleDollarSign size={23} />}</span><span><strong>{label}</strong><small>{key === "avalanche" ? "Quita primeiro as dívidas com maiores juros." : key === "snowball" ? "Quita primeiro as dívidas de menor valor." : "Equilíbrio entre juros, prazos, atrasos e impacto."}</small></span></button>)}</div>
@@ -134,19 +136,20 @@ export default function DebtPlanPage({ api, spaceId, currentUserId, back, embedd
 function DebtDialog({ modal, close, data, currentUserId, busy, mutate, setModal }) {
   const dialog = useRef(null), debt = modal.debt;
   const [localError, setLocalError] = useState("");
+  const saved = useSaved("debt");
   useEffect(() => { dialog.current.showModal(); const previous = document.activeElement; return () => previous?.focus?.(); }, []);
   const submit = async e => {
     e.preventDefault(); setLocalError("");
     const form = new FormData(e.currentTarget), body = Object.fromEntries(form);
     body.shared = body.shared === "on";
     const path = modal.type === "negotiate" ? `/debts/${encodeURIComponent(debt.id)}/negotiate` : modal.type === "edit" ? `/debts/${encodeURIComponent(debt.id)}/update` : "/debts";
-    if (await mutate(path, body)) close(); else setLocalError("Não foi possível salvar. Confira a mensagem no plano e recarregue se necessário.");
+    if (await mutate(path, body)) { flashSaved("debt"); await pause(); close(); } else setLocalError("Não foi possível salvar. Confira a mensagem no plano e recarregue se necessário.");
   };
   const field = (name, label, options = {}) => <label key={name}>{label}<input name={name} defaultValue={options.value ?? debt?.[name] ?? ""} {...Object.fromEntries(Object.entries(options).filter(([k]) => k !== "value"))} /></label>;
   const currency = (name, label, value) => <label key={name}>{label}<MoneyInput name={name} defaultValue={value == null ? "" : String(value / 100)} required readOnly={modal.type === "edit" && debt?.sourceKey && !debt.balanceOverride} /></label>;
   return <dialog className="dp-dialog debt-plan" ref={dialog} onCancel={e => { if (busy) e.preventDefault(); else close(); }} aria-labelledby="dp-dialog-title"><div className="dp-section-head"><h2 id="dp-dialog-title">{modal.type === "add" ? "Adicionar dívida" : modal.type === "negotiate" ? "Negociar dívida" : modal.type === "paid" ? "Confirmar quitação" : modal.type === "edit" ? "Editar dívida" : debt.name}</h2><button className="ghost-button" disabled={busy} onClick={close} aria-label="Fechar">×</button></div>
     {localError && <p role="alert" className="dp-critical">{localError}</p>}
-    {modal.type === "paid" ? <><p>Confirmar que o saldo de {money(debt.currentBalance)} de {debt.name} foi quitado?</p><p>Isso atualiza o plano e preserva o histórico. Para refletir a saída no saldo da conta, registre o pagamento nos lançamentos.</p><button disabled={busy} onClick={async () => { if (await mutate(`/debts/${encodeURIComponent(debt.id)}/mark-paid`)) close(); else setLocalError("Não foi possível confirmar. Recarregue o plano."); }}>Confirmar quitação</button></> : modal.type === "details" ? <>
+    {modal.type === "paid" ? <><p>Confirmar que o saldo de {money(debt.currentBalance)} de {debt.name} foi quitado?</p><p>Isso atualiza o plano e preserva o histórico. Para refletir a saída no saldo da conta, registre o pagamento nos lançamentos.</p><button data-acao={acao(saved, busy)} disabled={busy || saved} onClick={async () => { if (await mutate(`/debts/${encodeURIComponent(debt.id)}/mark-paid`)) { flashSaved("debt"); await pause(); close(); } else setLocalError("Não foi possível confirmar. Recarregue o plano."); }}>{saved ? "✓ Pronto" : busy ? "Salvando…" : "Confirmar quitação"}</button></> : modal.type === "details" ? <>
       <dl className="dp-facts">{[["Tipo", data.catalog.types[debt.debtType]], ["Situação principal", statuses[debt.status]], ["Descrição", debt.description], ["Valor original", money(debt.originalBalance)], ["Saldo atual", money(debt.currentBalance)], ["Parcela", money(debt.minimumPayment)], ["Juros mensais", debt.interestRateMonthly == null ? "Não informados" : `${debt.interestRateMonthly}%`], ["Vencimento original", debt.originalDueDate || debt.dueDate], ["Negativação", debt.negativeListingActive], ["Origem", debt.negativeListingSource], ["Protesto", debt.protestActive], ["Dívida ativa", debt.activeDebtRegistered], ["Credor", debt.creditor], ["Órgão", debt.creditorAgency], ["Cartório", debt.notaryName], ["Responsável", debt.shared ? "Compartilhada" : data.members.find(m => m.id === debt.ownerUserId)?.name], ["Observações", debt.notes]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
       {debt.sourceKey && <p>Vinculada a lançamentos existentes. {debt.balanceOverride ? "O saldo do plano segue a negociação ou quitação registrada." : "O saldo acompanha os pagamentos registrados na origem."}</p>}
       <h3>Histórico de negociações</h3>{debt.negotiations?.length ? debt.negotiations.map((n, i) => <div className="dp-notice" key={i}><div><strong>{n.negotiatedAt}</strong><p>{money(n.previousBalance)} → {money(n.negotiatedBalance)} · Desconto: {money(n.discountAmount)}</p><p>Parcela: {money(n.previousInstallment)} → {money(n.newInstallment)} · Juros: {n.newInterestRate == null ? "não informados" : `${n.newInterestRate}% a.m.`}</p><p>{n.notes}</p></div></div>) : <p>Nenhuma negociação registrada.</p>}
@@ -173,7 +176,7 @@ function DebtDialog({ modal, close, data, currentUserId, busy, mutate, setModal 
       </>}
       <label className="dp-full">Observações<textarea name="notes" defaultValue={modal.type === "negotiate" ? "" : debt?.notes || ""} maxLength={1000} /></label>
       <p className="dp-full dp-muted">Taxas desconhecidas podem ficar vazias. A simulação usa apenas a taxa mensal informada. O cadastro do plano não movimenta o saldo das contas.</p>
-      <button className="dp-full" disabled={busy}>{busy ? "Salvando…" : "Salvar"}</button>
+      <button className="dp-full" data-acao={acao(saved, busy)} disabled={busy || saved}>{saved ? "✓ Pronto" : busy ? "Salvando…" : "Salvar"}</button>
     </fieldset></form>}
   </dialog>;
 }

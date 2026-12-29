@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Bell, BookOpen, Camera, Check, ChevronRight, Copy, Crown, Database, Download, Eye, EyeOff, FileDown, FileText, Gift, Headphones, History, Heart, HeartHandshake, LockKeyhole, LogOut, MonitorSmartphone, Pencil, Play, Send, ShieldCheck, ShieldHalf, Trash2, UserPlus, UserRound, Wallet, BarChart3 } from "lucide-react";
 import { Avatar, ConfirmationModal, PasswordInput } from "./app-parts.jsx";
 import { api, money } from "./app-shared.js";
-import { flashSaved, useSaved } from "./saved-flash.js";
+import { acao, flashSaved, useSaved } from "./saved-flash.js";
 import { WHO } from "./who.js";
 import MoneyInput from "./MoneyInput.jsx";
 import PasskeyCard from "./PasskeyCard.jsx";
@@ -95,6 +95,7 @@ function PasswordPage({ logout, onLogoutAll }) {
   const [form, setForm] = useState({ currentPassword: "", newPassword: "", confirmation: "" });
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
+  const saved = useSaved("password");
   const [message, setMessage] = useState("");
   const [hasPassword, setHasPassword] = useState(true); // conta só do Google (sem senha): "Criar senha", sem pedir a atual
   useEffect(() => { api("/api/me/password-status").then((data) => setHasPassword(data.hasPassword !== false)).catch(() => undefined); }, []);
@@ -107,6 +108,7 @@ function PasswordPage({ logout, onLogoutAll }) {
     try {
       const data = await api("/api/me/password", { method: "PATCH", body: JSON.stringify(hasPassword ? { currentPassword: form.currentPassword, newPassword: form.newPassword } : { newPassword: form.newPassword }) });
       setMessage(data.message);
+      flashSaved("password", 1200);
       window.setTimeout(logout, 1200);
     } catch (error) {
       setMessage(error.message);
@@ -123,7 +125,7 @@ function PasswordPage({ logout, onLogoutAll }) {
           {hasPassword && <PasswordInput id="current-password" label="Senha atual" value={form.currentPassword} onChange={(value) => setForm({ ...form, currentPassword: value })} visible={visible} toggle={toggle} autoComplete="current-password" />}
           <PasswordInput id="new-password-settings" label="Nova senha" value={form.newPassword} onChange={(value) => setForm({ ...form, newPassword: value })} visible={visible} toggle={toggle} autoComplete="new-password" />
           <PasswordInput id="confirm-password-settings" label="Confirmar nova senha" value={form.confirmation} onChange={(value) => setForm({ ...form, confirmation: value })} visible={visible} toggle={toggle} autoComplete="new-password" />
-          <button className="aj-main" disabled={loading}>{loading ? (hasPassword ? "Alterando..." : "Criando...") : (hasPassword ? "Alterar senha" : "Criar senha")}</button>
+          <button className="aj-main" data-acao={acao(saved, loading)} disabled={loading || saved}>{saved ? "✓ Pronto" : loading ? (hasPassword ? "Alterando..." : "Criando...") : (hasPassword ? "Alterar senha" : "Criar senha")}</button>
         </form>
         {message && <div className="aj-status" role="status" aria-live="polite">{message}</div>}
       </section>
@@ -362,7 +364,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
           <div className={`aj-verify ${user.emailVerified ? "is-ok" : ""}`}>{user.emailVerified ? <><Check size={18} aria-hidden="true" /><span><strong>E-mail confirmado</strong><small>Sua conta está protegida por um e-mail verificado.</small></span></> : <><ShieldCheck size={18} aria-hidden="true" /><span><strong>Confirme seu e-mail</strong><small>Você precisa confirmar o e-mail para liberar todos os recursos.</small></span><button type="button" className="aj-pill" disabled={verificationLoading} onClick={resendVerification}>{verificationLoading ? "Enviando..." : "Reenviar"}</button></>}</div>
           {verificationMessage && <small role="status">{verificationMessage}</small>}
           <p>Use uma foto sua para personalizar a conta. Nome e e-mail permanecem vinculados ao seu acesso.</p>
-          <button type="button" className={`aj-main${savedProfile ? " saved-pulse" : ""}`} onClick={saveProfile}>{savedProfile ? "✓ Salvo" : "Salvar perfil"}</button>
+          <button type="button" className="aj-main" data-acao={acao(savedProfile, profileMessage === "Salvando...")} disabled={profileMessage === "Salvando..."} onClick={saveProfile}>{savedProfile ? "✓ Pronto" : profileMessage === "Salvando..." ? "Salvando..." : "Salvar perfil"}</button>
           {profileMessage && <small className="aj-note" role="status">{profileMessage}</small>}
         </div>
       </section>
@@ -383,7 +385,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
           <h2 className="aj-card-title"><ShieldHalf size={20} aria-hidden="true" />Limite mínimo protegido</h2>
           <p>Defina um valor mínimo que deve ficar livre para garantir sua segurança financeira.</p>
           <label className="aj-field">Valor mínimo que deve ficar livre<MoneyInput value={reserve} onValue={(v) => setReserve(Number(v || 0))} /></label>
-          <button type="button" disabled={loading} className={`aj-main${savedReserve ? " saved-pulse" : ""}`} onClick={saveReserve}>{savedReserve ? "✓ Salvo" : loading ? "Salvando..." : "Salvar proteção"}</button>
+          <button type="button" disabled={loading} className="aj-main" data-acao={acao(savedReserve, loading)} onClick={saveReserve}>{savedReserve ? "✓ Pronto" : loading ? "Salvando..." : "Salvar proteção"}</button>
         </>}
       </section>
     </>;

@@ -1,6 +1,7 @@
 import "./animacoes.css";
 import "./transicoes.css";
 import "./topo-encolhe.css";
+import "./toque.css";
 
 // Animações leves, só com IntersectionObserver e um ouvinte de rolagem passivo. Nada muda na lógica do app.
 // Se a pessoa pediu "reduzir movimento" (ou o navegador não tem IntersectionObserver), nada é ligado.
@@ -55,4 +56,33 @@ if (!reduced && "IntersectionObserver" in window) {
   };
   window.addEventListener("scroll", () => { if (tick) return; tick = true; requestAnimationFrame(atualizar); }, { passive: true });
   atualizar();
+}
+
+// Toque: o botão afunda já no pointerdown (o :active do celular espera para saber se é rolagem). Ouvintes passivos, um para a página toda.
+{
+  const MINIMO = 90; // toque muito rápido ainda dá tempo de ver
+  let alvo = null, desde = 0;
+  const soltar = (el) => el?.removeAttribute("data-toque");
+  document.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button > 0) return;
+    soltar(alvo);
+    alvo = event.target.closest?.("button, [role=button], summary") || null;
+    if (!alvo || alvo.disabled) { alvo = null; return; }
+    desde = performance.now();
+    alvo.setAttribute("data-toque", "");
+  }, { passive: true, capture: true });
+  const fim = (event) => {
+    if (!alvo) return;
+    const el = alvo;
+    alvo = null;
+    const falta = event.type === "pointercancel" ? 0 : MINIMO - (performance.now() - desde);
+    if (falta > 0) setTimeout(() => { if (alvo !== el) soltar(el); }, falta); else soltar(el);
+  };
+  for (const tipo of ["pointerup", "pointercancel"]) document.addEventListener(tipo, fim, { passive: true, capture: true });
+}
+
+// Telas que abrem ao toque são baixadas com o app parado, para o primeiro toque não esperar a rede. Quem economiza dados não baixa antes.
+if (!navigator.connection?.saveData) {
+  const adiantar = () => { for (const baixar of [() => import("./FormScreen.jsx"), () => import("./TransferChoice.jsx"), () => import("./TransferModal.jsx"), () => import("./Leque.jsx")]) baixar().catch(() => undefined); };
+  if ("requestIdleCallback" in window) requestIdleCallback(adiantar, { timeout: 4000 }); else setTimeout(adiantar, 1500);
 }

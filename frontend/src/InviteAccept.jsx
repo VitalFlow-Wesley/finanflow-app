@@ -30,7 +30,7 @@ export default function InviteAccept({ invite, loading, message, acceptInvite })
             <p>Só quem criou um lançamento pode editar, confirmar o pagamento ou excluir. Se um dos dois sair do espaço do casal, o compartilhamento termina para os dois.</p>
           </section>}
           <div className="invite-actions">
-            <button type="button" disabled={!invite || unavailable || loading} onClick={acceptInvite}>{loading ? "Aceitando..." : "Aceitar convite"}</button>
+            <button type="button" data-acao={loading && invite ? "working" : undefined} disabled={!invite || unavailable || loading} onClick={acceptInvite}>{loading ? "Aceitando..." : "Aceitar convite"}</button>
             <button type="button" className="ghost-button" onClick={() => { window.history.replaceState({}, "", "/"); window.location.reload(); }}>Voltar ao FinanFlow</button>
           </div>
         </section>

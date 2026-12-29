@@ -58,7 +58,7 @@ test("Relatórios: ligar, salvar frequência e horário, e desligar", async ({ p
   await page.getByLabel("Dia da semana").selectOption({ label: "Domingo" });
   await expect(page.getByText(/Chega todo dia às 07:05, sobre o dia anterior; todo domingo/)).toBeVisible();
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(page.getByRole("button", { name: "✓ Salvo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "✓ Pronto" })).toBeVisible();
   await expect(page.getByText(/ainda não foi ligado/)).toBeVisible(); // servidor sem chaves de push
   await semCorte(page);
   await print(page, info, "configuracao", true);

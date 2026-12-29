@@ -20,5 +20,8 @@ export function useSaved(key) {
   );
 }
 
+// Estado do botão que salva: progresso enquanto trabalha, verde "Pronto" ao concluir (transicoes.css).
+export const acao = (done, busy) => (done ? "done" : busy ? "working" : undefined);
+
 // Espera curta para a pessoa ver o botão verde "Pronto" antes de a janela/formulário fechar.
 export const pause = (ms = 900) => new Promise((resolve) => setTimeout(resolve, ms));

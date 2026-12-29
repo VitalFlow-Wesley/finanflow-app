@@ -67,7 +67,7 @@ export default function PasskeyCard({ hasPassword }) {
       {available === false && <p>Este aparelho ou navegador não tem digital nem Face ID disponível.</p>}
       {available && <form className="aj-form" onSubmit={activate}>
         {hasPassword && <PasswordInput id="passkey-password" label="Sua senha" value={password} onChange={setPassword} visible={visible} toggle={() => setVisible((current) => !current)} autoComplete="current-password" />}
-        <button className="aj-main" disabled={busy}>{busy ? "Aguarde..." : "Ativar neste aparelho"}</button>
+        <button className="aj-main" data-acao={busy ? "working" : undefined} disabled={busy}>{busy ? "Aguarde..." : "Ativar neste aparelho"}</button>
       </form>}
       {message && <div className="aj-status" role="status" aria-live="polite">{message}</div>}
     </section>

@@ -10,7 +10,7 @@ import "./contas-modelo.css";
 import { Eye, EyeOff, GripVertical, ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
 import { isMealTransaction } from "./finance.js";
-import { flashSaved, pause, useSaved } from "./saved-flash.js";
+import { acao, flashSaved, pause, useSaved } from "./saved-flash.js";
 import { formatBRL } from "./brl.js";
 import { Carga } from "./Carga.jsx";
 import "./carregando.css";
@@ -36,6 +36,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const savedCreate = useSaved("account-create");
   const savedEdit = useSaved("account-edit");
   const savedDelete = useSaved("account-delete");
+  const savedMerge = useSaved("account-merge");
   const cardRefs = useRef(new Map());
   const [selectedId, setSelectedId] = useState(null);
   const [statementOpen, setStatementOpen] = useState(false);
@@ -120,6 +121,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     run(async () => {
       const created = await api(base, { method: "POST", body: JSON.stringify({ name, balance, kind: form.kind || "corrente", bankCode: code }) });
       if (form.principal !== false && created?.account && !created.account.isPrimary) await api(`${base}/${created.account._id}/primary`, { method: "POST", body: JSON.stringify({}) });
+      flashSaved("account-create"); await pause();
       setForm({ name: "", balance: "", kind: "corrente", bankCode: "", principal: true });
       setCreating(false);
       setDupConfirm(false);
@@ -161,6 +163,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   function confirmMerge(account) {
     run(async () => {
       await api(`${base}/merge`, { method: "POST", body: JSON.stringify({ fromAccountId: merging.id, toAccountId: merging.toId, deleteOrigin: merging.deleteOrigin, useOriginName: merging.useOriginName }) });
+      flashSaved("account-merge"); await pause();
       setMerging(null);
       setSelectedId(null);
     }, `Contas mescladas: ${account.name} foi unida à conta de destino. O saldo total não mudou.`);
@@ -281,7 +284,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             {formError && <p className="form-error" role="alert">{formError}</p>}
             <label>Saldo inicial<MoneyInput value={editing.balance} onValue={(balance) => setEditing({ ...editing, balance })} allowNegative /></label>
             <div className="multi-account-form-actions">
-              <button disabled={busy} className={savedEdit ? "saved-pulse" : undefined}>{savedEdit ? "✓ Salvo" : busy ? "Salvando..." : "Salvar"}</button>
+              <button disabled={busy || savedEdit} data-acao={acao(savedEdit, busy)}>{savedEdit ? "✓ Pronto" : busy ? "Salvando..." : "Salvar"}</button>
               <button type="button" className="ghost-button" onClick={() => setEditing(null)}>Cancelar</button>
             </div>
           </form>
@@ -319,7 +322,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
               <label className="multi-check"><input type="checkbox" checked={merging.useOriginName} onChange={(event) => setMerging({ ...merging, useOriginName: event.target.checked })} /> Chamar a conta resultante de “{account.name}”</label>
               <label className="multi-check"><input type="checkbox" checked={merging.deleteOrigin} onChange={(event) => setMerging({ ...merging, deleteOrigin: event.target.checked })} /> Excluir a conta de origem depois (ela fica vazia); desmarque para só arquivar</label>
               <div className="multi-account-form-actions">
-                <button type="button" disabled={busy || !view || !target} onClick={() => confirmMerge(account)}>{busy ? "Mesclando..." : `Mesclar${view ? ` (${view.transactions} lançamento${view.transactions === 1 ? "" : "s"})` : ""}`}</button>
+                <button type="button" data-acao={acao(savedMerge, busy)} disabled={busy || !view || !target} onClick={() => confirmMerge(account)}>{savedMerge ? "✓ Pronto" : busy ? "Mesclando..." : `Mesclar${view ? ` (${view.transactions} lançamento${view.transactions === 1 ? "" : "s"})` : ""}`}</button>
                 <button type="button" className="ghost-button" onClick={() => setMerging(null)}>Cancelar</button>
               </div>
             </div>

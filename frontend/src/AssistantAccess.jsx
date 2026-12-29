@@ -81,7 +81,7 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
         <label>Validade da chave<select value={validity} onChange={(e) => setValidity(Number(e.target.value))}><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select></label>
         <label className="aa-check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Entendo que quem tiver esta chave poderá fazer isso na minha conta até eu revogar.</label>
         {error && <p className="aa-error" role="alert">{error}</p>}
-        <button type="submit" disabled={busy || !consent || !picked.length || !name.trim()}>{busy ? "Gerando..." : "Gerar chave"}</button>
+        <button type="submit" data-acao={busy ? "working" : undefined} disabled={busy || !consent || !picked.length || !name.trim()}>{busy ? "Gerando..." : "Gerar chave"}</button>
       </form>
       <button type="button" className="aa-link" onClick={() => api("/api/assistant-keys/log").then((r) => setLog(r.log)).catch((e) => setError(e.message))}>Ver registro de ações do assistente</button>
       {log && <ul className="aa-log">{log.length === 0 ? <li>Nenhuma ação ainda.</li> : log.map((row, index) => <li key={index}><small>{new Date(row.at).toLocaleString("pt-BR")} · {row.origin}</small> {row.summary}</li>)}</ul>}

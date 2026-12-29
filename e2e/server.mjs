@@ -29,6 +29,9 @@ try {
    users.push({name:`${project} ${kind}`,email:`${project}.${kind}@example.test`,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:kind==="courtesy"?"trial":"active",planCode:kind==="tourflow"?"PREMIUM":"FREE",trialStatus:kind==="courtesy"||kind==="tourflow"?"ACTIVE":"NOT_STARTED",...(kind==="courtesy"?{trialEndsAt:new Date(0)}:{}),createdAt:new Date(),updatedAt:new Date()});
   }
  }
+ // Testes grátis só para os botões da Administração (+3, +7, +15, +30 e Encerrar): dois em andamento e um vencido.
+ for(const project of ["desktop","mobile"])for(const [letra,dias] of [["a",5],["b",12],["c",-2]])
+  users.push({name:`${project} teste ${letra}`,email:`${project}.teste-${letra}@example.test`,passwordHash,role:"USER",tourSeenAt:new Date(),emailVerified:true,accessStatus:"trial",accessOrigin:"TRIAL",planCode:"PREMIUM",trialStatus:"ACTIVE",trialStartedAt:new Date(Date.now()-20*86400000),trialEndsAt:new Date(Date.now()+dias*86400000),createdAt:new Date(),updatedAt:new Date()});
  await mongoose.connection.collection("users").insertMany(users);
  // Usuário "tourflow": conta nova de verdade (espaço individual, sem nenhuma conta), para o fluxo tour → primeira conta.
  for(const u of users.filter(x=>x.email.endsWith(".tourflow@example.test"))){

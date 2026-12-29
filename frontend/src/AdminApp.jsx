@@ -4,6 +4,7 @@ import "./admin-2b.css";
 import { testeValido, Foto, Selo, Linha, Bolinha, Numero, planoNome, funcaoNome, estadoCliente, acaoNome, STATUS_CHAMADO } from "./admin-pecas.jsx";
 import LogoOficial from "./LogoOficial.jsx";
 import { Carga } from "./Carga.jsx";
+import { acao, pause } from "./saved-flash.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -246,6 +247,9 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
       if (!silent && requestId===refreshingRef.current) setLoading(false);
     }
   }
+  // Mostra na hora o que o servidor acabou de gravar, sem esperar a lista inteira recarregar.
+  const atualizaUsuario = ({ _id, accessStatus, accessOrigin, planCode, trialStatus, trialStartedAt, trialEndsAt }) =>
+    setData((d) => ({ ...d, users: d.users.map((u) => (u._id === _id ? { ...u, accessStatus, accessOrigin, planCode, trialStatus, trialStartedAt, trialEndsAt } : u)) }));
   useEffect(() => {
     refresh();
     const update = () => refresh({ silent: true });
@@ -444,6 +448,7 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
             data={data}
             api={api}
             refresh={refresh}
+            atualizaUsuario={atualizaUsuario}
             setTab={setTab}
             search={search} setSearch={setSearch}
           />
@@ -488,12 +493,12 @@ function AdminAvatar({ user, large = false }) {
   return <Foto user={user} grande={large} />;
 }
 
-function AdminContent({ tab, data, api, refresh, setTab, search, setSearch }) {
+function AdminContent({ tab, data, api, refresh, atualizaUsuario, setTab, search, setSearch }) {
   if (tab === "dashboard") return <Dashboard data={data} setTab={setTab} />;
   if (tab === "clients")
     return <Clients data={data} api={api} refresh={refresh} search={search} setSearch={setSearch} />;
   if (tab === "trials")
-    return <Trials data={data} api={api} refresh={refresh} />;
+    return <Trials data={data} api={api} refresh={refresh} atualizaUsuario={atualizaUsuario} />;
   if (tab === "subscriptions")
     return <Subscriptions data={data} api={api} refresh={refresh} />;
   if (tab === "plans") return <Plans data={data} api={api} refresh={refresh} />;
@@ -1113,13 +1118,25 @@ function Item({ nome, valor, pequeno = false }) {
   );
 }
 
-function Trials({ data, api, refresh }) {
-  const list = data.users.filter((u) => u.accessStatus === "trial" && ["ACTIVE","EXPIRED"].includes(u.trialStatus));
-  const act = (u, days) =>
-    api(`/api/admin/users/${u._id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ action: days ? "trial" : "end_trial", days }),
-    }).then(refresh);
+const emTeste = (u) => u.accessStatus === "trial" && ["ACTIVE", "EXPIRED"].includes(u.trialStatus);
+function Trials({ data, api, refresh, atualizaUsuario }) {
+  // Quem foi encerrado nesta visita continua na lista, com a confirmação; sem isso a linha sumia sem dizer nada.
+  const [encerrados, setEncerrados] = useState([]);
+  const list = data.users.filter((u) => emTeste(u) || encerrados.includes(u._id));
+  async function salvar(u, days) {
+    try {
+      const { user } = await api(`/api/admin/users/${u._id}`, {
+        method: "PATCH",
+        body: JSON.stringify(days ? { action: "trial", days } : { action: "end_trial" }),
+      });
+      if (!days) setEncerrados((ids) => [...ids, u._id]);
+      atualizaUsuario(user);
+      return days ? `Teste estendido até ${date(user.trialEndsAt)}` : "Teste encerrado";
+    } finally {
+      // Também depois de erro: se a resposta se perdeu, a data mostrada volta a ser a do servidor.
+      refresh({ silent: true });
+    }
+  }
   return (
     <div className="admin-stack">
       <div className="admin-stats compact">
@@ -1132,31 +1149,59 @@ function Trials({ data, api, refresh }) {
         <h2>Usuários em teste grátis</h2>
         <p className="admin-nota">Vencem em 7 dias: {data.stats.trials7}</p>
         <div className="ad-lista trials">
-          {list.map((u) => (
-            <article key={u._id} className="ad-linha ad-linha-acoes">
-              <span className="ad-linha-lead"><AdminAvatar user={u} /></span>
-              <span className="ad-linha-texto">
-                <strong>{u.name}</strong>
-                <small>{u.email}</small>
-                <small>{planoNome(u.planCode)} · de {date(u.trialStartedAt)} até {date(u.trialEndsAt)}</small>
-              </span>
-              <Selo tom={testeValido(u) ? "amarelo" : "vermelho"}>{testeValido(u) ? "Em teste" : "Expirado"}</Selo>
-              <span className="inline-actions">
-                {[3, 7, 15, 30].map((d) => (
-                  <button onClick={() => act(u, d)} key={d}>
-                    +{d} dias
-                  </button>
-                ))}
-                <button className="danger" onClick={() => act(u, 0)}>
-                  Encerrar
-                </button>
-              </span>
-            </article>
-          ))}
+          {list.map((u) => <TrialRow key={u._id} u={u} salvar={salvar} />)}
           {!list.length && <p>Ninguém está em teste grátis agora.</p>}
         </div>
       </section>
     </div>
+  );
+}
+function TrialRow({ u, salvar }) {
+  const [salvando, setSalvando] = useState(null), [pronto, setPronto] = useState(null), [aviso, setAviso] = useState(null);
+  const ocupado = useRef(false);
+  const ativo = emTeste(u);
+  async function tocar(days) {
+    if (ocupado.current) return;
+    ocupado.current = true;
+    setAviso(null);
+    setSalvando(days);
+    try {
+      const texto = await salvar(u, days);
+      setAviso({ texto });
+      setPronto(days);
+      setSalvando(null);
+      await pause();
+    } catch (e) {
+      setAviso({ erro: true, texto: e.message || "Não foi possível salvar. Tente novamente." });
+    } finally {
+      setSalvando(null);
+      setPronto(null);
+      ocupado.current = false;
+    }
+  }
+  const botao = (days, nome) => (
+    <button type="button" key={days} className={days ? undefined : "danger"} data-acao={acao(pronto === days, salvando === days)} disabled={salvando !== null || pronto !== null} onClick={() => tocar(days)}>
+      {pronto === days ? "✓ Pronto" : salvando === days ? "Salvando..." : nome}
+    </button>
+  );
+  return (
+    <article className="ad-linha ad-linha-acoes">
+      <span className="ad-linha-lead"><AdminAvatar user={u} /></span>
+      <span className="ad-linha-texto">
+        <strong>{u.name}</strong>
+        <small>{u.email}</small>
+        <small>{planoNome(u.planCode)}{ativo && date(u.trialStartedAt) !== "sem data" && ` · desde ${date(u.trialStartedAt)}`}</small>
+        {ativo && <small className="teste-fim">{date(u.trialEndsAt) === "sem data" ? "Teste sem data de fim" : `Teste até ${date(u.trialEndsAt)}`}</small>}
+      </span>
+      {ativo ? <Selo tom={testeValido(u) ? "amarelo" : "vermelho"}>{testeValido(u) ? "Em teste" : "Expirado"}</Selo> : <Selo tom="cinza">Encerrado</Selo>}
+      {(ativo || pronto !== null) && (
+        <span className="inline-actions">
+          {[3, 7, 15, 30].map((d) => botao(d, `+${d} dias`))}
+          {botao(0, "Encerrar")}
+        </span>
+      )}
+      {aviso && <p role={aviso.erro ? "alert" : "status"} className={`admin-aviso ${aviso.erro ? "erro" : "ok"}`}>{aviso.texto}</p>}
+    </article>
   );
 }
 function Subscriptions({ data, api, refresh }) {

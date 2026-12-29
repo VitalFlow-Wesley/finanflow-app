@@ -32,9 +32,15 @@ jobs:
       - run: npx --yes pnpm@12.11.2 run audit:checked
         if: matrix.project == 'frontend'
 
-  browser:
+  # PC e celular em paralelo: cada um sobe o próprio servidor e usa os próprios usuários de teste.
+  browser-parte:
+    name: browser (${{ matrix.projeto }})
     runs-on: ubuntu-22.04
     timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        projeto: [desktop, mobile]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -47,13 +53,22 @@ jobs:
       - run: npx --yes pnpm@12.11.2 --dir frontend build
       - run: node e2e/check-startup.mjs
       - run: npx --yes pnpm@12.11.2 --dir e2e exec playwright install --with-deps chromium
-      - run: npx --yes pnpm@12.11.2 --dir e2e test
+      - run: npx --yes pnpm@12.11.2 --dir e2e exec playwright test --project=${{ matrix.projeto }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: browser-test-report
+          name: browser-test-report-${{ matrix.projeto }}
           path: |
             e2e/playwright-report/
             e2e/test-results/
             e2e/performance-report/
           retention-days: 7
+
+  # Um resultado só para a PR: verde apenas se as duas partes passaram.
+  browser:
+    needs: browser-parte
+    if: always()
+    runs-on: ubuntu-22.04
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.browser-parte.result }}" = "success"

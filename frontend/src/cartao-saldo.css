@@ -63,7 +63,7 @@ html body #root .hero-dues li:not(#_):not(#__) :is(strong,b){color:#0F1B4D!impor
 html body #root .hero-dues li:not(#_):not(#__) .due-when{color:#6B4E0E!important;background:#F5E7C4!important}
 /* Hierarquia: o que se toca ou preenche lê em 16; apoio e selos recuam para 12. */
 html body #root :is(input,select,textarea):not([type="checkbox"],[type="radio"],[type="file"],.brl-input,.money-input,#_){font-size:var(--t2)}
-html body #root :is(.transactions-toolbar>button,button:not([class]):is([type="submit"],[data-acao]),.multi-account-form-actions>button,.dp-empty button,.form-screen [data-acao]:not(.ghost-button,.danger-button,.transfer-back),.agt-ok,.teste-fim-exportar,.teste-fim-sair,.planning-cta,.mn-nav-btn,.tour-main,.tour-voltar):not(#_):not(#__){font-size:var(--t2)!important}
+html body #root :is(.transactions-toolbar>button,button:not([class]):is([type="submit"],[data-acao]),.multi-account-form-actions>button,.dp-empty button,.form-screen .action-row>button,.agt-ok,.teste-fim-exportar,.teste-fim-sair,.planning-cta,.mn-nav-btn,.tour-main,.tour-voltar):not(#_):not(#__){font-size:var(--t2)!important}
 html body #root .transaction-row .transaction-status:not(#_):not(#__){font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
 html body #root .transaction-row .transaction-value:not(#_):not(#__){justify-items:end;justify-content:end!important}
 /* No PC os gráficos são ampliados (1,59x no Início e 1,73x em Relatórios): a letra é compensada para aparecer em 12. */

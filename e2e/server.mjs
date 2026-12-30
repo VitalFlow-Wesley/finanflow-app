@@ -32,6 +32,9 @@ try {
  // Testes grátis só para os botões da Administração (+3, +7, +15, +30 e Encerrar): dois em andamento e um vencido.
  for(const project of ["desktop","mobile"])for(const [letra,dias] of [["a",5],["b",12],["c",-2]])
   users.push({name:`${project} teste ${letra}`,email:`${project}.teste-${letra}@example.test`,passwordHash,role:"USER",tourSeenAt:new Date(),emailVerified:true,accessStatus:"trial",accessOrigin:"TRIAL",planCode:"PREMIUM",trialStatus:"ACTIVE",trialStartedAt:new Date(Date.now()-20*86400000),trialEndsAt:new Date(Date.now()+dias*86400000),createdAt:new Date(),updatedAt:new Date()});
+ // Clientes descartáveis da varredura de botões: um para bloquear, mudar plano e teste; outro para excluir.
+ for(const project of ["desktop","mobile"])for(const kind of ["cliente","apagar"])
+  users.push({name:`${project} ${kind}`,email:`${project}.botao-${kind}@example.test`,passwordHash,role:"USER",tourSeenAt:new Date(),emailVerified:true,accessStatus:"active",planCode:"FREE",trialStatus:"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
  await mongoose.connection.collection("users").insertMany(users);
  // Usuário "tourflow": conta nova de verdade (espaço individual, sem nenhuma conta), para o fluxo tour → primeira conta.
  for(const u of users.filter(x=>x.email.endsWith(".tourflow@example.test"))){
@@ -43,10 +46,10 @@ try {
  const financialFixtures={};
  for(const project of ["desktop","mobile"]){
   financialFixtures[project]={};
-  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders","vencido"]){
+  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders","vencido","botoes","botoesb"]){
    const userId=new mongoose.Types.ObjectId(),spaceId=new mongoose.Types.ObjectId(),accountId=new mongoose.Types.ObjectId();
    const email=`${project}.${kind}@example.test`,name=`${project} ${kind}`;
-   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:kind==="accounts"||kind==="voice"?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
+   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:["accounts","voice","botoes","botoesb"].includes(kind)?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
    await mongoose.connection.collection("spaces").insertOne({_id:spaceId,name:"Individual",type:"individual",ownerId:userId,reserve:50,reserveConfigured:true,createdAt:new Date()});
    await mongoose.connection.collection("members").insertOne({spaceId,userId,role:"owner"});
    await mongoose.connection.collection("accounts").insertOne({_id:accountId,spaceId,name:"Conta principal",ownerName:name,balance:1000,createdAt:new Date()});

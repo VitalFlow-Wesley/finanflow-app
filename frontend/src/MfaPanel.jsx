@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import BotaoAcao from "./BotaoAcao.jsx";
 import "./mfa.css";
 export default function MfaPanel({ api, user, onUser, onClose, onLogout, challenge = false }) {
   const [status, setStatus] = useState(null), [setup, setSetup] = useState(null), [codes, setCodes] = useState(null);
@@ -39,7 +40,7 @@ export default function MfaPanel({ api, user, onUser, onClose, onLogout, challen
       </form>}
       {(challenge || reauth) && <button className="ghost-button" disabled={busy} onClick={() => { setRecovery(!recovery); setCode(""); setError(""); }}>{recovery ? "Usar autenticador" : "Usar código de recuperação"}</button>}
       {!challenge && <button className="ghost-button" disabled={busy} onClick={onClose}>Voltar ao admin</button>}
-      <button className="ghost-button" disabled={busy} onClick={onLogout}>Sair da conta</button>
+      <BotaoAcao className="ghost-button" disabled={busy} fazendo="Saindo..." fazer={async () => { const erro = await onLogout(); if (erro) throw Error(erro); }} onErro={setError}>Sair da conta</BotaoAcao>
     </>}
   </section></main>;
 }

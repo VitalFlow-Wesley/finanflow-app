@@ -1,10 +1,12 @@
 import { csvCell } from "./csv.js";
 import "./admin.css";
+import "./carregando.css";
 import "./admin-2b.css";
 import { testeValido, Foto, Selo, Linha, Bolinha, Numero, planoNome, funcaoNome, estadoCliente, acaoNome, STATUS_CHAMADO } from "./admin-pecas.jsx";
 import LogoOficial from "./LogoOficial.jsx";
 import { Carga } from "./Carga.jsx";
 import { acao, pause } from "./saved-flash.js";
+import BotaoAcao from "./BotaoAcao.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -212,6 +214,37 @@ const downloadReportPdf = async (data, period) => {
   pdf.save("finanflow-relatorio-administrativo.pdf");
 };
 
+const levar = (seletor) => requestAnimationFrame(() => document.querySelector(seletor)?.scrollIntoView({ block: "center" }));
+function Aviso({ aviso }) {
+  return aviso?.texto ? <p role={aviso.erro ? "alert" : "status"} className={`admin-aviso ${aviso.erro ? "erro" : "ok"}`}>{aviso.texto}</p> : null;
+}
+// Formulário que salva: progresso e "✓ Pronto" no botão, resultado ou erro escrito ao lado e um envio por vez.
+function useEnvio() {
+  const [estado, setEstado] = useState(""), [aviso, setAviso] = useState(null);
+  const ocupado = useRef(false);
+  async function enviar(fazer) {
+    if (ocupado.current) return;
+    ocupado.current = true;
+    setAviso(null);
+    setEstado("fazendo");
+    try {
+      setAviso({ texto: await fazer() });
+      setEstado("pronto");
+      await pause();
+    } catch (e) {
+      setAviso({ erro: true, texto: e.message || "Não foi possível salvar. Tente novamente." });
+    } finally {
+      ocupado.current = false;
+      setEstado("");
+    }
+  }
+  return {
+    enviar, aviso, setAviso,
+    botao: { "data-acao": acao(estado === "pronto", estado === "fazendo"), disabled: estado !== "" },
+    nome: (texto) => (estado === "pronto" ? "✓ Pronto" : estado === "fazendo" ? "Salvando..." : texto),
+  };
+}
+
 export default function AdminApp({ api, user, onExit, onLogout }) {
   const initial = location.hash.replace("#", "") || "dashboard";
   const [tab, setTabState] = useState(
@@ -275,6 +308,9 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
         <button onClick={onExit}>Voltar ao FinanFlow</button>
       </main>
     );
+  // O aviso fica no topo da página: fecha o menu, que o cobriria, e leva até lá.
+  const erroAoSair = (texto) => { setProfileOpen(false); setError(texto); window.scrollTo({ top: 0 }); };
+  const sair = async () => { const erro = await onLogout(); if (erro) throw Error(erro); };
   const pagination=data?.listPagination || data?.pagination;
   const title = NAV.find((x) => x[0] === tab)?.[1] || "Administração";
   return (
@@ -323,16 +359,16 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
               </span>
             </button>
             <div className="admin-profile-divider" />
-            <button
+            <BotaoAcao
               className="admin-plain admin-profile-logout"
-              onClick={onLogout}
+              fazendo="Saindo..." fazer={sair} onErro={erroAoSair}
             >
               <LogOut size={18} />
               <span>
                 <strong>Sair da conta</strong>
                 <small>Encerrar esta sessão</small>
               </span>
-            </button>
+            </BotaoAcao>
           </section>
         )}
       </header>
@@ -393,16 +429,16 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
                 </span>
               </button>
               <div className="admin-profile-divider" />
-              <button
+              <BotaoAcao
                 className="admin-plain admin-profile-logout"
-                onClick={onLogout}
+                fazendo="Saindo..." fazer={sair} onErro={erroAoSair}
               >
                 <LogOut size={18} />
                 <span>
                   <strong>Sair da conta</strong>
                   <small>Encerrar esta sessão</small>
                 </span>
-              </button>
+              </BotaoAcao>
             </section>
           )}
           <button
@@ -688,24 +724,28 @@ function Clients({ data, api, refresh, search, setSearch }) {
     [role, setRole] = useState("all"),
     [sort, setSort] = useState("recent"),
     [selected, setSelected] = useState(null),
-    [notice,setNotice]=useState("");
+    [notice,setNotice]=useState(null);
   useEffect(()=>{setSearch(new URLSearchParams({q,status,plan,role,sort}).toString());},[q,status,plan,role,sort]);
   const users=data.users;
   const s = data.stats;
   const pct = (n) => (s.users ? Math.round((n / s.users) * 100) : 0);
-  async function block(e, u) {
-    e.stopPropagation();
-    try {await api(`/api/admin/users/${u._id}`, {
+  async function block(u) {
+    setNotice(null);
+    const bloquear = u.accessStatus !== "blocked";
+    await api(`/api/admin/users/${u._id}`, {
       method: "PATCH",
       body: JSON.stringify({
         action: u.accessStatus === "blocked" ? "unblock" : "block",
       }),
     });
-    await refresh();setNotice("Acesso atualizado.");}catch(error){setNotice(error.message);}
+    setNotice({ id: u._id, texto: bloquear ? "Acesso bloqueado." : "Acesso desbloqueado." });
+    await refresh({ silent: true });
   }
+  // O resultado aparece na linha da pessoa; se ela saiu da lista (filtro, exclusão), aparece no topo.
+  const naLinha = notice && users.some((u) => u._id === notice.id);
   return (
     <div className="admin-stack clients-page">
-      {notice&&<p role="status" className="admin-aviso">{notice}</p>}
+      {!naLinha && <Aviso aviso={notice} />}
       <div className="admin-stats client-stats">
         <Stat name="TOTAL" value={s.users} hint={`▲ ${s.new7} novos na semana`} tone="blue" />
         <Stat name="ATIVOS" value={s.active} hint={`${pct(s.active)}% do total`} tone="green" />
@@ -724,7 +764,8 @@ function Clients({ data, api, refresh, search, setSearch }) {
           setRole={setRole}
           sort={sort}
           setSort={setSort}
-          onExport={async () => {try {const result=await api(`/api/admin/export/users?${search}`);download("finanflow-clientes",result.data,"csv");}catch(error){setNotice(error.message);}}}
+          onErro={(texto) => setNotice({ erro: true, texto })}
+          onExport={async () => { setNotice(null); const result = await api(`/api/admin/export/users?${search}`); download("finanflow-clientes", result.data, "csv"); setNotice({ texto: "Arquivo finanflow-clientes.csv baixado." }); }}
         />
         <div className="admin-client-list ad-lista">
           {users.map((u) => {
@@ -752,14 +793,16 @@ function Clients({ data, api, refresh, search, setSearch }) {
                   >
                     Ver cliente
                   </button>
-                  <button
+                  <BotaoAcao
                     className={`admin-plain ad-link ${u.accessStatus === "blocked" ? "" : "perigo"}`}
                     disabled={u.canManage === false}
-                    onClick={(e) => block(e, u)}
+                    fazer={() => block(u)}
+                    onErro={(texto) => setNotice({ id: u._id, erro: true, texto })}
                   >
                     {u.accessStatus === "blocked" ? "Desbloquear" : "Bloquear"}
-                  </button>
+                  </BotaoAcao>
                 </span>
+                {notice?.id === u._id && <Aviso aviso={notice} />}
               </article>
             );
           })}
@@ -774,9 +817,8 @@ function Clients({ data, api, refresh, search, setSearch }) {
           user={selected}
           close={() => setSelected(null)}
           api={api}
-          refresh={async () => {
-            await refresh();
-          }}
+          refresh={() => refresh({ silent: true })}
+          onExcluido={() => setNotice({ texto: `Conta de ${selected.name} excluída.` })}
         />
       )}
     </div>
@@ -794,6 +836,7 @@ function Filters({
   sort,
   setSort,
   onExport,
+  onErro,
 }) {
   return (
     <div className="admin-filters client-filters">
@@ -853,14 +896,16 @@ function Filters({
           ["name", "Nome"],
         ]}
       />
-      <button
+      <BotaoAcao
         className="admin-plain export-clients"
-        onClick={onExport}
+        fazendo="Exportando..."
+        fazer={onExport}
+        onErro={onErro}
         title="Exportar clientes em CSV"
       >
         <Download size={15} />
         <span>Exportar</span>
-      </button>
+      </BotaoAcao>
     </div>
   );
 }
@@ -902,7 +947,7 @@ function FilterSelect({ label, value, change, options, className = "" }) {
     </div>
   );
 }
-function ClientModal({ user, close, api, refresh }) {
+function ClientModal({ user, close, api, refresh, onExcluido }) {
   const [full, setFull] = useState(null),
     [busy, setBusy] = useState(false),
     [note, setNote] = useState(""),
@@ -931,7 +976,11 @@ function ClientModal({ user, close, api, refresh }) {
     if(!note.trim()||busy)return;setBusy(true);setError("");
     try{await api(`/api/admin/users/${user._id}/notes`,{method:"POST",body:JSON.stringify({text:note})});setNote("");setFull(await api(`/api/admin/users/${user._id}`));setMessage("Nota adicionada.");}catch(e){setError(e.message);}finally{setBusy(false);}
   }
-  async function remove(){setBusy(true);setError("");try{await api(`/api/admin/users/${user._id}`,{method:"DELETE"});await refresh();close();}catch(e){setError(e.message);}finally{setBusy(false);}}
+  async function remove() {
+    setError(""); setMessage("");
+    await api(`/api/admin/users/${user._id}`, { method: "DELETE" });
+    window.setTimeout(() => { close(); onExcluido(); refresh(); }, 900);
+  }
   const atual = full?.user || user;
   const [estado, tom] = estadoCliente(atual);
   const cortesia = (full?.user?.accessOrigin || user.accessOrigin) === "COURTESY";
@@ -955,7 +1004,7 @@ function ClientModal({ user, close, api, refresh }) {
             <Secao titulo="Perfil">
               <Item nome="Cadastro" valor={date(user.createdAt)} />
               <Item nome="Último acesso" valor={date(user.lastLoginAt)} />
-              <Item nome="Função" valor={funcaoNome(user.role).toLowerCase()} />
+              <Item nome="Função" valor={funcaoNome(full.user.role || user.role).toLowerCase()} />
               <Item nome="Código do cliente" valor={user._id} pequeno />
             </Secao>
             <Secao titulo="Uso do app">
@@ -984,11 +1033,13 @@ function ClientModal({ user, close, api, refresh }) {
                 <button onClick={() => action({ action: "sessions" })}>
                   Encerrar sessões
                 </button>
-                <button
-                  onClick={() => api(`/api/admin/users/${user._id}/recovery`, {method:"POST"}).then(()=>setMessage("Recuperação enviada.")).catch(e=>setError(e.message))}
+                <BotaoAcao
+                  fazendo="Enviando..."
+                  fazer={async () => { setError(""); setMessage(""); await api(`/api/admin/users/${user._id}/recovery`, { method: "POST" }); setMessage("Recuperação enviada."); }}
+                  onErro={setError}
                 >
                   Enviar recuperação
-                </button>
+                </BotaoAcao>
               </fieldset>
               <label className="detalhe-campo">
                 <span>Função do cliente</span>
@@ -997,7 +1048,7 @@ function ClientModal({ user, close, api, refresh }) {
                   onChange={(e) =>
                     action({ action: "role", role: e.target.value })
                   }
-                  defaultValue={user.role}
+                  value={full.user.role || user.role}
                 >
                   <option value="USER">Usuário</option>
                   <option value="ADMIN">Administrador</option>
@@ -1053,7 +1104,7 @@ function ClientModal({ user, close, api, refresh }) {
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Nota privada para administradores"
                 />
-                <button onClick={addNote}>Adicionar nota</button>
+                <button disabled={busy || !note.trim()} onClick={addNote}>Adicionar nota</button>
               </div>
               <div className="notes">
                 {full.notes.map((n) => (
@@ -1069,7 +1120,7 @@ function ClientModal({ user, close, api, refresh }) {
             <Secao titulo="Conta">
               <button
                 className="danger account-delete" disabled={busy || user.canManage === false}
-                onClick={() => setConfirm(true)}
+                onClick={() => { setError(""); setConfirm(true); }}
               >
                 Excluir conta e dados vinculados
               </button>
@@ -1086,11 +1137,12 @@ function ClientModal({ user, close, api, refresh }) {
                 A conta de {user.name} e seus dados vinculados serão removidos.
                 Esta ação não pode ser desfeita.
               </p>
+              {error && <p role="alert" className="admin-aviso erro">{error}</p>}
               <span>
                 <button onClick={() => setConfirm(false)}>Cancelar</button>
-                <button className="danger" onClick={remove}>
+                <BotaoAcao className="danger" fazendo="Excluindo..." fazer={remove} onErro={setError}>
                   Excluir conta
-                </button>
+                </BotaoAcao>
               </span>
             </div>
           </div>
@@ -1213,13 +1265,17 @@ function Subscriptions({ data, api, refresh }) {
     startsAt: new Date().toISOString().slice(0, 10),
     endsAt: "",
   });
-  async function save(e) {
+  const { enviar, aviso, botao, nome } = useEnvio();
+  function save(e) {
     e.preventDefault();
-    await api("/api/admin/subscriptions", {
-      method: "POST",
-      body: JSON.stringify(form),
+    enviar(async () => {
+      await api("/api/admin/subscriptions", {
+        method: "POST",
+        body: JSON.stringify(form),
+      });
+      await refresh({ silent: true });
+      return "Assinatura ativada.";
     });
-    refresh();
   }
   return (
     <div className="admin-stack">
@@ -1278,8 +1334,9 @@ function Subscriptions({ data, api, refresh }) {
               onChange={(e) => setForm({ ...form, endsAt: e.target.value })}
             />
           </label>
-          <button>Ativar manualmente</button>
+          <button {...botao}>{nome("Ativar manualmente")}</button>
         </form>
+        <Aviso aviso={aviso} />
       </section>
       <section className="admin-card">
         <h2>Registros</h2>
@@ -1318,21 +1375,26 @@ function SubscriptionList({ items, users }) {
 }
 function Plans({ data, api, refresh }) {
   const [edit, setEdit] = useState(null);
-  async function save(e) {
+  const { enviar, aviso, setAviso, botao, nome } = useEnvio();
+  function save(e) {
     e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.currentTarget));
+    const body = Object.fromEntries(new FormData(e.currentTarget)), formulario = e.currentTarget;
     body.referencePrice = Number(body.referencePrice);
     body.features = body.features
       .split(",")
       .map((x) => x.trim())
       .filter(Boolean);
     body.active = true;
-    await api(edit ? `/api/admin/plans/${edit._id}` : "/api/admin/plans", {
-      method: edit ? "PATCH" : "POST",
-      body: JSON.stringify(body),
+    enviar(async () => {
+      await api(edit ? `/api/admin/plans/${edit._id}` : "/api/admin/plans", {
+        method: edit ? "PATCH" : "POST",
+        body: JSON.stringify(body),
+      });
+      await refresh({ silent: true });
+      if (edit) setEdit(null);
+      else formulario.reset();
+      return "Plano salvo.";
     });
-    setEdit(null);
-    refresh();
   }
   return (
     <div className="admin-stack">
@@ -1356,13 +1418,13 @@ function Plans({ data, api, refresh }) {
                 <li key={f}>✓ {f}</li>
               ))}
             </ul>
-            <button onClick={() => setEdit(p)}>Editar plano</button>
+            <button onClick={() => { setAviso(null); setEdit(p); levar(".plan-form"); }}>Editar plano</button>
           </article>
         ))}
       </div>
       <section className="admin-card">
         <h2>{edit ? "Editar plano" : "Criar plano"}</h2>
-        <form className="admin-form" onSubmit={save}>
+        <form className="admin-form plan-form" key={edit?._id || "novo"} onSubmit={save}>
           <input name="code" placeholder="Código" defaultValue={edit?.code} />
           <input name="name" placeholder="Nome" defaultValue={edit?.name} />
           <input
@@ -1382,8 +1444,9 @@ function Plans({ data, api, refresh }) {
             placeholder="Recursos separados por vírgula"
             defaultValue={edit?.features?.join(", ")}
           />
-          <button>Salvar plano</button>
+          <button {...botao}>{nome("Salvar plano")}</button>
         </form>
+        <Aviso aviso={aviso} />
       </section>
     </div>
   );
@@ -1412,7 +1475,9 @@ function Coupons({ data, api, refresh }) {
     [editing, setEditing] = useState(null),
     [open, setOpen] = useState(false),
     [usageView, setUsageView] = useState(null),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(null);
+  const { enviar, aviso, setAviso, botao, nome } = useEnvio();
+  const naLinha = message && data.coupons.some((c) => c._id === message.id);
   const change = (key, value) =>
     setForm((current) => ({ ...current, [key]: value }));
   const begin = (coupon = null) => {
@@ -1428,12 +1493,13 @@ function Coupons({ data, api, refresh }) {
         : empty,
     );
     setOpen(true);
-    setMessage("");
+    setMessage(null);
+    setAviso(null);
+    if (coupon) levar(".coupon-form input");
   };
-  async function save(e) {
+  function save(e) {
     e.preventDefault();
-    setMessage("Salvando...");
-    try {
+    enviar(async () => {
       await api(
         editing ? `/api/admin/coupons/${editing}` : "/api/admin/coupons",
         {
@@ -1447,13 +1513,10 @@ function Coupons({ data, api, refresh }) {
           }),
         },
       );
-      setOpen(false);
-      setEditing(null);
-      setMessage("Cupom salvo com sucesso.");
-      await refresh();
-    } catch (error) {
-      setMessage(error.message);
-    }
+      await refresh({ silent: true });
+      window.setTimeout(() => { setOpen(false); setEditing(null); }, 900);
+      return "Cupom salvo com sucesso.";
+    });
   }
   async function action(coupon, kind) {
     if (
@@ -1462,31 +1525,29 @@ function Coupons({ data, api, refresh }) {
         `Excluir o cupom ${coupon.code} e seu histórico de utilizações?`,
       )
     )
-      return;
-    setMessage("Aplicando alteração...");
-    try {
-      await api(
-        `/api/admin/coupons/${coupon._id}${kind === "toggle" ? "/toggle" : kind === "duplicate" ? "/duplicate" : ""}`,
-        { method: kind === "delete" ? "DELETE" : "POST" },
-      );
-      setMessage(
+      return false;
+    setMessage(null);
+    setAviso(null);
+    await api(
+      `/api/admin/coupons/${coupon._id}${kind === "toggle" ? "/toggle" : kind === "duplicate" ? "/duplicate" : ""}`,
+      { method: kind === "delete" ? "DELETE" : "POST" },
+    );
+    setMessage({
+      id: coupon._id,
+      texto:
         kind === "duplicate"
           ? "Cópia criada como desativada."
-          : "Alteração concluída.",
-      );
-      await refresh();
-    } catch (error) {
-      setMessage(error.message);
-    }
+          : kind === "delete"
+            ? `Cupom ${coupon.code} excluído.`
+            : coupon.active ? "Cupom desativado." : "Cupom ativado.",
+    });
+    if (kind === "delete") window.setTimeout(() => refresh({ silent: true }), 900);
+    else { await refresh({ silent: true }); levar(".coupon-list-card .admin-aviso"); } // a cópia entra na lista e empurra a linha
   }
   async function showUsages(coupon) {
-    setMessage("Carregando utilizações...");
-    try {
-      setUsageView(await api(`/api/admin/coupons/${coupon._id}/usages`));
-      setMessage("");
-    } catch (error) {
-      setMessage(error.message);
-    }
+    setMessage(null);
+    setUsageView(await api(`/api/admin/coupons/${coupon._id}/usages`));
+    return false;
   }
   return (
     <div className="admin-stack coupons-page">
@@ -1502,7 +1563,8 @@ function Coupons({ data, api, refresh }) {
             + Novo cupom
           </button>
         </div>
-        {message && <p className="coupon-message">{message}</p>}
+        {!open && <Aviso aviso={aviso} />}
+        {!naLinha && <Aviso aviso={message} />}
         {open && (
           <form className="coupon-form" onSubmit={save}>
             <label>
@@ -1652,10 +1714,11 @@ function Coupons({ data, api, refresh }) {
               <button type="button" onClick={() => setOpen(false)}>
                 Cancelar
               </button>
-              <button type="submit">
-                {editing ? "Salvar alterações" : "Criar cupom"}
+              <button type="submit" {...botao}>
+                {nome(editing ? "Salvar alterações" : "Criar cupom")}
               </button>
             </div>
+            <Aviso aviso={aviso} />
           </form>
         )}
       </section>
@@ -1696,20 +1759,23 @@ function Coupons({ data, api, refresh }) {
             </em>
             <span className="coupon-actions">
               <button onClick={() => begin(coupon)}>Editar</button>
-              <button onClick={() => action(coupon, "toggle")}>
+              <BotaoAcao fazer={() => action(coupon, "toggle")} onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}>
                 {coupon.active ? "Desativar" : "Ativar"}
-              </button>
-              <button onClick={() => action(coupon, "duplicate")}>
+              </BotaoAcao>
+              <BotaoAcao fazendo="Duplicando..." fazer={() => action(coupon, "duplicate")} onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}>
                 Duplicar
-              </button>
-              <button onClick={() => showUsages(coupon)}>Utilizações</button>
-              <button
+              </BotaoAcao>
+              <BotaoAcao fazendo="Abrindo..." fazer={() => showUsages(coupon)} onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}>Utilizações</BotaoAcao>
+              <BotaoAcao
                 className="danger"
-                onClick={() => action(coupon, "delete")}
+                fazendo="Excluindo..."
+                fazer={() => action(coupon, "delete")}
+                onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}
               >
                 Excluir
-              </button>
+              </BotaoAcao>
             </span>
+            {message?.id === coupon._id && <Aviso aviso={message} />}
           </article>
         ))}
         {!data.coupons.length && <p>Nenhum cupom cadastrado.</p>}
@@ -1717,7 +1783,7 @@ function Coupons({ data, api, refresh }) {
       {usageView && (
         <div className="admin-modal-bg">
           <section className="admin-modal coupon-usage-modal">
-            <button className="close" onClick={() => setUsageView(null)}>
+            <button className="close" aria-label="Fechar utilizações" onClick={() => setUsageView(null)}>
               <X />
             </button>
             <h2>Utilizações de {usageView.coupon.code}</h2>
@@ -1814,6 +1880,7 @@ function Analytics({ data }) {
   );
 }
 function Reports({ data }) {
+  const [aviso, setAviso] = useState(null);
   const [period, setPeriod] = useState("30"),
     now = new Date(),
     start = new Date(now);
@@ -1862,21 +1929,26 @@ function Reports({ data }) {
           <option value="previous">Mês anterior</option>
         </select>
         <span />
-        <button
-          onClick={() => downloadExcel(exportRows)}
+        <BotaoAcao
+          fazendo="Gerando..."
+          fazer={async () => { setAviso(null); await downloadExcel(exportRows); setAviso({ texto: "Planilha baixada." }); }}
+          onErro={(texto) => setAviso({ erro: true, texto })}
           title="Baixar planilha do Excel"
         >
           <Download />
           Excel
-        </button>
-        <button
-          onClick={() => downloadReportPdf(reportData, period)}
+        </BotaoAcao>
+        <BotaoAcao
+          fazendo="Gerando..."
+          fazer={async () => { setAviso(null); await downloadReportPdf(reportData, period); setAviso({ texto: "PDF baixado." }); }}
+          onErro={(texto) => setAviso({ erro: true, texto })}
           title="Baixar relatório em PDF"
         >
           <Download />
           PDF
-        </button>
+        </BotaoAcao>
       </section>
+      <Aviso aviso={aviso} />
       <div className="admin-stats">
         <Stat name="CADASTROS" value={reportData.stats.users} hint="no período" tone="blue" />
         <Stat
@@ -1924,7 +1996,8 @@ function Communication({ data, api, refresh }) {
     [editing, setEditing] = useState(null),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("ALL"),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(null);
+  const { enviar, aviso, setAviso, botao, nome } = useEnvio();
   const audienceLabel = {
     ALL: "Todos",
     FREE: "Gratuito",
@@ -1951,6 +2024,7 @@ function Communication({ data, api, refresh }) {
   const change = (key, value) =>
     setForm((current) => ({ ...current, [key]: value }));
   function edit(item) {
+    setAviso(null);
     setEditing(item._id);
     setForm({
       ...item,
@@ -1959,10 +2033,9 @@ function Communication({ data, api, refresh }) {
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  async function save(e) {
+  function save(e) {
     e.preventDefault();
-    setNotice("Salvando...");
-    try {
+    enviar(async () => {
       await api(
         editing
           ? `/api/admin/announcements/${editing}`
@@ -1971,15 +2044,14 @@ function Communication({ data, api, refresh }) {
       );
       setForm(initial);
       setEditing(null);
-      setNotice(editing ? "Aviso atualizado." : "Aviso publicado.");
-      await refresh();
-    } catch (error) {
-      setNotice(error.message);
-    }
+      await refresh({ silent: true });
+      return editing ? "Aviso atualizado." : "Aviso publicado.";
+    });
   }
   async function action(item, type) {
     if (type === "delete" && !window.confirm(`Excluir o aviso ${item.title}?`))
-      return;
+      return false;
+    setNotice(null);
     await api(`/api/admin/announcements/${item._id}`, {
       method: type === "delete" ? "DELETE" : "PATCH",
       body:
@@ -1987,8 +2059,11 @@ function Communication({ data, api, refresh }) {
           ? JSON.stringify({ active: !item.active })
           : undefined,
     });
-    await refresh();
+    setNotice({ id: item._id, texto: type === "delete" ? "Aviso excluído." : item.active ? "Aviso desativado." : "Aviso ativado." });
+    if (type === "delete") window.setTimeout(() => refresh({ silent: true }), 900);
+    else await refresh({ silent: true });
   }
+  const icone = { fazendo: <span className="cg-mini" aria-hidden="true" />, pronto: <CheckIcon /> };
   return (
     <div className="admin-stack communication-page">
       <section className="communication-compose">
@@ -2064,7 +2139,7 @@ function Communication({ data, api, refresh }) {
               value={form.active}
               change={(value) => change("active", value)}
             />
-            {notice && <p className="communication-notice">{notice}</p>}
+            <Aviso aviso={aviso} />
             <div className="communication-actions">
               <button
                 type="button"
@@ -2075,9 +2150,9 @@ function Communication({ data, api, refresh }) {
               >
                 Cancelar
               </button>
-              <button type="submit">
+              <button type="submit" {...botao}>
                 <Send size={16} />
-                {editing ? "Salvar alterações" : "Publicar aviso"}
+                {nome(editing ? "Salvar alterações" : "Publicar aviso")}
               </button>
             </div>
           </form>
@@ -2154,6 +2229,7 @@ function Communication({ data, api, refresh }) {
             </div>
           </details>
         </div>
+        {!data.announcements.some((item) => item._id === notice?.id) && <Aviso aviso={notice} />}
         <div className="announcements-list">
           {!!visible.length && <div className="announcements-head">
             <span>Aviso</span>
@@ -2192,20 +2268,25 @@ function Communication({ data, api, refresh }) {
                   <button title="Editar" onClick={() => edit(item)}>
                     <Pencil />
                   </button>
-                  <button
+                  <BotaoAcao
+                    {...icone}
                     title={item.active ? "Desativar" : "Ativar"}
-                    onClick={() => action(item, "toggle")}
+                    fazer={() => action(item, "toggle")}
+                    onErro={(texto) => setNotice({ id: item._id, erro: true, texto })}
                   >
                     <ToggleRight />
-                  </button>
-                  <button
+                  </BotaoAcao>
+                  <BotaoAcao
+                    {...icone}
                     title="Excluir"
                     className="danger"
-                    onClick={() => action(item, "delete")}
+                    fazer={() => action(item, "delete")}
+                    onErro={(texto) => setNotice({ id: item._id, erro: true, texto })}
                   >
                     <Trash2 />
-                  </button>
+                  </BotaoAcao>
                 </span>
+                {notice?.id === item._id && <Aviso aviso={notice} />}
               </article>
             );
           })}
@@ -2219,14 +2300,18 @@ function Communication({ data, api, refresh }) {
 }
 function Support({ data, api, refresh }) {
   const [selected, setSelected] = useState(data.tickets[0] || null);
-  async function update(status) {
+  const [aviso, setAviso] = useState(null);
+  async function update(status, texto) {
+    setAviso(null);
     await api(`/api/admin/tickets/${selected._id}`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
-    setSelected(null);
-    refresh();
+    await refresh({ silent: true });
+    setAviso({ texto });
+    window.setTimeout(() => setSelected(null), 900);
   }
+  const erro = (texto) => setAviso({ erro: true, texto });
   return (
     <div className="admin-stack">
       <div className="admin-stats">
@@ -2262,7 +2347,7 @@ function Support({ data, api, refresh }) {
             <button
               className={selected?._id === t._id ? "active" : ""}
               key={t._id}
-              onClick={() => setSelected(t)}
+              onClick={() => { setAviso(null); setSelected(t); levar(".ticket-detail"); }}
             >
               <span>
                 <strong>{t.subject}</strong>
@@ -2279,14 +2364,15 @@ function Support({ data, api, refresh }) {
               <h2>{selected.subject}</h2>
               <p>{selected.message}</p>
               <div className="action-grid">
-                <button onClick={() => update("IN_PROGRESS")}>Assumir</button>
-                <button onClick={() => update("RESOLVED")}>Resolver</button>
-                <button onClick={() => update("CLOSED")}>Fechar</button>
+                <BotaoAcao fazer={() => update("IN_PROGRESS", "Chamado em atendimento.")} onErro={erro}>Assumir</BotaoAcao>
+                <BotaoAcao fazer={() => update("RESOLVED", "Chamado resolvido.")} onErro={erro}>Resolver</BotaoAcao>
+                <BotaoAcao fazer={() => update("CLOSED", "Chamado fechado.")} onErro={erro}>Fechar</BotaoAcao>
               </div>
             </>
           ) : (
             <p>Selecione um chamado.</p>
           )}
+          <Aviso aviso={aviso} />
         </section>
       </div>
     </div>
@@ -2294,30 +2380,26 @@ function Support({ data, api, refresh }) {
 }
 function Features({ data, api, refresh }) {
   const [saving, setSaving] = useState("");
-  async function toggle(f) {
+  const [aviso, setAviso] = useState(null);
+  async function salvar(f, mudanca, texto) {
+    if (saving) return;
     setSaving(f._id);
+    setAviso(null);
     try {
       await api(`/api/admin/features/${f._id}`, {
         method: "PATCH",
-        body: JSON.stringify({ active: !f.active }),
+        body: JSON.stringify(mudanca),
       });
-      await refresh();
+      await refresh({ silent: true });
+      setAviso({ id: f._id, texto });
+    } catch (e) {
+      setAviso({ id: f._id, erro: true, texto: e.message });
     } finally {
       setSaving("");
     }
   }
-  async function audience(f, v) {
-    setSaving(f._id);
-    try {
-      await api(`/api/admin/features/${f._id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ audience: v }),
-      });
-      await refresh();
-    } finally {
-      setSaving("");
-    }
-  }
+  const toggle = (f) => salvar(f, { active: !f.active }, f.active ? "Recurso desativado." : "Recurso ativado.");
+  const audience = (f, v) => salvar(f, { audience: v }, "Público atualizado.");
   const active = data.flags.filter((f) => f.active).length;
   return (
     <div className="admin-stack features-page">
@@ -2404,6 +2486,7 @@ function Features({ data, api, refresh }) {
                       ? "Ativo"
                       : "Desativado"}
                 </strong>
+                {aviso?.id === f._id && <Aviso aviso={aviso} />}
               </article>
             );
           })}
@@ -2481,7 +2564,7 @@ function SystemStatus({ api, stats = {} }) {
     <div className="admin-stack">
       <div className="admin-section-head admin-solto">
         <p>Verificação real dos componentes disponíveis.</p>
-        <button onClick={check}>Atualizar status</button>
+        <BotaoAcao fazendo="Verificando..." fazer={check}>Atualizar status</BotaoAcao>
       </div>
       <div className="system-grid">
           <Stat
@@ -2513,17 +2596,22 @@ function SystemStatus({ api, stats = {} }) {
 function AdminSettings({ data, api, refresh }) {
   const c = data.config || {};
   const [form, setForm] = useState(c);
-  async function save(e) {
+  const { enviar, aviso, botao, nome } = useEnvio();
+  const [copia, setCopia] = useState(null);
+  function save(e) {
     e.preventDefault();
     const risks = [];
     if (form.maintenanceMode && !c.maintenanceMode) risks.push("ligar o modo manutenção (o app fica fora do ar para os clientes)");
     if (form.registrationsOpen === false && c.registrationsOpen !== false) risks.push("fechar novos cadastros");
     if (risks.length && !window.confirm(`Você vai ${risks.join(" e ")}. Confirmar?`)) return;
-    await api("/api/admin/config", {
-      method: "PATCH",
-      body: JSON.stringify(form),
+    enviar(async () => {
+      await api("/api/admin/config", {
+        method: "PATCH",
+        body: JSON.stringify(form),
+      });
+      await refresh({ silent: true });
+      return "Configurações salvas.";
     });
-    refresh();
   }
   return (
     <section className="admin-card">
@@ -2618,8 +2706,9 @@ function AdminSettings({ data, api, refresh }) {
             onChange={(e) => setForm({ ...form, globalNotice: e.target.value })}
           />
         </label>
-        <button>Salvar configurações</button>
+        <button {...botao}>{nome("Salvar configurações")}</button>
       </form>
+      <Aviso aviso={aviso} />
       <h2>Backup administrativo</h2>
       <div className="action-grid">
         {[
@@ -2631,17 +2720,22 @@ function AdminSettings({ data, api, refresh }) {
           ["config", "configurações"],
         ].map(
           ([k, nomePt]) => (
-            <button
+            <BotaoAcao
               key={k}
-              onClick={async () =>
-                download(`finanflow-${k}`, await api(`/api/admin/export/${k}`))
-              }
+              fazendo="Exportando..."
+              fazer={async () => {
+                setCopia(null);
+                download(`finanflow-${k}`, await api(`/api/admin/export/${k}`));
+                setCopia({ texto: `Arquivo finanflow-${k}.json baixado.` });
+              }}
+              onErro={(texto) => setCopia({ erro: true, texto })}
             >
               Exportar {nomePt}
-            </button>
+            </BotaoAcao>
           ),
         )}
       </div>
+      <Aviso aviso={copia} />
     </section>
   );
 }

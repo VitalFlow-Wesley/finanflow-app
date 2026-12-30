@@ -71,7 +71,7 @@ export default function RelatoriosConfig({ api, admin, isInstalled, onInstalar, 
   return <>
     <section className="aj-card">
       <button type="button" role="switch" aria-checked={form.ativo} aria-label="Receber relatórios" className="rel-liga" disabled={Boolean(ocupado)} onClick={alternar}>
-        <span><strong>Receber relatórios</strong><small>{form.ativo ? "Ligado" : "Desligado"}</small></span><span className={`aj-switch${form.ativo ? " is-on" : ""}`} aria-hidden="true"><i /></span>
+        <span><strong>Receber relatórios</strong><small>{ocupado === "ligar" ? "Salvando..." : form.ativo ? "Ligado" : "Desligado"}</small></span><span className={`aj-switch${form.ativo ? " is-on" : ""}`} aria-hidden="true"><i /></span>
       </button>
       <p>O FinanFlow fecha as contas sozinho e deixa o resumo no sininho: o que entrou, o que saiu, o que vem por aí. Tudo calculado com os seus lançamentos.</p>
       {mensagem && <small className="aj-note" role="status">{mensagem}</small>}
@@ -99,7 +99,7 @@ export default function RelatoriosConfig({ api, admin, isInstalled, onInstalar, 
       {push === "ligado" && <p className="rel-ligado"><Check size={18} aria-hidden="true" />Ligado neste aparelho</p>}
       {admin && push === "ligado" && <button type="button" className="aj-outline" disabled={Boolean(ocupado)} onClick={testarAviso}>{ocupado === "teste" ? "Enviando..." : "Enviar aviso de teste"}</button>}
       {admin && push === "ligado" && teste && <small className="aj-note" role="status">{teste}</small>}
-      {push === "ligado" && <button type="button" className="aj-outline rel-desligar" disabled={Boolean(ocupado)} onClick={() => fazer("push", async () => { await desligarAparelho(api); await verPush(chave); })}>Desligar aviso neste aparelho</button>}
+      {push === "ligado" && <button type="button" className="aj-outline rel-desligar" disabled={Boolean(ocupado)} onClick={() => fazer("push", async () => { await desligarAparelho(api); await verPush(chave); setMensagem("Aviso desligado neste aparelho."); })}>{ocupado === "push" ? "Desligando..." : "Desligar aviso neste aparelho"}</button>}
     </section>}
     <section className="aj-card">
       <h2 className="aj-card-title"><FileText size={20} aria-hidden="true" />Ver como fica</h2>

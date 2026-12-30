@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import LogoOficial from "./LogoOficial.jsx";
 import "./first-account.css";
+import BotaoAcao from "./BotaoAcao.jsx";
 import NewAccountForm, { EMPTY_ACCOUNT_FORM } from "./NewAccountForm.jsx";
 import { bankName } from "./banks.js";
 
@@ -39,7 +40,7 @@ export default function FirstAccount({ api, spaceId, reload, setMessage, onLogou
         <p className="first-account-sub">Escolha o banco. Ela nasce como principal.</p>
         <NewAccountForm form={form} setForm={setForm} busy={busy} onSubmit={submit} submitLabel="Criar conta" hideSwitch plain error={error} />
         <p className="first-account-seguro"><ShieldCheck size={16} aria-hidden="true" /> Seus dados estão seguros</p>
-        {onLogout && <button type="button" className="first-account-logout" onClick={onLogout}>Sair</button>}
+        {onLogout && <BotaoAcao className="first-account-logout" fazendo="Saindo..." fazer={async () => { const erro = await onLogout(); if (erro) throw Error(erro); }} onErro={setError}>Sair</BotaoAcao>}
       </section>
     </div>
   );

@@ -45,3 +45,4 @@ html body #root .aj .assistant-access .aa-list li > div:first-child { flex: 1 1 
 html body #root .aj .assistant-access .aa-perms:not(#_) { justify-items: start; }
 html body #root .aj .assistant-access label.aa-toggle:not(#_) { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 8px; font-size: var(--t2) !important; text-align: left; }
 html body #root .aj .assistant-access label.aa-toggle:not(#_) span:not(.aa-switch) { font-size: var(--t2) !important; }
+html body #root .aj .assistant-access .aa-list li:not(#_) > p { flex: 1 0 100%; margin: 0; }

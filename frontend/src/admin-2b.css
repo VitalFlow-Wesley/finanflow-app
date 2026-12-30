@@ -370,3 +370,9 @@ html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col.zero>.admin
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-bar-col>span{height:auto!important;flex:none!important;position:static!important;display:flex;align-items:flex-end;justify-content:center;font-size:var(--t1);font-weight:700;color:var(--tx2)!important;text-transform:capitalize;line-height:1}
 /* Caixinhas de marcar (ex.: "Aviso ativo"): texto marinho, legível no cartão branco. */
 html body main.admin-shell:not(#_):not(#__):not(#___) label:has(>input[type="checkbox"])>span{color:#0F1B4D!important}
+/* Resultado da ação: verde, na linha inteira do item, e preso no topo da ficha do cliente, que rola */
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-aviso.ok{background:#e4f6ec;color:#12693a!important}
+html body main.admin-shell:not(#_):not(#__):not(#___) article>.admin-aviso{grid-column:1/-1;flex:1 0 100%;margin:4px 0 0;font-size:var(--t2)}
+html body main.admin-shell:not(#_):not(#__):not(#___) .client-detail>.admin-aviso{position:sticky;top:0;z-index:3;font-size:var(--t2);box-shadow:0 4px 12px rgba(15,27,77,.16)}
+/* Nomes dos botões do menu do perfil e dos campos da ficha: estavam creme sobre branco */
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-profile-menu button:not(.admin-profile-logout) strong,html body main.admin-shell:not(#_):not(#__):not(#___) .admin-mobile-profile-menu strong:not(.admin-profile-logout strong),html body main.admin-shell:not(#_):not(#__):not(#___) .detalhe-campo>span,html body main.admin-shell:not(#_):not(#__):not(#___) .announcements-list article strong,html body main.admin-shell:not(#_):not(#__):not(#___) .announcements-list article time{color:#0F1B4D!important}

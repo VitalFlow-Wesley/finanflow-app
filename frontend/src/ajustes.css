@@ -176,3 +176,4 @@ html body #root .aj button.aj-pill[data-acao="done"]:not(#_) { background: #1FA8
 .aj-digital-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; border-radius: 14px; background: #F3F5FB; }
 .aj-digital-list li > span { display: grid; gap: 2px; min-width: 0; }
 .aj-digital-list strong { color: #0F1B4D; }
+html body #root .aj .aj-history > div > button:not(#_) { flex: none; white-space: nowrap; }

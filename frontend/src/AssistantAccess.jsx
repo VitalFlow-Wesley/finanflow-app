@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./assistant-access.css";
+import BotaoAcao from "./BotaoAcao.jsx";
 import { API_URL } from "./app-shared.js";
 import { buildAssistantInstructions } from "./assistant-instructions.js";
 
@@ -8,7 +9,9 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
   const [data, setData] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false), [scope, setScope] = useState("individual"), [validity, setValidity] = useState(90);
   const [permBusy, setPermBusy] = useState("");
-  const [fresh, setFresh] = useState(null), [copied, setCopied] = useState(false), [freshInfo, setFreshInfo] = useState(null), [copiedGuide, setCopiedGuide] = useState(false), [log, setLog] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [rowError, setRowError] = useState({ id: "", text: "" }); // resultado na linha da chave, não lá embaixo no formulário
+  const [fresh, setFresh] = useState(null), [copied, setCopied] = useState(false), [freshInfo, setFreshInfo] = useState(null), [copiedGuide, setCopiedGuide] = useState(false), [log, setLog] = useState(null), [logError, setLogError] = useState("");
   const load = () => api("/api/assistant-keys").then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   if (!data) return error && indisponivel ? <p className="aa-error" role="alert">{error}</p> : null;
@@ -22,21 +25,22 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   async function revoke(item) {
-    if (!window.confirm(`Revogar a chave "${item.name}"? O assistente perde o acesso na hora.`)) return;
-    setError("");
-    try { await api(`/api/assistant-keys/${item.id}`, { method: "DELETE" }); await load(); } catch (e) { setError(e.message); }
+    if (!window.confirm(`Revogar a chave "${item.name}"? O assistente perde o acesso na hora.`)) return false;
+    setRowError({ id: "", text: "" }); setNotice("");
+    await api(`/api/assistant-keys/${item.id}`, { method: "DELETE" });
+    setNotice(`Chave "${item.name}" revogada.`);
+    window.setTimeout(load, 900);
   }
   async function setPermission(item, permission, value) {
-    setError(""); setPermBusy(`${item.id}:${permission}`);
-    try { await api(`/api/assistant-keys/${item.id}/permissions`, { method: "PATCH", body: JSON.stringify({ [permission]: value }) }); await load(); }
-    catch (e) { setError(e.message); } finally { setPermBusy(""); }
+    setRowError({ id: "", text: "" }); setNotice(""); setPermBusy(`${item.id}:${permission}`);
+    try { await api(`/api/assistant-keys/${item.id}/permissions`, { method: "PATCH", body: JSON.stringify({ [permission]: value }) }); await load(); setRowError({ id: item.id, text: "Permissão salva.", ok: true }); }
+    catch (e) { setRowError({ id: item.id, text: e.message }); } finally { setPermBusy(""); }
   }
   async function renew(item) {
-    setError("");
-    try {
-      const result = await api(`/api/assistant-keys/${item.id}/renew`, { method: "POST", body: JSON.stringify({}) });
-      setFresh(result.key); setFreshInfo({ permissions: result.item?.permissions || ["read"], scope: result.item?.scope || "individual" }); setCopied(false); setCopiedGuide(false); await load();
-    } catch (e) { setError(e.message); }
+    setRowError({ id: "", text: "" }); setNotice("");
+    const result = await api(`/api/assistant-keys/${item.id}/renew`, { method: "POST", body: JSON.stringify({}) });
+    setFresh(result.key); setFreshInfo({ permissions: result.item?.permissions || ["read"], scope: result.item?.scope || "individual" }); setCopied(false); setCopiedGuide(false);
+    window.setTimeout(load, 900);
   }
   async function copy() {
     try { await navigator.clipboard.writeText(fresh); setCopied(true); } catch { setError("Não consegui copiar. Selecione a chave e copie manualmente."); }
@@ -67,8 +71,9 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
       {active.length > 0 && <ul className="aa-list">{active.map((item) => (
         <li key={item.id}><div><strong>{item.name}</strong><small>{item.hint} · {item.scope === "couple" ? "Espaço do casal" : "Só os meus dados"} · {item.permissions.map((p) => data.permissions[p]).join("; ")}</small><small className={item.state === "ativa" ? undefined : "aa-state"}>{item.state === "vencida" ? "Validade encerrada" : `Vence em ${daysLeft(item)} dia(s)`}{item.state === "vencendo" ? " — renove" : ""}</small><small>{item.lastUsedAt ? `Último uso: ${new Date(item.lastUsedAt).toLocaleString("pt-BR")} (${item.uses} chamadas)` : "Ainda não usada"}</small>{item.state !== "vencida" && <div className="aa-perms" role="group" aria-label={`Permissões de corrigir da chave ${item.name}`}>
           {[["edit_own", "Editar lançamentos"], ["delete_own", "Excluir lançamentos (vão para a lixeira)"]].map(([perm, label]) => <label key={perm} className="aa-toggle"><input type="checkbox" role="switch" checked={item.permissions.includes(perm)} disabled={permBusy === `${item.id}:${perm}`} onChange={(event) => setPermission(item, perm, event.target.checked)} /><span className="aa-switch" aria-hidden="true"><i /></span><span>{label}</span></label>)}
-        </div>}</div><div className="aa-actions"><button type="button" className="aa-renew" onClick={() => renew(item)}>Renovar</button><button type="button" className="aa-revoke" onClick={() => revoke(item)}>Revogar</button></div></li>
+        </div>}</div><div className="aa-actions"><BotaoAcao className="aa-renew" fazendo="Renovando..." fazer={() => renew(item)} onErro={(text) => setRowError({ id: item.id, text })}>Renovar</BotaoAcao><BotaoAcao className="aa-revoke" fazendo="Revogando..." fazer={() => revoke(item)} onErro={(text) => setRowError({ id: item.id, text })}>Revogar</BotaoAcao></div>{rowError.id === item.id && <p className={rowError.ok ? "aj-status" : "aa-error"} role={rowError.ok ? "status" : "alert"}>{rowError.text}</p>}</li>
       ))}</ul>}
+      {notice && <p role="status">{notice}</p>}
       <form onSubmit={create}>
         <label>Nome da chave<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
         {hasCouple && <fieldset><legend>Quais dados o assistente alcança</legend>
@@ -83,8 +88,9 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
         {error && <p className="aa-error" role="alert">{error}</p>}
         <button type="submit" data-acao={busy ? "working" : undefined} disabled={busy || !consent || !picked.length || !name.trim()}>{busy ? "Gerando..." : "Gerar chave"}</button>
       </form>
-      <button type="button" className="aa-link" onClick={() => api("/api/assistant-keys/log").then((r) => setLog(r.log)).catch((e) => setError(e.message))}>Ver registro de ações do assistente</button>
-      {log && <ul className="aa-log">{log.length === 0 ? <li>Nenhuma ação ainda.</li> : log.map((row, index) => <li key={index}><small>{new Date(row.at).toLocaleString("pt-BR")} · {row.origin}</small> {row.summary}</li>)}</ul>}
+      <button type="button" className="aa-link" disabled={log === "abrindo"} onClick={() => { setLogError(""); setLog("abrindo"); api("/api/assistant-keys/log").then((r) => setLog(r.log)).catch((e) => { setLog(null); setLogError(e.message); }); }}>{log === "abrindo" ? "Abrindo registro..." : "Ver registro de ações do assistente"}</button>
+      {logError && <p className="aa-error" role="alert">{logError}</p>}
+      {Array.isArray(log) && <ul className="aa-log">{log.length === 0 ? <li>Nenhuma ação ainda.</li> : log.map((row, index) => <li key={index}><small>{new Date(row.at).toLocaleString("pt-BR")} · {row.origin}</small> {row.summary}</li>)}</ul>}
     </section>
   );
 }

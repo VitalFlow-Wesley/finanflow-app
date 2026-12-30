@@ -17,8 +17,10 @@ html body #root .hero .balance-focus .saldo-value.no-data:not(#_){font-size:var(
 html body #root .hero .balance-focus .saldo-value.is-long:not(#_){font-size:var(--t4)!important}
 html body #root .hero .balance-focus .saldo-value.is-longer:not(#_){font-size:var(--t3)!important}
 html body #root .hero .balance-focus.negative .saldo-value:not(#_):not(#__){color:#FFA3A3!important}
-html body #root .hero .balance-focus .saldo-trend:not(#_){display:flex}
+html body #root .hero .balance-focus .saldo-trend:not(#_){display:flex;margin:0 0 16px}
 html body #root .hero .balance-focus .saldo-trend .balance-view-toggle:not(#_){margin:0!important;padding:8px 16px!important;border:1.5px solid #C9A24A!important;border-radius:999px!important;background:rgba(201,162,74,.18)!important;color:#F2D9A3!important;font-size:var(--t1)!important;font-weight:700!important;cursor:pointer}
+html body #root .hero .balance-focus .saldo-trend .balance-view-toggle:not(#_){position:relative}
+html body #root .hero .balance-focus .saldo-trend .balance-view-toggle:not(#_)::before{content:"";position:absolute;inset:-8px} /* área de toque de 48px */
 html body #root .hero .balance-focus .saldo-split:not(#_){display:grid;grid-template-columns:1fr 1fr;width:100%;margin:0;padding-top:8px;border-top:1px solid rgba(255,255,255,.16)}
 html body #root .hero .balance-focus .saldo-item:not(#_){display:block;min-width:0;padding:0;border:0!important;background:none!important}
 html body #root .hero .balance-focus .saldo-item+.saldo-item:not(#_){padding-left:16px;border-left:1px solid rgba(255,255,255,.16)!important}

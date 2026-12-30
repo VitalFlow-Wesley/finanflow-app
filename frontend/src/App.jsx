@@ -16,6 +16,7 @@ import FinanFlowMark from "./FinanFlowMark.jsx";
 import { abertura } from "./abertura.js";
 import OrionBrand from "./OrionBrand.jsx";
 import { EditedBy, Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
+import { mesAtual, nomeDoMes, totaisDoMes } from "./mes-atual.js";
 import { accountOptions, calculateAccountBalances, defaultAccountId, calculatePrincipalSummary } from "./account-balances.js";
 import { flashSaved, pause, useSaved } from "./saved-flash.js";
 import { Carga } from "./Carga.jsx";
@@ -1165,7 +1166,7 @@ export default function App() {
       <section className="main-content">
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={hasChoice && saldoComBotao && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && saldoComBotao ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} selectedMonthKey={selectedMonthKey} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={() => setActiveMenu("Assistente")} onCoupleSpace={() => setActiveMenu("Casal")} />}
+        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={hasChoice && saldoComBotao && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && saldoComBotao ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={() => setActiveMenu("Assistente")} onCoupleSpace={() => setActiveMenu("Casal")} />}
         {/* Na página (não flutua): nunca cobre o menu Novo, o Enviar nem outro botão. */}
         {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {activeMenu === "Início" && <Inicio hideValues={hideValues} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
@@ -1308,10 +1309,8 @@ function SidebarAccounts({ accounts, transactions, onOpen }) {
   );
 }
 
-function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalanceView = () => {}, hasData, activeMenu, hideValues, toggleValuePrivacy, transactions = [], selectedMonthKey, onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
-  const monthRows = transactions.filter((item) => item.type !== "meta" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === selectedMonthKey);
-  const monthIncome = monthRows.filter((item) => item.type === "receita").reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  const monthExpense = monthRows.filter((item) => item.type === "despesa" || item.type === "divida").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalanceView = () => {}, hasData, activeMenu, hideValues, toggleValuePrivacy, transactions = [], onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
+  const mes = mesAtual(), { receitas, despesas } = totaisDoMes(transactions, mes);
   const isCouple = Boolean(coupleSpace);
   const hasNegativeBalance = hasData && summary.balance < 0;
   const coupleMembers = (coupleSpace?.members?.slice(0, 2) || []).map((member) => String(member.id) === String(user?.id || user?._id) ? { ...member, profilePhoto: user?.profilePhoto || member.profilePhoto } : member);
@@ -1338,8 +1337,8 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
           <strong className={`saldo-value${hasData ? "" : " no-data"}${hasData && !hideValues && money(summary.balance).length > 13 ? " is-long" : ""}${hasData && !hideValues && money(summary.balance).length > 15 ? " is-longer" : ""}`} data-money>{!hasData ? "Aguardando dados" : hideValues ? MASK : money(summary.balance)}</strong>
           {balanceView && <div className="saldo-trend"><button type="button" className="balance-view-toggle" onClick={() => onBalanceView(balanceView === "total" ? "principal" : "total")}>{balanceView === "total" ? "Principal" : "Total"}</button></div>}
           {activeMenu === "Início" && <div className="saldo-split">
-            <div className="saldo-item income"><span className="saldo-arrow" aria-hidden="true"><ArrowUp size={22} /></span><span>Receitas<strong data-money>{hasData ? (hideValues ? MASK : money(monthIncome)) : "—"}</strong></span></div>
-            <div className="saldo-item expense"><span className="saldo-arrow" aria-hidden="true"><ArrowDown size={22} /></span><span>Despesas<strong data-money>{hasData ? (hideValues ? MASK : money(monthExpense)) : "—"}</strong></span></div>
+            <div className="saldo-item income"><span className="saldo-arrow" aria-hidden="true"><ArrowUp size={22} /></span><span>Receitas de {nomeDoMes(mes)}<strong data-money>{hasData ? (hideValues ? MASK : money(receitas)) : "—"}</strong></span></div>
+            <div className="saldo-item expense"><span className="saldo-arrow" aria-hidden="true"><ArrowDown size={22} /></span><span>Despesas de {nomeDoMes(mes)}<strong data-money>{hasData ? (hideValues ? MASK : money(despesas)) : "—"}</strong></span></div>
           </div>}
         </div>
       </div>

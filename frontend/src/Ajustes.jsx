@@ -174,7 +174,7 @@ function SupportPage({ user, pedido = "" }) {
       {status === PEDIDO && <p role="status"><strong>{status}</strong></p>}
       <form className="aj-form" onSubmit={send}>
         <fieldset disabled={!enabled}>
-          <div className="aj-tipo" role="group" aria-label="Tipo do chamado">{[["QUESTION", "Dúvida"], ["PROBLEM", "Problema"], ["SUGGESTION", "Sugestão"]].map(([valor, rotulo]) => <button key={valor} type="button" aria-pressed={form.category === valor} className={form.category === valor ? "is-on" : ""} onClick={() => setForm({ ...form, category: valor })}>{rotulo}</button>)}</div>
+          <div className="aj-tipo" role="group" aria-label="Tipo">{[["QUESTION", "Dúvida"], ["PROBLEM", "Problema"], ["SUGGESTION", "Sugestão"]].map(([valor, rotulo]) => <button key={valor} type="button" aria-pressed={form.category === valor} className={form.category === valor ? "is-on" : ""} onClick={() => setForm({ ...form, category: valor })}>{rotulo}</button>)}</div>
           <input required maxLength={160} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Assunto" />
           <textarea required maxLength={3000} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Conte o que aconteceu" />
           <button className="aj-main" data-acao={acao(sent, sending)} disabled={sending || sent}>{sent ? "✓ Pronto" : sending ? "Enviando..." : <><Send size={18} aria-hidden="true" />Enviar chamado</>}</button>

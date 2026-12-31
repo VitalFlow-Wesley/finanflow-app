@@ -31,6 +31,7 @@ async function login(page,address,path="/admin"){
 async function logout(page){
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
  await page.getByRole("button",{name:/Sair da conta/}).or(page.getByRole("menuitem",{name:"Sair da conta",exact:true})).click();
+ await page.getByRole("alertdialog").getByRole("button",{name:"Sair",exact:true}).click();
  await expect(page.getByRole("button",{name:"Continuar com Google"})).toBeVisible();
 }
 test.beforeEach(async({context})=>{

@@ -174,7 +174,7 @@ function SupportPage({ user, pedido = "" }) {
       {status === PEDIDO && <p role="status"><strong>{status}</strong></p>}
       <form className="aj-form" onSubmit={send}>
         <fieldset disabled={!enabled}>
-          <select aria-label="Tipo" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="QUESTION">Dúvida</option><option value="PROBLEM">Problema</option><option value="SUGGESTION">Sugestão</option></select>
+          <div className="aj-tipo" role="group" aria-label="Tipo">{[["QUESTION", "Dúvida"], ["PROBLEM", "Problema"], ["SUGGESTION", "Sugestão"]].map(([valor, rotulo]) => <button key={valor} type="button" aria-pressed={form.category === valor} className={form.category === valor ? "is-on" : ""} onClick={() => setForm({ ...form, category: valor })}>{rotulo}</button>)}</div>
           <input required maxLength={160} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Assunto" />
           <textarea required maxLength={3000} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Conte o que aconteceu" />
           <button className="aj-main" data-acao={acao(sent, sending)} disabled={sending || sent}>{sent ? "✓ Pronto" : sending ? "Enviando..." : <><Send size={18} aria-hidden="true" />Enviar chamado</>}</button>
@@ -370,7 +370,7 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
         <Row icon={FileText} tone="grey" title="Termos de uso e privacidade" text="Leia nossos termos e políticas" href="/termos" />
       </Group>
       <PublicId user={user} />
-      <button type="button" className="aj-logout" onClick={logout}><LogOut size={20} aria-hidden="true" />Sair da conta</button>
+      <button type="button" className="aj-logout" onClick={() => setConfirmation({ eyebrow: "Sessão neste aparelho", title: "Sair da conta?", description: "Você será desconectado neste aparelho e terá de entrar de novo.", note: "Isso não apaga nenhum dado.", confirmLabel: "Sair", action: logout })}><LogOut size={20} aria-hidden="true" />Sair da conta</button>
       <p className="aj-foot">FinanFlow · Feito para você cuidar melhor do seu dinheiro</p>
     </>;
   } else if (page === "editar") {
@@ -464,7 +464,7 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
       <div className="aj-list aj-actions">
         <Row icon={FileDown} tone="green" title="Exportar dados" text="Baixe seus dados financeiros" onClick={exportData} />
         <Row icon={FileText} tone="grey" title="Política de Privacidade" text="Como tratamos seus dados" href="/privacidade" />
-        <Row icon={LogOut} tone="blue" title="Sair da conta" text="Encerre sua sessão neste dispositivo" onClick={logout} />
+        <Row icon={LogOut} tone="blue" title="Sair da conta" text="Encerre sua sessão neste dispositivo" onClick={() => setConfirmation({ eyebrow: "Sessão neste aparelho", title: "Sair da conta?", description: "Você será desconectado neste aparelho e terá de entrar de novo.", note: "Isso não apaga nenhum dado.", confirmLabel: "Sair", action: logout })} />
         <button type="button" className="aj-row is-danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData })}><span className="aj-icon aj-i-red" aria-hidden="true"><Database size={22} /></span><span className="aj-row-text"><strong>Zerar dados financeiros</strong><small>Remove lançamentos e saldos.</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
         <button type="button" className="aj-row is-danger" disabled={loading || abrindo} onClick={askDeleteAccount}><span className="aj-icon aj-i-red" aria-hidden="true"><Trash2 size={22} /></span><span className="aj-row-text"><strong>Apagar conta</strong><small>{abrindo ? "Abrindo..." : "Ação irreversível."}</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
       </div>

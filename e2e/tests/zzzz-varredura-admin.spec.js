@@ -188,9 +188,11 @@ test("Comunicação, suporte, recursos, status, configurações e sair da Admini
  await page.evaluate(() => scrollTo(0, 0));
  const sair = page.locator(".admin-profile-logout:visible");
  if (!(await sair.count())) await page.locator('button[aria-label*="erfil"]:visible, .admin-profile-trigger:visible').first().click();
- await v.falha("Sair da conta", sair.first(), { url: /auth\/logout$/ });
- if (!(await sair.count())) await page.locator('button[aria-label*="erfil"]:visible, .admin-profile-trigger:visible').first().click();
- await v.aciona("Sair da conta", sair.first(), { url: /auth\/logout$/, fazendo: /Saindo/, pronto: false });
+  await sair.first().click();
+  await expect(page.getByRole("alertdialog")).toContainText("Sair da conta?");
+  await v.falha("Sair da conta", page.getByRole("alertdialog").getByRole("button", { name: "Sair", exact: true }), { url: /auth\/logout$/ });
+  if (!(await page.getByRole("alertdialog").isVisible())) { await page.locator('button[aria-label*="erfil"]:visible, .admin-profile-trigger:visible').first().click(); await sair.first().click(); }
+  await v.aciona("Sair da conta", page.getByRole("alertdialog").getByRole("button", { name: "Sair", exact: true }), { url: /auth\/logout$/, pronto: false });
  await expect(page.locator(".admin-shell .admin-content, .admin-sidebar")).toHaveCount(0);
  v.fim("Administração · Comunicação, suporte, recursos e configurações");
 });

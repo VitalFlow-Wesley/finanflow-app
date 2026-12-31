@@ -27,6 +27,7 @@ test("Sessão persistente: o app abre já logado depois de fechar e abrir de nov
  // 3) Sair de verdade: a sessão cai no servidor e o próximo acesso pede login.
  await logado(second.page).click();
  await second.page.getByRole("button",{name:/Sair da conta/}).or(second.page.getByRole("menuitem",{name:"Sair da conta",exact:true})).click();
+ await second.page.getByRole("alertdialog").getByRole("button",{name:"Sair",exact:true}).click();
  await expect(second.page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
  const afterLogout=await second.context.storageState();await second.context.close();
  const third=await reopen(afterLogout);

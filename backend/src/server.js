@@ -26,6 +26,7 @@ import { registerAgentRoutes } from "./agente-routes.js";
 import { registerBatchRoutes } from "./lote-routes.js";
 import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
 import { apagarRelatorios, criarRelatorios, esquecerAparelhos, registerReportRoutes } from "./relatorios.js";
+import { exigirPlano, recursoLiberado, recursosDe, recusaDePlano } from "./planos.js";
 import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, assertCanMerge, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
 
 dotenv.config();
@@ -532,7 +533,7 @@ const tourSeen = (user) => Boolean(user.tourSeenAt) || (user.createdAt ? new Dat
 
 function publicUser(user, mfaVerified = true) {
   const role = effectiveRole(user,ADMIN_EMAILS);
-  return { mfaEnabled: Boolean(user.mfaEnabled), mfaRequired: Boolean(user.mfaEnabled && !mfaVerified), id: user._id, name: user.name, email: user.email, profilePhoto: user.profilePhoto || "", emailVerified: Boolean(user.emailVerified), role, isAdmin: role !== "USER", accessStatus: user.accessStatus || "active", trialEndsAt: user.trialEndsAt || null, accessExpired: accessExpired(user), trialStatus:user.trialStatus||"NOT_STARTED",planCode:user.planCode||"FREE",accessOrigin:user.accessOrigin||null, tourSeen: tourSeen(user), publicId: user.publicId || null };
+  return { mfaEnabled: Boolean(user.mfaEnabled), mfaRequired: Boolean(user.mfaEnabled && !mfaVerified), id: user._id, name: user.name, email: user.email, profilePhoto: user.profilePhoto || "", emailVerified: Boolean(user.emailVerified), role, isAdmin: role !== "USER", accessStatus: user.accessStatus || "active", trialEndsAt: user.trialEndsAt || null, accessExpired: accessExpired(user), trialStatus:user.trialStatus||"NOT_STARTED",planCode:user.planCode||"FREE",accessOrigin:user.accessOrigin||null, recursos: recursosDe(user, ADMIN_EMAILS), tourSeen: tourSeen(user), publicId: user.publicId || null };
 }
 
 function accessDenied(user) {
@@ -1217,8 +1218,8 @@ const featureAvailable = key => async (req,res,next) => {
   if(flag && (!flag.active || flag.audience === "ADMINS" && req.user.role === "USER" || flag.audience === "PREMIUM" && req.user.planCode !== "PREMIUM" || flag.audience === "TEST_GROUP" && req.user.trialStatus !== "ACTIVE"))return res.status(403).json({message:"Este recurso está desativado ou indisponível para sua conta."});
   next();
 };
-app.use(["/api/spaces/:spaceId/purchase-plans","/api/spaces/:spaceId/category-limits"],auth,featureAvailable("planejamento"));
-app.use(["/api/spaces/:spaceId/debt-plan","/api/spaces/:spaceId/debts"],auth,featureAvailable("planejamento"));
+app.use(["/api/spaces/:spaceId/purchase-plans","/api/spaces/:spaceId/category-limits"],auth,featureAvailable("planejamento"),exigirPlano("planejamento"));
+app.use(["/api/spaces/:spaceId/debt-plan","/api/spaces/:spaceId/debts"],auth,featureAvailable("planejamento"),exigirPlano("planejamento"));
 app.post("/api/spaces/couple", auth, featureAvailable("modo_casal"), async (req, res) => {
   try {
     const partnerName = optionalText(req.body?.partnerName, "Parceiro(a)", 80);
@@ -1337,6 +1338,8 @@ app.post("/api/spaces/:spaceId/accounts", auth, asyncHandler(async (req, res) =>
   if (await multiAccountOn(req.user)) {
     const writeSpaceId = await userWriteSpaceId(req.params.spaceId, req.user._id);
     const accounts = await ensureBaseAccounts(writeSpaceId, req.user.name);
+    // Plano gratuito: uma conta. Conta arquivada também conta; quem já tem mais de uma continua com todas e pode reativá-las.
+    if (accounts.length && !recursoLiberado(req.user, "multiconta")) return res.status(403).json(recusaDePlano("multiconta"));
     const input = parseAccountInput(req.body, req.user);
     assertCanCreate(accounts, input.name);
     const created = await Account.create({ ...input, spaceId: writeSpaceId, userCreated: true, isPrimary: !accounts.some((item) => !item.archived && item.isPrimary) });
@@ -1493,6 +1496,16 @@ app.get("/api/spaces/:spaceId/transactions", auth, asyncHandler(async (req, res)
   res.json({ transactions: rows.map((row) => transactionForViewer(row, req.user._id)) });
 }));
 
+// Dados da planilha de Relatórios (meses de "de" a "ate", AAAA-MM): a exportação passa pelo servidor para a trava do plano valer de verdade.
+app.get("/api/spaces/:spaceId/report-export", auth, exigirPlano("relatorios"), asyncHandler(async (req, res) => {
+  if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+  const { de, ate } = req.query;
+  if (![de, ate].every((mes) => typeof mes === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) || de > ate) throw new InputError("Período inválido.");
+  const viewIds = await spaceViewIds(req.params.spaceId);
+  const itens = await Transaction.find({ spaceId: { $in: viewIds }, date: { $gte: `${de}-01`, $lte: `${ate}-31` } }).sort({ date: -1, createdAt: -1 }).select("date type description category responsibleName status fundingSource amount").lean();
+  res.json({ itens });
+}));
+
 app.get("/api/spaces/:spaceId/purchase-plans", auth, asyncHandler(async (req, res) => {
   if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
   const viewIds = await spaceViewIds(req.params.spaceId);
@@ -1574,6 +1587,7 @@ app.post("/api/merchant-category-map", auth, asyncHandler(async (req, res) => {
 app.post("/api/spaces/:spaceId/transactions", auth, async (req, res) => {
   try {
     if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
+    if (req.body?.type === "meta" && !recursoLiberado(req.user, "planejamento")) return res.status(403).json(recusaDePlano("planejamento"));
     const writeSpaceId = await userWriteSpaceId(req.params.spaceId, req.user._id);
     const requestId = optionalText(req.body?.requestId, "", 80);
     if (requestId) {
@@ -1849,6 +1863,7 @@ app.put("/api/spaces/:spaceId/transactions/:transactionId", auth, async (req, re
     if (!existing) return res.status(404).json({ message: "Lançamento não encontrado." });
     if (existing.type === "transferencia") return res.status(400).json({ message: "Transferências não são editadas: exclua e crie outra." });
     if (isPersonTransfer(existing.type)) return res.status(400).json({ message: "Transferências entre pessoas não podem ser editadas." });
+    if ([existing.type, req.body?.type].includes("meta") && !recursoLiberado(req.user, "planejamento")) return res.status(403).json(recusaDePlano("planejamento"));
     if (String(existing.createdBy) !== String(req.user._id)) return res.status(403).json({ message: "Somente quem criou o lançamento pode editá-lo." });
     const accountId = await normalizeAccountIdForSpace(req.body?.accountId ?? existing.accountId, existing.spaceId, req.user.name, { multi: await multiAccountOn(req.user), currentAccountId: existing.accountId });
     const input = transactionInput(req.body, accountId, req.user);
@@ -2034,11 +2049,13 @@ app.patch("/api/admin/users/:userId/access", auth, adminOnly, asyncHandler(async
 
 registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser:(actor,target)=>canManageUser(actor,target,ADMIN_EMAILS),deleteAccount,sendRecovery:sendRecoveryForUser});
 registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction });
+// Quem não passa pelo auth (chave do assistente e geração agendada) confere antes se a assinatura ainda vale.
+const atualizarPlano = (user) => reconcileSubscription(user, Subscription);
 // Assistente financeiro: atrás da chave "assistente" (desligada) e da variável ANTHROPIC_API_KEY.
 registerBatchRoutes(app, { auth, Transaction, AuditLog, userCanAccessSpace, spaceViewIds, auditEntry, rowsToRemove, trashTransaction });
-registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction });
+registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction, atualizarPlano });
 registerAgentRoutes(app, { auth, User, Account, Transaction, userCanAccessSpace, userWriteSpaceId, spaceViewIds, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
-const relatorios = criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied });
+const relatorios = criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied, adminEmails: ADMIN_EMAILS, atualizarPlano });
 registerReportRoutes(app, { auth, adminOnly: adminRoleOnly, rateLimit, servico: relatorios });
 registerAssistantRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, userCanAccessSpace, spaceViewIds });
 

@@ -4,13 +4,12 @@
 import mongoose from "mongoose";
 import * as webPush from "web-push";
 import { InputError, oneOf } from "./validation.js";
+import { exigirPlano, recursoLiberado } from "./planos.js";
 import { FUSO_PADRAO, TIPOS, TITULOS, corpoDoAviso, dataLocal, fusoValido, montarRelatorio, nomePeriodo, periodoFechado, proximoHorario } from "./relatorio-core.js";
 
-// TRAVA DO PLANO PAGO: hoje liberado para todos. Quando virar recurso pago, a regra entra SÓ aqui (ex.: return usuario.planCode === "PREMIUM").
-// Já é conferida ao ligar, ao gerar na hora e na geração agendada; a tela recebe "liberado" em GET /api/reports/settings.
-export function relatoriosInteligentesLiberado(_usuario) {
-  return true;
-}
+// Trava do plano (Plus e Premium): conferida ao ligar, ao gerar na hora, ao ler e na geração agendada; a tela recebe "liberado" em
+// GET /api/reports/settings. Sem o plano nada é apagado: os relatórios guardados voltam a aparecer quando o plano voltar.
+export const relatoriosInteligentesLiberado = (usuario, adminEmails) => recursoLiberado(usuario, "relatorios", adminEmails);
 
 const Id = mongoose.Schema.Types.ObjectId;
 const { Schema } = mongoose;
@@ -100,7 +99,7 @@ const RESERVA_AVISO_MS = 2 * 60000; // o envio leva no máximo 10 s; reserva mai
 const INSISTIR_AVISO_MS = 24 * 3600000; // aviso que não chegou é tentado de novo a cada rodada, por até um dia
 const MAX_POR_RODADA = 31; // atraso maior que isso continua na rodada seguinte; nada é pulado
 
-export function criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied, push = criarPush() }) {
+export function criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied, adminEmails, atualizarPlano = async () => undefined, push = criarPush() }) {
   async function dadosDaPessoa(userId) {
     const espaco = await Space.findOne({ type: "individual", ownerId: userId }).select("_id").lean();
     if (!espaco) return { accounts: [], transactions: [], limites: [] };
@@ -140,7 +139,8 @@ export function criarRelatorios({ User, Space, Account, Transaction, CategoryLim
   async function processar(config, agora = new Date()) {
     const user = await User.findById(config.userId);
     if (!user) { await apagarTudoDeRelatorios(config.userId); return 0; }
-    const liberado = !accessDenied(user) && relatoriosInteligentesLiberado(user);
+    await atualizarPlano(user);
+    const liberado = !accessDenied(user) && relatoriosInteligentesLiberado(user, adminEmails);
     let dados = null, total = 0;
     for (const tipo of TIPOS) {
       let horario = config.proximo?.[tipo], ultimo = null;
@@ -183,7 +183,7 @@ export function criarRelatorios({ User, Space, Account, Transaction, CategoryLim
         if (!config || config.proximo?.[tipo] <= agora) continue; // ainda há relatório mais novo para sair
         if (await SmartReport.exists({ userId, tipo, origem: "agendado", inicio: { $gt: inicio } })) continue;
         const user = await User.findById(userId);
-        if (user && !accessDenied(user) && relatoriosInteligentesLiberado(user)) await avisarUmaVez(user, relatorio);
+        if (user && !accessDenied(user) && relatoriosInteligentesLiberado(user, adminEmails)) await avisarUmaVez(user, relatorio);
       } catch (error) { console.error("Falha ao repetir aviso:", error?.name, error?.message); }
     }
   }
@@ -269,7 +269,7 @@ export function registerReportRoutes(app, { auth, adminOnly, rateLimit, servico 
   const leitura = [auth, rateLimit({ windowMs: 15 * 60000, max: teto(300), scope: "relatorios-leitura", porUsuario: true })];
   const escrita = [auth, rateLimit({ windowMs: 15 * 60000, max: teto(60), scope: "relatorios-escrita", porUsuario: true })];
   const gerar = [auth, rateLimit({ windowMs: 15 * 60000, max: teto(10), scope: "relatorios-gerar", porUsuario: true })];
-  const exigirLiberado = (req, res, next) => (relatoriosInteligentesLiberado(req.user) ? next() : res.status(403).json({ code: "REPORTS_LOCKED", message: "Os relatórios inteligentes não estão disponíveis para sua conta." }));
+  const exigirLiberado = exigirPlano("relatorios");
   // A primeira leitura (ou conferência) é a que fica registrada: por isso o filtro { campo: null }.
   const meuRelatorio = async (req, marcar = []) => {
     if (!mongoose.isValidObjectId(req.params.id)) return null;
@@ -291,6 +291,8 @@ export function registerReportRoutes(app, { auth, adminOnly, rateLimit, servico 
     res.status(201).json({ relatorio: { ...resumoPublico(relatorio), conteudo: relatorio.conteudo } });
   }));
   app.get("/api/reports", leitura, wrap(async (req, res) => {
+    // O sininho pede esta lista para todo mundo: sem o plano ela vem vazia, em vez de erro.
+    if (!relatoriosInteligentesLiberado(req.user)) return res.json({ relatorios: [], naoLidos: 0, ativo: false });
     // Se o servidor acabou de acordar com este pedido, o atrasado já sai na lista.
     await servico.porEmDia(req.user._id).catch((error) => console.error("Falha ao pôr relatórios em dia:", error?.name, error?.message));
     const [lista, naoLidos, config] = await Promise.all([
@@ -300,12 +302,12 @@ export function registerReportRoutes(app, { auth, adminOnly, rateLimit, servico 
     ]);
     res.json({ relatorios: lista.map(resumoPublico), naoLidos, ativo: Boolean(config?.ativo) });
   }));
-  app.get("/api/reports/:id", leitura, wrap(async (req, res) => {
+  app.get("/api/reports/:id", leitura, exigirLiberado, wrap(async (req, res) => {
     const r = await meuRelatorio(req);
     return r ? res.json({ relatorio: { ...resumoPublico(r), conteudo: r.conteudo } }) : naoAchado(res);
   }));
   for (const [acao, campos] of [["read", ["lidoEm"]], ["confirm", ["lidoEm", "conferidoEm"]]]) {
-    app.post(`/api/reports/:id/${acao}`, escrita, wrap(async (req, res) => {
+    app.post(`/api/reports/:id/${acao}`, escrita, exigirLiberado, wrap(async (req, res) => {
       const r = await meuRelatorio(req, campos);
       return r ? res.json({ relatorio: resumoPublico(r) }) : naoAchado(res);
     }));

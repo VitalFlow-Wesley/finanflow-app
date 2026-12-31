@@ -3,6 +3,7 @@ import { userSearch } from "./admin-search.js";
 import { adminDashboard } from "./admin-dashboard.js";
 import { InputError, oneOf, requiredText } from "./validation.js";
 import { extendTrial, grantManualPlan, subscriptionPayload, reconcileSubscription } from "./access-management.js";
+import { recursoLiberado, recusaDePlano } from "./planos.js";
 import { redeemCoupon } from "./coupon-redemption.js";
 
 const { Schema } = mongoose;
@@ -21,7 +22,7 @@ export const CouponUsage = model("CouponUsage",new Schema({couponId:{type:Schema
 export const FeatureFlag = model("FeatureFlag", new Schema({ key:{type:String,unique:true}, name:String, description:String, audience:{type:String,enum:["ALL","PREMIUM","ADMINS","TEST_GROUP"],default:"ALL"}, active:{type:Boolean,default:true}, rolloutAllAt:Date },{timestamps:true}));
 export const AdminAudit = model("AdminAudit", new Schema({ adminId:{type:Schema.Types.ObjectId,ref:"User"}, adminName:String, targetUserId:{type:Schema.Types.ObjectId,ref:"User"}, targetName:String, action:String, details:Schema.Types.Mixed },{timestamps:true}));
 export const Announcement = model("Announcement", new Schema({ title:String, message:String, startsAt:Date, endsAt:Date, audience:{type:String,enum:["ALL","FREE","PLUS","PREMIUM","TRIAL","ADMINS"],default:"ALL"}, active:{type:Boolean,default:true}, createdBy:{type:Schema.Types.ObjectId,ref:"User"} },{timestamps:true}));
-export const SupportTicket = model("SupportTicket", new Schema({ userId:{type:Schema.Types.ObjectId,ref:"User",index:true}, subject:String, message:String, category:{type:String,enum:["QUESTION","PROBLEM","SUGGESTION"],default:"QUESTION"}, status:{type:String,enum:["OPEN","IN_PROGRESS","RESOLVED","CLOSED"],default:"OPEN"}, adminReply:String, assignedTo:{type:Schema.Types.ObjectId,ref:"User"} },{timestamps:true}));
+export const SupportTicket = model("SupportTicket", new Schema({ userId:{type:Schema.Types.ObjectId,ref:"User",index:true}, subject:String, message:String, category:{type:String,enum:["QUESTION","PROBLEM","SUGGESTION"],default:"QUESTION"}, status:{type:String,enum:["OPEN","IN_PROGRESS","RESOLVED","CLOSED"],default:"OPEN"}, priority:{type:Boolean,default:false}, adminReply:String, assignedTo:{type:Schema.Types.ObjectId,ref:"User"} },{timestamps:true}));
 export const AdminNote = model("AdminNote", new Schema({ userId:{type:Schema.Types.ObjectId,ref:"User",index:true}, text:String, authorId:{type:Schema.Types.ObjectId,ref:"User"}, authorName:String },{timestamps:true}));
 export const AppConfig = model("AppConfig", new Schema({ key:{type:String,unique:true,default:"global"}, productName:{type:String,default:"FinanFlow"}, trialEnabled:{type:Boolean,default:true}, defaultTrialDays:{type:Number,default:30}, trialPlanCode:{type:String,default:"PREMIUM"}, defaultPlanCode:{type:String,default:"FREE"}, registrationsOpen:{type:Boolean,default:true}, maintenanceMode:{type:Boolean,default:false}, maintenanceMessage:{type:String,default:"FinanFlow está em manutenção. Voltaremos em breve."}, globalNoticeEnabled:{type:Boolean,default:false}, globalNotice:{type:String,default:""}, supportEnabled:{type:Boolean,default:true}, couponsEnabled:{type:Boolean,default:true} },{timestamps:true}));
 
@@ -36,9 +37,9 @@ export async function seedAdminDefaults(){
   await AppConfig.updateOne({key:"global"},{$setOnInsert:{key:"global"}},{upsert:true});
   await AppConfig.updateOne({key:"global",defaultTrialDays:7},{$set:{defaultTrialDays:30}});
   const plans=[
-    {code:"FREE",name:"Gratuito",description:"Recursos essenciais para organização financeira.",referencePrice:0,features:["Lançamentos","Contas"]},
-    {code:"PLUS",name:"Plus",description:"Planejamento e relatórios ampliados.",referencePrice:9.9,features:["Lançamentos","Contas","Planejamento","Relatórios"]},
-    {code:"PREMIUM",name:"Premium",description:"Experiência completa do FinanFlow.",referencePrice:19.9,features:["Lançamentos","Contas","Planejamento","Modo casal","Relatórios","Exportação","Histórico completo"]},
+    {code:"FREE",name:"Gratuito",description:"Recursos essenciais para organização financeira.",referencePrice:0,features:["Lançamentos","Uma conta","Modo casal","Relatório básico do mês"]},
+    {code:"PLUS",name:"Plus",description:"Planejamento e relatórios ampliados.",referencePrice:9.9,features:["Tudo do Gratuito","Relatórios completos e exportação","Planejamento","Assistente","Importar extrato","Várias contas"]},
+    {code:"PREMIUM",name:"Premium",description:"Experiência completa do FinanFlow.",referencePrice:19.9,features:["Tudo do Plus","Suporte prioritário"]},
   ];
   for(const plan of plans) await Plan.updateOne({code:plan.code},{$setOnInsert:{...plan,price2026At:new Date()}},{upsert:true});
   // Preços novos (Plus 29,90 → 9,90 e Premium 59,90 → 19,90): migração única e idempotente, plano a plano. O marcador price2026At entra
@@ -48,6 +49,9 @@ export async function seedAdminDefaults(){
     await Plan.updateOne({code,referencePrice:antigo,price2026At:{$exists:false}},{$set:{referencePrice:novo,price2026At:new Date()}});
     await Plan.updateOne({code,price2026At:{$exists:false}},{$set:{price2026At:new Date()}});
   }
+  // Recursos de cada plano conforme a tabela de 31/12/2026: só troca a lista antiga exata; lista já editada na Administração fica como está.
+  const antigos={FREE:["Lançamentos","Contas"],PLUS:["Lançamentos","Contas","Planejamento","Relatórios"],PREMIUM:["Lançamentos","Contas","Planejamento","Modo casal","Relatórios","Exportação","Histórico completo"]};
+  for(const {code,features} of plans)await Plan.updateOne({code,features:antigos[code]},{$set:{features}});
   const flags=["Modo casal","Planejamento","Relatórios","Exportação","Nova tela em teste","Multiconta","Assistente","Lançamento por voz","Acesso do assistente"];
   for(const name of flags){const key=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g,"_");await FeatureFlag.updateOne({key},{$setOnInsert:{key,name,description:`Controle do recurso ${name}`,active:!["Nova tela em teste","Multiconta","Assistente","Lançamento por voz","Acesso do assistente"].includes(name),audience:name==="Lançamento por voz"?"ADMINS":"ALL"}},{upsert:true});}
   // Liberação do assistente para todos: migração única e idempotente (ADMINS → ALL). Não mexe em "active" (o interruptor do admin
@@ -60,7 +64,13 @@ export function registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Spac
   app.get("/api/platform/config",async(_req,res)=>{const c=await AppConfig.findOne({key:"global"}).lean();res.json({maintenanceMode:c?.maintenanceMode||false,maintenanceMessage:c?.maintenanceMessage,registrationsOpen:c?.registrationsOpen!==false,globalNoticeEnabled:c?.globalNoticeEnabled||false,globalNotice:c?.globalNotice||"",supportEnabled:c?.supportEnabled!==false,couponsEnabled:c?.couponsEnabled!==false});});
   app.get("/api/platform/features",auth,async(req,res)=>{const flags=await FeatureFlag.find().lean();const role=req.user.role||"USER",plan=req.user.planCode||"FREE";res.json({features:Object.fromEntries(flags.map(f=>[f.key,Boolean(f.active&&(f.audience==="ALL"||f.audience==="PREMIUM"&&plan==="PREMIUM"||f.audience==="ADMINS"&&role!=="USER"||f.audience==="TEST_GROUP"&&req.user.trialStatus==="ACTIVE"))]))});});
   app.get("/api/announcements/current",auth,async(req,res)=>{const now=new Date();const userPlan=req.user.planCode||"FREE";const audience=["ALL",userPlan,req.user.role!=="USER"?"ADMINS":null,req.user.trialStatus==="ACTIVE"?"TRIAL":null].filter(Boolean);res.json({announcements:await Announcement.find({active:true,audience:{$in:audience},startsAt:{$lte:now},endsAt:{$gte:now}}).sort({createdAt:-1}).lean()});});
-  app.post("/api/support",auth,async(req,res,next)=>{const c=await AppConfig.findOne({key:"global"}).lean();if(c?.supportEnabled===false)return res.status(403).json({message:"O suporte está temporariamente desativado."});next();},async(req,res)=>res.status(201).json({ticket:await SupportTicket.create({userId:req.user._id,subject:requiredText(req.body?.subject,"Assunto",160),message:requiredText(req.body?.message,"Mensagem",3000),category:oneOf(req.body?.category||"QUESTION",["QUESTION","PROBLEM","SUGGESTION"],"Categoria")})}));
+  app.post("/api/support",auth,async(req,res,next)=>{const c=await AppConfig.findOne({key:"global"}).lean();if(c?.supportEnabled===false)return res.status(403).json({message:"O suporte está temporariamente desativado."});next();},async(req,res)=>{
+    // Suporte prioritário (Premium): a marca vem do plano, nunca do pedido. Pedir a prioridade sem o plano é recusado.
+    const priority=recursoLiberado(req.user,"suporte");
+    if(req.body?.priority===true&&!priority)return res.status(403).json(recusaDePlano("suporte"));
+    res.status(201).json({ticket:await SupportTicket.create({priority,userId:req.user._id,subject:requiredText(req.body?.subject,"Assunto",160),message:requiredText(req.body?.message,"Mensagem",3000),category:oneOf(req.body?.category||"QUESTION",["QUESTION","PROBLEM","SUGGESTION"],"Categoria")})});});
+  // Nome e preço dos planos ativos, para a tela de bloqueio mostrar o valor que vale hoje na Administração.
+  app.get("/api/plans",auth,async(_req,res)=>res.json({plans:(await Plan.find({active:true}).sort({referencePrice:1}).lean()).map(p=>({code:p.code,name:p.name,price:p.referencePrice,billingCycle:p.billingCycle}))}));
   app.get("/api/support/me",auth,async(req,res)=>res.json({tickets:await SupportTicket.find({userId:req.user._id}).sort({createdAt:-1}).lean()}));
 
   app.get("/api/admin/bootstrap",auth,adminOnly,async(req,res)=>{
@@ -75,6 +85,8 @@ export function registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Spac
       AdminAudit.countDocuments(),
       Subscription.find().populate("userId","name email").sort({createdAt:-1,_id:-1}).skip(offset("subscriptions")).limit(200).lean(),Plan.find().sort({referencePrice:1,_id:1}).skip(offset("plans")).limit(100).lean(),Coupon.find().sort({createdAt:-1,_id:-1}).skip(offset("coupons")).limit(200).lean(),FeatureFlag.find().sort({_id:1}).skip(offset("features")).limit(100).lean(),Announcement.find().sort({createdAt:-1,_id:-1}).skip(offset("communication")).limit(100).lean(),SupportTicket.find().populate("userId","name email").sort({createdAt:-1,_id:-1}).skip(offset("support")).limit(200).lean(),AdminAudit.find().sort({createdAt:-1,_id:-1}).skip(offset("audit")).limit(200).lean(),AppConfig.findOne({key:"global"}).lean()
     ]);
+    const naFila=t=>t.priority&&["OPEN","IN_PROGRESS"].includes(t.status);
+    tickets.sort((a,b)=>Number(Boolean(naFila(b)))-Number(Boolean(naFila(a)))); // prioritário em aberto primeiro; o resto segue por data
     res.json({...dashboard,stats:{...dashboard.stats,auditRecords},listPagination,me:publicUser(req.user),users:dashboard.users.map(u=>({...u,role:publicUser(u).role,isAdmin:publicUser(u).isAdmin,canManage:canManageUser(req.user,u)})),plans,subscriptions,coupons:coupons.map(couponView),flags,announcements,tickets,audits,config});
   });
   app.get("/api/admin/users/:id",auth,adminOnly,async(req,res)=>{const u=await User.findById(req.params.id).select("-passwordHash").lean();if(!u)return res.status(404).json({message:"Usuário não encontrado."});const memberships=await Member.find({userId:u._id}).select("spaceId").lean(),spaceIds=memberships.map(m=>m.spaceId);const [transactions,accounts,goals,invites,notes,subscription]=await Promise.all([Transaction.countDocuments({createdBy:u._id}),Account.countDocuments({spaceId:{$in:spaceIds}}),PurchasePlan.countDocuments({createdBy:u._id}),Invite.countDocuments({createdBy:u._id,usedAt:{$exists:false}}),AdminNote.find({userId:u._id}).sort({createdAt:-1}).lean(),Subscription.findOne({userId:u._id}).sort({createdAt:-1}).lean()]);res.json({user:{...safeUser(u),spaces:memberships.length,transactions,accounts,goals,pendingInvites:invites},notes,subscription});});

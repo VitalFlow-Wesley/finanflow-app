@@ -5,7 +5,7 @@ import { API_URL } from "./app-shared.js";
 import { buildAssistantInstructions } from "./assistant-instructions.js";
 
 // Configurações → Acesso do assistente. A chave aparece UMA vez, na criação; depois só a dica.
-export default function AssistantAccess({ api, hasCouple = false, indisponivel = null }) {
+export default function AssistantAccess({ api, hasCouple = false, indisponivel = null, soRevogar = false }) {
   const [data, setData] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false), [scope, setScope] = useState("individual"), [validity, setValidity] = useState(90);
   const [permBusy, setPermBusy] = useState("");
@@ -53,6 +53,14 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
   }
   const active = data.keys.filter((item) => !item.revokedAt);
   const daysLeft = (item) => Math.max(0, Math.ceil((new Date(item.expiresAt) - Date.now()) / 86_400_000));
+  // Plano sem assistente: as chaves param de funcionar, mas a pessoa ainda pode revogar.
+  if (soRevogar && !active.length) return notice ? <p role="status">{notice}</p> : null;
+  if (soRevogar) return <section className="settings-card assistant-access" aria-label="Chaves do assistente">
+      <h2>Suas chaves</h2>
+      <p>Elas não funcionam no plano atual. Você pode revogar as que não quer mais.</p>
+      <ul className="aa-list">{active.map((item) => <li key={item.id}><div><strong>{item.name}</strong><small>{item.hint}</small></div><div className="aa-actions"><BotaoAcao className="aa-revoke" fazendo="Revogando..." fazer={() => revoke(item)} onErro={(text) => setRowError({ id: item.id, text })}>Revogar</BotaoAcao></div>{rowError.id === item.id && <p className="aa-error" role="alert">{rowError.text}</p>}</li>)}</ul>
+      {notice && <p ref={noticeRef} role="status">{notice}</p>}
+    </section>;
   const soon = active.filter((item) => item.state === "vencendo");
   const expired = active.filter((item) => item.state === "vencida");
   return (

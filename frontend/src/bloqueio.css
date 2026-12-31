@@ -1,0 +1,39 @@
+/* Recurso travado pelo plano: cartão claro, marinho e dourado. Carregado sob demanda. */
+html body #root .bloqueio:not(#_){width:min(100%,560px);box-sizing:border-box;margin:16px auto;padding:24px;display:grid;gap:16px;justify-items:center;border:1px solid #C9A24A;border-radius:24px;background:#fff;box-shadow:0 12px 32px rgba(15,27,77,.08);text-align:center}
+html body #root .bloqueio:not(#_) :is(h1,h2,h3,p,strong,small,span){color:#0F1B4D!important}
+html body #root .bloqueio:not(#_) p{margin:0;font-size:var(--t2);line-height:1.45}
+html body #root .bloqueio-cadeado:not(#_){display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#0F1B4D}
+html body #root .bloqueio-cadeado:not(#_) svg{color:#E8C873!important}
+html body #root .bloqueio-titulo:not(#_){margin:0;font-size:var(--t3)!important;line-height:1.2}
+html body #root .bloqueio:not(#_) .bloqueio-selo:not(#__){padding:4px 12px;border:1px solid #C9A24A;border-radius:999px;background:#F8F5EC;font-size:var(--t1);font-weight:700}
+html body #root .bloqueio-guardado:not(#_){display:flex;align-items:flex-start;gap:8px;padding:12px 16px;border-radius:12px;background:#F8F5EC;text-align:left}
+html body #root .bloqueio-guardado:not(#_) svg{flex:none;margin-top:4px;color:#1FA85A!important}
+html body #root .bloqueio-planos:not(#_){width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+html body #root .bloqueio-planos:not(#_) button:not(#__):not(#___){display:grid;gap:4px;place-items:center;align-content:center;width:100%;min-height:64px!important;padding:8px 16px!important;border:1px solid #C9A24A!important;border-radius:16px!important;background-image:none!important;box-shadow:none!important}
+html body #root .bloqueio-planos:not(#_) button.bloqueio-principal:not(#__):not(#___){background:#0F1B4D!important}
+html body #root .bloqueio-planos:not(#_) button.bloqueio-principal:not(#__):not(#___) :is(strong,small){color:#F2D9A3!important}
+html body #root .bloqueio-planos:not(#_) button.bloqueio-outro:not(#__):not(#___){background:#fff!important}
+html body #root .bloqueio-planos:not(#_) button:not(#__) strong{font-size:var(--t2)}
+html body #root .bloqueio-planos:not(#_) button:not(#__) small{font-size:var(--t1)}
+html body #root .bloqueio:not(#_) .bloqueio-nota:not(#__){font-size:var(--t1)}
+html body #root .bloqueio:not(#_) button.bloqueio-link:not(#__):not(#___):not([data-acao=done]){min-height:48px!important;padding:8px 16px!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#0F1B4D!important;font-size:var(--t2);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+html body #root .bloqueio:not(#_) .bloqueio-aviso:not(#__){padding:12px 16px;border-radius:12px;background:#F5EFE0}
+html body #root .bloqueio-metas:not(#_){width:100%;display:grid;gap:8px;padding-top:16px;border-top:1px solid #E6DFCC;text-align:left}
+html body #root .bloqueio-metas:not(#_) h3{margin:0;font-size:var(--t2)}
+html body #root .bloqueio-metas:not(#_) ul{margin:0;padding:0;display:grid;gap:8px;list-style:none}
+html body #root .bloqueio-metas:not(#_) li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border:1px solid #E6DFCC;border-radius:12px}
+html body #root .bloqueio-metas:not(#_) li span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+html body #root .bloqueio-metas:not(#_) li button:not(#__):not(#___){flex:none;min-height:48px!important;padding:8px 16px!important;border:1px solid #C9A24A!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;color:#0F1B4D!important;font-size:var(--t1);font-weight:700}
+html body #root .bloqueio:not(#_) .assistant-access{width:100%;box-sizing:border-box;text-align:left}
+html body #root .relatorio-basico:not(#_){margin:8px 0 16px;color:#0F1B4D!important;font-size:var(--t2)}
+html body #root .relatorio-basico:not(#_) strong{color:#0F1B4D!important}
+html body #root .reports-grid:not(#_) .bloqueio:not(#__){width:100%;margin:0}
+/* Relatório básico: botões de exportar com cadeado, sem parecer desligados. */
+html body #root .reports-page:not(#_) .report-action.com-cadeado svg{color:#C9A24A!important}
+/* Suporte: situação da prioridade */
+html body #root .suporte-prioridade:not(#_){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin:0;padding:12px 16px;border:1px solid #E6DFCC;border-radius:12px;background:#F8F5EC}
+html body #root .suporte-prioridade:not(#_).is-on{border-color:#1FA85A}
+html body #root .suporte-prioridade:not(#_) span{display:flex;align-items:center;gap:8px;color:#0F1B4D!important;font-size:var(--t2)}
+html body #root .suporte-prioridade:not(#_) svg{flex:none;color:#C9A24A!important}
+html body #root .suporte-prioridade:not(#_).is-on svg{color:#1FA85A!important}
+html body #root .suporte-prioridade:not(#_) button:not(#__):not(#___){min-height:48px!important;padding:8px 16px!important;border:1px solid #C9A24A!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;color:#0F1B4D!important;font-size:var(--t1);font-weight:700}

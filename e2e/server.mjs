@@ -49,10 +49,10 @@ try {
  const financialFixtures={};
  for(const project of ["desktop","mobile"]){
   financialFixtures[project]={};
-  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders","vencido","botoes","botoesb","saldo","mesatual","casala","casalb","busca","lotea","loteb"]){
+  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders","vencido","botoes","botoesb","saldo","mesatual","casala","casalb","busca","lotea","loteb","gratis","plus","premium","emteste"]){
    const userId=new mongoose.Types.ObjectId(),spaceId=new mongoose.Types.ObjectId(),accountId=new mongoose.Types.ObjectId();
    const email=`${project}.${kind}@example.test`,name=`${project} ${kind}`;
-   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:["accounts","voice","botoes","botoesb","saldo","mesatual","casala","casalb","busca","lotea","loteb"].includes(kind)?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
+   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:"active",planCode:{gratis:"FREE",emteste:"FREE",plus:"PLUS"}[kind]||"PREMIUM",trialStatus:["gratis","plus","premium","emteste","accounts","voice","botoes","botoesb","saldo","mesatual","casala","casalb","busca","lotea","loteb"].includes(kind)?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
    await mongoose.connection.collection("spaces").insertOne({_id:spaceId,name:"Individual",type:"individual",ownerId:userId,reserve:50,reserveConfigured:true,createdAt:new Date()});
    await mongoose.connection.collection("members").insertOne({spaceId,userId,role:"owner"});
    await mongoose.connection.collection("accounts").insertOne({_id:accountId,spaceId,name:"Conta principal",ownerName:name,balance:1000,createdAt:new Date()});
@@ -60,6 +60,12 @@ try {
    await mongoose.connection.collection("sessions").insertOne({userId,tokenHash:crypto.createHash("sha256").update(token).digest("hex"),expiresAt:new Date(Date.now()+8*3600000),mfaVerified:false,mfaVersion:0,createdAt:new Date()});
    financialFixtures[project][kind]={userId:String(userId),spaceId:String(spaceId),accountId:String(accountId),cookie:token};
   }
+ }
+ // Travas por plano: "emteste" tem o plano gratuito gravado, mas o teste ainda vale; "gratis" tem uma meta de quando tinha plano pago.
+ for(const project of ["desktop","mobile"]){
+  await mongoose.connection.collection("users").updateOne({_id:new mongoose.Types.ObjectId(financialFixtures[project].emteste.userId)},{$set:{accessStatus:"trial",trialEndsAt:new Date(Date.now()+5*86400000)}});
+  const f=financialFixtures[project].gratis,createdBy=new mongoose.Types.ObjectId(f.userId);
+  await mongoose.connection.collection("transactions").insertOne({spaceId:new mongoose.Types.ObjectId(f.spaceId),accountId:new mongoose.Types.ObjectId(f.accountId),type:"meta",description:"Viagem guardada",amount:150,date:"2026-11-10",category:"Planejamento",status:"pago",recurrence:"none",createdBy,createdAt:new Date()});
  }
  // Multiconta só para o grupo de teste (usuário descartável "accounts"); os demais usuários seguem com a chave efetivamente desligada.
  await mongoose.connection.collection("featureflags").insertOne({key:"multiconta",name:"Multiconta",description:"e2e",audience:"TEST_GROUP",active:true,createdAt:new Date(),updatedAt:new Date()});

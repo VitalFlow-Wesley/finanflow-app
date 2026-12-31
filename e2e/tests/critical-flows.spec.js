@@ -47,7 +47,9 @@ test("usuário comum: permissão administrativa negada e logout revoga sessão",
  const me=await page.request.get(api+"/api/me");expect(me.status()).toBe(200);expect((await me.json()).user.isAdmin).toBe(false);
  const cookies=await page.context().cookies();
  await page.goto("/planejamento/dividas");
- await expect(page.getByRole("heading",{name:"Plano mensal para quitar dívidas",exact:true})).toBeVisible();
+ // Conta gratuita: o endereço direto do plano de dívidas mostra o bloqueio do plano, não a tela paga.
+ await expect(page.getByRole("region",{name:"Planejamento: recurso dos planos Plus e Premium"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Plano mensal para quitar dívidas",exact:true})).toHaveCount(0);
  await page.goto("/");
  await expect(page.getByRole("button",{name:"Abrir menu do perfil",exact:true})).toBeVisible();
  await logout(page);

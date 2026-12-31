@@ -13,6 +13,7 @@ import { getCoupleMenuState } from "./space-menu.js";
 import OrionBrand from "./OrionBrand.jsx";
 import PurchaseCheck from "./PurchaseCheck.jsx";
 import RelatorioCompleto from "./RelatorioCompleto.jsx";
+import Bloqueio from "./Bloqueio.jsx";
 import "./planejar-compra.css";
 import "./telas-escuras.css";
 import "./planejamento-relatorios.css";
@@ -25,15 +26,18 @@ import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
 import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
 import commitmentsCalendarIcon from "./assets/financial-icons/commitments-calendar.webp";
 import safeShieldIcon from "./assets/financial-icons/safe-shield.webp";
-export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode, summary, reserve, relatorioId, abrirRelatorio, hideValues }) {
+// `bloqueio` (plano sem relatórios completos): só o básico do mês atual, com o cartão que diz como liberar o resto.
+export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: mesEscolhido, activeMode, summary, reserve, relatorioId, abrirRelatorio, hideValues }) {
+  const selectedMonthKey = bloqueio ? currentMonthKey : mesEscolhido;
   const [debtReportState, setDebtReportState] = useState(null);
-  const [planilha, setPlanilha] = useState(false);
+  const [erroPlanilha, setErroPlanilha] = useState("");
   const [pdfWaited, setPdfWaited] = useState(false);
   useEffect(() => { setPdfWaited(false); const timer = window.setTimeout(() => setPdfWaited(true), 8000); return () => window.clearTimeout(timer); }, [spaceId]);
   const planState = debtReportState?.spaceId === String(spaceId) ? debtReportState : null;
   // O PDF nunca fica preso esperando o plano de dívidas: libera quando ele carrega, falha ou passa de 8 s (o plano sai só se estiver pronto).
   const pdfReady = Boolean(planState?.ready || planState?.failed || pdfWaited);
-  const [periodMonths, setPeriodMonths] = useState(6);
+  const [periodoEscolhido, setPeriodMonths] = useState(6);
+  const periodMonths = bloqueio ? 1 : periodoEscolhido;
   const periodOptions = [{ value: "1", label: "Mês atual" }, { value: "3", label: "3 meses" }, { value: "6", label: "6 meses" }, { value: "12", label: "1 ano" }];
   const monthNumber = (key) => { const [year, month] = String(key).split("-").map(Number); return (year * 12) + month - 1; };
   const endMonth = monthNumber(selectedMonthKey);
@@ -100,16 +104,43 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
   const chartPath = chartNets.map((value, index) => `${index ? "L" : "M"} ${chartX(index)} ${chartY(value)}`).join(" ");
   const chartCompact = (value) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
-  function exportCsv() {
-    const rows = [["Data", "Tipo", "Descrição", "Categoria", "Responsável", "Status", "Origem do saldo", "Valor"], ...transactions.filter((item) => inRange(item, startMonth, endMonth)).map((item) => [item.date, item.type, item.description, item.category, item.responsibleName || "", item.status, isMealTransaction(item) ? "Vale-refeição" : "Conta principal", Number(item.amount || 0).toFixed(2).replace(".", ",")])];
+  // Os lançamentos da planilha vêm do servidor, que confere o plano.
+  async function exportCsv() {
+    setErroPlanilha("");
+    const { itens } = await api(`/api/spaces/${spaceId}/report-export?de=${firstReportMonth}&ate=${selectedMonthKey}`);
+    const rows = [["Data", "Tipo", "Descrição", "Categoria", "Responsável", "Status", "Origem do saldo", "Valor"], ...itens.map((item) => [item.date, item.type, item.description, item.category, item.responsibleName || "", item.status, isMealTransaction(item) ? "Vale-refeição" : "Conta principal", Number(item.amount || 0).toFixed(2).replace(".", ",")])];
     const csv = csvRows(rows);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([`\ufeff${csv}`], { type: "text/csv;charset=utf-8" }));
     link.download = `finanflow-relatorio-${selectedMonthKey}-${periodMonths}m.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
-    setPlanilha(true);
-    window.setTimeout(() => setPlanilha(false), 2500);
+  }
+  const totaisPagos = <>
+        <article className="report-kpi income"><span>Receitas recebidas</span><strong>{money(currentTotals.income)}</strong><small>{countLabel(realized.filter((item) => item.type === "receita").length,"lançamento","lançamentos")}</small></article>
+        <article className="report-kpi expense"><span>Despesas pagas</span><strong>{money(currentTotals.expenses)}</strong><small>{countLabel(realized.filter((item) => item.type === "despesa").length,"lançamento","lançamentos")}</small></article>
+        <article className="report-kpi debt"><span>Dívidas pagas</span><strong>{money(currentTotals.debt)}</strong><small>{countLabel(realized.filter((item) => item.type === "divida").length,"lançamento","lançamentos")}</small></article>
+  </>;
+  const cartaoCategorias = <article className="panel report-categories"><div className="report-section-head"><div><span className="eyebrow">Distribuição</span><h2>Gastos por categoria</h2></div><small>{money(totalOutflow)}</small></div>{categories.length ? <div className="report-category-layout"><div className="report-donut" style={{background:categoryGradient}}><span><small>Total</small><strong>{money(totalOutflow)}</strong></span></div><div className="category-report-list">{categories.slice(0, 7).map((item,index) => <div key={item.name}><span><strong><i style={{background:categoryColors[index]}}/>{item.name}</strong><em>{((item.amount/totalOutflow)*100).toFixed(0)}% · {money(item.amount)}</em></span></div>)}</div></div> : <Empty title="Nenhum gasto realizado" text="As categorias aparecerão aqui quando houver despesas pagas." />}</article>;
+  if (bloqueio) {
+    const verPlanos = () => document.querySelector(".reports-page .bloqueio")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    return <section className="reports-page">
+      <header className="reports-toolbar">
+        <div><span className="eyebrow">Relatório básico</span><h2>Relatórios</h2></div>
+        <div className="reports-actions">
+          {["Planilha", "PDF"].map((nome) => <button type="button" key={nome} className="report-action secondary com-cadeado" aria-label={`${nome}: disponível nos planos Plus e Premium`} onClick={verPlanos}><LockKeyhole size={16} aria-hidden="true" />{nome}</button>)}
+        </div>
+      </header>
+      <p className="relatorio-basico">Relatório básico de <strong>{periodLabel}</strong>. O completo e a exportação estão nos planos Plus e Premium.</p>
+      <section className="report-summary-grid">
+        {totaisPagos}
+        <article className={`report-kpi balance ${net < 0 ? "negative" : ""}`}><span>Resultado do mês</span><strong>{money(net)}</strong><small>Receitas menos saídas pagas</small></article>
+      </section>
+      <section className="reports-grid report-secondary-grid">
+        {cartaoCategorias}
+        <Bloqueio {...bloqueio} onInicio={undefined} recurso="relatorios" />
+      </section>
+    </section>;
   }
 
   return (
@@ -122,10 +153,11 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
         <div><span className="eyebrow">Análise financeira</span><h2>Relatórios</h2><p>{activeMode === "couple" ? "Visão compartilhada, com cada lançamento identificado." : "Uma visão clara das suas finanças pessoais."}</p></div>
         <div className="reports-actions">
           <DashboardSelect compact label="Período do relatório" value={String(periodMonths)} onChange={(value) => setPeriodMonths(Number(value))} options={periodOptions} />
-          <button type="button" className="report-action secondary" onClick={exportCsv}>{planilha ? <Check size={16} /> : <FileDown size={16} />}{planilha ? "Baixada" : "Planilha"}</button>
+          <BotaoAcao className="report-action secondary" fazendo="Baixando..." pronto={<><Check size={16} />Baixada</>} fazer={exportCsv} onErro={setErroPlanilha}><FileDown size={16} />Planilha</BotaoAcao>
           <button type="button" className="report-action" disabled={!pdfReady} onClick={() => window.print()}><Printer size={16} />{pdfReady ? "PDF" : "Preparando PDF..."}</button>
         </div>
       </header>
+      {erroPlanilha && <p className="form-error" role="alert">{erroPlanilha}</p>}
       <RelatorioCompleto id={relatorioId} abrir={abrirRelatorio} hideValues={hideValues} />
 
       <div className="report-meta-grid">
@@ -136,9 +168,7 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
       <p className="report-funds-note">Fluxo da conta principal. Vale-refeição ao fim do período: <strong>{money(mealBalance)}</strong>. Dinheiro separado em metas no período: <strong>{money(savedInPeriod)}</strong>.</p>
       <div className="report-executive-title"><span><BarChart3 size={18}/></span><div><h2>Resumo executivo</h2><small>Principais números do período</small></div></div>
       <section className="report-summary-grid">
-        <article className="report-kpi income"><span>Receitas recebidas</span><strong>{money(currentTotals.income)}</strong><small>{countLabel(realized.filter((item) => item.type === "receita").length,"lançamento","lançamentos")}</small></article>
-        <article className="report-kpi expense"><span>Despesas pagas</span><strong>{money(currentTotals.expenses)}</strong><small>{countLabel(realized.filter((item) => item.type === "despesa").length,"lançamento","lançamentos")}</small></article>
-        <article className="report-kpi debt"><span>Dívidas pagas</span><strong>{money(currentTotals.debt)}</strong><small>{countLabel(realized.filter((item) => item.type === "divida").length,"lançamento","lançamentos")}</small></article>
+        {totaisPagos}
         <article className={`report-kpi balance ${net < 0 ? "negative" : ""}`}><span>Resultado do período</span><strong>{money(net)}</strong><small>{change === null ? "Sem período anterior para comparar" : `${change >= 0 ? "+" : ""}${change.toFixed(1).replace(".", ",")}% sobre o período anterior`}</small></article>
         <article className="report-kpi neutral"><span>Saldo inicial</span><strong>{money(initialBalance)}</strong><small>No início do período</small></article>
         <article className="report-kpi income"><span>Saldo final</span><strong>{money(finalBalance)}</strong><small>Ao final do período</small></article>
@@ -157,7 +187,7 @@ export function Relatorios({ spaceId, transactions, selectedMonthKey, activeMode
 
       <section className="reports-grid report-secondary-grid">
 
-        <article className="panel report-categories"><div className="report-section-head"><div><span className="eyebrow">Distribuição</span><h2>Gastos por categoria</h2></div><small>{money(totalOutflow)}</small></div>{categories.length ? <div className="report-category-layout"><div className="report-donut" style={{background:categoryGradient}}><span><small>Total</small><strong>{money(totalOutflow)}</strong></span></div><div className="category-report-list">{categories.slice(0, 7).map((item,index) => <div key={item.name}><span><strong><i style={{background:categoryColors[index]}}/>{item.name}</strong><em>{((item.amount/totalOutflow)*100).toFixed(0)}% · {money(item.amount)}</em></span></div>)}</div></div> : <Empty title="Nenhum gasto realizado" text="As categorias aparecerão aqui quando houver despesas pagas." />}</article>
+        {cartaoCategorias}
 
         <article className="panel report-largest"><div className="report-section-head"><div><span className="eyebrow">Destaques</span><h2>Maiores saídas</h2></div><small>Top 5 do período</small></div>{largestExpenses.length ? <div className="largest-expense-list">{largestExpenses.map((item, index) => <div key={item._id || `${item.date}-${index}`}><span className="expense-rank">{index + 1}</span><span><strong>{item.description}</strong><small>{activeMode === "couple" && `${item.responsibleName || "Casal"} · `}{item.category}</small></span><em>{money(item.amount)}</em></div>)}</div> : <Empty title="Nenhuma saída registrada" text="Despesas e dívidas pagas aparecerão nesta lista." />}</article>
 

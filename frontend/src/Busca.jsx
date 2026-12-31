@@ -20,7 +20,7 @@ function destacar(seletor, tentativas = 40) {
 }
 
 // Paleta do Ctrl+K. Só leva a pessoa até o lugar: nunca salva, paga nem exclui nada.
-export default function Busca({ onClose, spaceId, transactions, accounts, plans, ligados, hideValues, go, setMonth, openNew, openTransfer }) {
+export default function Busca({ semLimites = false, onClose, spaceId, transactions, accounts, plans, ligados, hideValues, go, setMonth, openNew, openTransfer }) {
   const [texto, setTexto] = useState("");
   const [ativo, setAtivo] = useState(0);
   const [limits, setLimits] = useState([]);
@@ -30,7 +30,7 @@ export default function Busca({ onClose, spaceId, transactions, accounts, plans,
   const itens = grupos.flatMap((grupo) => grupo.itens);
 
   useEffect(() => {
-    if (ligados.planejamento === false) return undefined;
+    if (semLimites || ligados.planejamento === false) return undefined;
     let vivo = true;
     api(`/api/spaces/${spaceId}/category-limits`).then((data) => { if (vivo) setLimits(data?.limits || []); }).catch(() => undefined);
     return () => { vivo = false; };

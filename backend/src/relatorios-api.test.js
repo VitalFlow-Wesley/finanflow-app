@@ -257,12 +257,12 @@ test("apagar a conta e zerar os dados levam os relatórios junto", async () => {
   for (const Model of [ReportConfig, SmartReport, PushDevice]) assert.equal(await Model.countDocuments({ userId: oid(val.id) }), 0);
 });
 
-test("limite de tentativas no “Gerar agora” conta por pessoa; a trava do plano está aberta para todos", async () => {
+test("limite de tentativas no “Gerar agora” conta por pessoa; a trava do plano barra só o gratuito", async () => {
   const zoe = await person("Zoe"), yan = await person("Yan");
   const status = []; for (let i = 0; i < 11; i += 1) status.push((await request("/api/reports/generate", zoe.cookie, { tipo: "diario", fuso })).status);
   assert.deepEqual([status[9], status[10]], [201, 429]);
   assert.equal((await request("/api/reports/generate", yan.cookie, { tipo: "diario", fuso })).status, 201);
-  for (const planCode of ["FREE", "PLUS", "PREMIUM"]) assert.equal(relatoriosInteligentesLiberado({ planCode }), true);
+  for (const [planCode, liberado] of [["FREE", false], ["PLUS", true], ["PREMIUM", true]]) assert.equal(relatoriosInteligentesLiberado({ planCode }), liberado);
   assert.equal((await request("/api/reports/settings", yan.cookie)).body.liberado, true);
 });
 
@@ -367,4 +367,21 @@ test("aviso agendado: sem aparelho não marca; ao ligar o aparelho sai só o mai
   // Mais de um dia depois, com a frequência já fora da fila, o aviso perdido não sai atrasado.
   await agendar(iza, "diario", em(30)); await registrar(iza, "iza");
   await servico.rodada(em(4, 13)); assert.equal(para("iza").length, 0);
+});
+
+test("geração agendada: no plano gratuito nada é gerado nem some; com o Plus volta a gerar", async () => {
+  const gil = await person("Gil");
+  await gasto(gil); await ligar(gil);
+  const plano = (planCode) => db.collection("users").updateOne({ _id: oid(gil.id) }, { $set: { planCode, accessStatus: "active", trialStatus: "CONVERTED", accessOrigin: "COURTESY" }, $unset: { trialEndsAt: 1 } });
+  await request("/api/reports/generate", gil.cookie, { tipo: "diario", fuso });
+  await plano("FREE");
+  await agendar(gil, "diario", em(40, 11));
+  await servico.rodada(em(40));
+  assert.equal((await relatorios(gil)).length, 1);
+  assert.deepEqual(await lista(gil), { relatorios: [], naoLidos: 0, ativo: false });
+  await plano("PLUS");
+  assert.equal((await lista(gil)).relatorios.length, 1);
+  await agendar(gil, "diario", em(41, 11));
+  await servico.rodada(em(41));
+  assert.equal((await relatorios(gil)).length, 2);
 });

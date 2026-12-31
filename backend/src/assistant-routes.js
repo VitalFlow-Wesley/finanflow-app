@@ -1,5 +1,6 @@
 // Rotas do assistente financeiro. Tudo atrás da chave "assistente" (desligada por padrão) e da
 // variável ANTHROPIC_API_KEY. O usuário e o espaço vêm SEMPRE da sessão; o modelo só pede consultas.
+import { exigirPlano } from "./planos.js";
 import crypto from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { InputError } from "./validation.js";
@@ -41,7 +42,7 @@ export function registerAssistantRoutes(app, { auth, User, Space, Account, Trans
     res.json({ consent: consentState(fresh) });
   }));
 
-  app.post("/api/spaces/:spaceId/assistant/messages", auth, wrap(async (req, res) => {
+  app.post("/api/spaces/:spaceId/assistant/messages", auth, exigirPlano("assistente"), wrap(async (req, res) => {
     if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
     if (!(await enabledFor(req.user))) return res.status(404).json({ message: "Assistente indisponível." });
     if (!hasApiKey()) return res.status(503).json({ code: "unconfigured", message: "O assistente ainda não foi configurado." });

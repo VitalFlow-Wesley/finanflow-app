@@ -2358,6 +2358,7 @@ function Support({ data, api, refresh }) {
                 <strong>{t.subject}</strong>
                 <small>{t.userId?.name || "Usuário"}</small>
               </span>
+              {t.priority && <Selo tom="amarelo">Prioritário</Selo>}
               <Selo tom={(STATUS_CHAMADO[t.status] || [])[1] || "azul"}>{(STATUS_CHAMADO[t.status] || [t.status])[0]}</Selo>
             </button>
           ))}

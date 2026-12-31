@@ -8,7 +8,7 @@ import { redeemCoupon } from "./coupon-redemption.js";
 const { Schema } = mongoose;
 const model = (name, schema) => mongoose.models[name] || mongoose.model(name, schema);
 
-export const Plan = model("Plan", new Schema({ code:{type:String,unique:true,uppercase:true,trim:true}, name:String, description:String, referencePrice:{type:Number,default:0}, billingCycle:{type:String,enum:["MONTHLY","ANNUAL"],default:"MONTHLY"}, active:{type:Boolean,default:true}, features:[String] },{timestamps:true}));
+export const Plan = model("Plan", new Schema({ code:{type:String,unique:true,uppercase:true,trim:true}, name:String, description:String, referencePrice:{type:Number,default:0}, billingCycle:{type:String,enum:["MONTHLY","ANNUAL"],default:"MONTHLY"}, active:{type:Boolean,default:true}, features:[String], price2026At:Date },{timestamps:true}));
 export const Subscription = model("Subscription", new Schema({ userId:{type:Schema.Types.ObjectId,ref:"User",index:true}, planCode:String, startsAt:Date, endsAt:Date, status:{type:String,enum:["TRIAL","ACTIVE","EXPIRED","CANCELLED","MANUAL"],default:"MANUAL"}, origin:{type:String,enum:["TRIAL","ADMIN","FUTURE_PAYMENT_GATEWAY"],default:"ADMIN"} },{timestamps:true}));
 const couponBenefits=["EXTRA_TRIAL_DAYS","PLUS_DAYS","PREMIUM_DAYS","PERCENT_DISCOUNT","AMOUNT_DISCOUNT"];
 export const Coupon = model("Coupon", new Schema({
@@ -37,10 +37,17 @@ export async function seedAdminDefaults(){
   await AppConfig.updateOne({key:"global",defaultTrialDays:7},{$set:{defaultTrialDays:30}});
   const plans=[
     {code:"FREE",name:"Gratuito",description:"Recursos essenciais para organização financeira.",referencePrice:0,features:["Lançamentos","Contas"]},
-    {code:"PLUS",name:"Plus",description:"Planejamento e relatórios ampliados.",referencePrice:29.9,features:["Lançamentos","Contas","Planejamento","Relatórios"]},
-    {code:"PREMIUM",name:"Premium",description:"Experiência completa do FinanFlow.",referencePrice:59.9,features:["Lançamentos","Contas","Planejamento","Modo casal","Relatórios","Exportação","Histórico completo"]},
+    {code:"PLUS",name:"Plus",description:"Planejamento e relatórios ampliados.",referencePrice:9.9,features:["Lançamentos","Contas","Planejamento","Relatórios"]},
+    {code:"PREMIUM",name:"Premium",description:"Experiência completa do FinanFlow.",referencePrice:19.9,features:["Lançamentos","Contas","Planejamento","Modo casal","Relatórios","Exportação","Histórico completo"]},
   ];
-  for(const plan of plans) await Plan.updateOne({code:plan.code},{$setOnInsert:plan},{upsert:true});
+  for(const plan of plans) await Plan.updateOne({code:plan.code},{$setOnInsert:{...plan,price2026At:new Date()}},{upsert:true});
+  // Preços novos (Plus 29,90 → 9,90 e Premium 59,90 → 19,90): migração única e idempotente, plano a plano. O marcador price2026At entra
+  // junto com o preço, e também no plano cujo preço o admin já tinha mudado (que fica como está). Assim, qualquer preço posto à mão
+  // depois, até o antigo, não é desfeito.
+  for(const [code,antigo,novo] of [["PLUS",29.9,9.9],["PREMIUM",59.9,19.9]]){
+    await Plan.updateOne({code,referencePrice:antigo,price2026At:{$exists:false}},{$set:{referencePrice:novo,price2026At:new Date()}});
+    await Plan.updateOne({code,price2026At:{$exists:false}},{$set:{price2026At:new Date()}});
+  }
   const flags=["Modo casal","Planejamento","Relatórios","Exportação","Nova tela em teste","Multiconta","Assistente","Lançamento por voz","Acesso do assistente"];
   for(const name of flags){const key=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g,"_");await FeatureFlag.updateOne({key},{$setOnInsert:{key,name,description:`Controle do recurso ${name}`,active:!["Nova tela em teste","Multiconta","Assistente","Lançamento por voz","Acesso do assistente"].includes(name),audience:name==="Lançamento por voz"?"ADMINS":"ALL"}},{upsert:true});}
   // Liberação do assistente para todos: migração única e idempotente (ADMINS → ALL). Não mexe em "active" (o interruptor do admin

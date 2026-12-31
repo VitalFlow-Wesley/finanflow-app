@@ -98,3 +98,18 @@ html body #root .sidebar .sidebar-profile-area:not(#_) .profile-menu-trigger{ord
 html body #root .sidebar .sidebar-profile-area:not(#_) .profile-menu-trigger>.user-avatar{width:40px!important;height:40px!important}
 html body #root .sidebar .sidebar-profile-area:not(#_) .profile-chevron{display:none!important}
 }
+/* Busca (Ctrl+K): ícone redondo ao lado do sininho no celular; no PC, uma linha própria com o atalho escrito. */
+html body #root .busca-abrir:not(#_){display:grid;place-items:center;flex:none;order:4;position:relative;width:40px!important;height:40px!important;min-width:0!important;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:50%!important;background:#E9EDF4!important;color:#0A1F44!important;box-shadow:none!important;cursor:pointer}
+html body #root .busca-abrir:not(#_)::before{content:"";position:absolute;inset:-4px}
+html body #root .busca-abrir:not(#_):focus-visible{outline:3px solid #C9A24A;outline-offset:2px}
+html body #root .busca-abrir:not(#_)>:is(span,kbd){display:none}
+html.ff-topo-mini body #root .busca-abrir:not(#_){width:32px!important;height:32px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 1px 6px rgba(15,27,77,.28)!important}
+html.ff-topo-mini body #root .busca-abrir:not(#_) svg{width:17px;height:17px}
+@media(min-width:1024px){
+html body #root .sidebar .sidebar-profile-area:not(#_){flex-wrap:wrap}
+html body #root .sidebar .busca-abrir:not(#_){display:flex;order:7;align-items:center;gap:8px;flex:1 0 100%;height:44px!important;padding:0 12px 0 16px!important;border:1px solid rgba(201,162,74,.6)!important;border-radius:22px!important;background:rgba(255,255,255,.08)!important;color:#F5EFE0!important;font-size:var(--t2)!important;font-weight:600}
+html body #root .sidebar .busca-abrir:not(#_)>span{display:block;flex:1;text-align:left;color:#F5EFE0!important}
+html body #root .sidebar .busca-abrir:not(#_)>kbd{display:block;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.12);color:#E8C873;font:inherit;font-size:var(--t1)}
+html body #root .sidebar .busca-abrir:not(#_):hover{background:rgba(255,255,255,.14)!important}
+}
+html body #root .transaction-statement .selecionar:not(#_):not(#__){flex:none;width:auto!important;min-height:44px!important;padding:8px 16px!important;border:1.5px solid #C9A24A!important;border-radius:22px!important;background:#fff!important;color:#0F1B4D!important;font-weight:700}

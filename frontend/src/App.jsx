@@ -5,7 +5,7 @@ import { buildSeriesTotals, transactionSeriesKey } from "./transaction-series.js
 import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { lequeState } from "./leque-state.js";
-import { KeyRound, ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, Bell, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, UserRound, Utensils, Wallet, X } from "lucide-react";
+import { KeyRound, ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLeft, ArrowLeftRight, ArrowUp, ArrowUpRight, Banknote, BarChart3, Bell, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Search, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingDown, TrendingUp, ListChecks, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { changeForm, createTransactionForm, formSummary, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
@@ -54,6 +54,8 @@ const Extrato = lazy(() => import("./Extrato.jsx"));
 const Conectar = lazy(() => import("./Conectar.jsx"));
 const Tour = lazy(() => import("./Tour.jsx"));
 const OfertaDigital = lazy(() => import("./OfertaDigital.jsx"));
+const Busca = lazy(() => import("./Busca.jsx"));
+const Lote = lazy(() => import("./Lote.jsx"));
 // Na abertura do app a espera é da própria abertura (sem rodinha nem esqueleto); depois dela, vale a regra do Carga.
 function BootLoading({ cover = false, tipo = "spinner" }) {
   const [naAbertura] = useState(abertura.ativa);
@@ -147,14 +149,16 @@ function compactMonthLabel(monthKey) {
   return `${month.charAt(0).toUpperCase()}${month.slice(1)}/${date.getFullYear()}`;
 }
 
-function monthOptions() {
+// `atual`: mês aberto pela busca que está fora da lista curta; entra nela para o seletor não mostrar outro mês.
+function monthOptions(atual = currentMonthKey) {
   const offsets = [0, -1, ...Array.from({ length: 12 }, (_, index) => index + 1)];
-  return offsets.map((offset) => {
+  const lista = offsets.map((offset) => {
     const date = monthDate(currentMonthKey);
     date.setMonth(date.getMonth() + offset);
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     return { key, label: compactMonthLabel(key) };
   });
+  return lista.some((item) => item.key === atual) ? lista : [...lista, { key: atual, label: compactMonthLabel(atual) }];
 }
 
 let leftAt = 0;
@@ -261,6 +265,17 @@ export default function App() {
   const [relatorioCompleto, setRelatorioCompleto] = useState(""); // o mesmo, inteiro, na área de Relatórios
   useEffect(() => { if (activeMenu !== "Relatórios") setRelatorioCompleto(""); }, [activeMenu]);
   const [naoLidos, setNaoLidos] = useState(0);
+  // Ctrl+K (ou Cmd+K): abre e fecha a busca. Com outra janela aberta, não faz nada.
+  const [buscaAberta, setBuscaAberta] = useState(false);
+  useEffect(() => {
+    const atalho = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || !/^k$/i.test(event.key) || !document.querySelector("main.finanflow-app")) return;
+      event.preventDefault();
+      setBuscaAberta((aberta) => !aberta && !document.querySelector('[aria-modal="true"],.boot-cover'));
+    };
+    document.addEventListener("keydown", atalho);
+    return () => document.removeEventListener("keydown", atalho);
+  }, []);
 
   const firstName = user?.name?.split(" ")?.[0] || "Wesley";
   const individualSpace = spaces.find((space) => space.type === "individual");
@@ -948,6 +963,7 @@ export default function App() {
     setTransactions([]);
     setDataReady(false);
     setSwitchingSpace(false);
+    setBuscaAberta(false);
     setTourDone(false);
     setTourReplay(false);
     setActiveMode("individual");
@@ -1087,6 +1103,7 @@ export default function App() {
   const avisoGeral = platformConfig?.globalNoticeEnabled ? platformConfig.globalNotice : "";
   const temAviso = Boolean(avisoGeral || announcements.length || dueEntries.length || naoLidos); // a bolinha só acende com aviso de verdade
   const openNew = () => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm()); setEditingTransactionId(""); setTransactionFormOpen(true); };
+  const ligados = { transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false };
   return (
     <main className={`finanflow-app ${hideValues ? "values-hidden" : ""}`}>
       <aside className="sidebar">
@@ -1145,6 +1162,7 @@ export default function App() {
               <button type="button" className="profile-menu-action logout" role="menuitem" onClick={() => { setProfileMenuOpen(false); logout(); }}><LogOut size={18} aria-hidden="true" />Sair da conta</button>
             </section>
           )}
+          <button type="button" className="busca-abrir" aria-label="Pesquisar" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Pesquisar (Ctrl+K)" onClick={() => { setProfileMenuOpen(false); setBuscaAberta(true); }}><Search size={20} aria-hidden="true" /><span>Pesquisar</span><kbd>Ctrl K</kbd></button>
           <button type="button" className="sino" aria-label={temAviso ? "Avisos: há aviso para ver" : "Avisos"} aria-haspopup="dialog" onClick={() => { setProfileMenuOpen(false); setAvisosAbertos(true); }}><Bell size={20} aria-hidden="true" />{temAviso && <i aria-hidden="true" />}</button>
           <button type="button" className="sidebar-profile profile-menu-trigger" aria-label="Abrir menu do perfil" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen((open) => !open)}>
             {activeCoupleSpace?.members?.length ? (
@@ -1170,12 +1188,12 @@ export default function App() {
         {/* Na página (não flutua): nunca cobre o menu Novo, o Enviar nem outro botão. */}
         {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {activeMenu === "Início" && <Inicio hideValues={hideValues} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
-        {activeMenu === "Lançamentos" && <Lancamentos onSettle={setPayConfirm} cancelRecurrence={setRecurrenceToCancel} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
+        {activeMenu === "Lançamentos" && <Lancamentos spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} onSettle={setPayConfirm} cancelRecurrence={setRecurrenceToCancel} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<Esqueleto tipo="contas" rotulo="Carregando contas…" />}><MultiAccounts key={menuTap} userId={user?.id || user?._id} hideValues={hideValues} onToggleHide={toggleValuePrivacy} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
           : <Contas accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />)}
         {activeMenu === "Planejamento" && debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => openDebtPlan(false)}><DebtPlanPage key={activeSpaceId} api={api} spaceId={activeSpaceId} currentUserId={user?.id || user?._id} back={() => openDebtPlan(false)} monthlyOnly /></PlanningGuard>}
-        {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento monthKey={selectedMonthKey} onMonth={setSelectedMonthKey} monthChoices={monthOptions().map((item) => ({ value: item.key, label: item.label }))} openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
+        {activeMenu === "Planejamento" && !debtPlanOpen && <PlanningGuard resetKey={activeSpaceId} onBack={() => setActiveMenu("Início")}><Planejamento monthKey={selectedMonthKey} onMonth={setSelectedMonthKey} monthChoices={monthOptions(selectedMonthKey).map((item) => ({ value: item.key, label: item.label }))} openDebtPlan={() => openDebtPlan(true)} api={api} spaceId={activeSpaceId} summary={summary} hasData={hasData} buyForm={buyForm} setBuyForm={setBuyForm} purchasePlans={purchasePlans} savePurchasePlan={savePurchasePlan} deletePurchasePlan={deletePurchasePlan} transactions={transactions} goalForm={goalForm} setGoalForm={setGoalForm} saveGoal={saveGoal} editGoal={editGoal} deleteGoal={deleteGoal} editingGoalId={editingGoalId} cancelGoalEdit={() => { setEditingGoalId(""); setGoalForm({ description: "", amount: "" }); }} loading={loading} activeMode={activeMode} currentUserId={user?.id || user?._id} reserve={reserve} /></PlanningGuard>}
         {activeMenu === "Relatórios" && <Relatorios spaceId={activeSpaceId} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} summary={summary} reserve={reserve} relatorioId={relatorioCompleto} abrirRelatorio={setRelatorioCompleto} hideValues={hideValues} />}
         {activeMenu === "Assistente" && <Suspense fallback={<Esqueleto rotulo="Carregando assistente..." />}><Agente key={activeSpaceId} api={api} spaceId={activeSpaceId} onChanged={() => loadSpaceData(activeSpaceId).catch(() => undefined)} onExtrato={() => setActiveMenu("Importar extrato")} onConectar={() => setActiveMenu("Conectar assistente")} ia={platformFeatures.assistente === true ? <Assistant api={api} spaceId={activeSpaceId} /> : null} /></Suspense>}
         {activeMenu === "Importar extrato" && <Suspense fallback={<Esqueleto rotulo="Carregando extrato..." />}><Extrato key={activeSpaceId} api={api} spaceId={activeSpaceId} onChanged={() => loadSpaceData(activeSpaceId).catch(() => undefined)} /></Suspense>}
@@ -1197,7 +1215,8 @@ export default function App() {
       {ofertaOpen && <Suspense fallback={null}><OfertaDigital userId={user.id} onClose={(text) => { marcaOferta(""); if (text) setMessage(text); }} /></Suspense>}
       {avisosAbertos && <Suspense fallback={null}><Avisos api={api} onRelatorio={(id) => { setAvisosAbertos(false); setRelatorioId(id); }} geral={avisoGeral} comunicados={announcements} vencimentos={dueEntries} onClose={() => setAvisosAbertos(false)} onVencimentos={() => { setAvisosAbertos(false); setActiveMenu("Lançamentos"); }} /></Suspense>}
       <Suspense fallback={null}><RelatoriosApp key={user.id} api={api} id={relatorioId} abrir={setRelatorioId} onNaoLidos={setNaoLidos} hideValues={hideValues} onAdicionar={() => { setRelatorioId(""); openNew(); }} onCompleto={platformFeatures.relatorios !== false && ((r) => { setRelatorioId(""); setRelatorioCompleto(r.id); setSelectedMonthKey(r.fim.slice(0, 7)); setActiveMenu("Relatórios"); })} /></Suspense>
-      <BottomBar activeMenu={activeMenu} go={goToMenu} openTransfer={openTransfer} disponiveis={{ transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false, assistente: true }} openNew={openNew} />
+      {buscaAberta && <Suspense fallback={null}><Busca onClose={() => setBuscaAberta(false)} spaceId={activeSpaceId} transactions={transactions} accounts={accounts} plans={purchasePlans} ligados={ligados} hideValues={hideValues} go={goToMenu} setMonth={setSelectedMonthKey} openNew={openNew} openTransfer={openTransfer} /></Suspense>}
+      <BottomBar activeMenu={activeMenu} go={goToMenu} openTransfer={openTransfer} disponiveis={ligados} openNew={openNew} />
     </main>
   );
 }
@@ -1479,11 +1498,15 @@ function ReceiptPhotoFlow({ onReady, onBack }) {
   return <section className="panel receipt-source"><div className="panel-head receipt-source-head"><h2>Enviar comprovante</h2><button type="button" className="icon-close" aria-label="Fechar envio de comprovante" onClick={onBack}><X size={20}/></button></div><div className="receipt-source-grid"><button type="button" onClick={()=>cameraRef.current?.click()}><Camera size={27}/><span><strong>Tirar foto</strong><small>Abra a câmera do celular</small></span></button><button type="button" onClick={()=>galleryRef.current?.click()}><FileText size={27}/><span><strong>Escolher imagem</strong><small>Abra a galeria do celular</small></span></button><button type="button" onClick={()=>pdfRef.current?.click()}><FileDown size={27}/><span><strong>Escolher PDF</strong><small>Abra os arquivos do celular</small></span></button></div>{error&&<div className="status-box">{error}</div>}<input ref={cameraRef} hidden type="file" accept="image/*" capture="environment" onChange={e=>readFile(e.target.files?.[0])}/><input ref={galleryRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>readFile(e.target.files?.[0])}/><input ref={pdfRef} hidden type="file" accept="application/pdf,.pdf" onChange={e=>readFile(e.target.files?.[0])}/></section>;
 }
 
-function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, autoVoice, voiceDraft, dataReady = true, txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
+function Lancamentos({ spaceId, reload, onSettle, cancelRecurrence = () => {}, voiceOn = false, autoVoice, voiceDraft, dataReady = true, txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
   const savedTransaction = useSaved("transaction");
   const [voiceNote, setVoiceNote] = useState("");
   const [entryMode, setEntryMode] = useState("choice");
   const [mais, setMais] = useState(false);
+  // Marcar vários: null = desligado; lista = ids marcados.
+  const [marcados, setMarcados] = useState(null);
+  useEffect(() => setMarcados(null), [selectedMonthKey]);
+  const caixinha = (item) => marcados && <label className="lote-caixa"><input type="checkbox" aria-label={`Marcar ${item.description}`} checked={marcados.includes(item._id)} disabled={item.optimistic} onChange={() => setMarcados((atual) => atual.includes(item._id) ? atual.filter((id) => id !== item._id) : [...atual, item._id])} /></label>;
   useEffect(() => { if (autoVoice?.current && voiceOn) { autoVoice.current = false; setTxForm(createTransactionForm()); setEditingTransactionId(""); setEntryMode("voice"); setFormOpen(true); } }, []); // atalho "Falar gasto" da tela inicial
   const [receiptPreview, setReceiptPreview] = useState("");
   const [receiptNotice, setReceiptNotice] = useState("");
@@ -1516,7 +1539,7 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
   return (
     <section className={`transactions-layout ${formOpen ? "with-form" : ""}`}>
       <div className="transactions-toolbar">
-        <div className="transactions-period"><span className="eyebrow">Movimentações</span><DashboardSelect compact label="Mês do extrato" icon={CalendarDays} value={selectedMonthKey} onChange={setSelectedMonthKey} options={monthOptions().map((item) => ({ value: item.key, label: item.label }))} /></div>
+        <div className="transactions-period"><span className="eyebrow">Movimentações</span><DashboardSelect compact label="Mês do extrato" icon={CalendarDays} value={selectedMonthKey} onChange={setSelectedMonthKey} options={monthOptions(selectedMonthKey).map((item) => ({ value: item.key, label: item.label }))} /></div>
         {!formOpen && <button type="button" onClick={() => { setTxForm(createTransactionForm()); setEditingTransactionId(""); setEntryMode("choice"); setFormOpen(true); }}>Novo lançamento</button>}
       </div>
       {formOpen && <Suspense fallback={null}><FormScreen title={editingTransactionId ? "Editar lançamento" : entryMode === "photo" ? "Enviar comprovante" : entryMode === "voice" ? "Adicionar falando" : "Novo lançamento"} onClose={resetForm} label="Fechar lançamento">
@@ -1573,19 +1596,22 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
       </form>}
       </FormScreen></Suspense>}
 
-      <section className="panel transaction-statement">
+      <section className={`panel transaction-statement${marcados ? " selecionando" : ""}`}>
         <div className="panel-head">
           <div>
             <span className="eyebrow">Extrato do mês</span>
             <h2>{monthTransactions.length} {monthTransactions.length === 1 ? "lançamento" : "lançamentos"}</h2>
           </div>
+          {monthTransactions.length > 0 && !marcados && <button type="button" className="ghost-button selecionar" onClick={() => setMarcados([])}>Selecionar</button>}
         </div>
+        {marcados && <Suspense fallback={null}><Lote spaceId={spaceId} reload={reload} itens={monthTransactions.filter((item) => !item.optimistic)} marcados={marcados} setMarcados={setMarcados} /></Suspense>}
         <div className="transaction-list">
           {monthTransactions.length > 0 && <div className="transaction-table-head" aria-hidden="true"><span>Data</span><span>Descrição</span><span>Categoria</span><span>Conta</span><span>Valor</span><span>Ações</span></div>}
           {!dataReady && !transactions.length ? <Carga tipo="lancamentos" rotulo="Carregando lançamentos…" /> : monthTransactions.length ? <>
             {!!pendingTransactions.length && <div className="transaction-group-title"><span>Pendentes</span><small>Por data de vencimento</small></div>}
             {pendingTransactions.map((item) => (
-            <article className={`transaction-row ${item.type} pending-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id}>
+            <article className={`transaction-row ${item.type} pending-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id} data-achar={item._id}>
+              {caixinha(item)}
               <div className="transaction-main">
                 <Titulo item={item} />
                 <EditedBy item={item} />
@@ -1605,7 +1631,8 @@ function Lancamentos({ onSettle, cancelRecurrence = () => {}, voiceOn = false, a
             ))}
             {!!completedTransactions.length && <div className="transaction-group-title completed-title"><span>Pagos e recebidos</span><small>Concluídos</small></div>}
             {completedTransactions.map((item) => (
-            <article className={`transaction-row ${item.type} completed-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id}>
+            <article className={`transaction-row ${item.type} completed-item${item.optimistic ? " optimistic-item" : ""}`} key={item._id} data-achar={item._id}>
+              {caixinha(item)}
               <div className="transaction-main"><Titulo item={item} /><EditedBy item={item} />{activeMode === "couple" && <span className="transaction-owner"><UserRound size={12} aria-hidden="true" />{item.responsibleName || "Casal"}</span>}<span className="transaction-category">{item.type === "transferencia" ? `Transferência · ${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : isPersonTransfer(item) ? `Transferência entre pessoas · ${accountNameOf(item)}` : item.category}{item.fundingSource === "meal" ? " · vale-refeição" : ""}{item.recurrence === "monthly" ? " · fixa mensal" : ""}{Number(item.installmentCount || 1) > 1 ? ` · parcela ${item.installmentNumber}/${item.installmentCount}` : ""}</span><span className="transaction-date">{item.type === "receita" ? "Recebido" : "Pago"} em {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</span></div>
               <span className="transaction-account">{item.type === "transferencia" ? `${accountNameOf(item)} → ${accountNameOf({ accountId: item.toAccountId })}` : accountNameOf(item)}</span>
               <div className="transaction-value"><b className={`transaction-status completed ${item.type === "transferencia" || isPersonTransfer(item) ? "transfer" : item.type === "receita" ? "received" : "paid"}`}>{item.type === "transferencia" ? "Transferido" : item.type === "transferencia_recebida" ? "Recebida" : item.type === "transferencia_enviada" ? "Enviada" : item.type === "receita" ? "Recebido" : "Pago"}</b><em>{item.type === "transferencia" ? "⇄ " : item.type === "receita" || item.type === "transferencia_recebida" ? "+" : ""}{item.type === "receita" || item.type === "transferencia_recebida" || item.type === "transferencia" ? money(item.amount) : moneyNegative(item.amount)}</em>{Number(item.installmentCount || 1) > 1 && <small>Total {money(seriesTotals.get(transactionSeriesKey(item)) ?? item.totalAmount)}</small>}</div>
@@ -1625,7 +1652,7 @@ function Contas({ accounts, setAccounts, updateAccount, summary, activeMode, loa
 
   return (
     <section className="primary-account-layout">
-      <section className="panel primary-account-card">
+      <section className="panel primary-account-card" data-achar={account?._id}>
         <div className="panel-head">
           <div><span className="eyebrow">Conta automática</span><h2>{activeMode === "couple" ? "Conta conjunta" : "Conta principal"}</h2></div>
           <span className="automatic-badge"><span />Atualização automática</span>

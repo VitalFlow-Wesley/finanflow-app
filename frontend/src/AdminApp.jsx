@@ -1475,7 +1475,8 @@ function Coupons({ data, api, refresh }) {
     [editing, setEditing] = useState(null),
     [open, setOpen] = useState(false),
     [usageView, setUsageView] = useState(null),
-    [message, setMessage] = useState(null);
+    [message, setMessage] = useState(null),
+    trava = useState(false);
   const { enviar, aviso, setAviso, botao, nome } = useEnvio();
   const naLinha = message && data.coupons.some((c) => c._id === message.id);
   const change = (key, value) =>
@@ -1758,15 +1759,16 @@ function Coupons({ data, api, refresh }) {
               {couponStatusLabel[coupon.status] || coupon.status}
             </em>
             <span className="coupon-actions">
-              <button onClick={() => begin(coupon)}>Editar</button>
-              <BotaoAcao fazer={() => action(coupon, "toggle")} onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}>
+              <button disabled={trava[0]} onClick={() => begin(coupon)}>Editar</button>
+              <BotaoAcao trava={trava} fazer={() => action(coupon, "toggle")} onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}>
                 {coupon.active ? "Desativar" : "Ativar"}
               </BotaoAcao>
-              <BotaoAcao fazendo="Duplicando..." fazer={() => action(coupon, "duplicate")} onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}>
+              <BotaoAcao trava={trava} fazendo="Duplicando..." fazer={() => action(coupon, "duplicate")} onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}>
                 Duplicar
               </BotaoAcao>
-              <BotaoAcao fazendo="Abrindo..." fazer={() => showUsages(coupon)} onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}>Utilizações</BotaoAcao>
+              <BotaoAcao trava={trava} fazendo="Abrindo..." fazer={() => showUsages(coupon)} onErro={(texto) => setMessage({ id: coupon._id, erro: true, texto })}>Utilizações</BotaoAcao>
               <BotaoAcao
+                trava={trava}
                 className="danger"
                 fazendo="Excluindo..."
                 fazer={() => action(coupon, "delete")}
@@ -1998,6 +2000,7 @@ function Communication({ data, api, refresh }) {
     [filter, setFilter] = useState("ALL"),
     [notice, setNotice] = useState(null);
   const { enviar, aviso, setAviso, botao, nome } = useEnvio();
+  const trava = useState(false);
   const audienceLabel = {
     ALL: "Todos",
     FREE: "Gratuito",
@@ -2262,14 +2265,15 @@ function Communication({ data, api, refresh }) {
                   {status}
                 </b>
                 <span className="announcement-actions">
-                  <button title="Visualizar" onClick={() => edit(item)}>
+                  <button title="Visualizar" disabled={trava[0]} onClick={() => edit(item)}>
                     <Eye />
                   </button>
-                  <button title="Editar" onClick={() => edit(item)}>
+                  <button title="Editar" disabled={trava[0]} onClick={() => edit(item)}>
                     <Pencil />
                   </button>
                   <BotaoAcao
                     {...icone}
+                    trava={trava}
                     title={item.active ? "Desativar" : "Ativar"}
                     fazer={() => action(item, "toggle")}
                     onErro={(texto) => setNotice({ id: item._id, erro: true, texto })}
@@ -2278,6 +2282,7 @@ function Communication({ data, api, refresh }) {
                   </BotaoAcao>
                   <BotaoAcao
                     {...icone}
+                    trava={trava}
                     title="Excluir"
                     className="danger"
                     fazer={() => action(item, "delete")}

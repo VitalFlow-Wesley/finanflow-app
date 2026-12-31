@@ -114,7 +114,9 @@ test("Assinaturas, planos, cupons e relatórios da Administração", async ({ pa
  await nomeExato(page, "Fechar").or(page.getByRole("button", { name: /Fechar/ })).first().click();
  await v.aciona("Cupons · Duplicar", nomeExato(cupom, "Duplicar"), { url: /\/duplicate$/, fazendo: /Duplicando/, texto: "Cópia criada como desativada." });
  await v.falha("Cupons · Excluir", nomeExato(cupom, "Excluir"), { url: /\/coupons\/[0-9a-f]{24}$/, metodo: "DELETE" });
+ const vizinhos = []; page.on("request", (r) => { if (/\/coupons\/[^/]+\/(toggle|duplicate|usages)$/.test(r.url())) vizinhos.push(r.url()); });
  await v.aciona("Cupons · Excluir", nomeExato(cupom, "Excluir"), { url: /\/coupons\/[0-9a-f]{24}$/, metodo: "DELETE", texto: `Cupom ${codigo} excluído.` });
+ expect(vizinhos, "o segundo toque em Excluir não aciona o botão vizinho").toEqual([]);
  await expect(cupom).toHaveCount(0);
  await semRolagem(page, "Cupons");
 

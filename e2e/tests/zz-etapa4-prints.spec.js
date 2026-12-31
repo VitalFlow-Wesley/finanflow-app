@@ -42,12 +42,12 @@ test("Configurações e Perfil: telas novas", async ({ page, context }, info) =>
  await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (b) => { await b.click(); });
  await page.goto("/");
  await abrirMenu(page, "Configurações");
- await expect(page.getByRole("button", { name: /^Modo casal/ })).toBeVisible();
+ await expect(page.getByRole("button", { name: /^Espaço do casal: / })).toBeVisible();
  await expect(page.getByRole("button", { name: /^Tour/ })).toBeVisible();
  await conferirNavegacao(page, info, "Configurações");
- await expect(page.getByRole("button", { name: /^Modo casal: desligado/ })).toBeVisible();
+ await expect(page.getByRole("button", { name: /^Espaço do casal: desligado/ })).toBeVisible();
  await shot(page, info, "1-configuracoes");
- for (const [linha, nome] of [["Segurança", "2-seguranca"], ["Proteção financeira", "3-protecao"], ["Aplicativo", "4-aplicativo"], ["Histórico", "5-historico"], ["Dados e conta", "6-dados"], ["Suporte", "7-suporte"]]) {
+ for (const [linha, nome] of [["Senha e biometria", "2-seguranca"], ["Proteção financeira", "3-protecao"], ["Instalar na tela inicial", "4-aplicativo"], ["Histórico", "5-historico"], ["Lembretes de vencimento", "6-lembretes"], ["Fale conosco", "7-suporte"]]) {
   await page.getByRole("button", { name: new RegExp(`^${linha}`) }).click();
   await shot(page, info, nome);
   await page.getByRole("button", { name: "Voltar", exact: true }).click();
@@ -60,16 +60,13 @@ test("Configurações e Perfil: telas novas", async ({ page, context }, info) =>
  await shot(page, info, "8-perfil");
  await page.getByRole("button", { name: "Editar perfil", exact: true }).click();
  await shot(page, info, "9-editar-perfil");
- await page.getByRole("button", { name: "Voltar", exact: true }).click();
- await page.getByRole("button", { name: /^Notificações/ }).click();
- await shot(page, info, "10-notificacoes");
 });
 test("Espaço do casal: sem espaço e com convite", async ({ page, context }, info) => {
  await useActor(context, await actor(info.project.name, "finance"));
  await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (b) => { await b.click(); });
  await page.goto("/");
  await abrirMenu(page, "Configurações");
- await page.getByRole("button", { name: /^Modo casal/ }).click();
+ await page.getByRole("button", { name: /^Espaço do casal: / }).click();
  await expect(page.getByRole("region", { name: "Espaço do casal" })).toBeVisible();
  await conferirNavegacao(page, info, "Espaço do casal");
  await shot(page, info, "11-casal-sem-espaco");
@@ -98,7 +95,7 @@ test("Assistente: consentimento e conversa", async ({ page, context }, info) => 
  await shot(page, info, "14-assistente-conversa");
 });
 
-test("Espaço do casal com parceiro vinculado e Modo casal ligado", async ({ page, context, browser }, info) => {
+test("Espaço do casal com parceiro vinculado e a linha ligada nas Configurações", async ({ page, context, browser }, info) => {
  test.setTimeout(90000);
  const base = "http://127.0.0.1:5392";
  const a = await actor(info.project.name, "partnerA"), b = await actor(info.project.name, "partnerB");
@@ -112,10 +109,10 @@ test("Espaço do casal com parceiro vinculado e Modo casal ligado", async ({ pag
   await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
   await page.goto("/");
   await abrirMenu(page, "Configurações");
-  await expect(page.getByRole("button", { name: /^Modo casal: ligado/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Espaço do casal: ligado/ })).toBeVisible();
   await expect(page.locator(".aj-switch.is-on")).toHaveCount(1);
   await shot(page, info, "15-configuracoes-casal-ligado");
-  await page.getByRole("button", { name: /^Modo casal/ }).click();
+  await page.getByRole("button", { name: /^Espaço do casal: / }).click();
   await expect(page.getByRole("region", { name: "Espaço do casal" })).toBeVisible();
   await expect(page.locator(".aj-ring.is-empty")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Sair do espaço compartilhado" })).toBeVisible();

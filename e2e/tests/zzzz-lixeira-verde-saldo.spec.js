@@ -81,9 +81,9 @@ test("assistente lança, edita e exclui; lixeira mostra quem apagou e restaura; 
   await page.reload(); await irParaLancamentos(page);
   await expect(page.locator(".transaction-row", { hasText: "Café da manhã" })).toBeVisible();
 
-  // tela Acesso do assistente: o dono liga/desliga editar e excluir
+  // tela Conectar meu assistente: o dono liga/desliga editar e excluir
   await abrirConfig(page);
-  await page.getByRole("button", { name: /^Acesso do assistente/ }).click();
+  await page.getByRole("button", { name: /^Conectar meu assistente/ }).click();
   const excluir = page.getByRole("switch", { name: /Excluir lançamentos/ });
   await expect(excluir).toBeChecked();
   await expect(page.getByRole("switch", { name: /Editar lançamentos/ })).toBeChecked();

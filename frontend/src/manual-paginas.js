@@ -114,7 +114,7 @@ export const PAGINAS_MANUAL = [
     imagem: "casal",
     legenda: "Espaço do casal",
     passos: [
-      "Ative o Modo casal em Configurações e convide pelo ID do parceiro.",
+      "Abra o Espaço do casal em Configurações e convide pelo ID do parceiro.",
       "Aceito o convite, os dois veem o saldo compartilhado e as metas em comum.",
       "Termos claros: no casal, cada um vê tudo do outro no espaço compartilhado.",
     ],
@@ -141,7 +141,7 @@ export const PAGINAS_MANUAL = [
     imagem: "relatorios",
     legenda: "Relatório diário",
     passos: [
-      "Ative em Configurações e escolha diário, semanal ou mensal e o horário.",
+      "Ative em Configurações → Relatórios inteligentes e escolha diário, semanal ou mensal e o horário.",
       "O aviso mostra o resumo direto; tocando, abre o relatório completo.",
       "O relatório aponta atenção, o que fazer, maiores gastos e próximos 7 dias.",
       "No fim ele pergunta: “Falta adicionar alguma coisa?”.",
@@ -165,14 +165,14 @@ export const PAGINAS_MANUAL = [
     id: "configuracoes",
     etapa: "decidir",
     titulo: "Configurações",
-    intro: "Perfil, segurança, proteção financeira e modo casal, cada um no seu cartão.",
+    intro: "Segurança, espaço do casal, avisos, aplicativo e dados, cada função num lugar só.",
     imagem: "configuracoes",
     legenda: "Configurações",
     passos: [
-      "Perfil: dados pessoais e foto.",
-      "Segurança: senha e dispositivos; Proteção financeira: valor mínimo livre.",
-      "Modo casal liga e desliga o espaço compartilhado.",
-      "Relatórios inteligentes e aviso no aparelho também ficam aqui.",
+      "Perfil fica no menu da sua foto: nome, foto, ID único e sair da conta.",
+      "Senha e biometria protege o acesso; Proteção financeira guarda o valor mínimo livre.",
+      "Histórico mostra quem alterou o quê; a Lixeira restaura o que foi excluído.",
+      "Em Avisos ficam os relatórios inteligentes e os lembretes de vencimento.",
     ],
   },
 ];

@@ -32,7 +32,7 @@ async function entrar(page, context, info, tipo = "finance") {
 test("Suporte: o campo do tipo é legível", async ({ page, context }, info) => {
  await entrar(page, context, info);
  await abrirConfig(page);
- await page.getByRole("button", { name: /^Suporte/ }).click();
+ await page.getByRole("button", { name: /^Fale conosco/ }).click();
  const tipo = page.getByLabel("Tipo", { exact: true });
  await expect(tipo).toBeVisible();
  const cor = await tipo.evaluate((el) => { const c = getComputedStyle(el); return { cor: c.color, opacidade: c.opacity, fundo: c.backgroundColor }; });
@@ -45,7 +45,7 @@ test("Aplicativo instalado: botão cinza e apagado", async ({ page, context }, i
  await context.addInitScript(() => { const original = window.matchMedia.bind(window); window.matchMedia = (q) => /display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent() { return false; } } : original(q); });
  await entrar(page, context, info);
  await abrirConfig(page);
- await page.getByRole("button", { name: /^Aplicativo/ }).click();
+ await page.getByRole("button", { name: /^Instalar na tela inicial/ }).click();
  const botao = page.getByRole("button", { name: "Aplicativo instalado", exact: true });
  await expect(botao).toBeDisabled();
  const estilo = await botao.evaluate((el) => { const c = getComputedStyle(el); return { fundo: c.backgroundColor, cor: c.color, cursor: c.cursor }; });
@@ -60,7 +60,7 @@ test("Acesso do assistente: tela clara e legível, com Renovar e Revogar", async
  await page.route("**/api/platform/features", (r) => r.fulfill({ json: { features: { acesso_do_assistente: true } } }));
  await entrar(page, context, info);
  await abrirConfig(page);
- await page.getByRole("button", { name: /^Acesso do assistente/ }).click();
+ await page.getByRole("button", { name: /^Conectar meu assistente/ }).click();
  await expect(page.getByRole("button", { name: "Renovar", exact: true })).toBeVisible();
  await expect(page.getByRole("button", { name: "Revogar", exact: true })).toBeVisible();
  const contrastes = await page.evaluate(() => {
@@ -83,8 +83,7 @@ test("Termos e Privacidade: links legíveis, voltar rápido e texto atualizado",
  await entrar(page, context, info);
  await abrirConfig(page);
  await page.getByRole("button", { name: "Voltar", exact: true }).waitFor().catch(() => {});
- await page.getByRole("button", { name: /^Perfil/ }).first().click();
- await page.getByRole("link", { name: /Termos de uso e privacidade/ }).click();
+ await page.getByRole("link", { name: /^Termos de uso/ }).click();
  await expect(page).toHaveURL(/\/termos$/);
  await expect(page.getByText("versão 23/12/2026")).toBeVisible();
  // Modo casal: o texto diz o que o servidor faz (spaceViewIds mostra os dois espaços individuais inteiros).
@@ -104,12 +103,12 @@ test("Termos e Privacidade: links legíveis, voltar rápido e texto atualizado",
  await expect(page.getByText(/está desligado/)).toHaveCount(0);
  await expect(page.getByText(/a outra pessoa passa a ver seu nome, sua foto e os seus dados individuais/)).toBeVisible();
  await expect(page.getByText(/ele também pode consultar os dados do outro/)).toBeVisible();
- await expect(page.getByText(/Configurações → Suporte → Fale conosco/)).toBeVisible();
+ await expect(page.getByText(/Configurações → Fale conosco/)).toBeVisible();
  await shot(page, info, "privacidade");
  const inicio = Date.now();
  await page.getByRole("link", { name: "← Voltar ao FinanFlow" }).click();
- // Volta sem recarregar: o Perfil reaparece na hora, sem a tela de carregamento.
- await expect(page.getByRole("heading", { name: "Perfil", exact: true })).toBeVisible({ timeout: 1500 });
+ // Volta sem recarregar: a tela Configurações reaparece na hora, sem a tela de carregamento.
+ await expect(page.getByRole("heading", { name: "Configurações", exact: true })).toBeVisible({ timeout: 1500 });
  expect(Date.now() - inicio).toBeLessThan(1500);
  expect(new URL(page.url()).pathname).toBe("/");
 });
@@ -133,7 +132,7 @@ test("Espaço do casal vinculado: sair do espaço com confirmação", async ({ p
   await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
   await page.goto("/");
   await abrirConfig(page);
-  await page.getByRole("button", { name: /^Modo casal/ }).click();
+  await page.getByRole("button", { name: /^Espaço do casal: / }).click();
   await expect(page.getByRole("region", { name: "Espaço do casal" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Entrar no espaço compartilhado" })).toHaveCount(0);
   const sair = page.getByRole("button", { name: "Sair do espaço compartilhado", exact: true });

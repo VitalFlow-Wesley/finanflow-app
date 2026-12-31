@@ -85,7 +85,7 @@ test("Segundo fator: campos brancos com texto marinho e senha com olho", async (
  await page.getByRole("button", { name: "Entrar", exact: true }).click();
  await page.addLocatorHandler(page.getByRole("button", { name: "Pular", exact: true }), async (x) => { await x.click(); });
  await page.getByRole("button", { name: "Abrir menu do perfil", exact: true }).click();
- await page.getByRole("menuitem", { name: "Perfil", exact: true }).click();
+ await page.getByRole("menuitem", { name: "Configurações", exact: true }).click();
  await page.getByRole("button", { name: /Segundo fator/ }).click();
  // a confirmação de identidade da Administração vale para configurar o segundo fator
  expect((await page.request.post("/api/auth/admin-reauth", { headers: { Origin: "http://127.0.0.1:5392" }, data: { password: senha } })).status()).toBe(200);
@@ -117,7 +117,7 @@ test("Segundo fator é só do administrador: usuário comum não vê nem consegu
  await useActor(context, await actor(info.project.name, "evolucao")); await fecharLembrete(page);
  await page.goto("/");
  await page.getByRole("button", { name: "Abrir menu do perfil", exact: true }).click();
- await page.getByRole("menuitem", { name: "Perfil", exact: true }).click();
+ await page.getByRole("menuitem", { name: "Configurações", exact: true }).click();
  await expect(page.getByRole("heading", { name: "Segurança" }).first()).toBeVisible();
  await expect(page.getByRole("button", { name: /Segundo fator/ })).toHaveCount(0);
  for (const [rota, corpo] of [["setup", { password: senha }], ["confirm", { code: "123456" }]]) {

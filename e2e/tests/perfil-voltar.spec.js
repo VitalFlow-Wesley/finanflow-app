@@ -18,13 +18,13 @@ test("Perfil tem a seta de voltar e ela leva às Configurações", async ({ page
  await expect(voltarPerfil).toBeVisible();
  await page.waitForTimeout(700);
  const posPerfil = await voltarPerfil.boundingBox();
- // Mesma posição e tamanho da seta da tela Segurança.
- await page.getByRole("button", { name: /^Senha e biometria/ }).click();
+ // Mesma posição e tamanho da seta da tela Editar perfil.
+ await page.getByRole("button", { name: "Editar perfil", exact: true }).click();
  await page.waitForTimeout(700);
- const posSeguranca = await page.getByRole("button", { name: "Voltar", exact: true }).boundingBox();
+ const posEditar = await page.getByRole("button", { name: "Voltar", exact: true }).boundingBox();
  await page.getByRole("button", { name: "Voltar", exact: true }).click();
- expect(Math.abs(posPerfil.x - posSeguranca.x)).toBeLessThan(2);
- expect(Math.abs(posPerfil.width - posSeguranca.width)).toBeLessThan(1);
+ expect(Math.abs(posPerfil.x - posEditar.x)).toBeLessThan(2);
+ expect(Math.abs(posPerfil.width - posEditar.width)).toBeLessThan(1);
  if (dir) {
   fs.mkdirSync(dir, { recursive: true });
   const largura = page.viewportSize().width, original = page.viewportSize().height;
@@ -36,6 +36,6 @@ test("Perfil tem a seta de voltar e ela leva às Configurações", async ({ page
   await page.setViewportSize({ width: largura, height: original });
  }
  await page.getByRole("button", { name: "Voltar", exact: true }).click();
- await expect(page.getByRole("button", { name: /^Modo casal/ })).toBeVisible();
+ await expect(page.getByRole("button", { name: /^Espaço do casal: / })).toBeVisible();
  await expect(page.getByRole("heading", { name: "Configurações", exact: true })).toBeVisible();
 });

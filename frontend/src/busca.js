@@ -18,8 +18,8 @@ export function destinos(on = {}) {
     tela("Importar extrato", "Importar extrato", "Arquivo do banco (OFX ou CSV)", "ofx csv arquivo"),
     tela("Conectar assistente", "Conectar meu assistente", "Chave de acesso", "chave api"),
     tela("Casal", "Espaço do casal", "Convite e finanças a dois", "parceiro convite"),
-    tela("Configurações", "Configurações", "Ajustes do app e Lixeira", "ajustes lixeira tema segurança"),
-    tela("Perfil", "Perfil", "Seus dados e senha", "nome foto senha"),
+    tela("Configurações", "Configurações", "Segurança, avisos, Lixeira e dados", "ajustes lixeira tema segurança senha biometria histórico suporte manual tour exportar"),
+    tela("Perfil", "Perfil", "Seus dados, ID e sair da conta", "nome foto id sair"),
   ].filter((item) => !item.chave || on[item.chave] !== false);
 }
 

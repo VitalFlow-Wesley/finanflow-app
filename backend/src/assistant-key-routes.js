@@ -5,6 +5,7 @@
 import mongoose from "mongoose";
 import { InputError } from "./validation.js";
 import { featureEnabledForUser, parseAccountInput } from "./accounts.js";
+import { exigirPlano, recursoLiberado, recusaDePlano } from "./planos.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { calculateSummary, calculateAccountBalances } from "./finance-core.js";
 import crypto from "node:crypto";
@@ -62,7 +63,7 @@ const publicTransaction = (item) => {
   return out;
 };
 
-export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction }) {
+export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction, atualizarPlano = async () => undefined }) {
   const overLimit = createKeyLimiter(undefined, KEY_RATE_PER_MINUTE);
   const failures = createFailureLimiter(undefined, FAIL_PER_MINUTE);
   // O IP nunca é guardado em claro: só um resumo curto, suficiente para agrupar tentativas.
@@ -88,7 +89,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     res.json({ available: true, permissions: KEY_PERMISSIONS, keys: keys.map(publicKey) });
   }));
 
-  app.post("/api/assistant-keys", auth, wrap(async (req, res) => {
+  app.post("/api/assistant-keys", auth, exigirPlano("assistente"), wrap(async (req, res) => {
     if (!(await enabledFor(req.user))) return res.status(404).json({ message: "Recurso indisponível." });
     const name = typeof req.body?.name === "string" ? req.body.name.trim().slice(0, 60) : "";
     if (!name) throw new InputError("Dê um nome para a chave.");
@@ -113,7 +114,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
 
   // Renovar = gerar uma chave NOVA com o mesmo nome e permissões. O registro antigo continua na lista
   // (fica vencida ou revogada por você); nada é apagado.
-  app.post("/api/assistant-keys/:id/renew", auth, wrap(async (req, res) => {
+  app.post("/api/assistant-keys/:id/renew", auth, exigirPlano("assistente"), wrap(async (req, res) => {
     if (!(await enabledFor(req.user))) return res.status(404).json({ message: "Recurso indisponível." });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Chave não encontrada." });
     const old = await AssistantKey.findOne({ _id: req.params.id, userId: req.user._id });
@@ -136,7 +137,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
   }));
 
   // O dono liga/desliga, numa chave que já existe, só as permissões de corrigir (editar e excluir). As demais não mudam aqui.
-  app.patch("/api/assistant-keys/:id/permissions", auth, wrap(async (req, res) => {
+  app.patch("/api/assistant-keys/:id/permissions", auth, exigirPlano("assistente"), wrap(async (req, res) => {
     if (!(await enabledFor(req.user))) return res.status(404).json({ message: "Recurso indisponível." });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Chave não encontrada." });
     const toggles = ["edit_own", "delete_own"];
@@ -178,6 +179,8 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const user = await User.findById(key.userId).select("-passwordHash");
     if (!user || user.accessStatus === "blocked" || user.accessStatus === "suspended") return res.status(403).json({ code: "account_unavailable", message: "A conta não está disponível." });
     if (!(await enabledFor(user))) return res.status(403).json({ code: "feature_off", message: "O acesso do assistente está desligado." });
+    await atualizarPlano(user);
+    if (!recursoLiberado(user, "assistente", adminEmails)) return res.status(403).json({ ...recusaDePlano("assistente"), code: "plan_required" });
     // Chave de casal: o vínculo com o espaço do casal é conferido a CADA chamada. Saiu do casal = sem acesso, na hora.
     if (key.coupleSpaceId && !(await Member.exists({ userId: key.userId, spaceId: key.coupleSpaceId }))) return res.status(403).json({ code: "space_unavailable", message: "O dono desta chave não faz mais parte do espaço do casal. Revogue-a e gere outra em Configurações → Acesso do assistente." });
     if (!hasPermission(key, permission)) return res.status(403).json({ code: "permission_denied", message: `Esta chave não tem a permissão "${permission}".` });

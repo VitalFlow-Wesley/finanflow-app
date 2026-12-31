@@ -8,6 +8,8 @@ import { WHO } from "./who.js";
 import MoneyInput from "./MoneyInput.jsx";
 import PasskeyCard from "./PasskeyCard.jsx";
 import BotaoAcao from "./BotaoAcao.jsx";
+import Bloqueio from "./Bloqueio.jsx";
+import { travado } from "./plano.js";
 import "./ajustes.css";
 import "./carregando.css";
 
@@ -141,11 +143,14 @@ function PasswordPage({ logout, onLogoutAll }) {
   );
 }
 
-function SupportPage() {
+const pedidoDe = (plano) => ({ subject: `Quero o plano ${plano}`, message: `Olá! Quero passar para o plano ${plano}. Como faço?`, category: "QUESTION" });
+
+function SupportPage({ user, pedido = "" }) {
   const [enabled, setEnabled] = useState(null);
-  const [form, setForm] = useState({ subject: "", message: "", category: "QUESTION" });
+  const [form, setForm] = useState(() => (pedido ? pedidoDe(pedido) : { subject: "", message: "", category: "QUESTION" }));
   const [tickets, setTickets] = useState([]);
-  const [status, setStatus] = useState("");
+  const PEDIDO = "Pedido preenchido. Confira e toque em Enviar chamado.";
+  const [status, setStatus] = useState(pedido ? PEDIDO : "");
   const [sending, setSending] = useState(false);
   const sent = useSaved("support");
   const load = () => api("/api/support/me").then((data) => setTickets(data.tickets || [])).catch(() => undefined);
@@ -162,7 +167,11 @@ function SupportPage() {
     <section className="aj-card">
       <h2 className="aj-card-title"><Headphones size={20} aria-hidden="true" />Fale conosco</h2>
       <p>Envie uma dúvida, problema ou sugestão diretamente para a equipe do FinanFlow.</p>
+      {travado(user, "suporte")
+        ? <div className="suporte-prioridade"><span><LockKeyhole size={18} aria-hidden="true" />Suporte prioritário: só no plano Premium</span><button type="button" disabled={!enabled} onClick={() => { setForm(pedidoDe("Premium")); setStatus(PEDIDO); }}>Quero o Premium</button></div>
+        : user?.recursos?.suporte && <div className="suporte-prioridade is-on"><span><Check size={18} aria-hidden="true" />Suporte prioritário ativo: seu chamado entra na frente da fila</span></div>}
       {enabled === false && <p role="status">O envio de novos chamados está temporariamente desativado. Seus chamados anteriores continuam disponíveis.</p>}
+      {status === PEDIDO && <p role="status"><strong>{status}</strong></p>}
       <form className="aj-form" onSubmit={send}>
         <fieldset disabled={!enabled}>
           <select aria-label="Tipo" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="QUESTION">Dúvida</option><option value="PROBLEM">Problema</option><option value="SUGGESTION">Sugestão</option></select>
@@ -171,17 +180,19 @@ function SupportPage() {
           <button className="aj-main" data-acao={acao(sent, sending)} disabled={sending || sent}>{sent ? "✓ Pronto" : sending ? "Enviando..." : <><Send size={18} aria-hidden="true" />Enviar chamado</>}</button>
         </fieldset>
       </form>
-      {status && <small role="status">{status}</small>}
+      {status && status !== PEDIDO && <small role="status">{status}</small>}
       {tickets.length > 0 && <div className="aj-tickets">{tickets.slice(0, 5).map((t) => <span key={t._id}><strong>{t.subject}</strong><small>{t.status} · {new Date(t.createdAt).toLocaleDateString("pt-BR")}</small></span>)}</div>}
     </section>
   );
 }
 
-export function Config({ view = "hub", assistantAccess = false, onSecurity, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, notify, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour, abrirRelatorio }) {
+export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistantAccess = false, onSecurity, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, notify, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour, abrirRelatorio }) {
   const savedReserve = useSaved("reserve");
   const savedProfile = useSaved("profile");
   const root = view === "perfil" ? "perfil" : "hub";
-  const [stack, setStack] = useState([root]);
+  const [pedidoAberto] = useState(pedido);
+  const [stack, setStack] = useState(pedido ? [root, "suporte"] : [root]);
+  useEffect(() => { limparPedido?.(""); }, []); // o pedido vale uma vez: voltar aqui depois abre a lista normal
   const page = stack[stack.length - 1];
   const go = (next) => setStack((current) => [...current, next]);
   const back = () => (stack.length > 1 ? setStack((current) => current.slice(0, -1)) : setActiveMenu("Início"));
@@ -439,12 +450,12 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
   } else if (page === "relatorios") {
     content = <>
       <Head title="Relatórios inteligentes" sub="O fechamento das suas contas, sem você pedir" onBack={back} />
-      <Suspense fallback={null}><RelatoriosConfig api={api} admin={Boolean(user?.isAdmin)} isInstalled={isInstalled} onInstalar={() => go("app")} abrirRelatorio={abrirRelatorio} /></Suspense>
+      {travado(user, "relatorios") ? <Bloqueio {...bloqueio} onInicio={undefined} recurso="relatorios" /> : <Suspense fallback={null}><RelatoriosConfig api={api} admin={Boolean(user?.isAdmin)} isInstalled={isInstalled} onInstalar={() => go("app")} abrirRelatorio={abrirRelatorio} /></Suspense>}
     </>;
   } else if (page === "assistente") {
     content = <>
       <Head title="Acesso do assistente" sub="Chaves de leitura para o seu assistente" onBack={back} />
-      <Suspense fallback={null}><AssistantAccess api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>
+      {travado(user, "assistente") ? <Bloqueio {...bloqueio} onInicio={undefined} recurso="assistente" /> : <Suspense fallback={null}><AssistantAccess api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>}
     </>;
   } else if (page === "dados") {
     content = <>
@@ -475,7 +486,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
   } else if (page === "suporte") {
     content = <>
       <Head title="Suporte" sub="Estamos aqui para ajudar" onBack={back} />
-      <SupportPage />
+      <SupportPage user={user} pedido={pedidoAberto} />
     </>;
   }
 

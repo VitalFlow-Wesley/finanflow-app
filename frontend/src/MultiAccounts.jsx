@@ -8,6 +8,7 @@ import { accountNameFor, bankName, cardName } from "./banks.js";
 import { loadOrder, moveItem, orderKey, saveOrder, sortByOrder } from "./account-order.js";
 import useDragReorder from "./useDragReorder.js";
 import FormScreen from "./FormScreen.jsx";
+import Bloqueio from "./Bloqueio.jsx";
 import "./contas-modelo.css";
 import { Eye, EyeOff, GripVertical, ArrowLeftRight, Archive, ArchiveRestore, ChevronRight, ChevronUp, Coins, CreditCard, GitMerge, History, Landmark, Pencil, PiggyBank, Plus, Star, Trash2, TrendingUp, Wallet } from "lucide-react";
 import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
@@ -33,7 +34,7 @@ const shiftMonth = (key, delta) => { const [y, m] = key.split("-").map(Number); 
 const monthName = (key) => new Date(`${key}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 
-export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false, onToggleHide, userId }) {
+export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false, onToggleHide, userId, bloqueio }) {
   const hide = (text) => (hideValues ? "••••" : text);
   const savedCreate = useSaved("account-create");
   const savedEdit = useSaved("account-edit");
@@ -64,6 +65,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   const primaryId = defaultAccountId(accounts);
   const archived = accounts.filter((account) => account.archived);
   const atLimit = active.length >= MAX_ACCOUNTS;
+  const semVaga = Boolean(bloqueio) && accounts.length > 0; // plano com 1 conta: a trava é só para criar outra
   const base = `/api/spaces/${spaceId}/accounts`;
   // Ordem escolhida arrastando: salva por usuário e espaço; contas novas entram no fim.
   const storeKey = orderKey(userId, spaceId);
@@ -340,7 +342,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <div><span className="eyebrow">Suas contas</span><h2>Contas</h2></div>
           <div className="multi-head-actions">
             <button type="button" className="multi-transfer-btn" disabled={busy || !onTransfer} onClick={() => onTransfer?.()}><ArrowLeftRight size={16} aria-hidden="true" /> Transferência</button>
-            <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => { setCreating((open) => !open); setEditing(null); setDeleting(null); setFormError(""); setDupConfirm(false); setForm({ name: "", balance: "", kind: "corrente", bankCode: "", principal: true }); }}><Plus size={16} aria-hidden="true" /> Nova conta</button>
+            <button type="button" disabled={busy || (atLimit && !semVaga)} title={atLimit && !semVaga ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => { setCreating((open) => !open); setEditing(null); setDeleting(null); setFormError(""); setDupConfirm(false); setForm({ name: "", balance: "", kind: "corrente", bankCode: "", principal: true }); }}><Plus size={16} aria-hidden="true" /> Nova conta</button>
           </div>
         </div>
         <button type="button" className="multi-requests-btn" onClick={() => setRequestsOpen(true)}><ArrowLeftRight size={16} aria-hidden="true" /> Pedidos de transferência{pendingRequests ? <span className="multi-requests-badge" aria-label={`${pendingRequests} pendente(s)`}>{pendingRequests}</span> : null}<ChevronRight size={16} aria-hidden="true" /></button>
@@ -349,9 +351,10 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <span>Saldo total</span>
           <button type="button" className="multi-eye" onClick={onToggleHide} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={18} /> : <Eye size={18} />}</button>
           <strong data-money>{hide(money(balances.total))}</strong>
-          <small>{active.length} de {MAX_ACCOUNTS} contas ativas. O total soma todas as contas, inclusive as arquivadas.</small>
+          <small>{semVaga ? `${active.length} ${active.length === 1 ? "conta ativa" : "contas ativas"}. O plano Gratuito cria 1 conta.` : `${active.length} de ${MAX_ACCOUNTS} contas ativas.`} O total soma todas as contas, inclusive as arquivadas.</small>
         </div>
-        {creating && (
+        {creating && semVaga && <FormScreen title="Nova conta" onClose={() => setCreating(false)} label="Fechar nova conta"><Bloqueio {...bloqueio} onInicio={undefined} recurso="multiconta" /></FormScreen>}
+        {creating && !semVaga && (
           <FormScreen title="Nova conta" subtitle="Escolha o seu banco" onClose={() => setCreating(false)} label="Fechar nova conta">
             <NewAccountForm principalLocked={active.length === 0} form={form} setForm={setForm} busy={busy} saved={savedCreate} onSubmit={submitCreate} onCancel={() => setCreating(false)} error={formError} duplicateOf={dupConfirm ? `do ${bankName(form.bankCode)}` : ""} onConfirmDuplicate={() => submitCreate(null, true)} onCancelDuplicate={() => setDupConfirm(false)} />
           </FormScreen>

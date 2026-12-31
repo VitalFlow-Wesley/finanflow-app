@@ -7,6 +7,7 @@ import { calculateAccountBalances } from "./finance-core.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { dueItems } from "./assistant-key.js";
 import { CATEGORIAS_DESPESA, CATEGORIAS_RECEITA, COMANDOS, acharData, acharValor, anonimizar, categoriaPorNome, categorizar, interpretar, ehParcelado, lerValor, norm } from "./regras.js";
+import { exigirPlano } from "./planos.js";
 import { idLinha, lerExtrato, marcaDuplicado, MAX_LINHAS } from "./extrato.js";
 
 const AGENTE = "Agente FinanFlow";
@@ -50,7 +51,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
   }));
 
   // ---------- conversa: entende e propõe; NADA é salvo aqui ----------
-  app.post("/api/spaces/:spaceId/agent/message", auth, wrap(async (req, res) => {
+  app.post("/api/spaces/:spaceId/agent/message", auth, exigirPlano("assistente"), wrap(async (req, res) => {
     const { writeSpaceId, viewIds } = await contexto(req);
     const hoje = hojeFortaleza();
     let lido;
@@ -160,7 +161,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
   }));
 
   // ---------- confirmação: só aqui muda dados ----------
-  app.post("/api/spaces/:spaceId/agent/confirm", auth, wrap(async (req, res) => {
+  app.post("/api/spaces/:spaceId/agent/confirm", auth, exigirPlano("assistente"), wrap(async (req, res) => {
     const { writeSpaceId, viewIds } = await contexto(req);
     const acao = String(req.body?.acao || "");
     const nome = String(req.user.name || "Usuário");
@@ -199,7 +200,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
   }));
 
   // ---------- importar extrato (OFX/CSV) ----------
-  app.post("/api/spaces/:spaceId/import/preview", auth, wrap(async (req, res) => {
+  app.post("/api/spaces/:spaceId/import/preview", auth, exigirPlano("extrato"), wrap(async (req, res) => {
     const { viewIds } = await contexto(req);
     if (typeof req.body?.conteudo !== "string" || !req.body.conteudo.trim()) throw new InputError("Escolha um arquivo de extrato.");
     const lido = lerExtrato(req.body?.nome, req.body.conteudo);
@@ -216,7 +217,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
     res.json({ formato: lido.formato, cortado: lido.cortado, limite: MAX_LINHAS, linhas, saldoAntes, categorias: { despesa: CATEGORIAS_DESPESA, receita: CATEGORIAS_RECEITA } });
   }));
 
-  app.post("/api/spaces/:spaceId/import/confirm", auth, wrap(async (req, res) => {
+  app.post("/api/spaces/:spaceId/import/confirm", auth, exigirPlano("extrato"), wrap(async (req, res) => {
     const { writeSpaceId } = await contexto(req);
     if (req.body?.confirmado !== true) throw new InputError("Confirme depois de conferir a lista.");
     const itens = req.body?.linhas;

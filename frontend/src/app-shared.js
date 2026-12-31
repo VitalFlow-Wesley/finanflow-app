@@ -73,6 +73,7 @@ export async function apiAttempt(path, options, timeoutMs) {
       const failure = new Error(data.message || "A API não conseguiu concluir esta operação.");
       if (data.code) failure.code = data.code;
       if (data.code === "TRIAL_EXPIRED") window.dispatchEvent(new Event("finanflow:expired"));
+      if (data.code === "PLAN_REQUIRED") window.dispatchEvent(new Event("finanflow:plan"));
       throw failure;
     }
     return data;

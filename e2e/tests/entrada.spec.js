@@ -31,7 +31,7 @@ test("entrada: desenho aprovado, sem título, fundo marinho e letras legíveis",
   expect(Math.abs((await y(page.getByRole("button", { name: "Esqueci minha senha" }))) - ys[2])).toBeLessThan(20);
   expect(await rgb(page.locator(".ent-shell"), "backgroundImage")).toContain("rgb(6, 11, 38)");
   expect(await rgb(page.locator(".ent-name b"), "backgroundImage")).toContain("rgb(201, 162, 74)");
-  expect(await rgb(page.locator(".ent-mark"), "backgroundColor")).toBe("rgb(255, 255, 255)");
+  expect(await rgb(page.locator(".ent-mark"), "backgroundColor")).toBe("rgb(246, 245, 238)");
   expect(await rgb(page.locator(".remember-me input"), "backgroundColor")).toBe("rgb(31, 168, 90)");
   expect(await rgb(page.getByRole("textbox", { name: "E-mail", exact: true }), "color")).toBe("rgb(246, 234, 214)");
   await semCorte(page);

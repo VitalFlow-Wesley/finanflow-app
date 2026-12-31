@@ -318,8 +318,11 @@ test("Relatórios, Configurações, Perfil, assistente e casal", async ({ page, 
  await expect(aa.locator(".aa-log")).toBeVisible();
  await v.falha("Assistente · Revogar", nomeExato(aa, "Revogar").first(), { url: /assistant-keys\/[^/]+$/, metodo: "DELETE" });
  await v.print("assistente-erro-na-linha");
+ // Pior caso: "Revogar" logo acima da barra de baixo, com outra chave depois. A confirmação tem de aparecer mesmo assim.
+ await nomeExato(aa, "Revogar").first().evaluate((e, folga) => window.scrollBy({ top: e.getBoundingClientRect().bottom - (innerHeight - folga), behavior: "instant" }), info.project.name === "mobile" ? 110 : 10);
  await v.aciona("Assistente · Revogar", nomeExato(aa, "Revogar").first(), { url: /assistant-keys\/[^/]+$/, metodo: "DELETE", fazendo: /Revogando/, texto: /revogada\./ });
  await expect(aa.locator(".aa-list > li")).toHaveCount(1);
+ await v.visivel(/revogada\./, "Assistente · Revogar, depois que a chave sai da lista");
 
  // Casal
  await aba(page, info, "Espaço do casal");

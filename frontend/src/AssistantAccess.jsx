@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./assistant-access.css";
 import BotaoAcao from "./BotaoAcao.jsx";
 import { API_URL } from "./app-shared.js";
@@ -9,7 +9,7 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
   const [data, setData] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false), [scope, setScope] = useState("individual"), [validity, setValidity] = useState(90);
   const [permBusy, setPermBusy] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(""), noticeRef = useRef(null);
   const [rowError, setRowError] = useState({ id: "", text: "" }); // resultado na linha da chave, não lá embaixo no formulário
   const [fresh, setFresh] = useState(null), [copied, setCopied] = useState(false), [freshInfo, setFreshInfo] = useState(null), [copiedGuide, setCopiedGuide] = useState(false), [log, setLog] = useState(null), [logError, setLogError] = useState("");
   const load = () => api("/api/assistant-keys").then(setData).catch((e) => setError(e.message));
@@ -24,12 +24,14 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
       setFresh(result.key); setFreshInfo({ permissions: result.item?.permissions || picked, scope: result.item?.scope || "individual" }); setConsent(false); setCopied(false); setCopiedGuide(false); await load();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
+  // A confirmação fica depois da lista: sem isto, sai da tela ou fica atrás da barra de baixo.
+  const showNotice = (block) => requestAnimationFrame(() => noticeRef.current?.scrollIntoView?.({ block }));
   async function revoke(item) {
     if (!window.confirm(`Revogar a chave "${item.name}"? O assistente perde o acesso na hora.`)) return false;
     setRowError({ id: "", text: "" }); setNotice("");
     await api(`/api/assistant-keys/${item.id}`, { method: "DELETE" });
-    setNotice(`Chave "${item.name}" revogada.`);
-    window.setTimeout(load, 900);
+    setNotice(`Chave "${item.name}" revogada.`); showNotice("center");
+    window.setTimeout(() => load().then(() => showNotice("nearest")), 900);
   }
   async function setPermission(item, permission, value) {
     setRowError({ id: "", text: "" }); setNotice(""); setPermBusy(`${item.id}:${permission}`);
@@ -73,7 +75,7 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
           {[["edit_own", "Editar lançamentos"], ["delete_own", "Excluir lançamentos (vão para a lixeira)"]].map(([perm, label]) => <label key={perm} className="aa-toggle"><input type="checkbox" role="switch" checked={item.permissions.includes(perm)} disabled={permBusy === `${item.id}:${perm}`} onChange={(event) => setPermission(item, perm, event.target.checked)} /><span className="aa-switch" aria-hidden="true"><i /></span><span>{label}</span></label>)}
         </div>}</div><div className="aa-actions"><BotaoAcao className="aa-renew" fazendo="Renovando..." fazer={() => renew(item)} onErro={(text) => setRowError({ id: item.id, text })}>Renovar</BotaoAcao><BotaoAcao className="aa-revoke" fazendo="Revogando..." fazer={() => revoke(item)} onErro={(text) => setRowError({ id: item.id, text })}>Revogar</BotaoAcao></div>{rowError.id === item.id && <p className={rowError.ok ? "aj-status" : "aa-error"} role={rowError.ok ? "status" : "alert"}>{rowError.text}</p>}</li>
       ))}</ul>}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p ref={noticeRef} role="status">{notice}</p>}
       <form onSubmit={create}>
         <label>Nome da chave<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
         {hasCouple && <fieldset><legend>Quais dados o assistente alcança</legend>

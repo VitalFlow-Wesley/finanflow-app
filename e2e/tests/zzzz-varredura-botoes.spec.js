@@ -273,14 +273,15 @@ test("Relatórios, Configurações, Perfil, assistente e casal", async ({ page, 
  await expect(pdf).toHaveText("PDF"); await pdf.click(); await expect(page).toHaveTitle("impresso"); v.testados.push("Relatórios · PDF");
 
  await ajustes(page, info, "Histórico");
- const hist = page.locator(".aj-history > div", { hasText: "Varredura histórico" }).filter({ has: page.getByRole("button") }).first();
- await v.falha("Histórico · Restaurar", hist.getByRole("button"), { url: /\/restore$/ });
- await v.aciona("Histórico · Restaurar", hist.getByRole("button"), { url: /\/restore$/, fazendo: /Restaurando/, texto: "Lançamento restaurado com sucesso.", enquanto: () => v.print("historico-restaurando") });
+ // O Histórico só mostra; quem restaura é a Lixeira.
+ await expect(page.locator(".aj-history > div", { hasText: "Varredura histórico" }).first()).toBeVisible();
+ await expect(page.locator(".aj-history").getByRole("button")).toHaveCount(0);
  await ajustes(page, info, "Lixeira");
+ await expect(page.locator(".aj-trash-item", { hasText: "Varredura histórico" })).toBeVisible();
  await v.falha("Lixeira · Restaurar", page.locator(".aj-trash-item", { hasText: "Varredura lixeira" }).getByRole("button"), { url: /\/restore$/ });
  await v.aciona("Lixeira · Restaurar", page.locator(".aj-trash-item", { hasText: "Varredura lixeira" }).getByRole("button"), { url: /\/restore$/, fazendo: /Restaurando/, texto: /Lançamento restaurado/ });
 
- await ajustes(page, info, "Suporte");
+ await ajustes(page, info, "Fale conosco");
  const suporte = async () => { await page.getByPlaceholder("Assunto").fill("Varredura"); await page.getByPlaceholder("Conte o que aconteceu").fill("Teste descartável"); };
  await suporte();
  await v.falha("Suporte · Enviar chamado", nomeExato(page, "Enviar chamado"), { url: /\/api\/support$/ });
@@ -290,22 +291,21 @@ test("Relatórios, Configurações, Perfil, assistente e casal", async ({ page, 
 
  await ajustes(page, info, "Proteção financeira");
  await v.aciona("Proteção · Salvar", nomeExato(page, "Salvar proteção"), { url: /\/settings$/, metodo: "PATCH", fazendo: /Salvando/, texto: /Limite protegido salvo/ });
- await ajustes(page, info, "Aplicativo");
+ await ajustes(page, info, "Instalar na tela inicial");
  await expect(nomeExato(page, "Instalar aplicativo")).toBeDisabled();
  await v.visivel(/Adicionar à tela inicial/, "Instalar aplicativo desligado explica o caminho");
  v.testados.push("Aplicativo · Instalar (explica)");
- await ajustes(page, info, "Dados e conta");
+ await aba(page, info, "Configurações");
  await v.local("Dados · Exportar dados", page.locator(".aj-row", { hasText: "Exportar dados" }), /Arquivo finanflow-.*\.json baixado\./);
  await v.print("dados-exportados");
 
  // Perfil: foto e nome
  await aba(page, info, "Perfil");
- const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0GAQMpnP1vAAAAAElFTkSuQmCC", "base64");
- await page.locator('.aj input[type="file"]').setInputFiles({ name: "f.png", mimeType: "image/png", buffer: png });
- const foto = nomeExato(page, "Salvar foto");
- if (await foto.waitFor({ timeout: 4000 }).then(() => true, () => false)) await v.aciona("Perfil · Salvar foto", foto, { url: /\/me\/profile$/, metodo: "PATCH", fazendo: /Salvando/, pronto: false, texto: /Perfil salvo/ });
  await v.local("Perfil · Copiar ID", nomeExato(page.locator(".aj-id"), "Copiar"), "Copiado");
  await nomeExato(page, "Editar perfil").click();
+ const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0GAQMpnP1vAAAAAElFTkSuQmCC", "base64");
+ await page.locator('.aj input[type="file"]').setInputFiles({ name: "f.png", mimeType: "image/png", buffer: png });
+ await expect(page.getByText("Clique em Salvar para confirmar a foto.")).toBeVisible(); // a foto vai junto no Salvar perfil
  await v.falha("Perfil · Salvar perfil", nomeExato(page, "Salvar perfil"), { url: /\/me\/profile$/, metodo: "PATCH" });
  await v.aciona("Perfil · Salvar perfil", nomeExato(page, "Salvar perfil"), { url: /\/me\/profile$/, metodo: "PATCH", fazendo: /Salvando/, texto: /Perfil salvo/ });
 
@@ -316,7 +316,7 @@ test("Relatórios, Configurações, Perfil, assistente e casal", async ({ page, 
  await expect(page.locator(".aj-note").first()).toBeVisible();
 
  // Assistente
- await ajustes(page, info, "Acesso do assistente");
+ await ajustes(page, info, "Conectar meu assistente");
  const aa = page.locator(".assistant-access");
  await aa.locator('.aa-check input[type="checkbox"]').last().check();
  await v.falha("Assistente · Gerar chave", nomeExato(aa, "Gerar chave"), { url: /assistant-keys$/ });
@@ -350,7 +350,7 @@ test("Relatórios, Configurações, Perfil, assistente e casal", async ({ page, 
  await v.aciona("Casal · Sair do espaço", nomeExato(janela, "Sair do espaço"), { url: /\/members\/me$/, metodo: "DELETE", fazendo: /Aguarde/, texto: /Você saiu do espaço do casal/, enquanto: () => v.print("casal-saindo") });
 
  // Zerar dados, por último
- await ajustes(page, info, "Dados e conta");
+ await aba(page, info, "Configurações");
  await page.locator(".aj-row", { hasText: "Zerar dados financeiros" }).click();
  await janela.locator(".confirmation-type input").fill("ZERAR");
  await v.aciona("Dados · Zerar dados", nomeExato(janela, "Zerar dados"), { url: /\/reset$/, metodo: "DELETE", fazendo: /Aguarde/, texto: "Dados financeiros zerados.", enquanto: () => v.print("dados-zerando") });
@@ -367,7 +367,7 @@ test("Sair, sair de todos e apagar conta dão sinal antes da resposta", async ({
   await expect(page.getByRole("alertdialog")).toContainText("Sair da conta?");
   await v.falha("Perfil · Sair da conta", nomeExato(page.getByRole("alertdialog"), "Sair"), { url: /auth\/logout$/ });
   if (await page.getByRole("alertdialog").isVisible()) await nomeExato(page.getByRole("alertdialog"), "Cancelar").click();
- await ajustes(page, info, "Dados e conta");
+ await aba(page, info, "Configurações");
  const apagar = page.locator(".aj-row", { hasText: "Apagar conta" });
  await v.aciona("Dados · Apagar conta (abrir)", apagar, { url: /password-status$/, metodo: "GET", fazendo: /Abrindo/, pronto: false, texto: "Apagar sua conta?" });
  const janela = page.getByRole("alertdialog");
@@ -376,7 +376,7 @@ test("Sair, sair de todos e apagar conta dão sinal antes da resposta", async ({
  await nomeExato(janela, "Apagar minha conta").click();
  await expect(janela.getByRole("alert")).toBeVisible(); v.testados.push("Dados · Apagar conta (senha errada avisa)");
  await nomeExato(janela, "Cancelar").click();
- await ajustes(page, info, "Segurança");
+ await ajustes(page, info, "Senha e biometria");
  await nomeExato(page, "Sair de todos os dispositivos").click();
  await v.falha("Segurança · Sair de todos", nomeExato(janela, "Sair de todos"), { url: /logout-all$/ });
  if (!(await janela.isVisible())) await nomeExato(page, "Sair de todos os dispositivos").click();
@@ -395,7 +395,7 @@ test("Todos os botões das abas mostram o toque", async ({ page, context }, info
   await page.waitForTimeout(700);
   total += await v.toque(nome);
  }
- for (const linha of ["Segurança", "Proteção financeira", "Relatórios inteligentes", "Aplicativo", "Manual", "Histórico", "Lixeira", "Acesso do assistente", "Dados e conta", "Suporte"]) {
+ for (const linha of ["Senha e biometria", "Conectar meu assistente", "Proteção financeira", "Histórico", "Lixeira", "Relatórios inteligentes", "Lembretes de vencimento", "Instalar na tela inicial", "Manual", "Fale conosco"]) {
   await ajustes(page, info, linha);
   await page.waitForTimeout(500);
   total += await v.toque(`Configurações · ${linha}`);

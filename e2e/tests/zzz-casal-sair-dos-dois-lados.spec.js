@@ -32,7 +32,7 @@ async function abrirCasal(page) {
   if (await lembrete.isVisible().catch(() => false)) await lembrete.click();
   await page.getByRole("button", { name: "Abrir menu do perfil", exact: true }).click();
   await page.getByRole("menuitem", { name: "Configurações", exact: true }).click({ timeout: 3000 });
-  await page.getByRole("button", { name: /^Modo casal/ }).click({ timeout: 3000 });
+  await page.getByRole("button", { name: /^Espaço do casal: / }).click({ timeout: 3000 });
   await expect(page.getByRole("region", { name: "Espaço do casal" })).toBeVisible({ timeout: 3000 });
  }).toPass({ timeout: 30000 });
 }

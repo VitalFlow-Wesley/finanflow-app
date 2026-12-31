@@ -26,7 +26,8 @@ test("Sessão persistente: o app abre já logado depois de fechar e abrir de nov
  await second.page.waitForTimeout(3500);await shot(second.page,`${tag}-2-reaberto-ja-logado`);
  // 3) Sair de verdade: a sessão cai no servidor e o próximo acesso pede login.
  await logado(second.page).click();
- await second.page.getByRole("button",{name:/Sair da conta/}).or(second.page.getByRole("menuitem",{name:"Sair da conta",exact:true})).click();
+ await second.page.getByRole("menuitem",{name:"Perfil",exact:true}).click();
+ await second.page.getByRole("button",{name:"Sair da conta",exact:true}).click();
  await second.page.getByRole("alertdialog").getByRole("button",{name:"Sair",exact:true}).click();
  await expect(second.page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
  const afterLogout=await second.context.storageState();await second.context.close();
@@ -78,7 +79,7 @@ test("Configurações: conta sem senha vê 'Criar senha' (sem senha atual); com 
  const close=page.getByRole("button",{name:"Fechar lembrete",exact:true});if(await close.isVisible().catch(()=>false))await close.click();
  if(page.viewportSize().width<=720)await page.getByRole("button",{name:"Configurações",exact:true}).first().click();
  else{await logado(page).first().click();await page.getByRole("menuitem",{name:"Configurações",exact:true}).click();}
- await page.getByRole("button",{name:/^Segurança/}).click();
+ await page.getByRole("button",{name:/^Senha e biometria/}).click();
  const criar=page.getByRole("button",{name:"Criar senha",exact:true});
  await criar.scrollIntoViewIfNeeded();
  await expect(criar).toBeVisible();await expect(page.getByLabel("Senha atual")).toHaveCount(0);

@@ -53,7 +53,7 @@ test("ativa a digital em Segurança, entra sem senha, remove e ela deixa de vale
     if (await lembrete.isVisible().catch(() => false)) await lembrete.click();
     if (page.viewportSize().width <= 720) await page.getByRole("button", { name: "Configurações", exact: true }).first().click();
     else { await perfil.click(); await page.getByRole("menuitem", { name: "Configurações", exact: true }).click(); }
-    await page.getByRole("button", { name: /^Segurança/ }).click();
+    await page.getByRole("button", { name: /^Senha e biometria/ }).click();
   };
   await abrirSeguranca();
   const cartao = page.locator(".aj-digital");

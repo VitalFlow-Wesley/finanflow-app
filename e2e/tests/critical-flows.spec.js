@@ -8,12 +8,12 @@ async function confirmaSenha(page){
  await gate.or(panel).first().waitFor();
  if(await gate.isVisible()){await page.getByLabel("Senha",{exact:true}).fill(password);await page.getByRole("button",{name:"Confirmar e entrar",exact:true}).click();}
 }
-// O segundo fator é da conta da pessoa: abre pelo Perfil (não pela Administração).
+// O segundo fator é da conta da pessoa: abre pelas Configurações (não pela Administração).
 async function abreSegundoFator(page){
  await page.goto("/");
  await page.addLocatorHandler(page.getByRole("button",{name:"Pular",exact:true}),async x=>{await x.click();});
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
- await page.getByRole("menuitem",{name:"Perfil",exact:true}).click();
+ await page.getByRole("menuitem",{name:"Configurações",exact:true}).click();
  await page.getByRole("button",{name:/Segundo fator/}).click();
 }
 async function login(page,address,path="/admin"){
@@ -30,7 +30,9 @@ async function login(page,address,path="/admin"){
 }
 async function logout(page){
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
- await page.getByRole("button",{name:/Sair da conta/}).or(page.getByRole("menuitem",{name:"Sair da conta",exact:true})).click();
+ const perfil=page.getByRole("menuitem",{name:"Perfil",exact:true}),sair=page.getByRole("button",{name:/Sair da conta/}); // no app o Sair mora no Perfil; na Administração, no menu dela
+ await perfil.or(sair).first().waitFor();if(await perfil.isVisible())await perfil.click();
+ await sair.click();
  await page.getByRole("alertdialog").getByRole("button",{name:"Sair",exact:true}).click();
  await expect(page.getByRole("button",{name:"Continuar com Google"})).toBeVisible();
 }
@@ -98,7 +100,7 @@ test("MFA: configura, impede acesso sem código, rejeita repetição e permite r
  await expect(page.getByRole("heading",{name:"Guarde seus códigos de recuperação",exact:true})).toBeVisible();
  const codes=await page.locator(".mfa-codes code").allTextContents();expect(codes).toHaveLength(10);
  await page.getByRole("button",{name:"Guardei os códigos, continuar",exact:true}).click();
- await expect(page.getByRole("button",{name:/Segundo fator/})).toContainText("Ativo"); // de volta ao Perfil, já com o segundo fator ativo
+ await expect(page.getByRole("button",{name:/Segundo fator/})).toContainText("Ativo"); // de volta às Configurações, já com o segundo fator ativo
  await page.goto("/admin");await confirmaSenha(page); // ativar o segundo fator abre uma sessão nova: a Administração pede a senha de novo
  await expect(page.getByRole("heading",{name:"Painel administrativo",exact:true})).toBeVisible();
  await logout(page);

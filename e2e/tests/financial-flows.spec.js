@@ -462,14 +462,14 @@ test("voz: sem a chave ligada o botão não aparece (usuário fora do grupo de t
  await expect(page.getByRole("button",{name:/Falar gasto|Adicionar falando/})).toHaveCount(0);
 });
 
-// Fase 2: Acesso do assistente nas configurações — gerar (chave aparece uma vez) e revogar.
+// Fase 2: Conectar meu assistente, pelas Configurações — gerar (chave aparece uma vez) e revogar.
 test("acesso do assistente: gera chave mostrada uma vez e revoga",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"voice");await useActor(context,fixture);
  await page.goto("/");
  await page.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
  await page.getByRole("menuitem",{name:"Configurações"}).click();
- await page.getByRole("button",{name:/^Acesso do assistente/}).click();
- const painel=page.getByRole("region",{name:"Acesso do assistente"});
+ await page.getByRole("button",{name:/^Conectar meu assistente/}).click();
+ const painel=page.getByRole("region",{name:"Chaves do assistente"});
  await expect(painel).toBeVisible();
  await expect(painel.getByRole("button",{name:"Gerar chave"})).toBeDisabled();
  await painel.getByLabel(/Entendo que quem tiver esta chave/).check();

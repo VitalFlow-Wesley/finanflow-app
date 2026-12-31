@@ -4,7 +4,7 @@ import BotaoAcao from "./BotaoAcao.jsx";
 import { API_URL } from "./app-shared.js";
 import { buildAssistantInstructions } from "./assistant-instructions.js";
 
-// Configurações → Acesso do assistente. A chave aparece UMA vez, na criação; depois só a dica.
+// Configurações → Conectar meu assistente. A chave aparece UMA vez, na criação; depois só a dica.
 export default function AssistantAccess({ api, hasCouple = false, indisponivel = null, soRevogar = false }) {
   const [data, setData] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [name, setName] = useState("Javis"), [picked, setPicked] = useState(["read"]), [consent, setConsent] = useState(false), [scope, setScope] = useState("individual"), [validity, setValidity] = useState(90);
@@ -64,8 +64,8 @@ export default function AssistantAccess({ api, hasCouple = false, indisponivel =
   const soon = active.filter((item) => item.state === "vencendo");
   const expired = active.filter((item) => item.state === "vencida");
   return (
-    <section className="settings-card assistant-access" aria-label="Acesso do assistente">
-      <h2>Acesso do assistente</h2>
+    <section className="settings-card assistant-access" aria-label="Chaves do assistente">
+      <h2>Chaves do assistente</h2>
       <p>Gere uma chave para um assistente (como o Javis) ler seus dados e lançar por você, <strong>só com as permissões que você marcar</strong>. Com editar e excluir ligados, ele mexe em qualquer lançamento, inclusive nos que você criou: tudo fica marcado como feito por ele, e o que ele excluir vai para a Lixeira. Ele nunca troca senha, apaga conta nem mexe em plano. Você pode revogar quando quiser.</p>
       {fresh && <div className="aa-fresh" role="alert">
         <strong>Copie agora: esta chave não será mostrada de novo.</strong>

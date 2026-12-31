@@ -1,21 +1,20 @@
 import { TituloComSimbolo } from "./Simbolo.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Bell, BookOpen, Camera, Check, ChevronRight, Copy, Crown, Database, Download, Eye, EyeOff, FileDown, FileText, Gift, Headphones, History, Heart, HeartHandshake, LockKeyhole, LogOut, MonitorSmartphone, Pencil, Play, Send, ShieldCheck, ShieldHalf, Trash2, UserPlus, UserRound, Wallet, BarChart3 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, BookOpen, Camera, Check, ChevronRight, Copy, Crown, Database, Download, Eye, EyeOff, FileDown, FileText, Gift, Headphones, History, Heart, HeartHandshake, KeyRound, LockKeyhole, LogOut, MonitorSmartphone, Pencil, Play, Send, ShieldCheck, ShieldHalf, Trash2, UserPlus, Wallet, BarChart3 } from "lucide-react";
 import { Avatar, ConfirmationModal, PasswordInput } from "./app-parts.jsx";
 import { api, money } from "./app-shared.js";
 import { acao, flashSaved, useSaved } from "./saved-flash.js";
 import { WHO } from "./who.js";
 import MoneyInput from "./MoneyInput.jsx";
 import PasskeyCard from "./PasskeyCard.jsx";
-import BotaoAcao from "./BotaoAcao.jsx";
 import Bloqueio from "./Bloqueio.jsx";
 import { travado } from "./plano.js";
 import "./ajustes.css";
 import "./carregando.css";
 
-// Etapa 4 do layout: Configurações (lista), Perfil, páginas de cada assunto e Espaço do casal.
+// Perfil = quem eu sou (cartão, editar, ID, sair). Configurações = como o app funciona, em grupos.
+// Cada função mora num lugar só, com um nome só: não repetir aqui o que já está na outra tela.
 // Tudo claro, marinho/dourado, botões redondos. As regras de negócio são as mesmas de antes.
-const AssistantAccess = lazy(() => import("./AssistantAccess.jsx"));
 const RelatoriosConfig = lazy(() => import("./RelatoriosConfig.jsx"));
 const Manual = lazy(() => import("./Manual.jsx")); // manual só baixa ao tocar em "Manual" (fora do carregamento inicial)
 const today = new Date().toISOString().slice(0, 10);
@@ -44,15 +43,14 @@ function resizeProfilePhoto(file) {
 
 const TONES = { navy: "aj-i-navy", gold: "aj-i-gold", blue: "aj-i-blue", lilac: "aj-i-lilac", green: "aj-i-green", grey: "aj-i-grey", red: "aj-i-red" };
 
-function Row({ icon: Icon, tone = "navy", title, text, badge, onClick, href, switchOn }) {
+function Row({ icon: Icon, tone = "navy", title, text, onClick, href, switchOn, danger, disabled }) {
   const body = <>
     <span className={`aj-icon ${TONES[tone]}`} aria-hidden="true"><Icon size={22} /></span>
     <span className="aj-row-text"><strong>{title}</strong><small>{text}</small></span>
-    {badge && <em className="aj-badge">{badge}</em>}
     {switchOn !== undefined && <span className={`aj-switch${switchOn ? " is-on" : ""}`} aria-hidden="true"><i /></span>}
     <ChevronRight size={20} className="aj-chev" aria-hidden="true" />
   </>;
-  return href ? <a className="aj-row" href={href}>{body}</a> : <button type="button" className="aj-row" onClick={onClick} aria-label={switchOn !== undefined ? `${title}: ${switchOn ? "ligado" : "desligado"}. ${text}` : undefined}>{body}</button>;
+  return href ? <a className="aj-row" href={href}>{body}</a> : <button type="button" className={`aj-row${danger ? " is-danger" : ""}`} disabled={disabled} onClick={onClick} aria-label={switchOn !== undefined ? `${title}: ${switchOn ? "ligado" : "desligado"}. ${text}` : undefined}>{body}</button>;
 }
 
 function Head({ title, sub, onBack }) {
@@ -165,7 +163,7 @@ function SupportPage({ user, pedido = "" }) {
   }
   return (
     <section className="aj-card">
-      <h2 className="aj-card-title"><Headphones size={20} aria-hidden="true" />Fale conosco</h2>
+      <h2 className="aj-card-title"><Headphones size={20} aria-hidden="true" />Enviar um chamado</h2>
       <p>Envie uma dúvida, problema ou sugestão diretamente para a equipe do FinanFlow.</p>
       {travado(user, "suporte")
         ? <div className="suporte-prioridade"><span><LockKeyhole size={18} aria-hidden="true" />Suporte prioritário: só no plano Premium</span><button type="button" disabled={!enabled} onClick={() => { setForm(pedidoDe("Premium")); setStatus(PEDIDO); }}>Quero o Premium</button></div>
@@ -186,7 +184,7 @@ function SupportPage({ user, pedido = "" }) {
   );
 }
 
-export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistantAccess = false, onSecurity, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, notify, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour, abrirRelatorio }) {
+export function Config({ bloqueio, pedido, limparPedido, view = "hub", onSecurity, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, notify, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour, abrirRelatorio }) {
   const savedReserve = useSaved("reserve");
   const savedProfile = useSaved("profile");
   const root = view === "perfil" ? "perfil" : "hub";
@@ -203,7 +201,6 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
   const [profileName, setProfileName] = useState(user?.name || firstName);
   const [history, setHistory] = useState([]);
   const [historyMessage, setHistoryMessage] = useState("");
-  const [historyRow, setHistoryRow] = useState({ id: "", text: "" }); // resultado na linha tocada, não no fim da lista
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verificationLoading, setVerificationLoading] = useState(false);
   const photoInputRef = useRef(null);
@@ -238,14 +235,6 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
     finally { setRestoring(""); setRestoredId(""); }
   }
 
-  async function restoreHistoryItem(item) {
-    setHistoryRow({ id: "", text: "" });
-    await api(`/api/spaces/${activeSpaceId}/history/${item._id}/restore`, { method: "POST" });
-    setHistoryRow({ id: item._id, text: "Lançamento restaurado com sucesso." });
-    await refreshSpaceData();
-    window.setTimeout(loadHistory, 900); // o "✓ Pronto" aparece antes de a linha mudar
-  }
-
   const [abrindo, setAbrindo] = useState(false);
   async function askDeleteAccount() {
     setAbrindo(true);
@@ -260,6 +249,9 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
     try { if (await confirmation.action(confirmation.askPassword ? password : undefined)) setConfirmation(null); }
     catch (error) { setConfirmation({ ...confirmation, error: error.message }); }
   }
+
+  // logout devolve o texto do erro: sem isto a janela fecharia como se tivesse saído.
+  async function sair() { const erro = await logout(); if (erro) throw new Error(erro); }
 
   async function selectPhoto(event) {
     const file = event.target.files?.[0];
@@ -285,7 +277,6 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
       setProfileMessage("Perfil salvo e compartilhado com seu espaço do casal.");
     } catch (error) { setProfileMessage(error.message); }
   }
-  const savingProfile = profileMessage === "Salvando...";
 
   async function resendVerification() {
     setVerificationLoading(true);
@@ -308,15 +299,12 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
   }
 
   const visiblePhoto = pendingPhoto || photoPreview;
-  const plan = { PREMIUM: "Conta Premium", PLUS: "Conta Plus" }[user?.planCode] || "";
+  const plan = { PREMIUM: "Conta Premium", PLUS: "Conta Plus" }[user?.planCode] || (travado(user, "assistente") ? "Conta Gratuita" : ""); // administrador e teste vigente: sem selo
   const coupleText = coupleReady ? "Espaço do casal ativo" : coupleSpace ? "Convite pendente" : "Compartilhe metas e gastos";
   const Face = ({ size = "large" }) => visiblePhoto ? <span className={`aj-avatar ${size}`}><img src={visiblePhoto} alt="Foto de perfil" /></span> : <span className={`aj-avatar ${size}`}><Avatar name={firstName} size="large" /></span>;
-  const ProfileCard = ({ pencil = false }) => (
+  const ProfileCard = () => (
     <div className="aj-profile">
-      <span className="aj-avatar-wrap">
-        <Face />
-        {pencil && <button type="button" className="aj-pencil" aria-label="Trocar foto" onClick={() => photoInputRef.current?.click()}><Pencil size={15} aria-hidden="true" /></button>}
-      </span>
+      <Face />
       <span className="aj-profile-text"><strong>{user?.name || firstName}</strong><small>{email}</small>{plan && <em className="aj-plan"><Crown size={14} aria-hidden="true" />{plan}</em>}</span>
     </div>
   );
@@ -326,56 +314,51 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
   if (page === "hub") {
     content = <>
       <Head title="Configurações" onBack={back} />
-      <button type="button" className="aj-card aj-profile-card" onClick={() => setActiveMenu("Perfil")} aria-label="Abrir perfil"><ProfileCard /><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
-      <Group title="Conta">
-        <Row icon={UserRound} tone="navy" title="Perfil" text="Dados pessoais e foto" onClick={() => setActiveMenu("Perfil")} />
-        <Row icon={ShieldCheck} tone="grey" title="Segurança" text="Senha, digital e dispositivos" onClick={() => go("seguranca")} />
+      <Group title="Segurança">
+        <Row icon={LockKeyhole} tone="navy" title="Senha e biometria" text="Senha, digital e aparelhos conectados" onClick={() => go("seguranca")} />
+        {user?.isAdmin && onSecurity && <Row icon={ShieldCheck} tone="gold" title="Segundo fator" text={user.mfaEnabled ? "Ativo: gerencie seu autenticador" : "Proteja sua conta com um código extra"} onClick={onSecurity} />}
+      </Group>
+      <Group title="Casal, assistente e proteção">
+        <Row icon={HeartHandshake} tone="lilac" title="Espaço do casal" text={coupleText} switchOn={Boolean(coupleReady)} onClick={() => setActiveMenu("Casal")} />
+        <Row icon={KeyRound} tone="blue" title="Conectar meu assistente" text="Chaves, permissões e registro de uso" onClick={() => setActiveMenu("Conectar assistente")} />
         <Row icon={ShieldHalf} tone="gold" title="Proteção financeira" text="Valor mínimo que deve ficar livre" onClick={() => go("protecao")} />
-        <Row icon={HeartHandshake} tone="lilac" title="Modo casal" text={coupleText} switchOn={Boolean(coupleReady)} onClick={() => setActiveMenu("Casal")} />
       </Group>
-      <Group title="Preferências">
-        <Row icon={BarChart3} tone="green" title="Relatórios inteligentes" text="Diário, semanal ou mensal, no seu horário" onClick={() => go("relatorios")} />
-        <Row icon={Download} tone="blue" title="Aplicativo" text={isInstalled ? "FinanFlow instalado" : "Instalar na tela inicial"} onClick={() => go("app")} />
-        <Row icon={Play} tone="gold" title="Tour" text="Conheça os recursos do app" badge="Novo" onClick={replayTour} />
-        <Row icon={BookOpen} tone="navy" title="Manual" text="Passo a passo de cada tela do app" badge="Novo" onClick={() => go("manual")} />
-        <Row icon={History} tone="grey" title="Histórico" text="Alterações e recuperação" onClick={() => go("historico")} />
-        <Row icon={Trash2} tone="red" title="Lixeira" text="Lançamentos excluídos, com opção de restaurar" onClick={() => go("lixeira")} />
-        {assistantAccess && <Row icon={LockKeyhole} tone="blue" title="Acesso do assistente" text="Chaves de leitura" onClick={() => go("assistente")} />}
+      <Group title="Histórico e Lixeira">
+        <Row icon={History} tone="grey" title="Histórico" text="Veja quem alterou o quê e quando" onClick={() => go("historico")} />
+        <Row icon={Trash2} tone="red" title="Lixeira" text="Restaure lançamentos excluídos" onClick={() => go("lixeira")} />
       </Group>
-      <Group title="Geral">
-        <Row icon={Database} tone="green" title="Dados e conta" text="Exportar, privacidade e excluir" onClick={() => go("dados")} />
-        <Row icon={Headphones} tone="blue" title="Suporte" text="Fale com a equipe" onClick={() => go("suporte")} />
+      <Group title="Avisos">
+        <Row icon={BarChart3} tone="green" title="Relatórios inteligentes" text="Resumo das contas no horário que você escolher" onClick={() => go("relatorios")} />
+        <Row icon={Bell} tone="gold" title="Lembretes de vencimento" text="Aviso das contas a pagar perto do dia" onClick={() => go("lembretes")} />
       </Group>
+      <Group title="Aplicativo">
+        <Row icon={Download} tone="blue" title="Instalar na tela inicial" text={isInstalled ? "FinanFlow já instalado neste aparelho" : "Use o FinanFlow como um app"} onClick={() => go("app")} />
+        <Row icon={Play} tone="gold" title="Tour" text="Conheça os recursos do app" onClick={replayTour} />
+        <Row icon={BookOpen} tone="navy" title="Manual" text="Passo a passo de cada tela do app" onClick={() => go("manual")} />
+        <Row icon={Headphones} tone="blue" title="Fale conosco" text="Dúvidas, problemas e sugestões" onClick={() => go("suporte")} />
+      </Group>
+      <Group title="Dados e conta">
+        <Row icon={FileDown} tone="green" title="Exportar dados" text={exportado || "Baixe seus dados financeiros"} onClick={exportData} />
+        <Row icon={FileText} tone="grey" title="Termos de uso" text="As regras para usar o FinanFlow" href="/termos" />
+        <Row icon={ShieldCheck} tone="grey" title="Política de Privacidade" text="Como tratamos seus dados" href="/privacidade" />
+        <Row danger icon={Database} tone="red" title="Zerar dados financeiros" text="Remove lançamentos e saldos deste espaço" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData })} />
+        <Row danger icon={Trash2} tone="red" title="Apagar conta" text={abrindo ? "Abrindo..." : "Ação irreversível."} disabled={loading || abrindo} onClick={askDeleteAccount} />
+      </Group>
+      <span className="visually-hidden" role="status">{exportado}</span>
       <p className="aj-foot">FinanFlow · Feito para você cuidar melhor do seu dinheiro</p>
     </>;
   } else if (page === "perfil") {
     content = <>
-      <Head title="Perfil" sub="Gerencie seus dados e preferências" onBack={stack.length > 1 ? back : () => setActiveMenu("Configurações")} />
-      <section className="aj-card aj-profile-card is-static">
-        <ProfileCard pencil />
-        {input}
-      </section>
-      {pendingPhoto && <div className="aj-card aj-photo-bar"><span>Nova foto escolhida.</span><button type="button" className="aj-main" data-acao={acao(false, savingProfile)} disabled={savingProfile} onClick={saveProfile}>{savingProfile ? "Salvando..." : "Salvar foto"}</button></div>}
-      {profileMessage && <small className="aj-note" role="status">{profileMessage}</small>}
+      <Head title="Perfil" sub="Quem você é no FinanFlow" onBack={() => setActiveMenu("Configurações")} />
+      <section className="aj-card aj-profile-card is-static"><ProfileCard /></section>
       <button type="button" className="aj-outline aj-edit" onClick={() => go("editar")}><Pencil size={18} aria-hidden="true" />Editar perfil</button>
-      <Group title="Segurança">
-        <Row icon={UserRound} tone="navy" title="Dados pessoais" text="Nome, e-mail e foto" onClick={() => go("editar")} />
-        <Row icon={LockKeyhole} tone="gold" title="Senha e biometria" text="Altere sua senha e proteja o acesso" onClick={() => go("seguranca")} />
-        {user?.isAdmin && onSecurity && <Row icon={ShieldCheck} tone="navy" title="Segundo fator" text={user.mfaEnabled ? "Ativo: gerencie seu autenticador" : "Proteja sua conta com um código extra"} onClick={onSecurity} />}
-        <Row icon={EyeOff} tone="grey" title="Privacidade" text="Controle de dados e permissões" onClick={() => go("dados")} />
-        <Row icon={Bell} tone="gold" title="Notificações" text="Lembretes de vencimento" onClick={() => go("notificacoes")} />
-      </Group>
-      <Group title="Suporte">
-        <Row icon={Headphones} tone="gold" title="Fale conosco" text="Dúvidas, problemas e sugestões" onClick={() => go("suporte")} />
-        <Row icon={FileText} tone="grey" title="Termos de uso e privacidade" text="Leia nossos termos e políticas" href="/termos" />
-      </Group>
       <PublicId user={user} />
-      <button type="button" className="aj-logout" onClick={() => setConfirmation({ eyebrow: "Sessão neste aparelho", title: "Sair da conta?", description: "Você será desconectado neste aparelho e terá de entrar de novo.", note: "Isso não apaga nenhum dado.", confirmLabel: "Sair", action: logout })}><LogOut size={20} aria-hidden="true" />Sair da conta</button>
+      <button type="button" className="aj-logout" onClick={() => setConfirmation({ eyebrow: "Sessão neste aparelho", title: "Sair da conta?", description: "Você será desconectado neste aparelho e terá de entrar de novo.", note: "Isso não apaga nenhum dado.", confirmLabel: "Sair", livre: true, action: sair })}><LogOut size={20} aria-hidden="true" />Sair da conta</button>
       <p className="aj-foot">FinanFlow · Feito para você cuidar melhor do seu dinheiro</p>
     </>;
   } else if (page === "editar") {
     content = <>
-      <Head title="Editar perfil" sub="Nome, foto e e-mail" onBack={back} />
+      <Head title="Editar perfil" sub="Nome, foto e e-mail" onBack={() => { setPendingPhoto(""); setPhotoPreview(user?.profilePhoto || ""); setProfileName(user?.name || firstName); setProfileMessage(""); back(); /* o que não foi salvo não aparece no cartão */ }} />
       <section className="aj-card">
         <div className="aj-edit-photo"><Face />{input}<button type="button" className="aj-outline" onClick={() => photoInputRef.current?.click()}><Camera size={18} aria-hidden="true" />{visiblePhoto ? "Trocar foto" : "Adicionar foto"}</button>{visiblePhoto && <button type="button" className="aj-link-danger" onClick={() => { setPendingPhoto(""); setPhotoPreview(""); setProfileMessage("Clique em Salvar perfil para confirmar."); }}><Trash2 size={16} aria-hidden="true" />Remover foto</button>}</div>
         <div className="aj-form">
@@ -391,7 +374,7 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
     </>;
   } else if (page === "seguranca") {
     content = <>
-      <Head title="Segurança" sub="Senha, digital e dispositivos conectados" onBack={back} />
+      <Head title="Senha e biometria" sub="Senha, digital e dispositivos conectados" onBack={back} />
       <PasswordPage logout={logout} onLogoutAll={() => setConfirmation({ eyebrow: "Segurança da conta", title: "Sair de todos os dispositivos?", description: "Sua conta será desconectada em todos os aparelhos e navegadores, inclusive neste. Você terá de entrar de novo com e-mail e senha.", note: "Isso não apaga nenhum dado. Use se perdeu um aparelho ou entrou em um computador de outra pessoa.", confirmLabel: "Sair de todos", action: logoutEverywhere })} />
     </>;
   } else if (page === "protecao") {
@@ -411,7 +394,7 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
     </>;
   } else if (page === "app") {
     content = <>
-      <Head title="Aplicativo" sub="Use o FinanFlow como um app" onBack={back} />
+      <Head title="Instalar na tela inicial" sub="Use o FinanFlow como um app" onBack={back} />
       <section className="aj-card">
         <h2 className="aj-card-title"><Download size={20} aria-hidden="true" />{isInstalled ? "FinanFlow instalado" : "Instalar FinanFlow"}</h2>
         <p>Tenha o FinanFlow sempre à mão e gerencie suas finanças de qualquer lugar.</p>
@@ -421,11 +404,11 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
     </>;
   } else if (page === "historico") {
     content = <>
-      <Head title="Histórico" sub="Quem alterou os dados e recuperação" onBack={back} />
+      <Head title="Histórico" sub="Quem alterou o quê e quando" onBack={back} />
       <section className="aj-card">
-        <p>Veja quem alterou os dados. Lançamentos apagados podem ser recuperados por aqui.</p>
+        <p>Aqui você só consulta. Para recuperar um lançamento excluído, use a Lixeira.</p>
         <div className="aj-history">
-          {history.slice(0, 10).map((item) => <div key={item._id}><span><strong>{item.summary}</strong><small>{item.actor ? WHO[item.actor.kind] : item.userName} • {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.createdAt))}</small></span>{item.canRestore && <BotaoAcao className="aj-pill" fazendo="Restaurando..." fazer={() => restoreHistoryItem(item)} onErro={(text) => setHistoryRow({ id: item._id, text })}>Restaurar</BotaoAcao>}{historyRow.id === item._id && <small className="aj-note" role="status">{historyRow.text}</small>}</div>)}
+          {history.slice(0, 10).map((item) => <div key={item._id}><span><strong>{item.summary}</strong><small>{item.actor ? WHO[item.actor.kind] : item.userName} • {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.createdAt))}</small></span></div>)}
           {!history.length && <small>Nenhuma alteração registrada ainda.</small>}
         </div>
         {historyMessage && <small className="aj-note" role="status">{historyMessage}</small>}
@@ -452,28 +435,11 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
       <Head title="Relatórios inteligentes" sub="O fechamento das suas contas, sem você pedir" onBack={back} />
       {travado(user, "relatorios") ? <Bloqueio {...bloqueio} onInicio={undefined} recurso="relatorios" /> : <Suspense fallback={null}><RelatoriosConfig api={api} admin={Boolean(user?.isAdmin)} isInstalled={isInstalled} onInstalar={() => go("app")} abrirRelatorio={abrirRelatorio} /></Suspense>}
     </>;
-  } else if (page === "assistente") {
+  } else if (page === "lembretes") {
     content = <>
-      <Head title="Acesso do assistente" sub="Chaves de leitura para o seu assistente" onBack={back} />
-      {travado(user, "assistente") ? <Bloqueio {...bloqueio} onInicio={undefined} recurso="assistente" /> : <Suspense fallback={null}><AssistantAccess api={api} hasCouple={Boolean(coupleSpace)} /></Suspense>}
-    </>;
-  } else if (page === "dados") {
-    content = <>
-      <Head title="Dados e privacidade" sub="Seus dados são seus" onBack={back} />
-      {exportado && <div className="aj-status" role="status">{exportado}</div>}
-      <div className="aj-list aj-actions">
-        <Row icon={FileDown} tone="green" title="Exportar dados" text="Baixe seus dados financeiros" onClick={exportData} />
-        <Row icon={FileText} tone="grey" title="Política de Privacidade" text="Como tratamos seus dados" href="/privacidade" />
-        <Row icon={LogOut} tone="blue" title="Sair da conta" text="Encerre sua sessão neste dispositivo" onClick={() => setConfirmation({ eyebrow: "Sessão neste aparelho", title: "Sair da conta?", description: "Você será desconectado neste aparelho e terá de entrar de novo.", note: "Isso não apaga nenhum dado.", confirmLabel: "Sair", action: logout })} />
-        <button type="button" className="aj-row is-danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData })}><span className="aj-icon aj-i-red" aria-hidden="true"><Database size={22} /></span><span className="aj-row-text"><strong>Zerar dados financeiros</strong><small>Remove lançamentos e saldos.</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
-        <button type="button" className="aj-row is-danger" disabled={loading || abrindo} onClick={askDeleteAccount}><span className="aj-icon aj-i-red" aria-hidden="true"><Trash2 size={22} /></span><span className="aj-row-text"><strong>Apagar conta</strong><small>{abrindo ? "Abrindo..." : "Ação irreversível."}</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
-      </div>
-    </>;
-  } else if (page === "notificacoes") {
-    content = <>
-      <Head title="Notificações" sub="Lembretes de vencimento" onBack={back} />
+      <Head title="Lembretes de vencimento" sub="Aviso das contas a pagar perto do dia" onBack={back} />
       <section className="aj-card">
-        <h2 className="aj-card-title"><Bell size={20} aria-hidden="true" />Como os avisos funcionam</h2>
+        <h2 className="aj-card-title"><Bell size={20} aria-hidden="true" />Como os lembretes funcionam</h2>
         <p>Ao criar uma despesa pendente você escolhe quantos dias antes quer ser lembrado. Ao abrir o app, o resumo dos vencimentos do dia aparece na tela.</p>
         <button type="button" className="aj-main" onClick={() => setActiveMenu("Lançamentos")}>Ver lançamentos<ArrowRight size={18} aria-hidden="true" /></button>
       </section>
@@ -485,7 +451,7 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
     </>;
   } else if (page === "suporte") {
     content = <>
-      <Head title="Suporte" sub="Estamos aqui para ajudar" onBack={back} />
+      <Head title="Fale conosco" sub="Estamos aqui para ajudar" onBack={back} />
       <SupportPage user={user} pedido={pedidoAberto} />
     </>;
   }
@@ -493,7 +459,7 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", assistant
   return (
     <section className="aj" aria-label={view === "perfil" ? "Perfil" : "Configurações"}>
       <div className="aj-page" key={page}>{content}</div>
-      {confirmation && <ConfirmationModal confirmation={confirmation} loading={loading} close={() => setConfirmation(null)} confirm={confirmDestructiveAction} />}
+      {confirmation && <ConfirmationModal confirmation={confirmation} loading={loading && !confirmation.livre} close={() => setConfirmation(null)} confirm={confirmDestructiveAction} />}
     </section>
   );
 }

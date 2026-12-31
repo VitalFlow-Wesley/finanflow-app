@@ -114,8 +114,8 @@ test("Gratuito: tudo o que é pago fica travado no servidor e a tela diz o que f
  await expect(page.getByText("Chamado enviado.")).toBeVisible();
  expect((await call(page.request, "/api/support/me")).body.tickets[0]).toMatchObject({ subject: "Quero o plano Plus", priority: false });
 
- // Configurações → Relatórios inteligentes e Acesso do assistente mostram o mesmo cartão.
- for (const [linha, nome] of [["Relatórios inteligentes", "Relatórios completos e exportação"], ["Acesso do assistente", "Assistente"]]) {
+ // Configurações → Relatórios inteligentes e Conectar meu assistente mostram o mesmo cartão.
+ for (const [linha, nome] of [["Relatórios inteligentes", "Relatórios completos e exportação"], ["Conectar meu assistente", "Assistente"]]) {
   await ir(page, info, "Configurações");
   await page.getByRole("button", { name: new RegExp(`^${linha}`) }).click();
   await expect(cartao(page, nome)).toBeVisible();
@@ -146,7 +146,7 @@ for (const [kind, nome, travados] of [["plus", "Plus", ["suporte"]], ["premium",
  await expect(page.locator(".bloqueio")).toHaveCount(0);
  await page.getByRole("button", { name: "Fechar nova conta" }).click();
  await ir(page, info, "Configurações");
- await page.getByRole("button", { name: /^Suporte/ }).click();
+ await page.getByRole("button", { name: /^Fale conosco/ }).click();
  await expect(page.getByText(travados.length ? "Suporte prioritário: só no plano Premium" : "Suporte prioritário ativo", { exact: false })).toBeVisible();
  if (kind !== "emteste") { await page.waitForTimeout(800); await v.print(`suporte-${kind}`); }
 });

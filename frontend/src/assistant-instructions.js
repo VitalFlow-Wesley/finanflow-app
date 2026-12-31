@@ -19,7 +19,7 @@ export function buildAssistantInstructions({ baseUrl, permissions = ["read"], sc
     "- Envie em toda chamada o cabeçalho: Authorization: Bearer <MINHA_CHAVE_FINANFLOW>",
     "- A chave está guardada no cofre seguro do Muse, com o nome MINHA_CHAVE_FINANFLOW. Leia-a de lá a cada chamada.",
     "- Nunca escreva a chave na conversa, em logs, em arquivos nem em respostas. Se ela não estiver no cofre, peça para eu cadastrá-la e pare.",
-    "- Se vier 401 key_expired ou key_revoked, avise que preciso gerar ou renovar a chave em Configurações → Acesso do assistente.",
+    "- Se vier 401 key_expired ou key_revoked, avise que preciso gerar ou renovar a chave em Configurações → Conectar meu assistente.",
     "",
     scope === "couple" ? "DADOS: esta chave enxerga meus dados e os do meu espaço de casal (dos dois lados). O que você lançar vai só para o meu espaço." : "DADOS: esta chave enxerga somente os meus dados.",
     "",

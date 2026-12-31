@@ -1,1 +1,20 @@
-.mfa-page{min-height:100dvh;display:grid;place-items:center;background:#edf5f0;padding:24px;color:#183e31}.mfa-card{width:min(100%,580px);padding:32px;border:1px solid #c8ded1;border-radius:24px;background:white;box-shadow:0 12px 36px #153c2912}.mfa-card h1{font-size:var(--t3);line-height:1.2}.mfa-card p{line-height:1.6}.mfa-card form,.mfa-card label{display:grid;gap:8px}.mfa-card input{width:100%;padding:16px;border:1px solid #94b5a4;border-radius:10px;font:inherit}.mfa-card button{margin-top:16px;padding:8px 16px;border-radius:10px;cursor:pointer}.mfa-card button:focus-visible,.mfa-card input:focus-visible{outline:3px solid #3f9475;outline-offset:3px}.mfa-secret{display:block;overflow-wrap:anywhere;padding:16px;background:#edf5f0;user-select:all}.mfa-codes{padding-left:16px;display:grid;gap:8px}.mfa-codes code{user-select:all}.mfa-error{color:#9f2525}.mfa-security-button{padding:8px 16px;margin:8px;border:1px solid #a6c9b5;border-radius:10px;background:#eef8f1;color:#174e38;cursor:pointer}
+/* Segundo fator na paleta da casa: marinho/dourado sobre fundo claro.
+   Especificidade alta de proposito: o tema escuro global deixava titulo bege
+   no branco e o campo marinho sem leitura (print do Wesley em 31/12/2026). */
+html body #root .mfa-page{min-height:100dvh;display:grid;place-items:center;background:#FAF5EA !important;padding:24px;color:#0F1B4D !important}
+html body #root .mfa-card{width:min(100%,580px);padding:32px;border:1px solid #D5CDB6;border-radius:24px;background:#fff !important;color:#0F1B4D !important;box-shadow:0 12px 36px rgba(15,27,77,.12)}
+html body #root .mfa-card .eyebrow{color:#8A6D1F !important;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+html body #root .mfa-card h1{font-size:var(--t3);line-height:1.2;color:#0F1B4D !important;margin:8px 0 16px}
+html body #root .mfa-card p{line-height:1.6;color:#24315E !important}
+html body #root .mfa-card form,html body #root .mfa-card label{display:grid;gap:8px;color:#0F1B4D !important;font-weight:700}
+html body #root .mfa-card input{width:100%;padding:16px;border:1.5px solid #0F1B4D;border-radius:12px;font:inherit;background:#fff !important;color:#0F1B4D !important}
+html body #root .mfa-card input::placeholder{color:#6B7699 !important}
+html body #root .mfa-card button{margin-top:16px;padding:12px 20px;border-radius:999px;cursor:pointer;border:1.5px solid #0F1B4D;background:#0F1B4D !important;color:#F2D9A3 !important;font-weight:800;min-height:48px}
+html body #root .mfa-card button.ghost-button{background:#fff !important;color:#0F1B4D !important}
+html body #root .mfa-card button:disabled{opacity:.55;cursor:wait}
+html body #root .mfa-card button:focus-visible,html body #root .mfa-card input:focus-visible{outline:3px solid #C9A227;outline-offset:3px}
+html body #root .mfa-secret{display:block;overflow-wrap:anywhere;padding:16px;background:#FAF5EA !important;color:#0F1B4D !important;border:1px dashed #C9A227;border-radius:12px;user-select:all}
+html body #root .mfa-codes{padding-left:16px;display:grid;gap:8px;color:#0F1B4D !important}
+html body #root .mfa-codes code{user-select:all;color:#0F1B4D !important}
+html body #root .mfa-error{color:#9F2525 !important;font-weight:700}
+html body #root .mfa-security-button{padding:8px 16px;margin:8px;border:1.5px solid #0F1B4D;border-radius:999px;background:#fff !important;color:#0F1B4D !important;cursor:pointer;font-weight:700}

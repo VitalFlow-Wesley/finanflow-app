@@ -67,6 +67,8 @@ export class PlanningGuard extends Component {
 export function DebtPlanReport({ api, spaceId, onReady }) {
   const { data, error, load } = usePlan(api, spaceId);
   useEffect(() => { onReady?.({ spaceId: String(spaceId), ready: Boolean(data) && !error, failed: Boolean(error) }); }, [data, error, spaceId, onReady]);
+  // Sem divida cadastrada, a secao some dos Relatorios (so ocupava espaco zerada).
+  if (data && !error && (data.status === "EMPTY" || (!data.summary?.original && !data.summary?.remaining && !data.summary?.active && !data.summary?.paidCount))) return null;
   return <section className="panel debt-plan dp-report"><h2>Plano de quitação de dívidas</h2>
     {error ? <p role="alert">{error} <button onClick={load}>Tentar novamente</button></p> : !data ? <p role="status">Carregando plano…</p> : <>
       <p>Posição atual · {data.spaceType === "couple" ? "Plano compartilhado do casal" : "Espaço individual"} · {strategies[data.strategy]}</p>

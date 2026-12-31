@@ -204,3 +204,7 @@ html body #root:has(.hero-home) .main-content.main-content .report-comparison .c
 @media (max-width:430px){html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action:not(#_):not(#__),html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action span:not(#_):not(#__){font-size:var(--t1)!important}}
 @media (max-width:380px){html body #root:has(.hero-home) .main-content.main-content .reports-actions .report-action:not(#_):not(#__){padding:0 8px!important}}
 html body #root .purchase-plan-aviso:not(#_){display:block;grid-column:1/-1;flex:1 0 100%;margin-top:8px;color:#0F1B4D!important;font-size:var(--t1)}
+
+/* Seletor de periodo dos Relatorios bem visivel: e ele que manda na tela toda */
+html body #root:has(.reports-page) .reports-actions .dashboard-select > button { border: 2px solid var(--pr-gold, #C9A227) !important; font-weight: 800 !important; }
+html body #root .reports-page .report-empty-line { color: #43536B; margin: 8px 0 0; }

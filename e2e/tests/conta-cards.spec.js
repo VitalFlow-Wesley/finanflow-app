@@ -21,7 +21,7 @@ test("card de entrada: sem conta aparece centralizado; escolhe o banco e a conta
   const card = page.getByRole("dialog", { name: "Criar sua primeira conta" });
   await expect(card).toBeVisible({ timeout: 15000 });
   await expect(card.getByRole("heading", { name: "Crie sua primeira conta" })).toBeVisible();
-  await expect(card.getByText("Escolha o banco. Ela nasce como principal.")).toBeVisible();
+  await expect(card.getByText("Escolha onde fica o dinheiro. Ela nasce como principal.")).toBeVisible();
   await expect(card.getByText("Suas finanças em fluxo")).toBeVisible();
   await expect(card.getByRole("switch")).toHaveCount(0);
   await expect(card.getByRole("button", { name: "Cancelar" })).toHaveCount(0);
@@ -43,7 +43,7 @@ test("Nova conta dentro do app: card claro centralizado, interruptor Conta princ
   else await page.getByRole("button", { name: "Contas", exact: true }).first().click();
   await page.getByRole("button", { name: /Nova conta/ }).first().click();
   const tela = page.getByRole("dialog", { name: "Nova conta" });
-  await expect(tela.getByText("Escolha o seu banco")).toBeVisible();
+  await expect(tela.getByText("Banco, carteira ou cofre")).toBeVisible();
   await expect(tela.getByText("Primeira conta")).toHaveCount(0);
   const sw = tela.getByRole("switch", { name: "Conta principal" });
   await expect(sw).toBeChecked();

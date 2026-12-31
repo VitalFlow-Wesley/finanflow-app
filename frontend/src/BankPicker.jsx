@@ -1,14 +1,19 @@
 import "./contas-modelo.css";
 import { useMemo, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search, Vault, Wallet } from "lucide-react";
 import { BANKS, bankLogoUrl, bankName } from "./banks.js";
 
 const fold = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 // Logo real do banco; sem banco (ou se a imagem falhar), a bolinha colorida com a inicial.
-export function BankMark({ code, name, color, className = "multi-account-icon" }) {
+// Carteira e cofre têm símbolo próprio (lugar).
+export function BankMark({ code, name, color, lugar = "banco", className = "multi-account-icon" }) {
   const [failed, setFailed] = useState(false);
   const url = failed ? "" : bankLogoUrl(code);
+  if (lugar !== "banco") {
+    const Icone = lugar === "cofre" ? Vault : Wallet;
+    return <span className={`${className} is-dinheiro`} data-lugar={lugar} aria-hidden="true" style={{ "--dot": color || "#0F1B4D" }}><Icone /></span>;
+  }
   return (
     <span className={`${className}${url ? " has-logo" : ""}`} aria-hidden="true" style={url ? undefined : { "--dot": color }}>
       {url ? <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : String(name || "?").trim().charAt(0).toUpperCase()}

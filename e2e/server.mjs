@@ -36,6 +36,9 @@ try {
  for(const project of ["desktop","mobile"])for(const kind of ["cliente","apagar"])
   users.push({name:`${project} ${kind}`,email:`${project}.botao-${kind}@example.test`,passwordHash,role:"USER",tourSeenAt:new Date(),emailVerified:true,accessStatus:"active",planCode:"FREE",trialStatus:"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
  await mongoose.connection.collection("users").insertMany(users);
+ // Planos com os preços antigos, como em produção: o servidor migra para 9,90 e 19,90 ao subir.
+ await mongoose.connection.collection("plans").insertMany([["PLUS","Plus","Planejamento e relatórios ampliados.",29.9,["Lançamentos","Contas","Planejamento","Relatórios"]],["PREMIUM","Premium","Experiência completa do FinanFlow.",59.9,["Lançamentos","Contas","Planejamento","Modo casal","Relatórios","Exportação","Histórico completo"]]]
+  .map(([code,name,description,referencePrice,features])=>({code,name,description,referencePrice,features,billingCycle:"MONTHLY",active:true,createdAt:new Date(),updatedAt:new Date()})));
  // Usuário "tourflow": conta nova de verdade (espaço individual, sem nenhuma conta), para o fluxo tour → primeira conta.
  for(const u of users.filter(x=>x.email.endsWith(".tourflow@example.test"))){
   const [{insertedId:uid}]=[await mongoose.connection.collection("users").findOne({email:u.email},{projection:{_id:1}}).then(d=>({insertedId:d._id}))];

@@ -104,6 +104,13 @@ test("Administração: legibilidade em Planos, Comunicação, Recursos e Status;
  const plano = page.locator(".admin-plan").first();
  await expect(plano).toBeVisible();
  for (const alvo of [plano.locator("strong"), plano.locator("li").first()]) expect(lum(await cor(alvo))).toBeLessThan(110);
+ // Preços novos: o banco do teste nasce com 29,90 e 59,90 e a migração troca ao subir o servidor
+ for (const [nome, preco] of [["Plus", /^R\$\s9,90\s*\/mês$/], ["Premium", /^R\$\s19,90\s*\/mês$/]]) {
+  const cartao = page.locator(".admin-plan").filter({ has: page.getByRole("heading", { name: nome, exact: true }) });
+  await expect(cartao.locator("strong")).toHaveText(preco);
+ }
+ await expect(page.locator(".plan-grid")).not.toContainText(/29,90|59,90/);
+ if (dir) await page.screenshot({ path: `${dir}/planos-${info.project.name === "mobile" ? "celular" : "pc"}.png`, fullPage: true });
  // campos: fundo claro e texto escuro em todas as telas com formulário
  for (const [chave, nome] of [["communication", "Comunicação"], ["features", "Recursos"], ["plans", "Planos"], ["coupons", "Cupons"], ["settings", "Configurações"]]) {
   await ir(page, info, chave, nome);

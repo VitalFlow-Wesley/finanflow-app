@@ -2,6 +2,7 @@ import { TituloComSimbolo } from "./Simbolo.jsx";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
 import NewAccountForm from "./NewAccountForm.jsx";
+import BotaoAcao from "./BotaoAcao.jsx";
 import BankPicker, { BankMark } from "./BankPicker.jsx";
 import { accountNameFor, bankName, cardName } from "./banks.js";
 import { loadOrder, moveItem, orderKey, saveOrder, sortByOrder } from "./account-order.js";
@@ -141,7 +142,12 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     }, "Conta atualizada.", () => window.setTimeout(() => setEditing(null), 900));
   }
 
-  const setArchived = (account, value) => run(() => api(`${base}/${account._id}`, { method: "PUT", body: JSON.stringify({ archived: value }) }), value ? `Conta ${account.name} arquivada.` : `Conta ${account.name} reativada.`);
+  async function setArchived(account, value) {
+    await api(`${base}/${account._id}`, { method: "PUT", body: JSON.stringify({ archived: value }) });
+    // A conta muda de lista: espera o "✓ Pronto" aparecer antes de ela sair do lugar.
+    window.setTimeout(() => reload().catch((error) => setMessage(error.message)), 900);
+    setMessage(value ? `Conta ${account.name} arquivada.` : `Conta ${account.name} reativada.`);
+  }
 
   function confirmDelete(account) {
     run(async () => {
@@ -171,18 +177,11 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
   }
 
   async function restoreAccount(entry) {
-    setBusy(true);
-    try {
-      const data = await api(`${base}/restore/${entry._id}`, { method: "POST", body: JSON.stringify({}) });
-      await reload();
-      await loadDeleted();
-      const count = data.restoredTransactions || 0;
-      setMessage(`Conta ${data.account.name} restaurada (${count} lançamento${count === 1 ? "" : "s"}).${data.renamed ? " O nome mudou porque já existe uma conta com esse nome." : ""}`);
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setBusy(false);
-    }
+    const data = await api(`${base}/restore/${entry._id}`, { method: "POST", body: JSON.stringify({}) });
+    await reload();
+    window.setTimeout(loadDeleted, 900);
+    const count = data.restoredTransactions || 0;
+    setMessage(`Conta ${data.account.name} restaurada (${count} lançamento${count === 1 ? "" : "s"}).${data.renamed ? " O nome mudou porque já existe uma conta com esse nome." : ""}`);
   }
 
   const startEdit = (account) => { setDeleting(null); setEditing({ id: account._id, name: account.name, balance: String(account.balance ?? 0), kind: account.kind || "corrente", color: account.color || "", icon: account.icon || "", bankCode: account.bankCode || "", origBank: account.bankCode || "" }); setFormError(""); };
@@ -262,9 +261,9 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           {!account.archived && <button type="button" disabled={busy} onClick={() => onNewTransaction?.(account._id)}><Plus size={22} aria-hidden="true" />Novo lançamento</button>}
           {!account.archived && <button type="button" disabled={busy} onClick={() => startEdit(account)} aria-label={`Editar ${account.name}`}><Pencil size={22} aria-hidden="true" />Editar</button>}
           {account.archived
-            ? <button type="button" disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => setArchived(account, false)} aria-label={`Reativar ${account.name}`}><ArchiveRestore size={22} aria-hidden="true" />Reativar</button>
-            : <button type="button" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => setArchived(account, true)} aria-label={`Arquivar ${account.name}`}><Archive size={22} aria-hidden="true" />Arquivar</button>}
-          {!account.archived && String(account._id) !== primaryId && <button type="button" disabled={busy} data-acao={primaryBusy === String(account._id) ? "working" : undefined} onClick={() => makePrimary(account)} aria-label={`Definir ${account.name} como principal`}><Star size={22} aria-hidden="true" />Tornar principal</button>}
+            ? <BotaoAcao disabled={busy || atLimit} title={atLimit ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} fazendo="Reativando..." fazer={() => setArchived(account, false)} onErro={setMessage} aria-label={`Reativar ${account.name}`}><ArchiveRestore size={22} aria-hidden="true" />Reativar</BotaoAcao>
+            : <BotaoAcao disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} fazendo="Arquivando..." fazer={() => setArchived(account, true)} onErro={setMessage} aria-label={`Arquivar ${account.name}`}><Archive size={22} aria-hidden="true" />Arquivar</BotaoAcao>}
+          {!account.archived && String(account._id) !== primaryId && <button type="button" disabled={busy} data-acao={primaryBusy === String(account._id) ? "working" : undefined} onClick={() => makePrimary(account)} aria-label={`Definir ${account.name} como principal`}><Star size={22} aria-hidden="true" />{primaryBusy === String(account._id) ? "Salvando..." : "Tornar principal"}</button>}
           {active.length >= 2 && <button type="button" disabled={busy} onClick={() => startMerge(account)} aria-label={`Mesclar ${account.name} com outra conta`}><GitMerge size={22} aria-hidden="true" />Mesclar</button>}
           <button type="button" className="danger" disabled={busy || cannotRemove} title={cannotRemove ? "Mantenha pelo menos uma conta ativa" : undefined} onClick={() => startDelete(account)} aria-label={`Excluir ${account.name}`}><Trash2 size={22} aria-hidden="true" />Excluir</button>
         </div>
@@ -295,7 +294,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <div className="panel multi-account-delete" role="group" aria-label={`Excluir ${account.name}`}>
             <p><strong>Esta conta não pode ser excluída agora.</strong> {own.length > 0 ? `Ela tem ${own.length} lançamento${own.length === 1 ? "" : "s"}.` : Number(account.balance || 0) !== 0 ? "Ela tem saldo inicial." : "Ela é a conta principal."} Só é possível excluir conta vazia, para nunca perder lançamento nem mudar o saldo total. {String(account._id) === primaryId && own.length === 0 ? "Defina outra conta como principal antes." : "Arquive ou mescle com outra conta."}</p>
             <div className="multi-account-form-actions">
-              {!account.archived && <button type="button" disabled={busy || cannotRemove} onClick={() => { setDeleting(null); setArchived(account, true); }}>Arquivar</button>}
+              {!account.archived && <BotaoAcao disabled={busy || cannotRemove} fazendo="Arquivando..." fazer={async () => { await setArchived(account, true); window.setTimeout(() => setDeleting(null), 900); }} onErro={setMessage}>Arquivar</BotaoAcao>}
               {active.length >= 2 && !account.archived && <button type="button" disabled={busy} onClick={() => startMerge(account)}>Mesclar com outra conta</button>}
               <button type="button" className="ghost-button" onClick={() => setDeleting(null)}>Fechar</button>
             </div>
@@ -393,7 +392,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
                     </div>
                   </div>
                   <div className="multi-account-actions">
-                    <button type="button" className="ghost-button" disabled={busy || blocked} title={blocked ? `Limite de ${MAX_ACCOUNTS} contas ativas: arquive ou exclua uma antes` : undefined} onClick={() => restoreAccount(entry)} aria-label={`Restaurar ${entry.name}`}><ArchiveRestore size={16} aria-hidden="true" /> Restaurar</button>
+                    <BotaoAcao className="ghost-button" disabled={busy || blocked} title={blocked ? `Limite de ${MAX_ACCOUNTS} contas ativas: arquive ou exclua uma antes` : undefined} fazendo="Restaurando..." fazer={() => restoreAccount(entry)} onErro={setMessage} aria-label={`Restaurar ${entry.name}`}><ArchiveRestore size={16} aria-hidden="true" /> Restaurar</BotaoAcao>
                   </div>
                 </li>
               );

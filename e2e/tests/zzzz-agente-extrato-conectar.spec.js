@@ -153,7 +153,7 @@ test("conectar meu assistente: explica, gera chave com validade e permissões, r
  await shot(page, info, "conectar");
  page.once("dialog", (d) => d.accept());
  await page.getByRole("button", { name: "Revogar" }).first().click();
- await expect(page.getByText("Javis teste")).toHaveCount(0, { timeout: 10000 });
+ await expect(page.locator(".aa-list").getByText("Javis teste")).toHaveCount(0, { timeout: 10000 });
 });
 
 test("importar extrato: CSV do banco em Windows-1252 com 'Data Lançamento' mostra acentos, descrição e sinal certos", async ({ page, context }, info) => {

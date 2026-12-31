@@ -7,6 +7,7 @@ import { acao, flashSaved, useSaved } from "./saved-flash.js";
 import { WHO } from "./who.js";
 import MoneyInput from "./MoneyInput.jsx";
 import PasskeyCard from "./PasskeyCard.jsx";
+import BotaoAcao from "./BotaoAcao.jsx";
 import "./ajustes.css";
 import "./carregando.css";
 
@@ -145,13 +146,17 @@ function SupportPage() {
   const [form, setForm] = useState({ subject: "", message: "", category: "QUESTION" });
   const [tickets, setTickets] = useState([]);
   const [status, setStatus] = useState("");
+  const [sending, setSending] = useState(false);
+  const sent = useSaved("support");
   const load = () => api("/api/support/me").then((data) => setTickets(data.tickets || [])).catch(() => undefined);
   useEffect(() => { api("/api/platform/config").then((c) => setEnabled(c.supportEnabled !== false)).catch(() => setEnabled(false)); load(); }, []);
   async function send(event) {
     event.preventDefault();
-    setStatus("Enviando...");
-    try { await api("/api/support", { method: "POST", body: JSON.stringify(form) }); setForm({ subject: "", message: "", category: "QUESTION" }); setStatus("Chamado enviado."); load(); }
+    setStatus("");
+    setSending(true);
+    try { await api("/api/support", { method: "POST", body: JSON.stringify(form) }); setForm({ subject: "", message: "", category: "QUESTION" }); flashSaved("support"); setStatus("Chamado enviado."); load(); }
     catch (error) { setStatus(error.message); }
+    finally { setSending(false); }
   }
   return (
     <section className="aj-card">
@@ -163,7 +168,7 @@ function SupportPage() {
           <select aria-label="Tipo" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="QUESTION">Dúvida</option><option value="PROBLEM">Problema</option><option value="SUGGESTION">Sugestão</option></select>
           <input required maxLength={160} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Assunto" />
           <textarea required maxLength={3000} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Conte o que aconteceu" />
-          <button className="aj-main"><Send size={18} aria-hidden="true" />Enviar chamado</button>
+          <button className="aj-main" data-acao={acao(sent, sending)} disabled={sending || sent}>{sent ? "✓ Pronto" : sending ? "Enviando..." : <><Send size={18} aria-hidden="true" />Enviar chamado</>}</button>
         </fieldset>
       </form>
       {status && <small role="status">{status}</small>}
@@ -172,7 +177,7 @@ function SupportPage() {
   );
 }
 
-export function Config({ view = "hub", assistantAccess = false, onSecurity, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour, abrirRelatorio }) {
+export function Config({ view = "hub", assistantAccess = false, onSecurity, logoutEverywhere, reserve, setReserve, saveReserve, user, setUser, firstName, email, coupleSpace, coupleReady, setActiveMenu, activeMode, activeSpaceId, notify, refreshSpaceData, leaveCoupleSpace, logout, resetSpaceData, deleteUserAccount, loading, installPrompt, isInstalled, installApp, accounts, transactions, replayTour, abrirRelatorio }) {
   const savedReserve = useSaved("reserve");
   const savedProfile = useSaved("profile");
   const root = view === "perfil" ? "perfil" : "hub";
@@ -187,6 +192,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
   const [profileName, setProfileName] = useState(user?.name || firstName);
   const [history, setHistory] = useState([]);
   const [historyMessage, setHistoryMessage] = useState("");
+  const [historyRow, setHistoryRow] = useState({ id: "", text: "" }); // resultado na linha tocada, não no fim da lista
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verificationLoading, setVerificationLoading] = useState(false);
   const photoInputRef = useRef(null);
@@ -216,35 +222,32 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
       setRestoredId(item.id);
       await new Promise((resolve) => setTimeout(resolve, 900));
       await Promise.all([loadTrash(), refreshSpaceData()]);
-      setTrashMessage("Lançamento restaurado. Ele voltou para a lista.");
-    } catch (error) { setTrashMessage(error.message); }
+      notify("Lançamento restaurado. Ele voltou para a lista.");
+    } catch (error) { notify(error.message); } // aviso flutuante: a lista pode ser longa
     finally { setRestoring(""); setRestoredId(""); }
   }
 
   async function restoreHistoryItem(item) {
-    setHistoryMessage("Restaurando...");
-    try {
-      await api(`/api/spaces/${activeSpaceId}/history/${item._id}/restore`, { method: "POST" });
-      await Promise.all([loadHistory(), refreshSpaceData()]);
-      setHistoryMessage("Lançamento restaurado com sucesso.");
-    } catch (error) { setHistoryMessage(error.message); }
+    setHistoryRow({ id: "", text: "" });
+    await api(`/api/spaces/${activeSpaceId}/history/${item._id}/restore`, { method: "POST" });
+    setHistoryRow({ id: item._id, text: "Lançamento restaurado com sucesso." });
+    await refreshSpaceData();
+    window.setTimeout(loadHistory, 900); // o "✓ Pronto" aparece antes de a linha mudar
   }
 
+  const [abrindo, setAbrindo] = useState(false);
   async function askDeleteAccount() {
+    setAbrindo(true);
     // Conta só do Google não tem senha: o servidor confere se a pessoa entrou há pouco.
     const { hasPassword } = await api("/api/me/password-status").catch(() => ({}));
-    setConfirmation({ eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", typeToConfirm: "APAGAR", askPassword: hasPassword !== false, stay: true, action: deleteUserAccount });
+    setConfirmation({ eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", typeToConfirm: "APAGAR", askPassword: hasPassword !== false, action: deleteUserAccount });
+    setAbrindo(false);
   }
 
   async function confirmDestructiveAction(password) {
-    if (confirmation?.stay) {
-      try { await confirmation.action(confirmation.askPassword ? password : undefined); }
-      catch (error) { setConfirmation({ ...confirmation, error: error.message }); }
-      return;
-    }
-    const action = confirmation?.action;
-    setConfirmation(null);
-    if (action) await action();
+    // A janela fica aberta enquanto trabalha: mostra "Aguarde...", o "✓ Pronto" e, se falhar, o erro.
+    try { if (await confirmation.action(confirmation.askPassword ? password : undefined)) setConfirmation(null); }
+    catch (error) { setConfirmation({ ...confirmation, error: error.message }); }
   }
 
   async function selectPhoto(event) {
@@ -262,13 +265,16 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
       const data = await api("/api/me/profile", { method: "PATCH", body: JSON.stringify({ name: profileName.trim(), profilePhoto: nextPhoto }) });
       localStorage.removeItem("finanflow_profile_photo");
       localStorage.setItem("finanflow_user", JSON.stringify(data.user));
-      setUser(data.user);
+      // A resposta traz só nome e foto: o resto (plano, ID, tour visto) continua o que já estava.
+      const novo = { ...user, name: data.user.name, profilePhoto: data.user.profilePhoto };
+      setUser(novo);
       setPhotoPreview(data.user.profilePhoto || "");
       setPendingPhoto("");
       flashSaved("profile");
       setProfileMessage("Perfil salvo e compartilhado com seu espaço do casal.");
     } catch (error) { setProfileMessage(error.message); }
   }
+  const savingProfile = profileMessage === "Salvando...";
 
   async function resendVerification() {
     setVerificationLoading(true);
@@ -278,6 +284,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
     finally { setVerificationLoading(false); }
   }
 
+  const [exportado, setExportado] = useState("");
   function exportData() {
     const payload = { exportedAt: new Date().toISOString(), space: activeMode, accounts, transactions, protectedAmount: reserve };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
@@ -286,6 +293,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
     anchor.download = `finanflow-${today}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
+    setExportado(`Arquivo ${anchor.download} baixado.`);
   }
 
   const visiblePhoto = pendingPhoto || photoPreview;
@@ -336,7 +344,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
         <ProfileCard pencil />
         {input}
       </section>
-      {pendingPhoto && <div className="aj-card aj-photo-bar"><span>Nova foto escolhida.</span><button type="button" className="aj-main" onClick={saveProfile}>Salvar foto</button></div>}
+      {pendingPhoto && <div className="aj-card aj-photo-bar"><span>Nova foto escolhida.</span><button type="button" className="aj-main" data-acao={acao(false, savingProfile)} disabled={savingProfile} onClick={saveProfile}>{savingProfile ? "Salvando..." : "Salvar foto"}</button></div>}
       {profileMessage && <small className="aj-note" role="status">{profileMessage}</small>}
       <button type="button" className="aj-outline aj-edit" onClick={() => go("editar")}><Pencil size={18} aria-hidden="true" />Editar perfil</button>
       <Group title="Segurança">
@@ -397,6 +405,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
         <h2 className="aj-card-title"><Download size={20} aria-hidden="true" />{isInstalled ? "FinanFlow instalado" : "Instalar FinanFlow"}</h2>
         <p>Tenha o FinanFlow sempre à mão e gerencie suas finanças de qualquer lugar.</p>
         <button type="button" className="aj-main" disabled={isInstalled || !installPrompt} onClick={installApp}><Download size={18} aria-hidden="true" />{isInstalled ? "Aplicativo instalado" : "Instalar aplicativo"}</button>
+        {!isInstalled && !installPrompt && <small className="aj-note">Este navegador não instala pelo botão. Abra o menu do navegador e toque em “Adicionar à tela inicial”.</small>}
       </section>
     </>;
   } else if (page === "historico") {
@@ -405,7 +414,7 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
       <section className="aj-card">
         <p>Veja quem alterou os dados. Lançamentos apagados podem ser recuperados por aqui.</p>
         <div className="aj-history">
-          {history.slice(0, 10).map((item) => <div key={item._id}><span><strong>{item.summary}</strong><small>{item.actor ? WHO[item.actor.kind] : item.userName} • {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.createdAt))}</small></span>{item.canRestore && <button type="button" className="aj-pill" onClick={() => restoreHistoryItem(item)}>Restaurar</button>}</div>)}
+          {history.slice(0, 10).map((item) => <div key={item._id}><span><strong>{item.summary}</strong><small>{item.actor ? WHO[item.actor.kind] : item.userName} • {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.createdAt))}</small></span>{item.canRestore && <BotaoAcao className="aj-pill" fazendo="Restaurando..." fazer={() => restoreHistoryItem(item)} onErro={(text) => setHistoryRow({ id: item._id, text })}>Restaurar</BotaoAcao>}{historyRow.id === item._id && <small className="aj-note" role="status">{historyRow.text}</small>}</div>)}
           {!history.length && <small>Nenhuma alteração registrada ainda.</small>}
         </div>
         {historyMessage && <small className="aj-note" role="status">{historyMessage}</small>}
@@ -440,12 +449,13 @@ export function Config({ view = "hub", assistantAccess = false, onSecurity, logo
   } else if (page === "dados") {
     content = <>
       <Head title="Dados e privacidade" sub="Seus dados são seus" onBack={back} />
+      {exportado && <div className="aj-status" role="status">{exportado}</div>}
       <div className="aj-list aj-actions">
         <Row icon={FileDown} tone="green" title="Exportar dados" text="Baixe seus dados financeiros" onClick={exportData} />
         <Row icon={FileText} tone="grey" title="Política de Privacidade" text="Como tratamos seus dados" href="/privacidade" />
         <Row icon={LogOut} tone="blue" title="Sair da conta" text="Encerre sua sessão neste dispositivo" onClick={logout} />
         <button type="button" className="aj-row is-danger" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData })}><span className="aj-icon aj-i-red" aria-hidden="true"><Database size={22} /></span><span className="aj-row-text"><strong>Zerar dados financeiros</strong><small>Remove lançamentos e saldos.</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
-        <button type="button" className="aj-row is-danger" disabled={loading} onClick={askDeleteAccount}><span className="aj-icon aj-i-red" aria-hidden="true"><Trash2 size={22} /></span><span className="aj-row-text"><strong>Apagar conta</strong><small>Ação irreversível.</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
+        <button type="button" className="aj-row is-danger" disabled={loading || abrindo} onClick={askDeleteAccount}><span className="aj-icon aj-i-red" aria-hidden="true"><Trash2 size={22} /></span><span className="aj-row-text"><strong>Apagar conta</strong><small>{abrindo ? "Abrindo..." : "Ação irreversível."}</small></span><ChevronRight size={20} className="aj-chev" aria-hidden="true" /></button>
       </div>
     </>;
   } else if (page === "notificacoes") {
@@ -556,7 +566,7 @@ export function Casal({ user, coupleSpace, coupleReady, coupleInvite, createCoup
         )}
         <p className="aj-foot">Só quem criou um lançamento pode editar, confirmar o pagamento ou excluir.</p>
       </div>
-      {confirmation && <ConfirmationModal confirmation={confirmation} loading={loading} close={() => setConfirmation(null)} confirm={async () => { const action = confirmation.action; setConfirmation(null); if (action) await action(); }} />}
+      {confirmation && <ConfirmationModal confirmation={confirmation} loading={loading} close={() => setConfirmation(null)} confirm={async () => { await confirmation.action(); setConfirmation(null); }} />}
     </section>
   );
 }

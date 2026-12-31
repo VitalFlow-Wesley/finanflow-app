@@ -23,6 +23,9 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState("");
   const [done, setDone] = useState("");
+  const [doing, setDoing] = useState(""); // qual botão do pedido está trabalhando
+  const estado = (id, action) => (doing === action ? acaoEstado(done, busy, id) : undefined);
+  const texto = (id, action, fazendo, nome) => ({ done: "✓ Pronto", working: fazendo })[estado(id, action)] || nome;
   const [creating, setCreating] = useState(startCreating);
   const [accepting, setAccepting] = useState("");
   const [destination, setDestination] = useState(String(primary?._id || ""));
@@ -39,22 +42,23 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
   useEffect(() => { load(); }, []);
 
   async function act(id, action, body, success) {
-    setBusy(id); setError("");
+    setBusy(id); setDoing(action); setError("");
     try {
       await api(`/api/transfer-requests/${id}/${action}`, { method: "POST", body: JSON.stringify(body || {}) });
-      if (action === "accept") { setDone(id); await pausa(850); setDone(""); }
+      setDone(id); await pausa(850); setDone("");
       setAccepting("");
       await load();
       await onChanged?.();
       setMessage?.(success);
-    } catch (e) { setError(e.message || "Não foi possível concluir."); await load(); }
+    } catch (e) { await load(); setError(e.message || "Não foi possível concluir."); } // o erro vem depois: recarregar a lista limpava o aviso
     setBusy("");
   }
 
   async function lookup() {
-    setError(""); setPerson(null);
+    setError(""); setPerson(null); setBusy("lookup");
     const id = form.publicId.trim().toUpperCase();
     try { setPerson((await api(`/api/transfer-requests/lookup/${encodeURIComponent(id)}`)).person); } catch (e) { setError(e.message || "Pessoa não encontrada."); }
+    setBusy("");
   }
 
   async function send(event) {
@@ -92,19 +96,19 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
           {accepting === item.id ? (
             <>
               {active.length > 1 && <label className="tr-dest">Receber em<select aria-label="Conta que vai receber" value={destination} onChange={(e) => setDestination(e.target.value)}>{active.map((account) => <option key={account._id} value={account._id}>{account.name}</option>)}</select></label>}
-              <button type="button" className="tr-primary" data-acao={acaoEstado(done, busy, item.id)} disabled={busy === item.id} onClick={() => act(item.id, "accept", { accountId: destination }, "Transferência aceita. O valor entrou na sua conta.")}>{done === item.id ? "✓ Pronto" : "Confirmar"}</button>
-              <button type="button" className="tr-secondary" onClick={() => setAccepting("")}>Voltar</button>
+              <button type="button" className="tr-primary" data-acao={estado(item.id, "accept")} disabled={busy === item.id} onClick={() => act(item.id, "accept", { accountId: destination }, "Transferência aceita. O valor entrou na sua conta.")}>{texto(item.id, "accept", "Aceitando...", "Confirmar")}</button>
+              <button type="button" className="tr-secondary" disabled={busy === item.id} onClick={() => setAccepting("")}>Voltar</button>
             </>
           ) : (
             <>
-              <button type="button" className="tr-primary" data-acao={acaoEstado(done, busy, item.id)} disabled={busy === item.id} onClick={() => (active.length > 1 ? (setAccepting(item.id), setDestination(String(primary?._id || ""))) : act(item.id, "accept", { accountId: String(active[0]?._id || "") }, "Transferência aceita. O valor entrou na sua conta."))}>{done === item.id ? "✓ Pronto" : "Aceitar"}</button>
-              <button type="button" className="tr-secondary" disabled={busy === item.id} onClick={() => act(item.id, "decline", {}, "Pedido recusado. Nenhum saldo mudou.")}>Recusar</button>
+              <button type="button" className="tr-primary" data-acao={estado(item.id, "accept")} disabled={busy === item.id} onClick={() => (active.length > 1 ? (setAccepting(item.id), setDestination(String(primary?._id || ""))) : act(item.id, "accept", { accountId: String(active[0]?._id || "") }, "Transferência aceita. O valor entrou na sua conta."))}>{texto(item.id, "accept", "Aceitando...", "Aceitar")}</button>
+              <button type="button" className="tr-secondary" data-acao={estado(item.id, "decline")} disabled={busy === item.id} onClick={() => act(item.id, "decline", {}, "Pedido recusado. Nenhum saldo mudou.")}>{texto(item.id, "decline", "Recusando...", "Recusar")}</button>
             </>
           )}
         </div>
       )}
       {item.status === "pending" && item.direction === "sent" && (
-        <div className="tr-actions"><button type="button" className="tr-secondary" disabled={busy === item.id} onClick={() => act(item.id, "cancel", {}, "Pedido cancelado.")}>Cancelar pedido</button></div>
+        <div className="tr-actions"><button type="button" className="tr-secondary" data-acao={estado(item.id, "cancel")} disabled={busy === item.id} onClick={() => act(item.id, "cancel", {}, "Pedido cancelado.")}>{texto(item.id, "cancel", "Cancelando...", "Cancelar pedido")}</button></div>
       )}
     </li>
   );
@@ -120,7 +124,7 @@ export default function TransferRequests({ api, accounts = [], onClose, onChange
         <form className="transfer-body tr-form" onSubmit={send}>
           <label className="tr-field">ID da pessoa
             <span className="tr-idrow"><input value={form.publicId} onChange={(e) => { setForm({ ...form, publicId: e.target.value.toUpperCase() }); setPerson(null); }} placeholder="FF-XXXXXXXX" maxLength={11} autoCapitalize="characters" autoComplete="off" />
-              <button type="button" className="tr-secondary" disabled={!/^FF-[A-Za-z0-9]{8}$/.test(form.publicId.trim())} onClick={lookup}><Search size={16} aria-hidden="true" /> Buscar</button></span>
+              <button type="button" className="tr-secondary" data-acao={acaoEstado("", busy, "lookup")} disabled={busy === "lookup" || !/^FF-[A-Za-z0-9]{8}$/.test(form.publicId.trim())} onClick={lookup}><Search size={16} aria-hidden="true" /> {busy === "lookup" ? "Buscando..." : "Buscar"}</button></span>
           </label>
           {person && <p className="tr-person" role="status"><UserRound size={18} aria-hidden="true" /> <span><b>{person.name}</b><small>{person.publicId}</small></span></p>}
           <label className="tr-field">Valor<MoneyInput aria-label="Valor" value={form.amount} onValue={(amount) => setForm({ ...form, amount })} /></label>

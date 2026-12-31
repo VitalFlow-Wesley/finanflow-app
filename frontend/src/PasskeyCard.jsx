@@ -62,7 +62,7 @@ export default function PasskeyCard({ hasPassword }) {
       <p>Entre sem digitar a senha. Sua digital e seu rosto nunca saem do seu aparelho.</p>
       {items.length > 0 && <ul className="aj-digital-list">{items.map((item) => <li key={item.id}>
         <span><strong>{item.name}</strong><small>{item.lastUsedAt ? `Último uso em ${day(item.lastUsedAt)}` : `Ativada em ${day(item.createdAt)}`}</small></span>
-        <button type="button" className="aj-pill" disabled={busy} aria-label={removing === item.id ? "Confirmar remoção" : `Remover ${item.name}`} onClick={() => remove(item)}>{removing === item.id ? "Confirmar remoção" : "Remover"}</button>
+        <button type="button" className="aj-pill" data-acao={busy && removing === item.id ? "working" : undefined} disabled={busy} aria-label={removing === item.id ? (busy ? "Removendo..." : "Confirmar remoção") : `Remover ${item.name}`} onClick={() => remove(item)}>{removing !== item.id ? "Remover" : busy ? "Removendo..." : "Confirmar remoção"}</button>
       </li>)}</ul>}
       {available === false && <p>Este aparelho ou navegador não tem digital nem Face ID disponível.</p>}
       {available && <form className="aj-form" onSubmit={activate}>

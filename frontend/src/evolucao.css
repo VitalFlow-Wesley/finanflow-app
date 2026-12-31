@@ -1,0 +1,9 @@
+/* Seletor de período do gráfico do Início: claro com texto marinho, igual ao dos Relatórios. */
+html body #root .monthly-overview .dashboard-select-trigger:not(#_):not(#__){background:#F7ECD2!important;border:1px solid #D5CDB6!important;border-radius:999px!important;min-height:44px!important}
+html body #root .monthly-overview .dashboard-select-menu:not(#_):not(#__){background:#fff!important;border:1px solid #D5CDB6!important;box-shadow:0 12px 28px rgba(15,27,77,.18)!important}
+html body #root .monthly-overview .dashboard-select-menu:not(#_):not(#__) button{min-height:44px!important}
+html body #root .monthly-overview .dashboard-select-menu:not(#_):not(#__) button:is(.selected,:hover,:focus-visible){background:#F5EFE0!important}
+html body #root .monthly-overview .dashboard-select :is(button,button *):not(#_):not(#__){color:#0F1B4D!important;letter-spacing:0!important;text-transform:none!important}
+html body #root .monthly-overview .dashboard-select button svg:not(#_):not(#__){stroke:#0F1B4D!important}
+/* Enquanto o gráfico é baixado, guarda o lugar dele. */
+.evolucao-lugar{min-height:286px}

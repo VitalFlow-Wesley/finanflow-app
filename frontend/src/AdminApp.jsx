@@ -7,6 +7,7 @@ import LogoOficial from "./LogoOficial.jsx";
 import { Carga } from "./Carga.jsx";
 import { acao, pause } from "./saved-flash.js";
 import BotaoAcao from "./BotaoAcao.jsx";
+import { ConfirmationModal } from "./app-parts.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -257,6 +258,7 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
     [loading, setLoading] = useState(true),
     [more, setMore] = useState(false),
     [profileOpen, setProfileOpen] = useState(false),
+    [sairConfirm, setSairConfirm] = useState(false),
     refreshingRef = useRef(0);
   const setTab = (next) => {
     setTabState(next);
@@ -315,6 +317,7 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
   const title = NAV.find((x) => x[0] === tab)?.[1] || "Administração";
   return (
     <main className="admin-shell">
+      {sairConfirm && <ConfirmationModal confirmation={{ eyebrow: "Sessão neste aparelho", title: "Sair da conta?", description: "Você será desconectado neste aparelho e terá de entrar de novo.", note: "Isso não apaga nenhum dado.", confirmLabel: "Sair" }} loading={false} close={() => setSairConfirm(false)} confirm={async () => { setSairConfirm(false); try { await sair(); } catch (e) { erroAoSair(e.message); } }} />}
 
       <header className="admin-mobile-header">
         <div className="admin-mobile-brand">
@@ -359,16 +362,16 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
               </span>
             </button>
             <div className="admin-profile-divider" />
-            <BotaoAcao
+            <button type="button"
               className="admin-plain admin-profile-logout"
-              fazendo="Saindo..." fazer={sair} onErro={erroAoSair}
+              onClick={() => { setProfileOpen(false); setSairConfirm(true); }}
             >
               <LogOut size={18} />
               <span>
                 <strong>Sair da conta</strong>
                 <small>Encerrar esta sessão</small>
               </span>
-            </BotaoAcao>
+            </button>
           </section>
         )}
       </header>
@@ -429,16 +432,16 @@ export default function AdminApp({ api, user, onExit, onLogout }) {
                 </span>
               </button>
               <div className="admin-profile-divider" />
-              <BotaoAcao
+              <button type="button"
                 className="admin-plain admin-profile-logout"
-                fazendo="Saindo..." fazer={sair} onErro={erroAoSair}
+                onClick={() => { setProfileOpen(false); setSairConfirm(true); }}
               >
                 <LogOut size={18} />
                 <span>
                   <strong>Sair da conta</strong>
                   <small>Encerrar esta sessão</small>
                 </span>
-              </BotaoAcao>
+              </button>
             </section>
           )}
           <button

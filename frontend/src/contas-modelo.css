@@ -86,3 +86,6 @@ html body #root .multi-accounts .multi-account-list>li.is-dragging button.multi-
 .multi-account-list>li.drop-before::before,.multi-account-list>li.drop-after::after{content:"";position:absolute;left:8px;right:8px;height:4px;border-radius:4px;background:#C9A24A;box-shadow:0 0 0 3px rgba(201,162,74,.25);z-index:20}
 .multi-account-list>li.drop-before::before{top:-10px}
 .multi-account-list>li.drop-after::after{bottom:-10px}
+/* Carteira e cofre: círculo marinho com o símbolo dourado */
+html body #root .multi-accounts .multi-account-card .multi-account-icon.is-dinheiro:not(#_):not(#__) svg *{color:#E8C873!important}
+html body #root .multi-accounts .multi-account-card .multi-account-icon.is-dinheiro:not(#_):not(#__) svg{width:32px;height:32px;color:#E8C873!important}

@@ -30,3 +30,10 @@ html body #root .nova-conta-card .ff-logo-texto strong { color: #0F1B4D !importa
 html body #root .nova-conta-card input.nc-switch:disabled:not(#_):not(#__) { opacity: 1 !important; }
 html body #root .nova-conta-card .first-account-seguro, html body #root .nova-conta-card .first-account-seguro * { color: #7A8199 !important; }
 html body #root .nova-conta-card .first-account-logout { color: #5B6385 !important; }
+/* Banco, Carteira ou Cofre: três opções lado a lado; a escolhida fica marinho com ícone dourado */
+.onde-fica { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html body #root .onde-fica button:not(#_):not(#__), html body .onde-fica button:not(#_):not(#__) { display: grid; justify-items: center; gap: 4px; min-height: 72px !important; padding: 8px 4px !important; border: 1.5px solid #D8CFB5 !important; border-radius: 16px; background: #fff !important; color: #0F1B4D !important; font-size: var(--t2) !important; font-weight: 700; box-shadow: none !important; }
+html body .onde-fica button:not(#_):not(#__) svg { color: #B88A1E !important; }
+html body #root .onde-fica button[aria-pressed="true"]:not(#_):not(#__), html body .onde-fica button[aria-pressed="true"]:not(#_):not(#__) { border-color: #0F1B4D !important; background: #0F1B4D !important; color: #fff !important; }
+html body .onde-fica button[aria-pressed="true"]:not(#_):not(#__) svg { color: #E8C873 !important; }
+html body .onde-fica button:not(#_):not(#__):focus-visible { outline: 3px solid #E8C873; outline-offset: 2px; }

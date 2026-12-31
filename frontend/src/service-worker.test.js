@@ -6,9 +6,9 @@ const code=readFileSync(new URL("../public/service-worker.js",import.meta.url),"
 function worker(){
  const listeners={}, stored=new Map();let network=0, navigations=0, offline=false;
  const key=request=>typeof request==="string"?request:request.url;
- const caches={match:async request=>stored.get(key(request)),keys:async()=>["finanflow-pwa-v3"],delete:async()=>true,open:async()=>({put:async(request,response)=>stored.set(key(request),response),addAll:async()=>undefined})};
+ const caches={match:async request=>stored.get(key(request)),keys:async()=>["finanflow-pwa-v3"],delete:async()=>true,open:async()=>({put:async(request,response)=>stored.set(key(request),response),delete:async(request)=>stored.delete(key(request)),addAll:async()=>undefined})};
  const self={location:{origin:"https://app.example"},addEventListener:(name,handler)=>listeners[name]=handler,skipWaiting:()=>undefined,clients:{claim:async()=>undefined,matchAll:async()=>[{url:"https://app.example",navigate:()=>navigations++}]}};
- vm.runInNewContext(code,{self,caches,URL,fetch:async()=>{network++;if(offline)throw Error("offline");return new Response("network");}});
+ vm.runInNewContext(code,{self,caches,URL,fetch:async(request)=>{network++;if(offline)throw Error("offline");const url=typeof request==="string"?request:request.url;const tipo=url.endsWith(".js")?"text/javascript":/\.(png|webp)$/.test(url)?"image/webp":"text/html";return new Response("network",{headers:{"content-type":tipo}});}});
  function request(path,mode="cors",method="GET"){let response;listeners.fetch({request:{url:"https://app.example"+path,mode,method},respondWith:value=>response=value});return response;}
  return {listeners,stored,request,get network(){return network;},get navigations(){return navigations;},setOffline:()=>offline=true};
 }
@@ -45,4 +45,14 @@ test("Tapping the push opens the report, reusing an open window without reloadin
  await closed.fire("notificationclick",{notification});assert.deepEqual(closed.opened,["/?relatorio="+reportId]);
  const sent=[];let focused=0;const open=reports([{postMessage:message=>sent.push({...message}),focus:async()=>focused++}]);
  await open.fire("notificationclick",{notification});assert.deepEqual(sent,[{tipo:"abrir-relatorio",id:reportId}]);assert.equal(focused,1);assert.deepEqual(open.opened,[]);
+});
+
+test("PWA never caches HTML in place of the opening logo and discards a poisoned entry",async()=>{
+ const w=worker();
+ w.stored.set("https://app.example/abertura/logo-transparente-v2.webp",new Response("<html>shell</html>",{headers:{"content-type":"text/html"}}));
+ const resposta=await w.request("/abertura/logo-transparente-v2.webp");
+ assert.equal(w.network,1);
+ assert.equal(resposta.headers.get("content-type"),"image/webp");
+ await w.request("/abertura/logo-transparente-v2.webp");
+ assert.equal(w.network,1);
 });

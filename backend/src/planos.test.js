@@ -6,7 +6,7 @@ const agora = new Date("2026-12-31T12:00:00Z"), depois = new Date("2027-01-10T12
 const plano = (user, admins) => planoEfetivo(user, admins, agora);
 
 test("tabela aprovada: gratuito sem nada pago, Plus sem o suporte prioritário, Premium com tudo", () => {
-  const plus = { relatorios: true, planejamento: true, assistente: true, extrato: true, multiconta: true, suporte: false };
+  const plus = { relatorios: true, planejamento: true, assistente: true, extrato: true, multiconta: true, cartoes: true, suporte: false };
   assert.deepEqual(recursosDe({ planCode: "FREE" }), Object.fromEntries(Object.keys(plus).map((nome) => [nome, false])));
   assert.deepEqual(recursosDe({ planCode: "PLUS" }), plus);
   assert.deepEqual(recursosDe({ planCode: "PREMIUM" }), { ...plus, suporte: true });

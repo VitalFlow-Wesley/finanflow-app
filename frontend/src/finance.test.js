@@ -18,6 +18,10 @@ test("calcula o saldo livre sem descontar lançamentos já pagos duas vezes", ()
 
   assert.deepEqual(summary, {
     baseBalance: 2500,
+    cardExpenses: 0,
+    invoices: 0,
+    paidInvoices: 0,
+    totalPaidInvoices: 0,
     balance: 2900,
     income: 1000,
     received: 700,

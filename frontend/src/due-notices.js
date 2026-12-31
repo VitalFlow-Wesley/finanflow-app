@@ -46,7 +46,7 @@ export function dueNotices(transactions, today) {
 export function weekSummary(transactions, today) {
   let count = 0, total = 0, overdue = 0;
   for (const item of transactions) {
-    if (item.status !== "pendente" || !["despesa", "divida"].includes(item.type) || !item.date) continue;
+    if (item.status !== "pendente" || !["despesa", "divida", "fatura"].includes(item.type) || !item.date) continue;
     const days = daysUntil(item.date, today);
     if (days < 0) overdue += 1;
     else if (days <= 6) { count += 1; total += Math.round(Number(item.amount || 0) * 100); }

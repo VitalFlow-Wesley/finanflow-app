@@ -11,6 +11,7 @@ const TEXTOS = {
   planejamento: { titulo: "Planejamento", texto: "Metas e reservas, “Posso comprar?”, planos de compra, limites por categoria e plano de dívidas.", guardado: "Nada foi apagado: o que você já planejou volta inteiro quando o plano for liberado." },
   assistente: { titulo: "Assistente", texto: "Lance e consulte conversando, e conecte um assistente seu com uma chave.", guardado: "Você continua lançando normalmente em Lançamentos." },
   extrato: { titulo: "Importar extrato", texto: "Traga o extrato do banco (OFX ou CSV) e lance tudo de uma vez, com categoria sugerida.", guardado: "Você continua lançando normalmente em Lançamentos." },
+  cartoes: { titulo: "Vários cartões", texto: "Tenha mais de um cartão de crédito, cada um com a própria fatura, limite e vencimento.", guardado: "O plano Gratuito tem 1 cartão ativo. Os cartões que você já tem continuam funcionando: ver, comprar, pagar, arquivar e excluir nunca travam." },
   multiconta: { titulo: "Mais de uma conta", texto: "Separe seu dinheiro por banco e veja o saldo de cada conta.", guardado: "O plano Gratuito cria 1 conta. As contas que você já tem continuam funcionando, com todos os lançamentos." },
 };
 const NOMES = { FREE: "Gratuito", PLUS: "Plus", PREMIUM: "Premium" };

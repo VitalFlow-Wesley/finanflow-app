@@ -20,7 +20,7 @@ html body #root .agt .agt-vazio button, html body #root .agt .agt-chips button {
 html body #root .agt .agt-msg { max-width: min(92%, 540px); padding: 8px 16px; border-radius: 20px; display: grid; gap: 8px; overflow-wrap: anywhere; }
 html body #root .agt .agt-msg p { margin: 0; white-space: pre-wrap; line-height: 1.45; }
 html body #root .agt .agt-msg.eu { align-self: flex-end; background: linear-gradient(150deg, #1B2A6B, #0A1648); color: #fff; border-bottom-right-radius: 6px; }
-html body #root .agt .agt-msg.eu p { color: #fff; }
+html body #root .agt .agt-msg.eu p:not(#_) { color: #fff !important; }
 html body #root .agt .agt-msg.ag { align-self: flex-start; background: #F7F8FC; color: #0F1B4D; border: 1px solid #E6E9F4; border-bottom-left-radius: 6px; }
 html body #root .agt .agt-msg ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; color: #2E3A66; font-size: var(--t2); }
 html body #root .agt .agt-prop { display: grid; gap: 8px; padding: 16px; border-radius: 16px; background: #fff; border: 1.5px solid #C9A24A; }

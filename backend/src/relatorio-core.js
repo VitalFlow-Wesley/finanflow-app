@@ -3,6 +3,7 @@
 // REGRA DO PERÍODO (vale para agendado, atrasado e "Gerar agora"): o relatório é sempre do último período FECHADO antes do dia do horário.
 //   diário = ontem; semanal = a última semana completa, de segunda a domingo; mensal = o mês passado inteiro.
 import { calculateAccountBalances, isMealTransaction } from "./finance-core.js";
+import { faturasAPagar } from "./fatura-core.js";
 
 export const TIPOS = ["diario", "semanal", "mensal"];
 export const TITULOS = { diario: "Relatório diário", semanal: "Relatório semanal", mensal: "Relatório mensal" };
@@ -76,6 +77,7 @@ const maiuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 // ---------- conteúdo ----------
 const ehGasto = (t) => t.type === "despesa" || t.type === "divida";
+const ehConta = (t) => ehGasto(t) || t.type === "fatura"; // fatura de cartão vence, mas não é gasto novo
 const paga = (t) => t.status === "pago";
 const entre = (inicio, fim) => (t) => String(t.date) >= inicio && String(t.date) <= fim;
 const somar = (linhas) => linhas.reduce((total, t) => total + cents(t.amount), 0);
@@ -107,7 +109,7 @@ function prazo(hoje, item) {
 }
 
 // tipo + período + dados da própria pessoa → relatório pronto para guardar. "hoje" é a data local na hora de gerar.
-export function montarRelatorio({ tipo, periodo, hoje, accounts = [], transactions = [], limites = [] }) {
+export function montarRelatorio({ tipo, periodo, hoje, accounts = [], transactions = [], limites = [], cards = [] }) {
   const linhas = transactions.filter((t) => t.date).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const doPeriodo = linhas.filter(entre(periodo.inicio, periodo.fim));
   const pagas = doPeriodo.filter(paga);
@@ -133,7 +135,8 @@ export function montarRelatorio({ tipo, periodo, hoje, accounts = [], transactio
   const gastosPagos = linhas.filter((t) => ehGasto(t) && paga(t));
   const comparacao = comparar(tipo, periodo, saiu, gastosPagos, linhas[0]?.date || "9999");
 
-  const pendentes = linhas.filter((t) => t.status === "pendente" && (ehGasto(t) || t.type === "receita"));
+  // Compra no cartão não vence sozinha: quem vence é a fatura.
+  const pendentes = [...linhas.filter((t) => t.status === "pendente" && !t.cardId && (ehGasto(t) || t.type === "receita")), ...faturasAPagar(cards)].sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const ate = somarDias(hoje, DIAS_VENCIMENTO);
   const proximos = pendentes.filter(entre(hoje, ate));
   const vencimentos = { dias: DIAS_VENCIMENTO, total: proximos.length, itens: proximos.slice(0, 6).map((t) => ({ descricao: t.description, valor: deCents(cents(t.amount)), data: t.date, receber: t.type === "receita" })) };
@@ -141,7 +144,7 @@ export function montarRelatorio({ tipo, periodo, hoje, accounts = [], transactio
   const alertas = [];
   let acao = null;
   // Conta próxima (ou atrasada) que o saldo de hoje não cobre, somando o que vence antes dela. Vale-refeição não entra.
-  const aPagar = pendentes.filter((t) => ehGasto(t) && !isMealTransaction(t) && t.date <= ate);
+  const aPagar = pendentes.filter((t) => ehConta(t) && !isMealTransaction(t) && t.date <= ate);
   if (saldo !== null) {
     let acumulado = 0;
     const descoberta = aPagar.find((t) => { acumulado += cents(t.amount); return acumulado > cents(saldo); });
@@ -151,7 +154,7 @@ export function montarRelatorio({ tipo, periodo, hoje, accounts = [], transactio
       acao = descoberta.date > hoje ? `Separe ${falta} até ${diaMes(descoberta.date)} para cobrir ${descoberta.description}.` : `Faltam ${falta} para cobrir ${descoberta.description}.`;
     }
   }
-  const atrasadas = pendentes.filter((t) => ehGasto(t) && t.date < hoje);
+  const atrasadas = pendentes.filter((t) => ehConta(t) && t.date < hoje);
   if (atrasadas.length) {
     alertas.push({ tipo: "atraso", texto: `${plural(atrasadas.length, "conta em atraso", "contas em atraso")}, somando ${reais(deCents(somar(atrasadas)))}.` });
     acao ||= `Veja se ${atrasadas[0].description} (${diaMes(atrasadas[0].date)}) já foi paga e marque como paga.`;

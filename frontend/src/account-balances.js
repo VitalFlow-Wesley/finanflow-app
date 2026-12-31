@@ -25,10 +25,11 @@ export function calculateAccountBalances(accounts = [], transactions = []) {
       if (to) to.cents += amount; else unassigned += amount;
       continue;
     }
+    if (transaction.cardId && transaction.type === "despesa") continue; // compra no cartão: só o pagamento da fatura sai da conta
     let delta = 0;
     if (transaction.type === "receita") delta = amount;
     else if (transaction.type === "despesa" || transaction.type === "divida") delta = -amount;
-    else if (transaction.type === "meta") delta = -amount;
+    else if (transaction.type === "meta" || transaction.type === "pagamento_fatura") delta = -amount;
     else if (transaction.type === "transferencia_recebida") delta = amount;
     else if (transaction.type === "transferencia_enviada") delta = -amount;
     else continue;

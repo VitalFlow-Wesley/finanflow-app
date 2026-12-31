@@ -39,7 +39,7 @@ export function duplicateToForm(transaction, today) {
   return {
     ...createTransactionForm(transaction.type, today),
     description: transaction.description, category: transaction.category || "", accountId: transaction.accountId || "",
-    paymentMethod: transaction.paymentMethod || "Não informado", fundingSource: transaction.fundingSource || "cash",
+    paymentMethod: transaction.paymentMethod || "Não informado", fundingSource: transaction.fundingSource || "cash", ...(transaction.cardId ? { cardId: transaction.cardId } : {}),
     status: transaction.status === "pago" ? "pago" : "pendente", amount: String(transaction.amount ?? ""), notes: "", origin: "manual"
   };
 }

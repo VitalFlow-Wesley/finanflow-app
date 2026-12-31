@@ -89,3 +89,11 @@ html body #root .multi-accounts .multi-account-list>li.is-dragging button.multi-
 /* Carteira e cofre: círculo marinho com o símbolo dourado */
 html body #root .multi-accounts .multi-account-card .multi-account-icon.is-dinheiro:not(#_):not(#__) svg *{color:#E8C873!important}
 html body #root .multi-accounts .multi-account-card .multi-account-icon.is-dinheiro:not(#_):not(#__) svg{width:32px;height:32px;color:#E8C873!important}
+/* Aba Conta: selo de principal e saldo abaixo do nome; a logo ocupa a altura do cartão */
+html body #root .multi-accounts button.multi-account-card:not(#_){grid-template-columns:auto minmax(0,1fr) auto;row-gap:4px!important;align-items:center}
+html body #root .multi-accounts .multi-account-card .multi-account-icon:not(#_){grid-row:1/3}
+html body #root .multi-accounts .multi-account-card .multi-account-title:not(#_){grid-column:2;grid-row:1;min-width:0}
+html body #root .multi-accounts .multi-account-card .multi-account-title>strong:not(#_){display:grid;justify-items:start;gap:4px;overflow-wrap:anywhere}
+html body #root .multi-accounts .multi-account-card .multi-primary-badge:not(#_):not(#__){margin:0!important}
+html body #root .multi-accounts button.multi-account-card>.multi-account-amount:not(#_){grid-column:2;grid-row:2;justify-self:start;text-align:left}
+html body #root .multi-accounts button.multi-account-card>svg:not(#_){grid-column:3;grid-row:1/3}

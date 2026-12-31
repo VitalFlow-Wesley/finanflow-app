@@ -196,6 +196,8 @@ test("Plano Gratuito: a carteira conta como conta e não fura a trava de 1 conta
 
 test("Primeira conta: dá para começar só com a carteira", async ({ page, context }, info) => {
  await useActor(context, await actor(info.project.name, "accounts"));
+ // Outros testes deixam contas vencendo neste usuário: o lembrete fica atrás do cartão e não atrapalha, então não se tenta fechá-lo.
+ await page.removeLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }));
  let criada = null; const enviados = [];
  await page.route(/\/api\/spaces\/[^/]+\/accounts$/, async (rota) => {
   if (rota.request().method() !== "POST") return rota.fulfill({ json: { accounts: criada ? [criada] : [] } });

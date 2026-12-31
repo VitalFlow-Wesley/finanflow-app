@@ -9,6 +9,7 @@ export const RECURSOS = {
   assistente: { minimo: "PLUS", nome: "Assistente" },
   extrato: { minimo: "PLUS", nome: "Importar extrato" },
   multiconta: { minimo: "PLUS", nome: "Mais de uma conta" },
+  cartoes: { minimo: "PLUS", nome: "Vários cartões" },
   suporte: { minimo: "PREMIUM", nome: "Suporte prioritário" },
 };
 

@@ -11,7 +11,7 @@ export function destinos(on = {}) {
     acao("transferir", "Transferir", "Entre suas contas ou para outra pessoa", "transferencia enviar pix", "transferir"),
     tela("Início", "Início", "Saldo e resumo", "home principal painel"),
     tela("Lançamentos", "Lançamentos", "Seu extrato do mês", "movimentacoes despesas receitas pendentes"),
-    tela("Contas", "Contas", "Saldo de cada conta", "bancos cartoes saldo"),
+    tela("Contas", "Contas", "Contas, cartões e faturas", "bancos cartoes credito fatura limite saldo"),
     tela("Planejamento", "Planejamento", "Metas, limites e compras", "reservas dividas", "planejamento"),
     tela("Relatórios", "Relatórios", "Gráficos e comparativos", "analise resumo", "relatorios"),
     tela("Assistente", "Assistente", "Lance e consulte escrevendo ou falando", "agente ajuda voz"),
@@ -48,9 +48,9 @@ function termosDe(texto) {
   });
 }
 
-export function buscar(texto, { transactions = [], accounts = [], plans = [], limits = [], destinos: lugares = [], hoje = "" }) {
+export function buscar(texto, { transactions = [], accounts = [], cards = [], plans = [], limits = [], destinos: lugares = [], hoje = "" }) {
   const termos = termosDe(texto);
-  const grupos = new Map(["Ações", "Telas", "Contas", "Planejamento", "Lançamentos"].map((g) => [g, []]));
+  const grupos = new Map(["Ações", "Telas", "Contas", "Cartões", "Planejamento", "Lançamentos"].map((g) => [g, []]));
   if (!termos.length) {
     if (!String(texto || "").trim()) for (const item of lugares) grupos.get(item.grupo).push(item);
     return fechar(grupos);
@@ -59,6 +59,7 @@ export function buscar(texto, { transactions = [], accounts = [], plans = [], li
   for (const item of lugares) por(item.grupo, item, { titulo: item.titulo, extras: item.termos });
   const nomes = new Map(accounts.map((conta) => [String(conta._id), conta.name || "Conta"]));
   for (const conta of accounts) por("Contas", { id: String(conta._id), titulo: conta.name || "Conta", detalhe: conta.archived ? "Conta arquivada" : "Conta" }, { titulo: conta.name });
+  for (const cartao of cards) { nomes.set(String(cartao._id), cartao.name); por("Cartões", { id: String(cartao._id), titulo: cartao.name, detalhe: cartao.archived ? "Cartão arquivado" : "Cartão de crédito" }, { titulo: cartao.name, extras: "cartao credito fatura" }); }
   if (lugares.some((item) => item.id === "Planejamento")) {
     for (const meta of transactions) if (meta.type === "meta") por("Planejamento", { id: String(meta._id), alvo: "meta", titulo: meta.description, detalhe: "Meta ou reserva", valor: meta.amount }, { titulo: meta.description, extras: "meta reserva", valor: meta.amount });
     for (const plano of plans) por("Planejamento", { id: String(plano._id), alvo: "plano", titulo: plano.item, detalhe: "Compra planejada", valor: plano.total }, { titulo: plano.item, extras: "compra plano", valor: plano.total });
@@ -67,7 +68,7 @@ export function buscar(texto, { transactions = [], accounts = [], plans = [], li
   for (const item of transactions) {
     if (item.type === "meta") continue;
     const data = String(item.date || "").split("-").reverse().join("/");
-    const conta = [item.accountId, item.toAccountId].map((id) => id && nomes.get(String(id))).filter(Boolean).join(" → ");
+    const conta = [item.accountId, item.toAccountId, item.cardId].map((id) => id && nomes.get(String(id))).filter(Boolean).join(" → ");
     por("Lançamentos", { id: String(item._id), titulo: item.description, detalhe: [data, item.category, conta].filter(Boolean).join(" · "), valor: item.amount, item },
       { titulo: item.description, extras: `${item.category || ""} ${conta}`, valor: item.amount, data });
   }

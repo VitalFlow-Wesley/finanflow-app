@@ -37,6 +37,7 @@ Leitura (`read`), só do espaço individual do dono da chave (na chave de casal,
 - `GET /transactions?month|from|to&type&status&limit` (limite 1–50) e `GET /recent-transactions` — cada lançamento traz **`id`, `accountId` e todos os campos** do registro (lista na seção *Campos do lançamento*), mais `editavelPeloAssistente` (`false` só em transferência entre pessoas), para conferir antes de editar.
 - `GET /spending-by-category?month=`
 - `GET /dues?days=30` — contas e dívidas pendentes com vencimento (atrasadas marcadas)
+- `GET /cards` — cartões de crédito: `id` (é o `cardId` da compra), limite, usado, disponível e as faturas (`mes` = mês em que fecha, `fecha`, `vence`, `total`, `pago`, `aberto`, `estado`). Só leitura
 - `GET /reserve` — reserva mínima, saldo atual e saldo livre seguro
 - `GET /purchase-simulation?total=&installments=` — resumo para simulação de compra
 
@@ -67,6 +68,7 @@ nasce editável pelo assistente, sem outra PR.
 | `reminderDays` | lista com `3`, `1` e/ou `0` dias antes; `null` limpa |
 | `responsibleName` | texto até 80 |
 | `goalTarget` | valor da meta; só vale com `type: "meta"` e sai ao deixar de ser meta |
+| `cardId` | cartão de crédito (id de `GET /cards`), só em `despesa` e sem `accountId`: a compra entra na fatura e não sai do saldo. Pagar a fatura e cadastrar cartão são feitos só no app |
 | `accountId` | **conta** do mesmo espaço do lançamento (id de `GET /accounts`); com *Múltiplas contas* desligadas só existe a conta principal e pedir outra dá `400` |
 | `requestId` | só na criação (evita duplicar); não se edita |
 

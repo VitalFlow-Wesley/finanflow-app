@@ -139,14 +139,23 @@ export function rememberPreference(keyword, category, accountId) {
   } catch { /* sem armazenamento */ }
 }
 
+const LIGA_CARTAO = new Set([...PAY_PREPS, "de", "do", "da", "banco"]);
 /**
  * parseSpoken("gastei 45 reais na farmácia", { today, categories: {despesa:[...], receita:[...]}, prefs, defaultAccountId })
  * -> { type, amount, date, category, description, accountId, keyword, recognized: { amount, category } }
  */
-export function parseSpoken(text, { today, categories = {}, prefs = {}, defaultAccountId = "" } = {}) {
+export function parseSpoken(text, { today, categories = {}, prefs = {}, defaultAccountId = "", tirar = [] } = {}) {
   const tokens = tokensOf(text);
   const normalizedTokens = tokens.map((token) => norm(token).replace(/[.,;!?]+$/g, ""));
-  const normalizedText = normalizedTokens.join(" ");
+  // Palavras do cartão citado ("no cartão do Nubank") saem da descrição e não contam para a categoria.
+  const doCartao = new Set();
+  for (const palavra of tirar) {
+    let index = normalizedTokens.lastIndexOf(palavra);
+    if (index < 0) continue;
+    doCartao.add(index);
+    while (index > 0 && LIGA_CARTAO.has(normalizedTokens[index - 1])) { index -= 1; doCartao.add(index); }
+  }
+  const normalizedText = normalizedTokens.filter((_, index) => !doCartao.has(index)).join(" ");
 
   // Tipo: vale o primeiro verbo que aparece; sem verbo, despesa.
   let type = "despesa";
@@ -156,7 +165,7 @@ export function parseSpoken(text, { today, categories = {}, prefs = {}, defaultA
   }
 
   const { amount, indexes } = findAmount(tokens);
-  const used = new Set(indexes);
+  const used = new Set([...indexes, ...doCartao]);
   const payment = findPayment(normalizedTokens);
   payment.indexes.forEach((index) => used.add(index));
 

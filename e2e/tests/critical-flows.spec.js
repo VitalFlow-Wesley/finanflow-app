@@ -309,7 +309,7 @@ test("tour do primeiro acesso: 4 telas, Voltar/Próximo/Começar, não repete em
  await print("tour-1-bem-vindo");
  await tour.getByRole("button",{name:"Próximo"}).click();
  await expect(tour.getByRole("heading",{name:"Suas contas num lugar só"})).toBeVisible();
- await expect(tour.getByText("Banco, carteira ou cofre: a conta nasce pronta. Arraste pra mudar a ordem.")).toBeVisible();
+ await expect(tour.getByText("Banco, carteira, cofre e cartão com fatura. Arraste pra mudar a ordem.")).toBeVisible();
  await expect(tour.getByText("Carteira",{exact:true})).toBeVisible();
  await expect(tour.getByText("Cofre",{exact:true})).toBeVisible();
  await expect(tour.getByText("Suas finanças em fluxo")).toHaveCount(0);

@@ -25,6 +25,8 @@ export function createTransactionForm(type = "despesa", date = localToday(), tod
 // Troca de tipo ou data no lançamento novo: o status acompanha, a não ser que a pessoa já tenha escolhido outro.
 export function changeForm(form, patch, today = localToday()) {
   const next = { ...form, ...patch };
+  if (next.cardId && next.type === "despesa") return { ...next, status: "pago" }; // no cartão, quem fica em aberto é a fatura
+  if (form.cardId) return { ...next, status: autoStatus(next.type, next.date, today) };
   return form.status === autoStatus(form.type, form.date, today) ? { ...next, status: autoStatus(next.type, next.date, today) } : next;
 }
 
@@ -34,8 +36,8 @@ export function formSummary(form, today = localToday()) {
   return [
     { receita: "Receita", divida: "Dívida" }[form.type] || "Despesa",
     form.date === today ? "hoje" : form.date ? form.date.split("-").reverse().join("/") : "sem data",
-    form.status === "pago" ? paid : "pendente",
-    form.paymentMethod !== "Não informado" && form.paymentMethod,
+    form.cardId ? "no cartão" : form.status === "pago" ? paid : "pendente",
+    !form.cardId && form.paymentMethod !== "Não informado" && form.paymentMethod,
     form.recurrence === "monthly" ? "todo mês" : Number(form.installmentCount) > 1 && `${form.installmentCount} parcelas`,
   ].filter(Boolean).join(" · ");
 }

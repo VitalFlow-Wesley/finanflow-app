@@ -48,10 +48,14 @@ async function conferir(pessoa, travados) {
   assert.equal(segunda.status, 201, JSON.stringify(segunda.body)); // a primeira conta é de todos os planos
   const outra = await pedir(`/api/spaces/${pessoa.espaco}/accounts`, pessoa, { name: "Banco B" });
   assert.deepEqual([outra.status, outra.body.recurso], travados.includes("multiconta") ? [403, "multiconta"] : [201, undefined]);
+  const cartao = (name) => pedir(`/api/spaces/${pessoa.espaco}/cards`, pessoa, { name, limit: 100, closingDay: 5, dueDay: 12 });
+  assert.equal((await cartao("Cartão A")).status, 201); // o primeiro cartão é de todos os planos
+  const outroCartao = await cartao("Cartão B");
+  assert.deepEqual([outroCartao.status, outroCartao.body.recurso, outroCartao.body.code], travados.includes("cartoes") ? [403, "cartoes", "PLAN_REQUIRED"] : [201, undefined, undefined]);
   const recursos = (await pedir("/api/me", pessoa)).body.user.recursos;
   for (const [nome, liberado] of Object.entries(recursos)) assert.equal(liberado, !travados.includes(nome), nome);
 }
-const PAGOS = ["relatorios", "planejamento", "assistente", "extrato", "multiconta"];
+const PAGOS = ["relatorios", "planejamento", "assistente", "extrato", "multiconta", "cartoes"];
 
 before(async () => {
   mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });

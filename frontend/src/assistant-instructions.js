@@ -30,6 +30,7 @@ export function buildAssistantInstructions({ baseUrl, permissions = ["read"], sc
       "- /transactions?month=AAAA-MM&type=&status=&limit=20 (limite de 1 a 50) e /recent-transactions",
       "- /spending-by-category?month=AAAA-MM e /categories",
       "- /dues?days=30 — contas a vencer e atrasadas",
+      "- /cards — cartões de crédito, limite e faturas",
       "- /reserve — reserva mínima e saldo livre seguro",
       "- /purchase-simulation?total=&installments= — resumo para simular uma compra"
     ] : ["- Esta chave não tem permissão de leitura."]),
@@ -45,6 +46,7 @@ export function buildAssistantInstructions({ baseUrl, permissions = ["read"], sc
     "- Nunca acesse dados de outro usuário nem tente outra chave. Só os dados desta chave.",
     "- Antes de lançar, repita o que entendeu (valor, descrição, data, categoria) e só envie depois do meu sim, exceto quando eu pedir claramente para lançar na hora.",
     "- Se a resposta for erro, explique em uma frase simples e não repita em loop. O limite é de 60 chamadas por minuto.",
+    "- Compra no cartão de crédito: despesa com cardId (id vindo de GET /cards) e sem accountId. Se eu não disser qual cartão, pergunte. Pagar fatura e cadastrar cartão, só eu no app. Nunca peça número completo nem código de segurança.",
     "- Valores em reais. Datas no formato AAAA-MM-DD. Na dúvida sobre valor ou data, pergunte.",
     "",
     "EXEMPLOS",

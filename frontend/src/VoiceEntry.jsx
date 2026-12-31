@@ -4,6 +4,7 @@ import { CircleHelp, Mic, Square, X } from "lucide-react";
 import { APP_STEPS, DEVICES, HELP_STEPS, IN_APP_WARNING, MODES, defaultGuide, defaultMode, detectDevice, readMicPermission } from "./voice-help.js";
 import { loadPreferences, parseSpoken } from "./voice-parse.js";
 import { createTransactionForm } from "./form-state.js";
+import { cartaoNaFrase, temNumeroDeCartao } from "./fatura-core.js";
 import "./voice.css";
 
 const recognitionClass = () => (typeof window === "undefined" ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null);
@@ -18,7 +19,7 @@ const ERRORS = {
 
 // Lançamento por voz: a voz é transcrita pelo próprio navegador (Web Speech API). Nenhum áudio vai para o servidor.
 // Este componente só monta o formulário; quem salva é o formulário normal, com o toque em Salvar.
-export default function VoiceEntry({ categories, defaultAccountId, today, onReady, onClose }) {
+export default function VoiceEntry({ cards = [], abrirCartao, categories, defaultAccountId, today, onReady, onClose }) {
   const Recognition = useMemo(recognitionClass, []);
   const [text, setText] = useState("");
   const [listening, setListening] = useState(false);
@@ -29,6 +30,7 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
   const device = useMemo(() => detectDevice(typeof navigator === "undefined" ? "" : navigator.userAgent), []);
   const [guide, setGuide] = useState(() => defaultGuide(device));
   const [mode, setMode] = useState(() => defaultMode());
+  const [pergunta, setPergunta] = useState(null); // cartão: { texto, opcoes, frase } ou { texto, alvo, acao }
   const recognition = useRef(null);
   const heard = useRef("");
   const buildRef = useRef(null);
@@ -52,6 +54,7 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
   function listen() {
     if (!Recognition) return;
     setNotice("");
+    setPergunta(null);
     setDenied(false);
     setReady(false);
     try {
@@ -85,18 +88,30 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
   }
 
   // Ao terminar de falar, o lançamento já é montado sozinho (valor, descrição e categoria); o toque em Salvar continua sendo a confirmação.
-  function build(said = text) {
+  function build(said = text, escolhido = null) {
     const spoken = String(said).trim();
     if (!spoken) return;
     heard.current = "";
     stop();
-    const parsed = parseSpoken(spoken, { today, categories, prefs: loadPreferences(), defaultAccountId });
+    setPergunta(null); setNotice("");
+    if (temNumeroDeCartao(spoken)) { setText(""); setNotice("Nunca fale nem digite o número completo do cartão. Diga só o nome dele."); return; }
+    const ativos = cards.filter((c) => !c.archived), fala = cartaoNaFrase(spoken, ativos);
+    const opcoes = { today, categories, prefs: loadPreferences(), defaultAccountId };
+    let parsed = parseSpoken(spoken, opcoes), cartao = null;
+    if (parsed.type === "despesa" && cards.length && /\bfatura\b/i.test(spoken)) { setPergunta({ texto: "Pagamento de fatura não é uma despesa nova: as compras já contaram. Pague pelo cartão, em Contas.", acao: "Abrir Cartões", alvo: { aba: "cartoes" } }); return; }
+    if (parsed.type === "despesa" && fala.credito) {
+      if (!ativos.length) { setPergunta({ texto: "Você ainda não tem cartão de crédito cadastrado. Crie o cartão e depois lance a compra.", acao: "Criar cartão", alvo: { novo: true } }); return; }
+      cartao = escolhido || (fala.cartoes.length === 1 ? fala.cartoes[0] : !fala.nome && !fala.cartoes.length && ativos.length === 1 ? ativos[0] : null);
+      if (!cartao) { setPergunta({ texto: fala.nome && !fala.cartoes.length ? "Não achei esse cartão. Em qual deles foi?" : "Em qual cartão foi?", opcoes: fala.cartoes.length ? fala.cartoes : ativos, frase: spoken }); return; }
+      parsed = parseSpoken(spoken, { ...opcoes, tirar: fala.palavras });
+    }
     const form = {
       ...createTransactionForm(parsed.type, parsed.date),
       description: parsed.description,
       amount: parsed.amount === null ? "" : String(parsed.amount),
       category: parsed.category,
-      paymentMethod: parsed.paymentMethod || "Não informado",
+      paymentMethod: cartao ? "Cartão de crédito" : parsed.paymentMethod || "Não informado",
+      ...(cartao ? { cardId: cartao._id } : {}),
       accountId: parsed.accountId,
       status: "pago",
       origin: "manual",
@@ -126,6 +141,10 @@ export default function VoiceEntry({ categories, defaultAccountId, today, onRead
       <label className="voice-field">Frase (pode corrigir)
         <textarea value={text} rows={2} placeholder="Ex.: gastei 45 reais na farmácia" onChange={(event) => setText(event.target.value)} />
       </label>
+      {pergunta && <div className="voice-cartao" role="group" aria-label={pergunta.texto}><p role="alert">{pergunta.texto}</p>
+        {pergunta.opcoes?.map((c) => <button type="button" key={c._id} onClick={() => build(pergunta.frase, c)}>{c.name}{c.last4 ? ` •••• ${c.last4}` : ""}</button>)}
+        {pergunta.acao && <button type="button" onClick={() => abrirCartao?.(pergunta.alvo)}>{pergunta.acao}</button>}
+      </div>}
       <button type="button" className="voice-build" disabled={!text.trim()} onClick={() => build()}>Montar lançamento</button>
       {helpOpen && createPortal(
         <div className="voice-help-backdrop" onClick={() => setHelpOpen(false)}>

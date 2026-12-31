@@ -166,7 +166,7 @@ test("Relatórios: topo limpo", async ({ page, context }, info) => {
   const antes = await periodo.locator("strong").innerText();
   await acoes.getByRole("button", { name: "Período do relatório" }).click();
   const opcoes = page.getByRole("listbox", { name: "Período do relatório" }).getByRole("option");
-  await expect(opcoes).toHaveText(["1 mês (atual)", "3 meses", "6 meses"]);
+  await expect(opcoes).toHaveText(["Mês atual", "3 meses", "6 meses"]);
   if (mobile) for (const caixa of await opcoes.evaluateAll((lista) => lista.map((e) => e.getBoundingClientRect().height))) expect(caixa).toBeGreaterThanOrEqual(44);
   await foto("seletor-aberto");
   await expect(opcoes.first().locator("span")).toHaveCSS("color", "rgb(15, 27, 77)"); // marinho sobre branco

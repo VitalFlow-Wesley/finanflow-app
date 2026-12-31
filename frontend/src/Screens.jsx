@@ -38,7 +38,7 @@ export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: 
   const pdfReady = Boolean(planState?.ready || planState?.failed || pdfWaited);
   const [periodoEscolhido, setPeriodMonths] = useState(1); // abre no mes atual; 3/6 so se a pessoa escolher
   const periodMonths = bloqueio ? 1 : periodoEscolhido;
-  const periodOptions = [{ value: "1", label: "1 mês (atual)" }, { value: "3", label: "3 meses" }, { value: "6", label: "6 meses" }];
+  const periodOptions = [{ value: "1", label: "Mês atual" }, { value: "3", label: "3 meses" }, { value: "6", label: "6 meses" }];
   const monthNumber = (key) => { const [year, month] = String(key).split("-").map(Number); return (year * 12) + month - 1; };
   const endMonth = monthNumber(selectedMonthKey);
   const startMonth = endMonth - periodMonths + 1;

@@ -363,7 +363,10 @@ test("Sair, sair de todos e apagar conta dão sinal antes da resposta", async ({
  const eu = await actor(info.project.name, "botoesb"), v = varredura(page, info);
  await abrir(page, context, eu);
  await aba(page, info, "Perfil");
- await v.falha("Perfil · Sair da conta", nomeExato(page, "Sair da conta"), { url: /auth\/logout$/ });
+ await nomeExato(page, "Sair da conta").click();
+  await expect(page.getByRole("alertdialog")).toContainText("Sair da conta?");
+  await v.falha("Perfil · Sair da conta", nomeExato(page.getByRole("alertdialog"), "Sair"), { url: /auth\/logout$/ });
+  if (await page.getByRole("alertdialog").isVisible()) await nomeExato(page.getByRole("alertdialog"), "Cancelar").click();
  await ajustes(page, info, "Dados e conta");
  const apagar = page.locator(".aj-row", { hasText: "Apagar conta" });
  await v.aciona("Dados · Apagar conta (abrir)", apagar, { url: /password-status$/, metodo: "GET", fazendo: /Abrindo/, pronto: false, texto: "Apagar sua conta?" });

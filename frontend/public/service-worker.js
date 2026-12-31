@@ -1,7 +1,33 @@
-const CACHE_NAME = "finanflow-pwa-v8";
+const CACHE_NAME = "finanflow-pwa-v9";
+// Nunca guardar HTML no lugar de imagem/script: numa troca de versao isso
+// envenenava o cache e a logo da abertura quebrava ate limpar o aparelho.
+const tipoEsperado = (pathname) => {
+  if (/\.(png|webp|jpe?g|gif|svg|ico)$/.test(pathname)) return "image/";
+  if (/\.css$/.test(pathname)) return "text/css";
+  if (/\.js$/.test(pathname)) return "javascript";
+  return "";
+};
+const respostaServe = (request, response) => {
+  if (!response || !response.ok) return false;
+  const esperado = tipoEsperado(new URL(request.url).pathname);
+  if (!esperado) return true;
+  return (response.headers.get("content-type") || "").includes(esperado);
+};
+const guardar = async (request, response) => {
+  if (!respostaServe(request, response)) return;
+  await caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone())).catch(() => undefined);
+};
+const doCache = async (request) => {
+  const cached = await caches.match(request);
+  if (!cached) return undefined;
+  if (respostaServe(request, cached)) return cached;
+  await caches.open(CACHE_NAME).then(cache => cache.delete(request)).catch(() => undefined);
+  return undefined;
+};
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
+  "/abertura/logo-transparente-v2.webp",
   "/icons/finanflow-180.png",
   "/icons/finanflow-192.png",
   "/icons/finanflow-512.png",
@@ -28,10 +54,10 @@ self.addEventListener("fetch", (event) => {
 
   // Versioned build assets are immutable: avoid a network round trip on each opening.
   if (/^\/assets\/.+-[A-Za-z0-9_-]{8,}\.(js|css|woff2?|png|webp|svg)$/.test(url.pathname)) {
-    event.respondWith(caches.match(request).then(async cached => {
+    event.respondWith(doCache(request).then(async cached => {
       if (cached) return cached;
       const response = await fetch(request);
-      if (response.ok) await caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone())).catch(() => undefined);
+      await guardar(request, response);
       return response;
     }));
     return;
@@ -46,8 +72,8 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone())).catch(() => undefined);
+    doCache(request).then((cached) => cached || fetch(request).then(async (response) => {
+      await guardar(request, response);
       return response;
     }))
   );

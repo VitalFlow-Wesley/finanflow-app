@@ -23,6 +23,7 @@ import { DebtPlan, registerDebtPlanRoutes } from "./debt-plan.js";
 import { registerAssistantRoutes } from "./assistant-routes.js";
 import { AssistantKey, AssistantKeyLog, registerAssistantKeyRoutes } from "./assistant-key-routes.js";
 import { registerAgentRoutes } from "./agente-routes.js";
+import { registerBatchRoutes } from "./lote-routes.js";
 import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
 import { apagarRelatorios, criarRelatorios, esquecerAparelhos, registerReportRoutes } from "./relatorios.js";
 import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, assertCanMerge, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
@@ -635,8 +636,8 @@ function transactionForViewer(transaction, viewerId) {
   const { lastEditedByKind, lastEditedByUserId, lastEditedByName, ...rest } = plain;
   return lastEditedByKind ? { ...rest, lastEditedByKind, lastEditedByName, editedBy: { ...actorLabel({ kind: lastEditedByKind, userId: lastEditedByUserId, name: lastEditedByName }, viewerId), at: plain.lastEditedAt } } : rest;
 }
-async function recordAudit({ spaceId, user, action, entityType, entityId = "", summary, before, after, actorKind = "pessoa", actorName }) {
-  return AuditLog.create({
+function auditEntry({ spaceId, user, action, entityType, entityId = "", summary, before, after, actorKind = "pessoa", actorName }) {
+  return {
     spaceId,
     userId: user._id,
     userName: String(user.name || "Usuário").split(/\s+/)[0],
@@ -648,7 +649,11 @@ async function recordAudit({ spaceId, user, action, entityType, entityId = "", s
     summary,
     before: before ? plainDocument(before) : undefined,
     after: after ? plainDocument(after) : undefined,
-  });
+  };
+}
+async function recordAudit({ session, ...entry }) {
+  const [row] = await AuditLog.create([auditEntry(entry)], session ? { session } : {});
+  return row;
 }
 
 async function createSpaceSnapshot(spaceId, user, reason) {
@@ -1904,16 +1909,16 @@ app.delete("/api/spaces/:spaceId/transactions/:transactionId", auth, asyncHandle
 // Conta fixa mensal: remove só os meses pendentes (igual cancelar recorrência); os pagos ficam.
 // Se o item escolhido já está pago, ele também é removido, por pedido explícito. Parcelado: a série inteira.
 const isMonthlySeries = (transaction) => transaction.recurrence === "monthly" && Boolean(transaction.seriesId);
-async function rowsToRemove(transaction) {
+async function rowsToRemove(transaction, session = null) {
   if (!transaction.seriesId) return [transaction];
-  const rows = await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId });
+  const rows = await Transaction.find({ spaceId: transaction.spaceId, seriesId: transaction.seriesId }).session(session);
   return isMonthlySeries(transaction) ? rows.filter((row) => row.status === "pendente" || String(row._id) === String(transaction._id)) : rows;
 }
 // A cópia para a lixeira é gravada ANTES de apagar: se ela falhar, nada se perde.
-async function trashTransaction(transaction, rows, { user, actorKind, actorName }) {
-  await recordAudit({ spaceId: transaction.spaceId, user, action: "delete", entityType: "transaction", entityId: transaction._id, summary: `Lançamento excluído: ${transaction.description}`, actorKind, actorName, before: rows });
-  await Transaction.deleteMany({ _id: { $in: rows.map((row) => row._id) } });
-  if (isMonthlySeries(transaction)) await Transaction.updateMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId }, { $set: { recurrence: "none" } });
+async function trashTransaction(transaction, rows, { user, actorKind, actorName, session }) {
+  await recordAudit({ spaceId: transaction.spaceId, user, action: "delete", entityType: "transaction", entityId: transaction._id, summary: `Lançamento excluído: ${transaction.description}`, actorKind, actorName, before: rows, session });
+  await Transaction.deleteMany({ _id: { $in: rows.map((row) => row._id) } }, { session });
+  if (isMonthlySeries(transaction)) await Transaction.updateMany({ spaceId: transaction.spaceId, seriesId: transaction.seriesId }, { $set: { recurrence: "none" } }, { session });
 }
 // Lixeira de cada pessoa: o que ela (ou o assistente dela) excluiu e o que saiu do espaço individual dela, mesmo
 // que tenha sido o assistente do parceiro.
@@ -2030,6 +2035,7 @@ app.patch("/api/admin/users/:userId/access", auth, adminOnly, asyncHandler(async
 registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser:(actor,target)=>canManageUser(actor,target,ADMIN_EMAILS),deleteAccount,sendRecovery:sendRecoveryForUser});
 registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction });
 // Assistente financeiro: atrás da chave "assistente" (desligada) e da variável ANTHROPIC_API_KEY.
+registerBatchRoutes(app, { auth, Transaction, AuditLog, userCanAccessSpace, spaceViewIds, auditEntry, rowsToRemove, trashTransaction });
 registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction });
 registerAgentRoutes(app, { auth, User, Account, Transaction, userCanAccessSpace, userWriteSpaceId, spaceViewIds, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
 const relatorios = criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied });

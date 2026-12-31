@@ -1,0 +1,31 @@
+/* Seleção de vários lançamentos: a caixinha cobre a linha inteira (o toque em qualquer ponto marca) e a barra fica acima do menu. */
+html body #root .transaction-statement.selecionando .transaction-row:not(#_):not(#__) { position: relative; padding-left: 60px !important; cursor: pointer; }
+html body #root .transaction-statement.selecionando .row-actions:not(#_):not(#__) { display: none !important; }
+html body #root .transaction-statement.selecionando .transaction-row:has(.lote-caixa input:checked):not(#_):not(#__) { background: #FBF3DD !important; box-shadow: inset 0 0 0 2px #C9A24A !important; }
+html body #root .lote-caixa:not(#_) { position: absolute; inset: 0; z-index: 2; display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; margin: 0; padding: 0 0 0 16px; cursor: pointer; }
+html body #root .lote-caixa input:not(#_):not(#__):not(#___) { appearance: none; flex: none; display: grid; place-items: center; width: 28px !important; height: 28px !important; min-width: 0 !important; min-height: 0 !important; margin: 0; padding: 0 !important; border: 2px solid #1B2A6B !important; border-radius: 8px !important; background: #fff !important; cursor: pointer; }
+html body #root .lote-caixa input:not(#_):not(#__):not(#___):checked { background: #0F1B4D !important; border-color: #0F1B4D !important; }
+.lote-caixa input:checked::before { content: ""; width: 6px; height: 12px; margin-top: -4px; border: solid #E8C873; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+html body #root .lote-caixa input:not(#_):not(#__):focus-visible { outline: 3px solid #C9A24A; outline-offset: 2px; }
+/* espaço no fim da lista: a barra nunca tapa o último lançamento */
+html body #root .transaction-statement.selecionando:not(#_) { margin-bottom: 200px; }
+.lote-barra { position: fixed; z-index: 93; left: 50%; bottom: 128px; transform: translateX(-50%); box-sizing: border-box; width: min(560px, calc(100% - 24px)); display: grid; gap: 8px; padding: 12px; border: 1.5px solid #C9A24A; border-radius: 24px; background: #0F1B4D; color: #F5EFE0; box-shadow: 0 16px 40px rgba(6, 11, 36, .4); }
+.finanflow-app:has(> .lote-barra) .undo-bar { display: none; }
+html body #root .lote-barra .lote-desfazer:not(#_):not(#__):not(#___) { flex: none; white-space: nowrap; }
+.lote-topo { display: flex; align-items: center; gap: 8px; }
+.lote-topo strong { flex: 1; padding-left: 8px; color: #fff; font-size: var(--t2); }
+html body #root .lote-barra button:not(#_):not(#__):not(#___) { min-width: 0 !important; min-height: 44px !important; margin: 0; padding: 4px 12px !important; border: 1.5px solid transparent !important; border-radius: 22px !important; color: #fff !important; background-image: none !important; box-shadow: none !important; font-size: var(--t2) !important; font-weight: 700; line-height: 1.2; }
+html body #root .lote-barra :is(.lote-todos, .lote-voltar, .lote-desfazer):not(#_):not(#__):not(#___) { background: transparent !important; border-color: #C9A24A !important; color: #E8C873 !important; }
+html body #root .lote-barra .lote-sair:not(#_):not(#__):not(#___) { display: grid; place-items: center; flex: none; width: 44px !important; padding: 0 !important; background: rgba(255, 255, 255, .12) !important; }
+html body #root .lote-barra .lote-pagar:not(#_):not(#__):not(#___) { background: #1FA85A !important; }
+html body #root .lote-barra .lote-excluir:not(#_):not(#__):not(#___) { background: #D93B30 !important; }
+html body #root .lote-barra button[data-acao="done"]:not(#_):not(#__):not(#___) { background: #1FA85A !important; border-color: transparent !important; color: #fff !important; }
+html body #root .lote-barra button:disabled:not([data-acao]):not(#_):not(#__):not(#___) { opacity: .45; }
+.lote-acoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lote-aviso { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px; border-radius: 16px; background: rgba(31, 168, 90, .24); color: #fff; font-size: var(--t2); line-height: 1.3; }
+.lote-aviso.parcial { background: rgba(232, 200, 115, .22); }
+.lote-aviso.erro { background: rgba(217, 59, 48, .38); }
+@media (min-width: 1024px) {
+  .lote-barra { left: calc(50% + 126px); bottom: 24px; }
+  html body #root .transaction-statement.selecionando:not(#_) { margin-bottom: 160px; }
+}

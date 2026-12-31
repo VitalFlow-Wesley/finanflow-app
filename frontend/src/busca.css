@@ -1,0 +1,34 @@
+/* Paleta de busca (Ctrl+K). As camadas antigas pintam campos e botões com !important: por isso :not(#_). */
+.busca-fundo { position: fixed; inset: 0; z-index: 300; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; background: rgba(10, 18, 54, .55); animation: busca-entra .14s ease-out; }
+.busca { width: min(640px, 100%); max-height: 72vh; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; border: 1.5px solid #C9A24A; background: #0F1B4D; color: #F5EFE0; box-shadow: 0 24px 64px rgba(6, 11, 36, .5); }
+.busca-campo { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; border-bottom: 1px solid rgba(201, 162, 74, .45); }
+html body #root .busca :is(.busca-campo > svg, .busca-icone svg):not(#_) { flex: none; color: #E8C873 !important; }
+html body #root .busca .busca-campo input:not(#_):not(#__) { flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0 !important; border: 0 !important; outline: 0; background: none !important; box-shadow: none !important; color: #fff !important; caret-color: #E8C873; font-size: var(--t2) !important; }
+html body #root .busca .busca-campo input:not(#_):not(#__)::placeholder { color: #B9C0DC !important; opacity: 1; }
+html body #root .busca .busca-fechar:not(#_):not(#__) { flex: none; display: grid; place-items: center; width: 44px !important; height: 44px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: rgba(255, 255, 255, .1) !important; color: #F5EFE0 !important; box-shadow: none !important; }
+.busca-lista { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px; }
+html body #root .busca .busca-grupo:not(#_) { margin: 0; padding: 16px 12px 4px; color: #E8C873 !important; font-size: var(--t1); font-weight: 700; }
+.busca-item { display: flex; align-items: center; gap: 12px; min-height: 56px; box-sizing: border-box; padding: 8px 12px; border-radius: 16px; cursor: pointer; scroll-margin: 8px; }
+.busca-item[aria-selected="true"] { background: #263A86; box-shadow: inset 0 0 0 1.5px #C9A24A; }
+.busca-icone { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(232, 200, 115, .16); color: #E8C873; }
+.busca-item .simbolo { flex: none; }
+.busca-texto { flex: 1; min-width: 0; display: grid; }
+.busca-texto strong, .busca-texto small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.busca-texto strong { color: #fff; font-size: var(--t2); font-weight: 600; }
+.busca-texto small { color: #C6CCE4; font-size: var(--t1); }
+.busca-item em { flex: none; color: #F5EFE0; font-size: var(--t2); font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.busca-resto { margin: 0; padding: 4px 12px 8px; color: #C6CCE4; font-size: var(--t1); }
+.busca-vazia { margin: 0; padding: 24px 20px; color: #C6CCE4; font-size: var(--t2); line-height: 1.5; overflow-wrap: anywhere; }
+.busca-vazia strong { display: block; color: #fff; }
+.busca-dica { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 20px; border-top: 1px solid rgba(255, 255, 255, .12); color: #C6CCE4; font-size: var(--t1); }
+.busca-dica kbd { padding: 2px 8px; border-radius: 8px; background: rgba(255, 255, 255, .12); color: #F5EFE0; font: inherit; }
+.busca-dica kbd:not(:first-child):not(:nth-child(2)) { margin-left: 8px; }
+html body #root [data-achado]:not(#_) { outline: 3px solid #C9A24A !important; outline-offset: 4px; border-radius: 16px; }
+@keyframes busca-entra { from { opacity: 0; } }
+@media (max-width: 720px) {
+  .busca-fundo { padding: 16px 12px; }
+  .busca { max-height: calc(100dvh - 32px); }
+  .busca-dica { display: none; }
+  .busca-lista { padding-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .busca-fundo { animation: none; } }

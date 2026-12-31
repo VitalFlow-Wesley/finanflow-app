@@ -46,10 +46,10 @@ try {
  const financialFixtures={};
  for(const project of ["desktop","mobile"]){
   financialFixtures[project]={};
-  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders","vencido","botoes","botoesb","saldo","mesatual","casala","casalb"]){
+  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders","vencido","botoes","botoesb","saldo","mesatual","casala","casalb","busca","lotea","loteb"]){
    const userId=new mongoose.Types.ObjectId(),spaceId=new mongoose.Types.ObjectId(),accountId=new mongoose.Types.ObjectId();
    const email=`${project}.${kind}@example.test`,name=`${project} ${kind}`;
-   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:["accounts","voice","botoes","botoesb","saldo","mesatual","casala","casalb"].includes(kind)?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
+   await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:"active",planCode:"PREMIUM",trialStatus:["accounts","voice","botoes","botoesb","saldo","mesatual","casala","casalb","busca","lotea","loteb"].includes(kind)?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});
    await mongoose.connection.collection("spaces").insertOne({_id:spaceId,name:"Individual",type:"individual",ownerId:userId,reserve:50,reserveConfigured:true,createdAt:new Date()});
    await mongoose.connection.collection("members").insertOne({spaceId,userId,role:"owner"});
    await mongoose.connection.collection("accounts").insertOne({_id:accountId,spaceId,name:"Conta principal",ownerName:name,balance:1000,createdAt:new Date()});

@@ -218,7 +218,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     const others = drag ? ordered.filter((item) => String(item._id) !== drag.id) : [];
     const dropClass = drag && !dragging ? (others[drag.to] && String(others[drag.to]._id) === id ? " drop-before" : !others[drag.to] && others[others.length - 1] && String(others[others.length - 1]._id) === id ? " drop-after" : "") : "";
     return (
-      <li key={account._id} ref={(node) => { if (node) cardRefs.current.set(id, node); else cardRefs.current.delete(id); }} className={`${open ? "is-open" : ""}${dragging ? " is-dragging" : ""}${dropClass}`.trim() || undefined} style={dragging ? { transform: `translateY(${drag.dy}px)` } : undefined}>
+      <li key={account._id} data-achar={id} ref={(node) => { if (node) cardRefs.current.set(id, node); else cardRefs.current.delete(id); }} className={`${open ? "is-open" : ""}${dragging ? " is-dragging" : ""}${dropClass}`.trim() || undefined} style={dragging ? { transform: `translateY(${drag.dy}px)` } : undefined}>
         <div className="multi-account-row">
         {canDrag && <button type="button" className="multi-drag-handle" ref={(node) => { if (node) handleRefs.current.set(id, node); else handleRefs.current.delete(id); }} aria-label={`Mover ${account.name}: arraste, ou use as setas para cima e para baixo`} {...handlers(account, index)}><GripVertical size={18} aria-hidden="true" /></button>}
         <button type="button" className={`multi-account-card ${account.archived ? "is-archived" : ""}${canDrag ? " has-handle" : ""}`} aria-expanded={open} onClick={() => toggleCard(account)}>

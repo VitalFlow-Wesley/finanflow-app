@@ -83,6 +83,6 @@ if (!reduced && "IntersectionObserver" in window) {
 
 // Telas que abrem ao toque são baixadas com o app parado, para o primeiro toque não esperar a rede. Quem economiza dados não baixa antes.
 if (!navigator.connection?.saveData) {
-  const adiantar = () => { for (const baixar of [() => import("./FormScreen.jsx"), () => import("./TransferChoice.jsx"), () => import("./TransferModal.jsx"), () => import("./Leque.jsx")]) baixar().catch(() => undefined); };
+  const adiantar = () => { for (const baixar of [() => import("./FormScreen.jsx"), () => import("./TransferChoice.jsx"), () => import("./TransferModal.jsx"), () => import("./Leque.jsx"), () => import("./Busca.jsx"), () => import("./Lote.jsx")]) baixar().catch(() => undefined); };
   if ("requestIdleCallback" in window) requestIdleCallback(adiantar, { timeout: 4000 }); else setTimeout(adiantar, 1500);
 }

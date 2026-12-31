@@ -253,6 +253,7 @@ html body main.admin-shell:not(#_):not(#__):not(#___) .admin-profile-trigger i{d
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-profile-trigger .ad-foto{width:34px;height:34px;font-size:var(--t1)}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-sidebar .admin-profile-menu{position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:#fff!important;border-radius:20px;box-shadow:0 14px 34px #061a4a55;padding:8px}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-sidebar .admin-brand .ff-logo-texto strong{color:#fff!important}
+html body main.admin-shell:not(#_):not(#__):not(#___) .admin-sidebar .admin-brand .ff-logo-texto small{color:rgba(255,255,255,.78)!important}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-stats,html body main.admin-shell:not(#_):not(#__):not(#___) .system-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-stats.client-stats,html body main.admin-shell:not(#_):not(#__):not(#___) .admin-stats.compact{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 html body main.admin-shell:not(#_):not(#__):not(#___) .admin-dashboard-grid{grid-template-columns:1fr 1fr;gap:16px}

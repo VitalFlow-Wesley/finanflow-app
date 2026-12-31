@@ -29,7 +29,8 @@ html body .tour-card button:focus-visible:not(#_) { outline: 3px solid #E8C873; 
 .tour-chip-up { top: -16px; right: -4px; } .tour-chip-up i { background: #DDF4E6; color: #1FA85A; }
 .tour-chip-down { bottom: -18px; left: -4px; } .tour-chip-down i { background: #FBE0DD; color: #D93B30; }
 
-.tour-demo-contas { display: grid; gap: 16px; padding: 4px 0; }
+.tour-demo-contas { display: grid; gap: 8px; padding: 4px 0; }
+.tour-demo-contas .tour-conta { padding: 8px 16px; }
 .tour-conta { display: flex; align-items: center; gap: 8px; padding: 16px 16px; border-radius: 18px; background: #fff; border: 1px solid #E6E9F4; box-shadow: 0 6px 16px rgba(15,27,77,.07); }
 .tour-conta > span:not(.tour-bank) { display: grid; min-width: 0; flex: 1; } .tour-conta strong { color: #0F1B4D; font-size: var(--t2); } .tour-conta small { color: #5B6385; font-size: var(--t2); }
 .tour-grip { color: #B7BDD3; flex: none; }
@@ -77,7 +78,9 @@ html body #root .tour-card .tour-corpo h2 { color: #0F1B4D !important; } html bo
 html body #root .tour-card .tour-saldo, html body #root .tour-card .tour-saldo > strong, html body #root .tour-card .tour-saldo > em { color: #fff !important; } html body #root .tour-card .tour-saldo > span { color: #D5DBF2 !important; }
 html body #root .tour-card .tour-chip b, html body #root .tour-card .tour-chip small { color: #0F1B4D !important; } html body #root .tour-card .tour-chip-up i { color: #1FA85A !important; } html body #root .tour-card .tour-chip-down i { color: #D93B30 !important; }
 html body #root .tour-card .tour-conta strong { color: #0F1B4D !important; } html body #root .tour-card .tour-conta small { color: #5B6385 !important; } html body #root .tour-card .tour-principal { color: #0F1B4D !important; }
-html body #root .tour-card .tour-bank { width: 52px !important; height: 52px !important; min-width: 52px; border-radius: 50% !important; overflow: hidden; background: #fff !important; } html body #root .tour-card .tour-bank img { width: 100% !important; height: 100% !important; max-width: none; object-fit: contain; }
+html body #root .tour-card .tour-bank { width: 52px !important; height: 52px !important; min-width: 52px; border-radius: 50% !important; overflow: hidden; background: #fff !important; }
+html body #root .tour-card .tour-bank.tour-lugar { background: #0F1B4D !important; color: #E8C873 !important; }
+html body #root .tour-card .tour-demo-contas .tour-bank { width: 46px !important; height: 46px !important; min-width: 46px; } html body #root .tour-card .tour-bank img { width: 100% !important; height: 100% !important; max-width: none; object-fit: contain; }
 html body #root .tour-card .tour-balao, html body #root .tour-card .tour-balao p { color: #fff !important; } html body #root .tour-card .tour-mic { color: #fff !important; }
 html body #root .tour-card .tour-criado { color: #0F1B4D !important; } html body #root .tour-card .tour-lanc dt { color: #5B6385 !important; } html body #root .tour-card .tour-lanc dd { color: #0F1B4D !important; }
 html body #root .tour-card .tour-valor-chip { color: #0F1B4D !important; } html body #root .tour-card .tour-valor-chip i { color: #fff !important; }

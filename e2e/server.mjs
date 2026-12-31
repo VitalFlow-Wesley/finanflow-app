@@ -49,7 +49,7 @@ try {
  const financialFixtures={};
  for(const project of ["desktop","mobile"]){
   financialFixtures[project]={};
-  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders","vencido","botoes","botoesb","saldo","mesatual","propria","casala","casalb","busca","lotea","loteb","carteira","carteiraa","carteirab","gratis","plus","premium","emteste"]){
+  for(const kind of ["finance","partnerA","partnerB","series","accounts","feedback","voice","reminders","vencido","botoes","botoesb","saldo","mesatual","propria","casala","casalb","busca","lotea","loteb","carteira","carteiraa","carteirab","gratis","plus","premium","emteste","evolucao","evolucaovazia"]){
    const userId=new mongoose.Types.ObjectId(),spaceId=new mongoose.Types.ObjectId(),accountId=new mongoose.Types.ObjectId();
    const email=`${project}.${kind}@example.test`,name=`${project} ${kind}`;
    await mongoose.connection.collection("users").insertOne({_id:userId,name,email,passwordHash,role:"USER",...(kind.startsWith("tour")?{}:{tourSeenAt:new Date()}),emailVerified:true,accessStatus:"active",planCode:{gratis:"FREE",emteste:"FREE",plus:"PLUS"}[kind]||"PREMIUM",trialStatus:["gratis","plus","premium","emteste","accounts","voice","botoes","botoesb","saldo","mesatual","propria","casala","casalb","busca","lotea","loteb","carteira","carteiraa","carteirab"].includes(kind)?"ACTIVE":"NOT_STARTED",createdAt:new Date(),updatedAt:new Date()});

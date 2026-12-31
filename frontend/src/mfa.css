@@ -7,12 +7,18 @@ html body #root .mfa-card .eyebrow{color:#8A6D1F !important;font-weight:800;lett
 html body #root .mfa-card h1{font-size:var(--t3);line-height:1.2;color:#0F1B4D !important;margin:8px 0 16px}
 html body #root .mfa-card p{line-height:1.6;color:#24315E !important}
 html body #root .mfa-card form,html body #root .mfa-card label{display:grid;gap:8px;color:#0F1B4D !important;font-weight:700}
-html body #root .mfa-card input{width:100%;padding:16px;border:1.5px solid #0F1B4D;border-radius:12px;font:inherit;background:#fff !important;color:#0F1B4D !important}
-html body #root .mfa-card input::placeholder{color:#6B7699 !important}
+/* :not(#_) porque a regra global dos campos (escuro.css) usa dois :not([type]) e ganhava desta: o campo ficava marinho. */
+html body #root .mfa-card input:not(#_){width:100%;min-height:52px;padding:0 16px;border:1.5px solid #0F1B4D !important;border-radius:12px;font:inherit;background:#fff !important;color:#0F1B4D !important;-webkit-text-fill-color:#0F1B4D;caret-color:#0F1B4D}
+html body #root .mfa-card input:not(#_):-webkit-autofill{box-shadow:0 0 0 40px #fff inset !important}
+html body #root .mfa-card .password-field{display:grid;gap:8px}
+html body #root .mfa-card .password-input{position:relative;display:block}
+html body #root .mfa-card .password-input input:not(#_){padding-right:56px !important}
+html body #root .mfa-card button.password-toggle:not(#_){position:absolute;top:50%;right:4px;width:44px !important;min-width:44px !important;height:44px;min-height:44px !important;margin:0;padding:0 !important;border:0 !important;background:transparent !important;color:#0F1B4D !important;box-shadow:none !important}
+html body #root .mfa-card input:not(#_)::placeholder{color:#6B7699 !important}
 html body #root .mfa-card button{margin-top:16px;padding:12px 20px;border-radius:999px;cursor:pointer;border:1.5px solid #0F1B4D;background:#0F1B4D !important;color:#F2D9A3 !important;font-weight:800;min-height:48px}
 html body #root .mfa-card button.ghost-button{background:#fff !important;color:#0F1B4D !important}
 html body #root .mfa-card button:disabled{opacity:.55;cursor:wait}
-html body #root .mfa-card button:focus-visible,html body #root .mfa-card input:focus-visible{outline:3px solid #C9A227;outline-offset:3px}
+html body #root .mfa-card button:focus-visible,html body #root .mfa-card input:not(#_):focus-visible{outline:3px solid #C9A227;outline-offset:3px}
 html body #root .mfa-secret{display:block;overflow-wrap:anywhere;padding:16px;background:#FAF5EA !important;color:#0F1B4D !important;border:1px dashed #C9A227;border-radius:12px;user-select:all}
 html body #root .mfa-codes{padding-left:16px;display:grid;gap:8px;color:#0F1B4D !important}
 html body #root .mfa-codes code{user-select:all;color:#0F1B4D !important}

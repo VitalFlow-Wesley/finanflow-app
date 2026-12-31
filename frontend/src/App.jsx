@@ -40,6 +40,7 @@ const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
 const TituloComSimbolo = lazy(() => import("./Simbolo.jsx").then((m) => ({ default: m.TituloComSimbolo })));
 const Titulo = ({ item }) => <Suspense fallback={<strong>{item.description}</strong>}><TituloComSimbolo item={item} /></Suspense>;
 const MetaDoMes = lazy(() => import("./MetaDoMes.jsx"));
+const Evolucao = lazy(() => import("./Evolucao.jsx"));
 const Avisos = lazy(() => import("./Avisos.jsx"));
 const RelatoriosApp = lazy(() => import("./RelatoriosApp.jsx"));
 const AdminApp = lazy(() => import("./AdminGate.jsx"));
@@ -1459,7 +1460,7 @@ function Inicio({ proprias, hideValues, onPlanning, summary, hasData, setActiveM
       {activeMode === "couple" && <CoupleContributions transactions={transactions} selectedMonthKey={selectedMonthKey} />}
 
       <section className="dashboard-grid">
-        <MonthlyOverview transactions={transactions} selectedMonthKey={selectedMonthKey} />
+        <Suspense fallback={<section className="panel monthly-overview evolucao-lugar" />}><Evolucao transactions={transactions} proprias={proprias} /></Suspense>
       </section>
 
       <section className="quick-start panel">
@@ -1745,80 +1746,6 @@ function AdminPanel() {
     </article>
     {pendingAction && <ConfirmationModal confirmation={{ eyebrow:"Gerenciamento de acesso", title:pendingAction.title, description:pendingAction.description, note:"A alteração será aplicada imediatamente e ficará protegida pelo acesso administrativo.", confirmLabel:pendingAction.confirmLabel }} loading={Boolean(workingId)} close={() => setPendingAction(null)} confirm={changeAccess} />}
   </section>;
-}
-
-function MonthlyOverview({ transactions, selectedMonthKey }) {
-  const [period, setPeriod] = useState("6");
-  const periodCount = Number(period);
-  const selectedDate = monthDate(selectedMonthKey);
-  const points = periodCount === 1
-    ? Array.from({ length: 6 }, (_, index) => {
-        const lastDay = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0).getDate();
-        const day = Math.round(1 + (lastDay - 1) * (index / 5));
-        return { key: `${selectedMonthKey}-${String(day).padStart(2, "0")}`, label: String(day).padStart(2, "0"), value: 0, day };
-      })
-    : Array.from({ length: periodCount }, (_, index) => {
-        const date = monthDate(selectedMonthKey);
-        date.setMonth(date.getMonth() - (periodCount - 1 - index));
-        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-        return { key, label: new Intl.DateTimeFormat("pt-BR", { month: "short" }).format(date).replace(".", ""), value: 0 };
-      });
-  if (periodCount === 1) {
-    transactions.filter((item) => item.type !== "meta" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === selectedMonthKey).forEach((item) => {
-      const day = Number(String(item.date || "").slice(8, 10));
-      const amount = (item.type === "receita" ? 1 : -1) * Number(item.amount || 0);
-      points.forEach((point) => { if (day <= point.day) point.value += amount; });
-    });
-  } else {
-    const byMonth = new Map(points.map((item) => [item.key, item]));
-    transactions.forEach((item) => {
-      if (item.type === "meta" || isAnyTransfer(item)) return;
-      const month = byMonth.get(String(item.date || "").slice(0, 7));
-      if (!month) return;
-      month.value += (item.type === "receita" ? 1 : -1) * Number(item.amount || 0);
-    });
-  }
-  const hasMovement = points.some((item) => item.value !== 0);
-  const min = Math.min(0, ...points.map((item) => item.value));
-  const max = Math.max(0, ...points.map((item) => item.value));
-  const range = Math.max(max - min, 1);
-  const compactMoney = (value) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
-  const chartPoints = points.map((item, index) => ({ x: 32 + index * (256 / Math.max(points.length - 1, 1)), y: 112 - ((item.value - min) / range) * 88 }));
-  const linePath = chartPoints.reduce((path, point, index) => {
-    if (index === 0) return `M ${point.x} ${point.y}`;
-    if (index === chartPoints.length - 1) return `${path} Q ${chartPoints[index - 1].x} ${chartPoints[index - 1].y} ${point.x} ${point.y}`;
-    const next = chartPoints[index + 1];
-    return `${path} Q ${point.x} ${point.y} ${(point.x + next.x) / 2} ${(point.y + next.y) / 2}`;
-  }, "");
-  const zeroY = 112 - ((0 - min) / range) * 88;
-  const areaPath = `${linePath} L 288 ${min < 0 ? zeroY : 122} L 32 ${min < 0 ? zeroY : 122} Z`;
-  const currentValue = points.at(-1)?.value || 0;
-  const periodLabels = { 1: "Mês selecionado", 3: "Últimos 3 meses", 6: "Últimos 6 meses", 12: "Último ano" };
-
-  return (
-    <section className="panel monthly-overview">
-      <div className="panel-head dashboard-panel-head">
-        <div><span className="eyebrow">{periodLabels[period]}</span><h2>Evolução financeira</h2></div>
-        <DashboardSelect compact label="Período do gráfico" value={period} onChange={setPeriod} options={[{ value: "1", label: "Mês atual" }, { value: "3", label: "3 meses" }, { value: "6", label: "6 meses" }, { value: "12", label: "1 ano" }]} />
-      </div>
-      {hasMovement ? (
-        <div className="balance-chart">
-          <span className="chart-current">{money(currentValue)}</span>
-          <svg viewBox="0 0 300 145" role="img" aria-label={`Evolução financeira: ${periodLabels[period].toLowerCase()}`}>
-            <defs><clipPath id="chartUp"><rect x="0" y="0" width="300" height={min >= 0 ? 145 : max <= 0 ? 0 : zeroY} /></clipPath><clipPath id="chartDown"><rect x="0" y={min >= 0 ? 145 : max <= 0 ? 0 : zeroY} width="300" height="145" /></clipPath></defs>
-            {[24, 68, 112].map((y) => <line key={y} x1="28" y1={y} x2="290" y2={y} className="chart-grid-line" />)}
-            <text x="2" y="28" className="chart-value-label">{compactMoney(max)}</text>
-            <text x="2" y="72" className="chart-value-label">{compactMoney((max + min) / 2)}</text>
-            <text x="2" y="116" className="chart-value-label">{compactMoney(min)}</text>
-            <line x1="28" y1="122" x2="290" y2="122" className="chart-axis" />
-            {[["up", "chartUp"], ["down", "chartDown"]].map(([tone, clip]) => <g key={tone} clipPath={`url(#${clip})`} className={`chart-${tone}`}><path d={areaPath} className="chart-area" /><path d={linePath} className="chart-line" /></g>)}
-            {chartPoints.map((point, index) => <circle key={points[index].key} cx={point.x} cy={point.y} r={index === chartPoints.length - 1 ? "4.6" : "3.4"} className={`${index === chartPoints.length - 1 ? "chart-point chart-point-current" : "chart-point"} ${points[index].value < 0 || (max <= 0 && min < 0) ? "chart-down" : "chart-up"}`} />)}
-            {points.map((item, index) => <text key={item.key} x={32 + index * (256 / Math.max(points.length - 1, 1))} y="139" textAnchor="middle" className="chart-month-label">{item.label}</text>)}
-          </svg>
-        </div>
-      ) : <Empty title="A evolução aparecerá aqui" text="Cadastre lançamentos para construir seu histórico financeiro real." />}
-    </section>
-  );
 }
 
 function CoupleContributions({ transactions, selectedMonthKey }) {

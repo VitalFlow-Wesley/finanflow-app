@@ -88,6 +88,9 @@ test("Lançamentos: pagar, receber, excluir, desfazer e cancelar recorrência", 
 test("Planejamento: metas, limites, compra e dívidas", async ({ page, context }, info) => {
  test.setTimeout(240000);
  const eu = await actor(info.project.name, "botoes"), v = varredura(page, info);
+ await useActor(context, eu);
+ // Com gasto no mês, a lista de limites cresce ao salvar e empurra a linha nova para baixo.
+ await criar(page, eu.spaceId, { description: "Varredura gasto do mês", category: "Moradia", status: "pago", date: `${month()}-01` });
  await abrir(page, context, eu);
  await aba(page, info, "Planejamento");
  await nomeExato(page, "Nova meta").click();
@@ -110,7 +113,18 @@ test("Planejamento: metas, limites, compra e dívidas", async ({ page, context }
  await limites.getByLabel("Categoria").fill("Lazer");
  await dinheiro(limites.locator("[data-money-input]"), 200);
  await v.falha("Planejamento · Salvar limite", nomeExato(limites, "Salvar limite"), { url: /category-limits$/, metodo: "PUT" });
- await v.aciona("Planejamento · Salvar limite", nomeExato(limites, "Salvar limite"), { url: /category-limits$/, metodo: "PUT", fazendo: /Salvando/, texto: /Lazer: R\$/ });
+ // Pior caso, com o pedido em andamento: o botão encostado na barra de baixo (ou no fim da tela, no PC). A linha salva nasce depois dele e tem de aparecer sozinha.
+ // folga: espaço entre o fim do elemento e a barra (negativa = escondido atrás dela ou fora da tela).
+ const folga = (alvo) => alvo.evaluate((e) => {
+  const barra = document.querySelector('[aria-label="Novo: abrir atalhos"]')?.closest("nav")?.getBoundingClientRect();
+  return (barra?.height ? barra.top : innerHeight) - e.getBoundingClientRect().bottom;
+ });
+ const encostar = async () => {
+  const sobra = await folga(limites.locator(".limit-form > button"));
+  await page.evaluate((y) => window.scrollBy({ top: y, behavior: "instant" }), 8 - sobra);
+ };
+ await v.aciona("Planejamento · Salvar limite", nomeExato(limites, "Salvar limite"), { url: /category-limits$/, metodo: "PUT", fazendo: /Salvando/, enquanto: encostar, texto: /Lazer: R\$/ });
+ expect(await folga(limites.locator(".limit-saved li", { hasText: "Lazer" })), "a linha do limite salvo inteira, acima da barra").toBeGreaterThanOrEqual(0);
  await nomeExato(limites, "Remover").click();
  await expect(limites.locator(".limit-saved")).toContainText("Lazer"); // o primeiro toque só pergunta
  await v.falha("Planejamento · Remover limite", nomeExato(limites, "Confirmar"), { url: /category-limits\/Lazer$/, metodo: "DELETE" });

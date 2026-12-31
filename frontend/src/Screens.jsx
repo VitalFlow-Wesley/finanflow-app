@@ -233,6 +233,9 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
   const [removing, setRemoving] = useState("");
   const [notice, setNotice] = useState("");
   const savedLimit = useSaved("limit");
+  const savedList = useRef(null);
+  // A linha do limite salvo nasce no fim da lista, abaixo do botão: sem rolar, ficava atrás da barra de baixo.
+  useEffect(() => { if (savedLimit) savedList.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" }); }, [savedLimit]);
   const [error, setError] = useState("");
   useEffect(() => {
     let alive = true;
@@ -277,7 +280,7 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
         <datalist id="limit-categories">{known.map((name) => <option key={name} value={name} />)}</datalist>
         <label>Limite do mês<MoneyInput value={draft.limit} onValue={(limit) => setDraft({ ...draft, limit })} required /></label>
         <button disabled={busy} data-acao={savedLimit ? "done" : busy ? "working" : undefined}>{savedLimit ? "✓ Pronto" : busy ? "Salvando..." : "Salvar limite"}</button>
-        {limits.length > 0 && <ul className="limit-saved">{limits.map((item) => <li key={item.category}><span>{item.category}: {money(item.limit)}</span><button type="button" className="ghost-button" disabled={busy} onClick={() => setDraft({ category: item.category, limit: String(item.limit) })}>Editar</button>{removing === item.category ? <BotaoAcao className="danger-button" fazendo="Removendo..." fazer={() => remove(item.category)} onErro={setError}>Confirmar</BotaoAcao> : <button type="button" className="danger-button" disabled={busy} onClick={() => { setNotice(""); setRemoving(item.category); }}>Remover</button>}</li>)}</ul>}
+        {limits.length > 0 && <ul className="limit-saved" ref={savedList}>{limits.map((item) => <li key={item.category}><span>{item.category}: {money(item.limit)}</span><button type="button" className="ghost-button" disabled={busy} onClick={() => setDraft({ category: item.category, limit: String(item.limit) })}>Editar</button>{removing === item.category ? <BotaoAcao className="danger-button" fazendo="Removendo..." fazer={() => remove(item.category)} onErro={setError}>Confirmar</BotaoAcao> : <button type="button" className="danger-button" disabled={busy} onClick={() => { setNotice(""); setRemoving(item.category); }}>Remover</button>}</li>)}</ul>}
       </form>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}

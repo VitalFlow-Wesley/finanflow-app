@@ -26,6 +26,7 @@ import balanceWalletIcon from "./assets/financial-icons/balance-wallet.webp";
 import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
 import commitmentsCalendarIcon from "./assets/financial-icons/commitments-calendar.webp";
 import safeShieldIcon from "./assets/financial-icons/safe-shield.webp";
+let acharProprias; // transferencia-propria.js, baixado junto com os dados; sem ele, tudo conta
 // Telas pesadas e fora da abertura do app: carregam sob demanda para manter o bundle inicial leve.
 const Esqueleto = ({ rotulo = "Carregando…", tipo = "lista" }) => <Carga tipo={tipo} rotulo={rotulo} />;
 const screen = (name, load = () => import("./Screens.jsx")) => { const Lazy = lazy(() => load().then((module) => ({ default: module[name] }))); return (props) => <Suspense fallback={<Esqueleto />}><Lazy {...props} /></Suspense>; };
@@ -319,6 +320,7 @@ export default function App() {
   const tourOpen = tourReplay || (Boolean(user) && (dataReady || !activeSpaceId) && !tourDone && !hasRealAccount && user.tourSeen === false);
   const needsFirstAccount = Boolean(user) && multiAccount && dataReady && !switchingSpace && accounts.length === 0 && !tourOpen && Boolean(activeSpaceId);
   const hasData = accounts.length > 0 || transactions.length > 0;
+  const proprias = useMemo(() => acharProprias?.(transactions, accounts, activeCoupleSpace?.members || [{ id: user?.id || user?._id, name: user?.name }]), [transactions, accounts, activeCoupleSpace, user]);
   // Uma coisa por vez: tour → primeira conta → pergunta da digital, já no Início. Sem conta nenhuma ainda, espera.
   const ofertaOpen = Boolean(user?.emailVerified) && ofertaDe === user.id && dataReady && hasData && !tourOpen && !needsFirstAccount && !switchingSpace && activeMenu === "Início";
 
@@ -332,7 +334,7 @@ export default function App() {
   async function loadSpaceData(spaceId) {
     if (!spaceId) return;
     const requestId = ++spaceRequestId.current;
-    const [accountData, txData, planData] = await Promise.all([api(`/api/spaces/${spaceId}/accounts`), api(`/api/spaces/${spaceId}/transactions`), travado(user, "planejamento") ? {} : api(`/api/spaces/${spaceId}/purchase-plans`).catch((error) => { if (error.code !== "PLAN_REQUIRED") throw error; return {}; })]);
+    const [accountData, txData, planData] = await Promise.all([api(`/api/spaces/${spaceId}/accounts`), api(`/api/spaces/${spaceId}/transactions`), travado(user, "planejamento") ? {} : api(`/api/spaces/${spaceId}/purchase-plans`).catch((error) => { if (error.code !== "PLAN_REQUIRED") throw error; return {}; }), import("./transferencia-propria.js").then((m) => { acharProprias = m.transferenciasProprias; }, () => {})]);
     if (requestId !== spaceRequestId.current) return;
     setAccounts(accountData.accounts || []);
     setTransactions(txData.transactions || []);
@@ -1192,10 +1194,10 @@ export default function App() {
       <section className="main-content">
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={hasChoice && saldoComBotao && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && saldoComBotao ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} transactions={transactions} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={() => setActiveMenu("Assistente")} onCoupleSpace={() => setActiveMenu("Casal")} />}
+        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={hasChoice && saldoComBotao && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && saldoComBotao ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} proprias={proprias} transactions={transactions} onNew={(type) => { setActiveMenu("Lançamentos"); setTxForm(createTransactionForm(type)); setEditingTransactionId(""); setTransactionFormOpen(true); }} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={() => setActiveMenu("Assistente")} onCoupleSpace={() => setActiveMenu("Casal")} />}
         {/* Na página (não flutua): nunca cobre o menu Novo, o Enviar nem outro botão. */}
         {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
-        {activeMenu === "Início" && <Inicio hideValues={hideValues} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
+        {activeMenu === "Início" && <Inicio proprias={proprias} hideValues={hideValues} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} onSettle={setPayConfirm} cancelRecurrence={setRecurrenceToCancel} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && (multiAccount
           ? <Suspense fallback={<Esqueleto tipo="contas" rotulo="Carregando contas…" />}><MultiAccounts key={menuTap} bloqueio={travado(user, "multiconta") && bloqueio} userId={user?.id || user?._id} hideValues={hideValues} onToggleHide={toggleValuePrivacy} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(), accountId: String(accountId) }); setEditingTransactionId(""); setTransactionFormOpen(true); }} /></Suspense>
@@ -1337,8 +1339,8 @@ function SidebarAccounts({ accounts, transactions, onOpen }) {
   );
 }
 
-function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalanceView = () => {}, hasData, activeMenu, hideValues, toggleValuePrivacy, transactions = [], onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
-  const mes = mesAtual(), { receitas, despesas } = totaisDoMes(transactions, mes);
+function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalanceView = () => {}, hasData, activeMenu, hideValues, toggleValuePrivacy, proprias, transactions = [], onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
+  const mes = mesAtual(), { receitas, despesas } = totaisDoMes(transactions, mes, proprias);
   const isCouple = Boolean(coupleSpace);
   const hasNegativeBalance = hasData && summary.balance < 0;
   const coupleMembers = (coupleSpace?.members?.slice(0, 2) || []).map((member) => String(member.id) === String(user?.id || user?._id) ? { ...member, profilePhoto: user?.profilePhoto || member.profilePhoto } : member);
@@ -1407,7 +1409,7 @@ function HomeHero({ transactions }) {
   );
 }
 
-function HomeSide({ transactions, selectedMonthKey, setActiveMenu }) {
+function HomeSide({ proprias, transactions, selectedMonthKey, setActiveMenu }) {
   const base = new Date(`${today}T12:00:00`);
   const limit = new Date(base.getTime() + 14 * 86_400_000).toLocaleDateString("en-CA");
   const due = transactions
@@ -1416,7 +1418,7 @@ function HomeSide({ transactions, selectedMonthKey, setActiveMenu }) {
     .slice(0, 5);
   const spent = new Map();
   transactions
-    .filter((item) => (item.type === "despesa" || item.type === "divida") && String(item.date || "").slice(0, 7) === selectedMonthKey)
+    .filter((item) => (item.type === "despesa" || item.type === "divida") && String(item.date || "").slice(0, 7) === selectedMonthKey && !proprias?.has(String(item._id)))
     .forEach((item) => { const key = String(item.category || "Outros"); spent.set(key, (spent.get(key) || 0) + Number(item.amount || 0)); });
   const categories = [...spent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const max = categories[0]?.[1] || 1;
@@ -1434,13 +1436,13 @@ function HomeSide({ transactions, selectedMonthKey, setActiveMenu }) {
   );
 }
 
-function Inicio({ hideValues, onPlanning, summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode }) {
+function Inicio({ proprias, hideValues, onPlanning, summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode }) {
   const hasNegativeFreeBalance = hasData && summary.free < 0;
   return (
     <>
       <HomeHero transactions={transactions} />
       <Suspense fallback={<section className="panel recent-panel" aria-busy="true"><div className="skeleton-row" aria-hidden="true" /></section>}><RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} /></Suspense>
-      <HomeSide transactions={transactions} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
+      <HomeSide proprias={proprias} transactions={transactions} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
       <Suspense fallback={null}><MetaDoMes transactions={transactions} hideValues={hideValues} onOpen={onPlanning} /></Suspense>
       <section className="stats-grid">
         <StatCard title="Saldo atual" value={hasData ? money(summary.balance) : "Aguardando dados"} text="Contas cadastradas no espaço atual" tone={hasData && summary.balance < 0 ? "red" : "cyan"} />

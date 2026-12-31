@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, Crown, Eye, GripVertical, Mic, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, Crown, Eye, GripVertical, Mic, TrendingUp, Vault, Wallet } from "lucide-react";
 import LogoOficial from "./LogoOficial.jsx";
 import { BankMark } from "./BankPicker.jsx";
 import "./tour.css";
@@ -21,7 +21,8 @@ function Saldo() {
   );
 }
 
-const ACCOUNTS = [["260", "Nubank", "R$ 2.340,00", true], ["623", "Banco PAN", "R$ 560,00", false], ["033", "Santander", "R$ 0,00", false]];
+const ACCOUNTS = [["260", "Nubank", "R$ 2.340,00", true], ["623", "Banco PAN", "R$ 560,00", false]];
+const LUGARES = [[Wallet, "Carteira", "Dinheiro · R$ 70,00"], [Vault, "Cofre", "Dinheiro · R$ 700,00"]];
 function Contas() {
   return (
     <div className="tour-demo tour-demo-contas" aria-hidden="true">
@@ -31,6 +32,13 @@ function Contas() {
           <BankMark code={code} name={name} className="tour-bank" />
           <span><strong>{name}</strong><small>{balance}</small></span>
           {main && <em className="tour-principal"><Crown size={14} /> Principal</em>}
+        </div>
+      ))}
+      {LUGARES.map(([Icone, name, balance]) => (
+        <div key={name} className="tour-conta">
+          <GripVertical size={20} className="tour-grip" />
+          <span className="tour-bank tour-lugar"><Icone size={26} /></span>
+          <span><strong>{name}</strong><small>{balance}</small></span>
         </div>
       ))}
     </div>
@@ -69,7 +77,7 @@ function Transferir() {
 
 const STEPS = [
   { title: "Bem-vindo ao FinanFlow", text: "Suas finanças organizadas, sem complicação.", Demo: Saldo },
-  { title: "Suas contas num lugar só", text: "Escolha o banco e a conta nasce pronta. Arraste pra mudar a ordem.", Demo: Contas },
+  { title: "Suas contas num lugar só", text: "Banco, carteira ou cofre: a conta nasce pronta. Arraste pra mudar a ordem.", Demo: Contas },
   { title: "Lance falando", text: "Fale o gasto e o app monta o lançamento pra você.", Demo: Voz },
   { title: "Transfira sem complicação", text: "Entre suas contas ou para outra pessoa pelo ID, só pra controle.", Demo: Transferir },
 ];

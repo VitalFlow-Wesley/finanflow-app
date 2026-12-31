@@ -306,9 +306,11 @@ test("tour do primeiro acesso: 4 telas, Voltar/Próximo/Começar, não repete em
  await print("tour-1-bem-vindo");
  await tour.getByRole("button",{name:"Próximo"}).click();
  await expect(tour.getByRole("heading",{name:"Suas contas num lugar só"})).toBeVisible();
- await expect(tour.getByText("Escolha o banco e a conta nasce pronta. Arraste pra mudar a ordem.")).toBeVisible();
+ await expect(tour.getByText("Banco, carteira ou cofre: a conta nasce pronta. Arraste pra mudar a ordem.")).toBeVisible();
+ await expect(tour.getByText("Carteira",{exact:true})).toBeVisible();
+ await expect(tour.getByText("Cofre",{exact:true})).toBeVisible();
  await expect(tour.getByText("Suas finanças em fluxo")).toHaveCount(0);
- for(const marca of await tour.locator(".tour-bank").all()){const caixa=await marca.boundingBox();expect(Math.abs(caixa.width-caixa.height)).toBeLessThan(1);expect(caixa.width).toBeGreaterThan(40);await expect(marca.locator("img")).toHaveJSProperty("complete",true);}
+ for(const marca of await tour.locator(".tour-bank:not(.tour-lugar)").all()){const caixa=await marca.boundingBox();expect(Math.abs(caixa.width-caixa.height)).toBeLessThan(1);expect(caixa.width).toBeGreaterThan(40);await expect(marca.locator("img")).toHaveJSProperty("complete",true);}
  expect(await tour.getByRole("button",{name:"Pular"}).boundingBox()).toEqual(posPular);
  await print("tour-2-contas");
  await tour.getByRole("button",{name:"Próximo"}).click();

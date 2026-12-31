@@ -43,7 +43,7 @@ html body #root .aj .mn-resumo-cartao p { margin: 0; color: #5B6385; line-height
 html body #root .aj button.mn-fechar { justify-self: start; min-height: 50px !important; padding: 8px 24px !important; border-radius: 999px !important; background: #0F1B4D !important; color: #fff !important; border: 0 !important; font-weight: 800; font-size: var(--t2); cursor: pointer; }
 
 html body #root .aj .mn-nav { position: sticky; bottom: 96px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(255,255,255,.94); border: 1px solid #E6E9F4; border-radius: 999px; box-shadow: 0 12px 28px rgba(15,27,77,.14); padding: 8px; }
-html body #root .aj button.mn-nav-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px !important; padding: 8px 16px !important; border-radius: 999px !important; background: #EEF1F8 !important; color: #0F1B4D !important; border: 0 !important; box-shadow: none !important; font-weight: 800; font-size: var(--t2); cursor: pointer; }
+html body #root .aj button.mn-nav-btn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; min-height: 48px !important; padding: 8px 16px !important; border-radius: 999px !important; background: #EEF1F8 !important; color: #0F1B4D !important; border: 0 !important; box-shadow: none !important; font-weight: 800; font-size: var(--t2); cursor: pointer; }
 html body #root .aj button.mn-nav-btn.is-next { background: #0F1B4D !important; color: #fff !important; }
 html body #root .aj button.mn-nav-btn.is-next svg { color: #E8C873; }
 html body #root .aj button.mn-nav-btn:disabled { opacity: .38; cursor: default; }

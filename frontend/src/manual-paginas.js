@@ -5,7 +5,7 @@
 export const ETAPAS_MANUAL = [
   { id: "entrar", numero: 1, titulo: "Entrar", texto: "Login e digital" },
   { id: "lancar", numero: 2, titulo: "Lançar", texto: "Falando ou na mão" },
-  { id: "organizar", numero: 3, titulo: "Organizar", texto: "Contas e casal" },
+  { id: "organizar", numero: 3, titulo: "Organizar", texto: "Contas, carteira, cofre e casal" },
   { id: "decidir", numero: 4, titulo: "Decidir", texto: "Planejamento e relatórios" },
 ];
 
@@ -90,6 +90,20 @@ export const PAGINAS_MANUAL = [
       "Toque em Transferência, escolha de onde sai e para onde vai, valor e confirme.",
       "Entre suas contas é só controle: não mexe no total.",
       "Para outra pessoa, o pedido chega para ela aceitar ou recusar; pendente não mexe em saldo.",
+    ],
+  },
+  {
+    id: "carteira-cofre",
+    etapa: "organizar",
+    titulo: "Carteira e cofre",
+    intro: "Dinheiro fora do banco também entra: na carteira, no cofre de casa ou na empresa.",
+    imagem: "carteira-cofre",
+    legenda: "Nova conta: Banco, Carteira ou Cofre",
+    passos: [
+      "Em Contas, toque em Nova conta e escolha onde o dinheiro fica: Banco, Carteira ou Cofre.",
+      "Carteira é o dinheiro que você carrega; Cofre é o guardado em casa ou na empresa.",
+      "Fora do banco, só o nome é opcional (ex.: Cofre da empresa) e o saldo inicial.",
+      "Ela entra no saldo total e aceita lançamento e transferência, igual a uma conta de banco.",
     ],
   },
   {

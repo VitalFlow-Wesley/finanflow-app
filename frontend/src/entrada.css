@@ -21,6 +21,7 @@ html body #root .ent-shell .ent-name { color: #fff !important; }
 
 .ent-ico svg { width: 52%; height: 52%; }
 .ent-stage { position: relative; width: 100%; overflow: hidden; padding: 6px 2px 2px; margin: -6px -2px -2px; }
+.ent-logo + .ent-stage { margin-top: calc(var(--u) * 1.8); }
 .ent-panel { display: grid; gap: clamp(8px, calc(var(--u) * 1.4), 14px); }
 .ent-panel.is-leaving { position: absolute; top: 6px; left: 2px; right: 2px; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {

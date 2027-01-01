@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
 import { base32, verifyTotp, seal, unseal, recoveryHash, recoveryCodes } from "./mfa-crypto.js";
 export const MfaCredential = mongoose.model("MfaCredential", new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, unique: true }, secret: String,
@@ -8,7 +7,7 @@ export const MfaCredential = mongoose.model("MfaCredential", new mongoose.Schema
   lastStep: { type: Number, default: -1 }, recoveryHashes: [String],
   attempts: { type: Number, default: 0 }, attemptsResetAt: Date,
 }, { timestamps: true }));
-export function registerMfaRoutes(app, { User, Session, auth, adminOnly, authLimiter, setSession, publicUser, JWT_SECRET }) {
+export function registerMfaRoutes(app, { User, Session, auth, adminOnly, authLimiter, confirmPassword, setSession, publicUser, JWT_SECRET }) {
   const route = handler => async (req, res, next) => { try { res.set("Cache-Control", "no-store"); await handler(req, res); } catch (e) { next(e); } };
   async function consumeAttempt(userId) {
     const now = new Date();
@@ -21,9 +20,12 @@ export function registerMfaRoutes(app, { User, Session, auth, adminOnly, authLim
   }));
   app.post("/api/auth/mfa/setup", authLimiter, auth, adminOnly, route(async (req, res) => {
     if (req.user.mfaEnabled && (!req.authSession.mfaVerified || Date.now() - req.authSession.createdAt.getTime() > 300000)) return res.status(403).json({ message: "Confirme novamente o segundo fator antes de trocar o autenticador." });
-    const user = await User.findById(req.user._id).select("passwordHash");
+    const user = await User.findById(req.user._id).select("+passwordHash +failedLoginAttempts +loginLockedUntil");
     if (user.passwordHash) {
-      if (typeof req.body?.password !== "string" || !await bcrypt.compare(req.body.password, user.passwordHash)) return res.status(400).json({ message: "Confirme sua senha atual para configurar." });
+      // Mesma trava do login: 5 senhas erradas = 15 minutos. Sessão aberta não serve para adivinhar a senha.
+      const check = await confirmPassword(user, req.body?.password);
+      if (check === "locked") return res.status(429).json({ message: "Muitas tentativas. Aguarde 15 minutos." });
+      if (check !== "ok") return res.status(400).json({ message: "Confirme sua senha atual para configurar." });
     } else if (Date.now() - req.authSession.createdAt.getTime() > 300000) return res.status(403).json({ message: "Entre novamente com Google e configure em até cinco minutos." });
     const secret = base32(crypto.randomBytes(20));
     const credential = await MfaCredential.findOneAndUpdate({ userId: user._id }, { $set: { pendingSecret: seal(secret, JWT_SECRET), pendingSession: req.authSession.tokenHash, pendingUntil: new Date(Date.now() + 600000) }, $setOnInsert: { userId: user._id } }, { upsert: true, new: true });

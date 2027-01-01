@@ -12,6 +12,7 @@ import { datasDaFatura, faturasAPagar, mesDaFatura, temNumeroDeCartao } from "./
 import { idLinha, lerExtrato, marcaDuplicado, MAX_LINHAS } from "./extrato.js";
 
 const AGENTE = "Agente FinanFlow";
+const RASCUNHOS = ["lancar", "lembrete", "corrigir_categoria"]; // as únicas conversas em que o agente pergunta algo
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const hojeFortaleza = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
 const reais = (valor) => `R$ ${Number(valor || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -67,9 +68,10 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
     const texto = typeof req.body?.text === "string" ? req.body.text.trim().slice(0, 300) : "";
     if (rascunho) {
       // Resposta a uma pergunta do agente: completa só o campo perguntado.
+      if (!RASCUNHOS.includes(rascunho.intencao)) throw new InputError("Resposta inválida.");
       lido = { ...rascunho };
       const campo = String(req.body?.campo || "");
-      const resposta = String(req.body?.resposta ?? "").trim().slice(0, 120);
+      const resposta = (["string", "number"].includes(typeof req.body?.resposta) ? String(req.body.resposta) : "").trim().slice(0, 120);
       if (campo !== "descricao" && /^(cancel|deixa (pra|para) la|esquec|desist)/.test(norm(resposta))) return res.json({ tipo: "resposta", reply: "Tudo bem, não salvei nada." });
       if (campo === "categoria") { const c = categoriaPorNome(resposta); if (!c) throw new InputError("Escolha uma das categorias da lista."); lido.categoria = c; }
       else if (campo === "valor") { const l = lerValor(resposta); const v = l?.centavos ? acharValor(resposta) : l; if (v?.valor == null) return res.json({ tipo: "pergunta", reply: "Não achei o valor. Diga só o valor, por exemplo: 120 ou 45,90.", campo: "valor", rascunho: lido }); lido.valor = v.valor; delete lido.conta; if (v.conta) lido.conta = v.conta; }

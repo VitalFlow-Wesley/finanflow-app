@@ -8,15 +8,23 @@ export class InputError extends Error {
   }
 }
 
+// Só texto ou número viram texto: objeto, lista ou verdadeiro/falso gravaria "[object Object]" ou derrubaria a rota com erro 500.
+function plainText(value) {
+  if (value !== undefined && value !== null && typeof value !== "string" && typeof value !== "number") throw new InputError("Envie os campos de texto como texto.");
+  return String(value ?? "").trim();
+}
+// Number([5]) é 5 e Number(true) é 1: aqui só número ou texto com número contam; o resto é NaN.
+export const plainNumber = (value) => (typeof value === "number" || typeof value === "string" ? Number(value) : NaN);
+
 export function requiredText(value, label, maxLength) {
-  const normalized = String(value ?? "").trim();
+  const normalized = plainText(value);
   if (!normalized) throw new InputError(`${label} é obrigatório.`);
   if (normalized.length > maxLength) throw new InputError(`${label} deve ter até ${maxLength} caracteres.`);
   return normalized;
 }
 
 export function optionalText(value, fallback, maxLength) {
-  const normalized = String(value ?? "").trim() || fallback;
+  const normalized = plainText(value) || fallback;
   if (normalized.length > maxLength) throw new InputError(`Texto deve ter até ${maxLength} caracteres.`);
   return normalized;
 }
@@ -28,7 +36,7 @@ export function emailAddress(value) {
 }
 
 export function moneyValue(value, { label = "Valor", min = -MAX_MONEY, max = MAX_MONEY } = {}) {
-  const normalized = Number(value);
+  const normalized = plainNumber(value);
   if (!Number.isFinite(normalized) || normalized < min || normalized > max) throw new InputError(`Informe um ${label.toLowerCase()} válido.`);
   return normalized;
 }

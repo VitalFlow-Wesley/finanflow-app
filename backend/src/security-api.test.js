@@ -28,9 +28,11 @@ before(async () => {
   assert.ok(ready, logs);
   const fixtures = [];
   for (const email of ["owner@example.test", "alice@example.test", "bob@example.test", "admin@example.test"]) {
-    const r = await request("/api/auth/register", null, { name: email.split("@")[0], email, password, acceptLegal: true, role: "SUPER_ADMIN" });
+    const r = await request("/api/auth/register", null, { name: email.split("@")[0], email: `cad.${email}`, password, acceptLegal: true, role: "SUPER_ADMIN" });
     assert.equal(r.status, 201, JSON.stringify(r.body));
-    assert.equal(r.body.token, undefined); fixtures.push({ ...r.body.user, cookie: r.cookie });
+    assert.equal(r.body.token, undefined); fixtures.push({ ...r.body.user, email, cookie: r.cookie });
+    // O e-mail de administrador não nasce pelo cadastro por senha: a conta é criada com outro e o endereço é trocado no banco.
+    await users.updateOne({ email: `cad.${email}` }, { $set: { email } });
   }
   [owner, alice, bob, admin] = fixtures;
   await users.updateOne({ email: admin.email }, { $set: { role: "ADMIN", trialEndsAt: new Date(0) } });

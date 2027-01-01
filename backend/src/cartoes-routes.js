@@ -3,7 +3,7 @@
 // (a fatura é uma só para todos) e o pagamento fica no espaço de quem pagou, porque é da conta dessa pessoa que o dinheiro sai.
 // Fatura, limite usado e disponível são sempre calculados aqui, na leitura; nenhum total é gravado.
 import mongoose from "mongoose";
-import { InputError, isoDate, moneyValue, oneOf, optionalText, requiredText } from "./validation.js";
+import { InputError, isoDate, moneyValue, oneOf, optionalText, plainNumber, requiredText } from "./validation.js";
 import { ConflictError, MAX_ACCOUNTS_PER_PERSON } from "./accounts.js";
 import { compraVale, datasDaFatura, faturasAPagar, mesDaFatura, resumoDoCartao, temNumeroDeCartao, trocarCiclo } from "./fatura-core.js";
 import { recursoLiberado, recusaDePlano } from "./planos.js";
@@ -32,7 +32,7 @@ export const Card = mongoose.models.Card || mongoose.model("Card", new mongoose.
 }, { timestamps: true }));
 
 const dia = (valor, nome) => {
-  const n = typeof valor === "string" && !valor.trim() ? NaN : Number(valor);
+  const n = typeof valor === "string" && !valor.trim() ? NaN : plainNumber(valor);
   if (!Number.isInteger(n) || n < 1 || n > 31) throw new InputError(`O dia de ${nome} deve ser de 1 a 31.`);
   return n;
 };

@@ -26,8 +26,10 @@ async function lifetime(res) {
 }
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 5 * 60000, `esperado ~${expected / HOUR}h, veio ${(actual / HOUR).toFixed(2)}h`);
 async function account(email) {
-  const r = await request("/api/auth/register", null, { name: email.split("@")[0], email, password, acceptLegal: true });
+  const r = await request("/api/auth/register", null, { name: email.split("@")[0], email: `cad.${email}`, password, acceptLegal: true });
   assert.equal(r.status, 201, JSON.stringify(r.body));
+  // O e-mail de administrador não nasce pelo cadastro por senha: a conta é criada com outro e o endereço é trocado no banco.
+  await mongoose.connection.collection("users").updateOne({ email: `cad.${email}` }, { $set: { email } });
 }
 const login = (email, extra = {}) => request("/api/auth/login", null, { email, password, ...extra });
 

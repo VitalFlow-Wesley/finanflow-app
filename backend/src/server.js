@@ -13,7 +13,7 @@ import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import helmet from "helmet";
 import { OAuth2Client } from "google-auth-library";
-import { emailAddress, InputError, isProfilePhoto, isoDate, moneyValue, oneOf, optionalText, reminderDaysList, requiredText } from "./validation.js";
+import { emailAddress, InputError, isProfilePhoto, isoDate, moneyValue, oneOf, optionalText, plainNumber, reminderDaysList, requiredText } from "./validation.js";
 import { addMonthsToIsoDate, installmentDates, missingMonthlyRows, monthlyDates, repeatInstallmentAmount } from "./recurrence.js";
 import { ensureTransactionRequestIndex, requestIndexKey, requestIndexOptions } from "./transaction-index.js";
 import { FeatureFlag, AdminAudit, AdminNote, AppConfig, CouponUsage, Subscription, SupportTicket, registerAdminRoutes, seedAdminDefaults } from "./admin.js";
@@ -111,6 +111,8 @@ function registerUnknownLoginFailure(email) {
 }
 const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 5 });
 const transferLookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.TRANSFER_LOOKUP_LIMIT_MAX) || 30, scope: "transfer-lookup" });
+// Conta por pessoa: ninguém adivinha cupom em massa, e quem divide o mesmo IP não é afetado.
+const couponLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 15, scope: "coupons", porUsuario: true });
 const inviteLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.INVITE_RATE_LIMIT_MAX) || 30, scope: "invites" });
 
 app.use(cors({
@@ -520,7 +522,8 @@ async function auth(req, res, next) {
     }
     req.user = user;
     req.authSession = currentSession;
-    if (user.mfaEnabled && !currentSession.mfaVerified && req.path !== "/api/me" && !req.path.startsWith("/api/auth/mfa/")) return res.status(403).json({ message: "Confirme o segundo fator para continuar.", code: "MFA_REQUIRED" });
+    // Sem o segundo fator só dá para LER a própria sessão (a tela do código precisa); apagar a conta também é /api/me e fica de fora.
+    if (user.mfaEnabled && !currentSession.mfaVerified && !(req.method === "GET" && req.path === "/api/me") && !req.path.startsWith("/api/auth/mfa/")) return res.status(403).json({ message: "Confirme o segundo fator para continuar.", code: "MFA_REQUIRED" });
     next();
   } catch (error) {
     const failure = authFailure(error);
@@ -891,7 +894,9 @@ app.post("/api/auth/register", registerLimiter, async (req, res) => {
     const email = emailAddress(rawEmail);
     validatePassword(password);
     if (acceptLegal !== true) throw new InputError("Aceite os Termos de Uso e a Política de Privacidade para criar a conta.");
-    const existing = await User.findOne({ email });
+    // E-mail de ADMIN_EMAILS vira administrador: pelo cadastro por senha, que não prova o e-mail, ele nunca nasce (só pelo Google).
+    // A resposta é a mesma de e-mail já usado, para não revelar quem é administrador.
+    const existing = ADMIN_EMAILS.has(email) || await User.exists({ email });
     if (existing) return res.status(409).json({ message: "Este e-mail já está cadastrado." });
     const passwordHash = await bcrypt.hash(password, 10);
     const acceptedAt = new Date();
@@ -1047,7 +1052,7 @@ app.post("/api/auth/logout-all", auth, asyncHandler(async (req, res) => {
 }));
 app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({message:"Origem inválida."}); const token=readCookie(req,SESSION_COOKIE); if(token){const h=hashResetToken(token);const session=await Session.findOneAndDelete({$or:[{tokenHash:h},{previousTokenHash:h}]});if(session)await esquecerAparelhos({sessionId:session._id});} res.clearCookie(SESSION_COOKIE, sessionOptions); res.set("Cache-Control","no-store"); res.json({ ok: true }); });
 
-registerMfaRoutes(app, { User, Session, auth, adminOnly: adminRoleOnly, authLimiter, setSession, publicUser, JWT_SECRET });
+registerMfaRoutes(app, { User, Session, auth, adminOnly: adminRoleOnly, authLimiter, confirmPassword, setSession, publicUser, JWT_SECRET });
 registerPasskeyRoutes(app, { User, auth, authLimiter, confirmPassword, setSession, publicUser, loginDenied, frontendUrl: FRONTEND_URL, origins: CORS_ORIGINS });
 
 app.get("/api/auth/admin-reauth", auth, adminRoleOnly, asyncHandler(async (req, res) => {
@@ -1119,8 +1124,8 @@ app.patch("/api/me/profile", auth, async (req, res) => {
   try {
     const name = requiredText(req.body?.name ?? req.user.name, "Nome", 80);
     // Sem o campo da foto, a foto fica como está; vazio remove.
-    const profilePhoto = req.body?.profilePhoto === undefined ? String(req.user.profilePhoto || "") : String(req.body.profilePhoto || "");
-    if (profilePhoto && !isProfilePhoto(profilePhoto)) {
+    const profilePhoto = req.body?.profilePhoto === undefined ? String(req.user.profilePhoto || "") : req.body.profilePhoto ?? "";
+    if (profilePhoto !== "" && !isProfilePhoto(profilePhoto)) {
       return res.status(400).json({ message: "A foto de perfil não é válida ou ficou muito grande." });
     }
     const user = await User.findByIdAndUpdate(req.user._id, { name, profilePhoto }, { new: true, runValidators: true }).select("name email profilePhoto");
@@ -1201,7 +1206,7 @@ app.get("/api/spaces", auth, asyncHandler(async (req, res) => {
 app.patch("/api/spaces/:spaceId/settings", auth, async (req, res) => {
   try {
     if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
-    const reserve = Number(req.body.reserve);
+    const reserve = plainNumber(req.body?.reserve);
     if (!Number.isFinite(reserve) || reserve < 0 || reserve > 1000000000000) {
       return res.status(400).json({ message: "Informe uma reserva válida." });
     }
@@ -1524,9 +1529,9 @@ app.get("/api/spaces/:spaceId/purchase-plans", auth, asyncHandler(async (req, re
 
 app.post("/api/spaces/:spaceId/purchase-plans", auth, asyncHandler(async (req, res) => {
   if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
-  const item = String(req.body?.item || "").trim();
-  const total = Number(req.body?.total);
-  const monthlyLimit = Number(req.body?.monthlyLimit);
+  const item = typeof req.body?.item === "string" ? req.body.item.trim() : "";
+  const total = plainNumber(req.body?.total);
+  const monthlyLimit = plainNumber(req.body?.monthlyLimit);
   if (!item || item.length > 120) return res.status(400).json({ message: "Informe o produto com até 120 caracteres." });
   if (!Number.isFinite(total) || total <= 0 || total > 1000000000000) return res.status(400).json({ message: "Informe um valor total válido." });
   if (!Number.isFinite(monthlyLimit) || monthlyLimit <= 0 || monthlyLimit > 1000000000000) return res.status(400).json({ message: "Informe quanto pode guardar por mês." });
@@ -2077,7 +2082,7 @@ app.patch("/api/admin/users/:userId/access", auth, adminOnly, asyncHandler(async
   res.json({ message: action === "trial" ? "Período de teste aplicado." : action === "block" ? "Usuário bloqueado e sessões encerradas." : "Acesso liberado." });
 }));
 
-registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser:(actor,target)=>canManageUser(actor,target,ADMIN_EMAILS),deleteAccount,sendRecovery:sendRecoveryForUser});
+registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser:(actor,target)=>canManageUser(actor,target,ADMIN_EMAILS),deleteAccount,sendRecovery:sendRecoveryForUser,couponLimiter});
 registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction, cartoes });
 registerCardRoutes(app, { auth, cartoes, Transaction, userCanAccessSpace, userWriteSpaceId, spaceViewIds, normalizeAccountIdForSpace, multiAccountOn, recordAudit, transactionForViewer });
 // Quem não passa pelo auth (chave do assistente e geração agendada) confere antes se a assinatura ainda vale.

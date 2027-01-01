@@ -2,7 +2,7 @@
 // O usuário e o espaço vêm SEMPRE da sessão. O que muda dados só acontece em /confirm (e na confirmação da importação).
 import crypto from "node:crypto";
 import mongoose from "mongoose";
-import { InputError } from "./validation.js";
+import { InputError, plainNumber } from "./validation.js";
 import { calculateAccountBalances } from "./finance-core.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { dueItems } from "./assistant-key.js";
@@ -274,7 +274,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       const categoria = categoriaPorNome(l.categoria);
       if (!categoria) throw new InputError(`Escolha a categoria do item ${i + 1} (${String(l.descricao || "").slice(0, 40)}).`);
       let input;
-      try { input = transactionInput({ type: tipo, description: String(l.descricao || "").slice(0, 160), amount: Math.abs(Number(l.valor)), date: l.data, status: "pago", category: categoria, paymentMethod: "Extrato importado" }, accountId, req.user); }
+      try { input = transactionInput({ type: tipo, description: typeof l.descricao === "string" ? l.descricao.slice(0, 160) : l.descricao, amount: Math.abs(plainNumber(l.valor)), date: l.data, status: "pago", category: categoria, paymentMethod: "Extrato importado" }, accountId, req.user); }
       catch (error) { throw new InputError(`Item ${i + 1}: ${error.message}`); }
       docs.push({ ...input, spaceId: writeSpaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "importacao", requestId: ids[i] });
     });

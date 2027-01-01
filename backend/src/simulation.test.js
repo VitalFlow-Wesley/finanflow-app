@@ -135,7 +135,7 @@ test("simulação completa", { timeout: 170000 }, async () => {
   });
   await step("Maria", "zera dados do espaço (exige sessão válida)", async () => {
     const c = (await http("/api/auth/login", null, { email: U.maria.email, password: U.maria.password })).cookie; U.maria.cookie = c;
-    expectStatus(await http(`/api/spaces/${space.maria}/reset`, c, {}, "DELETE"), 200);
+    expectStatus(await http(`/api/spaces/${space.maria}/reset`, c, { password: U.maria.password }, "DELETE"), 200);
     assert.equal((await http(`/api/spaces/${space.maria}/transactions`, c)).body.transactions.length, 0); return "espaço vazio";
   });
   await step("João", "sai normalmente e o cookie para de valer", async () => {

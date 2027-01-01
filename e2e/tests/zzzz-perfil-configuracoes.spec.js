@@ -88,8 +88,7 @@ test("Configurações: todas as funções, uma vez cada, no grupo certo e com o 
   const confirmar = janela.getByRole("button", { name: botao, exact: true });
   await expect(confirmar).toBeDisabled();
   await janela.getByRole("textbox", { name: new RegExp(`digite ${palavra}`) }).fill(palavra);
-  if (palavra === "ZERAR") await expect(confirmar).toBeEnabled();
-  else { await expect(janela.getByLabel("Sua senha", { exact: true })).toBeVisible(); await expect(confirmar).toBeDisabled(); }
+  await expect(janela.getByLabel("Sua senha", { exact: true })).toBeVisible(); await expect(confirmar).toBeDisabled();
   await janela.getByRole("button", { name: "Cancelar", exact: true }).click(); await expect(janela).toHaveCount(0);
  }
  // Assistente e casal moram em telas próprias; a do assistente volta para cá.

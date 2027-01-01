@@ -11,7 +11,7 @@ const num = (texto, milhar = false) => {
   let s = bruto.replace(/[^\d,.\-+]/g, "");
   if (!/\d/.test(s)) return null;
   // Saída: "-10", "(10)", "10-" ou "10 D" (marca de débito do banco).
-  const negativo = s.startsWith("-") || s.endsWith("-") || /\(.*\)/.test(bruto) || /\d\s*D$/i.test(bruto);
+  const negativo = s.startsWith("-") || s.endsWith("-") || (bruto.includes("(") && bruto.lastIndexOf(")") > bruto.indexOf("(")) || /\d\s*D$/i.test(bruto);
   s = s.replace(/[-+]/g, "");
   if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
   else if (s.includes(",")) s = s.replace(",", ".");

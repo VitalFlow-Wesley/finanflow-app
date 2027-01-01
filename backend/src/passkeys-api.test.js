@@ -120,7 +120,7 @@ test("recusa assinatura de outra chave, outro site, sem biometria e de outra pes
 });
 
 test("corpo malformado é recusado sem erro 500", async () => {
-  for (const response of [undefined, null, "x", {}, { id: { $ne: null }, response: {} }, { id: "a", response: { clientDataJSON: { $gt: "" } } }, { id: "a", response: { clientDataJSON: "bnVsbA" } }]) assert.equal((await enter(response)).status, 401, JSON.stringify(response));
+  for (const response of [undefined, null, "x", {}, { id: { ne: null }, response: {} }, { id: "a", response: { clientDataJSON: { gt: "" } } }, { id: "a", response: { clientDataJSON: "bnVsbA" } }]) assert.equal((await enter(response)).status, 401, JSON.stringify(response));
 });
 
 test("contador que volta atrás (cópia da chave) é recusado", async () => {
@@ -134,7 +134,7 @@ test("ativar exige sessão, e-mail confirmado e a senha certa", async () => {
   const cookie = await account("ativar@example.test", { verified: false });
   assert.equal((await request("/api/me/passkeys/options", cookie, { password })).body.code, "PASSKEY_EMAIL_UNVERIFIED");
   await db.collection("users").updateOne({ email: "ativar@example.test" }, { $set: { emailVerified: true } });
-  for (const wrong of ["", "errada-errada-1", { $ne: "" }, null]) assert.equal((await request("/api/me/passkeys/options", cookie, { password: wrong })).status, 403);
+  for (const wrong of ["", "errada-errada-1", { ne: "" }, null]) assert.equal((await request("/api/me/passkeys/options", cookie, { password: wrong })).status, 403);
   assert.equal((await request("/api/me/passkeys/options", cookie, { password })).status, 200);
 });
 

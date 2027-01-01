@@ -171,7 +171,7 @@ test("transferência entre pessoas fica travada; entre contas próprias não mud
 test("pedido inválido é recusado sem mexer em nada", async () => {
   const a = await criar(ana, { description: "Intacto" });
   for (const body of [{ action: "zerar", ids: [a._id] }, { action: "pagar", ids: [] }, { action: "pagar" }, { action: "pagar", ids: "x" }, { action: "pagar", ids: Array.from({ length: 201 }, () => String(new mongoose.Types.ObjectId())) }]) assert.equal((await lote(ana, body)).status, 400, JSON.stringify(body).slice(0, 80));
-  const r = await lote(ana, { action: "pagar", ids: ["nao-e-id", { $ne: null }] });
+  const r = await lote(ana, { action: "pagar", ids: ["nao-e-id", { ne: null }] });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.done, 0);
   assert.equal(r.body.refused.length, 2);

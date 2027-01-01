@@ -27,6 +27,7 @@ import { registerBatchRoutes } from "./lote-routes.js";
 import { Card, criarCartoes, registerCardRoutes } from "./cartoes-routes.js";
 import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
 import { apagarRelatorios, criarRelatorios, esquecerAparelhos, registerReportRoutes } from "./relatorios.js";
+import { PROXIES, TETO_DA_REDE, origemDe, temCampoProibido } from "./origem.js";
 import { exigirPlano, recursoLiberado, recursosDe, recusaDePlano } from "./planos.js";
 import { MULTI_ACCOUNT_FLAG, featureEnabledForUser, parseAccountInput, assertCanCreate, assertCanUpdate, assertCanDelete, assertCanMerge, chooseAccountForTransaction, accountDeleteAudit, planAccountRestore } from "./accounts.js";
 
@@ -57,7 +58,7 @@ const CORS_ORIGINS = String(process.env.CORS_ORIGIN || "http://localhost:5173")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-app.set("trust proxy", 1);
+app.set("trust proxy", PROXIES);
 app.disable("x-powered-by");
 app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
 app.use((_req, res, next) => {
@@ -72,22 +73,25 @@ app.use((_req, res, next) => {
 });
 
 const requestBuckets = new Map();
+const cheio = (key, max) => { const bucket = requestBuckets.get(key); return Boolean(bucket && bucket.resetAt > Date.now() && bucket.count >= max); };
+function contar(key, windowMs) {
+  const now = Date.now(), bucket = requestBuckets.get(key);
+  if (bucket && bucket.resetAt > now) bucket.count += 1;
+  else requestBuckets.set(key, { count: 1, resetAt: now + windowMs });
+  if (requestBuckets.size > 5000) for (const [bucketKey, value] of requestBuckets) if (value.resetAt <= now) requestBuckets.delete(bucketKey);
+}
 // "porUsuario" conta por pessoa em vez de por IP (só em rotas que já passaram pelo auth).
-// "scope" junta rotas com parte variável no caminho (ex.: /api/invites/:code) no mesmo contador; sem ele vale o caminho exato.
+// "scope" junta rotas no mesmo contador; sem ele vale a rota declarada, e não o endereço digitado: "/API/Auth/Login/" é a mesma rota.
 function rateLimit({ windowMs, max, scope, porUsuario = false }) {
   return (req, res, next) => {
-    const now = Date.now();
-    const key = `${porUsuario && req.user ? req.user._id : req.ip}:${scope || req.path}`;
-    const bucket = requestBuckets.get(key);
-    if (!bucket || bucket.resetAt <= now) requestBuckets.set(key, { count: 1, resetAt: now + windowMs });
-    else {
-      bucket.count += 1;
-      if (bucket.count > max) {
-        res.set("Retry-After", String(Math.ceil((bucket.resetAt - now) / 1000)));
-        return res.status(429).json({ message: "Muitas tentativas. Aguarde alguns minutos e tente novamente." });
-      }
+    const rota = scope || req.route?.path || req.path, origem = origemDe(req);
+    const limites = porUsuario && req.user ? [[`${req.user._id}:${rota}`, max]] : [[`${origem.pessoa}:${rota}`, max], [`rede ${origem.rede}:${rota}`, max * TETO_DA_REDE]];
+    const estourado = limites.find(([key, teto]) => cheio(key, teto));
+    if (estourado) {
+      res.set("Retry-After", String(Math.ceil((requestBuckets.get(estourado[0]).resetAt - Date.now()) / 1000)));
+      return res.status(429).json({ message: "Muitas tentativas. Aguarde alguns minutos e tente novamente." });
     }
-    if (requestBuckets.size > 5000) for (const [bucketKey, value] of requestBuckets) if (value.resetAt <= now) requestBuckets.delete(bucketKey);
+    for (const [key] of limites) contar(key, windowMs);
     next();
   };
 }
@@ -123,6 +127,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use(express.json({ limit: "200kb" }));
+app.use((req, res, next) => (temCampoProibido(req.body) ? res.status(400).json({ message: "Há um campo com nome inválido no pedido." }) : next()));
 
 const userSchema = new mongoose.Schema(
   {
@@ -922,27 +927,30 @@ app.post("/api/auth/forgot-password", authLimiter, async (req, res) => {
       return res.status(503).json({ message: "A recuperação por e-mail ainda não está configurada." });
     }
     const email = emailAddress(req.body?.email);
-    const user = await User.findOne({ email });
-    if (user) {
-      const token = crypto.randomBytes(32).toString("base64url");
-      user.passwordResetTokenHash = hashResetToken(token);
-      user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
-      await user.save();
-      try {
-        await sendPasswordResetEmail(user.email, token);
-      } catch (error) {
-        user.passwordResetTokenHash = undefined;
-        user.passwordResetExpiresAt = undefined;
-        await user.save();
-        throw error;
-      }
-    }
+    // Responde antes de procurar a conta: nem o tempo nem uma falha no envio contam se o e-mail está cadastrado.
     res.json({ ok: true, message: genericMessage });
+    // No máximo 5 envios por hora para a mesma pessoa; acima disso vale o último link enviado.
+    const chave = `recuperar:${email}`;
+    if (cheio(chave, 5)) return;
+    contar(chave, 60 * 60 * 1000);
+    enviarRecuperacao(email).catch((error) => console.error("Falha ao enviar a recuperação de senha:", error?.name, error?.message));
   } catch (error) {
     if (error instanceof InputError) return res.status(400).json({ message: error.message });
-    res.status(502).json({ message: "Não foi possível enviar o e-mail agora. Tente novamente." });
+    res.status(500).json({ message: "Não foi possível pedir a nova senha agora. Tente novamente." });
   }
 });
+async function enviarRecuperacao(email) {
+  const user = await User.findOne({ email });
+  if (!user) return;
+  const token = crypto.randomBytes(32).toString("base64url");
+  user.passwordResetTokenHash = hashResetToken(token);
+  user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+  await user.save();
+  try { await sendPasswordResetEmail(user.email, token); } catch (error) {
+    await User.updateOne({ _id: user._id, passwordResetTokenHash: hashResetToken(token) }, { $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 } });
+    throw error;
+  }
+}
 
 app.post("/api/auth/reset-password", authLimiter, async (req, res) => {
   try {
@@ -1182,17 +1190,20 @@ app.patch("/api/me/password", auth, async (req, res) => {
 const deleteAccount = userId => deleteUserData({User,Space,Member,Account,Card,Transaction,PurchasePlan,CategoryLimit,Invite,DebtPlan,AuditLog,BackupSnapshot,MerchantCategoryMap,Subscription,CouponUsage,SupportTicket,AdminNote,AdminAudit,Session,AssistantLog,AssistantUsage,AssistantKey,AssistantKeyLog,TransferRequest},userId);
 // Sessão aberta não basta para apagar tudo: quem tem senha confirma a senha aqui no servidor; conta só do Google precisa ter entrado há pouco.
 const DELETE_RECENT_LOGIN_MS = 15 * 60000;
+async function recusaParaApagar(req, { naoApagou, acao }) {
+  const user = await User.findById(req.user._id).select("+passwordHash +failedLoginAttempts +loginLockedUntil");
+  if (!user) return [401, { message: "Sessão inválida. Entre novamente." }];
+  if (!user.passwordHash) {
+    return Date.now() - new Date(req.authSession?.createdAt || 0).getTime() < DELETE_RECENT_LOGIN_MS ? null : [403, { code: "DELETE_NEEDS_RECENT_LOGIN", message: `Por segurança, saia, entre de novo com o Google e ${acao} em até 15 minutos.` }];
+  }
+  const check = await confirmPassword(user, req.body?.password);
+  if (check === "locked") return [429, { message: "Muitas senhas erradas. Tente novamente em 15 minutos." }];
+  return check === "ok" ? null : [403, { code: "DELETE_PASSWORD_INVALID", message: `Senha incorreta. ${naoApagou}` }];
+}
 app.delete("/api/me", authLimiter, auth, asyncHandler(async (req,res) => {
   if(ADMIN_EMAILS.has(String(req.user.email).toLowerCase()))return res.status(403).json({message:"O administrador principal não pode excluir a própria conta."});
-  const user = await User.findById(req.user._id).select("+passwordHash +failedLoginAttempts +loginLockedUntil");
-  if (!user) return res.status(401).json({ message: "Sessão inválida. Entre novamente." });
-  if (user.passwordHash) {
-    const check = await confirmPassword(user, req.body?.password);
-    if (check === "locked") return res.status(429).json({ message: "Muitas senhas erradas. Tente novamente em 15 minutos." });
-    if (check !== "ok") return res.status(403).json({ code: "DELETE_PASSWORD_INVALID", message: "Senha incorreta. Sua conta não foi apagada." });
-  } else if (!(Date.now() - new Date(req.authSession?.createdAt || 0).getTime() < DELETE_RECENT_LOGIN_MS)) {
-    return res.status(403).json({ code: "DELETE_NEEDS_RECENT_LOGIN", message: "Por segurança, saia, entre de novo com o Google e apague a conta em até 15 minutos." });
-  }
+  const recusa = await recusaParaApagar(req, { naoApagou: "Sua conta não foi apagada.", acao: "apague a conta" });
+  if (recusa) return res.status(recusa[0]).json(recusa[1]);
   await deleteAccount(req.user._id);
   res.clearCookie(SESSION_COOKIE,sessionOptions);
   res.json({ok:true});
@@ -2027,20 +2038,19 @@ app.post("/api/spaces/:spaceId/history/:auditId/restore", auth, asyncHandler(asy
   res.json({ restored });
 }));
 
-app.delete("/api/spaces/:spaceId/reset", auth, asyncHandler(async (req, res) => {
+app.delete("/api/spaces/:spaceId/reset", authLimiter, auth, asyncHandler(async (req, res) => {
   if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) return res.status(403).json({ message: "Sem acesso ao espaço." });
   const space = await Space.findById(req.params.spaceId);
+  const recusa = await recusaParaApagar(req, { naoApagou: "Nada foi apagado.", acao: "zere os dados" });
+  if (recusa) return res.status(recusa[0]).json(recusa[1]);
   const snapshot = await createSpaceSnapshot(req.params.spaceId, req.user, "before_reset");
-  await Transaction.deleteMany({ spaceId: req.params.spaceId });
-  await PurchasePlan.deleteMany({ spaceId: req.params.spaceId });
-  await CategoryLimit.deleteMany({ spaceId: req.params.spaceId });
-  await Account.deleteMany({ spaceId: req.params.spaceId });
-  await Card.deleteMany({ spaceId: req.params.spaceId });
-  if (space?.type === "individual") await apagarRelatorios(space.ownerId); // os relatórios guardam números destes lançamentos
-  if (space?.type === "couple") {
-    await Account.create({ spaceId: req.params.spaceId, name: "Conta conjunta", ownerName: "Casal", balance: 0 });
-  } else if (!(await multiAccountOn(req.user))) {
-    await Account.create({ spaceId: req.params.spaceId, name: "Conta principal", ownerName: req.user.name, balance: 0 });
+  // No espaço do casal cada um zera só o que é seu; a conta conjunta é dos dois e fica.
+  const casal = space?.type === "couple", meus = { spaceId: req.params.spaceId, ...(casal ? { createdBy: req.user._id } : {}) };
+  for (const colecao of [Transaction, PurchasePlan, CategoryLimit, Card]) await colecao.deleteMany(meus);
+  if (!casal) {
+    await Account.deleteMany(meus);
+    if (space) await apagarRelatorios(space.ownerId); // os relatórios guardam números destes lançamentos
+    if (!(await multiAccountOn(req.user))) await Account.create({ spaceId: req.params.spaceId, name: "Conta principal", ownerName: req.user.name, balance: 0 });
   }
   await recordAudit({ spaceId: req.params.spaceId, user: req.user, action: "reset", entityType: "space", entityId: req.params.spaceId, summary: "Dados financeiros zerados com cópia de segurança", after: { backupId: snapshot._id } });
   res.json({ ok: true });
@@ -2101,7 +2111,7 @@ app.use((error, _req, res, _next) => {
   if (!error.status || error.status >= 500) console.error("Erro na API:", error.name, error.message);
   const invalidInput = error.status === 400 || error.name === "ValidationError" || error.name === "CastError";
   const status = invalidInput ? 400 : error.status >= 400 && error.status < 500 ? error.status : 500;
-  res.status(status).json({ message: status < 500 ? error.message || "Dados inválidos." : "Erro interno da API." });
+  res.status(status).json({ message: status < 500 ? (error.name !== "CastError" && error.message) || "Dados inválidos." : "Erro interno da API." });
 });
 
 async function start() {

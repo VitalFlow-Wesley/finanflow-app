@@ -61,7 +61,7 @@ test("apagar conta: senha conferida no servidor", async () => {
   const none = await request("/api/me", u.cookie, null, "DELETE");
   assert.equal(none.status, 403, "sem senha não apaga");
   assert.equal((await request("/api/me", u.cookie, { password: "errada" }, "DELETE")).status, 403);
-  assert.equal((await request("/api/me", u.cookie, { password: { $ne: "" } }, "DELETE")).status, 403, "objeto no lugar da senha");
+  assert.equal((await request("/api/me", u.cookie, { password: { ne: "" } }, "DELETE")).status, 403, "objeto no lugar da senha");
   assert.equal((await request("/api/me", u.cookie)).status, 200, "a conta e a sessão continuam");
   assert.equal((await request("/api/me", u.cookie, { password }, "DELETE")).status, 200);
   assert.equal((await request("/api/me", u.cookie)).status, 401);

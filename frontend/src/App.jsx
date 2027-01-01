@@ -939,11 +939,11 @@ export default function App() {
     }
   }
 
-  async function resetSpaceData() {
+  async function resetSpaceData(password) {
     if (!activeSpaceId) return;
     setLoading(true);
     try {
-      await api(`/api/spaces/${activeSpaceId}/reset`, { method: "DELETE" });
+      await api(`/api/spaces/${activeSpaceId}/reset`, { method: "DELETE", body: JSON.stringify({ password }) });
       setEditingTransactionId("");
       setTxForm(createTransactionForm());
       setTransactionFormOpen(false);
@@ -952,8 +952,6 @@ export default function App() {
       flashSaved("confirm", 900); await pause();
       setMessage("Dados financeiros zerados.");
       return true;
-    } catch (error) {
-      setMessage(error.message);
     } finally {
       setLoading(false);
     }

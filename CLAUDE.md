@@ -1,7 +1,7 @@
 # FinanFlow (→ ORION) — memória do projeto
 
 Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatórios sempre em **português, curtos**.
-Última atualização deste arquivo: 2026-12-31 (Fatura de cartão de crédito).
+Última atualização deste arquivo: 2027-01-01 (Segurança item por item).
 
 ## Regras combinadas com o Wesley (obrigatórias)
 
@@ -10,7 +10,7 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
    Se o OK chegar com o CI ainda rodando, esperar os 4 checks verdes e conferir que o sha é o mesmo antes de mesclar.
 2. **Uma PR por vez, em RASCUNHO**, com **prints de celular (400px) e PC (1280px)** dos estados pedidos. Enviar os prints ao Wesley (salvar em `docs/prints-<tema>/`).
 3. **Carregamento inicial ≤ 150.000 bytes gzip** (JS+CSS de partida). Medir com `node e2e/check-startup.mjs` na raiz. Último valor medido: **148.511** (após o gráfico do Início virar lazy; sobram ~1,5 KB, então toda tela nova tem de ser lazy). Antes de acrescentar, enxugar código morto. CSS novo da área principal vai em `frontend/src/cartao-saldo.css` (lazy) ou em CSS importado por componentes lazy.
-4. Rodar testes e lint antes de abrir a PR e reportar curto: backend `cd backend && node --test src/*.test.js`; frontend `cd frontend && npx --yes pnpm@12.11.2 test` (213 passando) e `npx --yes eslint src`; backend: 499 passando; e2e Playwright em `e2e/` (~214 testes contando celular e PC; a suíte completa leva ~13 min, limite global de 14 min desde a #139, então rodar em segundo plano e com `--global-timeout` maior que o padrão de 10 min).
+4. Rodar testes e lint antes de abrir a PR e reportar curto: backend `cd backend && node --test src/*.test.js`; frontend `cd frontend && npx --yes pnpm@12.11.2 test` (229 passando) e `npx --yes eslint src`; backend: 548 passando; e2e Playwright em `e2e/` (~214 testes contando celular e PC; a suíte completa leva ~13 min, limite global de 14 min desde a #139, então rodar em segundo plano e com `--global-timeout` maior que o padrão de 10 min).
 5. **Custo zero**: não criar `ANTHROPIC_API_KEY`, não ligar o Assistente financeiro (Anthropic), nada pago.
 6. Não alterar nem apagar dados reais do Wesley. Não "consertar" bug de sessão ligando/desligando features.
 7. **Nunca** colocar segredos, tokens ou connection strings no chat ou terminal compartilhado, nem pedir ao Wesley para colá-los.
@@ -123,6 +123,12 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
 - **Texto só aceita texto ou número** (`requiredText`/`optionalText`); número vindo do cliente passa por `plainNumber` ou `moneyValue`, nunca `Number()` direto. Rascunho do agente só das três conversas em `RASCUNHOS`.
 - **Cupom**: 15 tentativas por pessoa a cada 15 min; sem limite informado, vale 1 uso por pessoa.
 - Teste: `seguranca-item-a-item.test.js`. Lê as rotas do código: rota nova de administração ou de espaço entra sozinha.
+- **Limites por IP** (`rateLimit` em `server.js`, `origem.js`): login, recuperar senha, confirmar senha, segundo fator e zerar/apagar = 10 por 15 min, cada rota com o seu contador; cadastro = 5 por hora; convite = 30 por 15 min. Conta por pessoa (endereço que a Vercel informa) e tem teto de 10 vezes isso por rede, porque quem chama a API direto pode inventar o endereço. `trust proxy` é a lista da Cloudflare e da rede interna, nunca um número fixo. Por conta: 5 senhas ou 5 códigos errados = 15 min.
+- **Esqueci a senha** responde igual e na hora com ou sem conta; até 5 e-mails por hora por pessoa; falha no envio só aparece no log do servidor.
+- **Zerar dados pede a senha** no servidor (conta só do Google: ter entrado há menos de 15 min), como apagar a conta. No espaço do casal cada um zera só o que criou e a conta conjunta fica.
+- **Campo com nome começando em `$`** (ou `__proto__`, `toString`...) em qualquer corpo dá 400 antes da rota. Texto com `$` é normal.
+- **Nenhum segredo no repositório**: `seguranca-parte-2.test.js` varre os arquivos a cada CI e só mostra arquivo e tipo. Todo `.env*` fica fora do git.
+- Prints em `docs/prints-zerar-com-senha/`.
 
 ## Estado: o que já entrou na `main`
 
@@ -145,6 +151,7 @@ As PRs de segurança são de backend: ao mesclar, o Render faz deploy automátic
 
 ## Pendências e decisões em aberto
 
+- Cadastro ainda responde "já está cadastrado" (409) para e-mail usado: esconder isso exige cadastro confirmado por e-mail. Decisão do Wesley.
 - Wesley deve testar em produção as **transferências entre pessoas** e conferir no celular as últimas mudanças de interface (#104–#137), em especial a aba Contas (logos, criar conta, arrastar) e o **Adicionar falando no celular** (falar "gastei cinco reais de pão na padaria no débito": deve sair Alimentação, Cartão de débito e descrição "Pão na padaria").
 - Wesley deve testar em produção o agente (inclusive o microfone em aparelho real), a importação de um extrato real e a chave de 7 dias (#148).
 - Wesley deve conferir a conta admin para liberar a PR #70.

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { actor, useActor } from "../financial-fixtures.js";
+import { ilegiveis } from "../contraste.js";
 import fs from "node:fs";
 // Agente de regras + importar extrato + conectar assistente, com conta de teste (zero IA, zero custo).
 const dir = process.env.PRINTS_DIR;
@@ -51,6 +52,23 @@ test("agente: lançar com confirmação, consultar, corrigir categoria, apagar p
  await expect(prop).toContainText("Cartão de débito");
  await expect(prop).toContainText("R$ 25,00");
  await shot(page, info, "agente-confirmar");
+ // Balão da pessoa: texto claro sobre o marinho, legível (nunca escuro sobre escuro).
+ const balao = page.locator(".agt-msg.eu").first();
+ await expect(balao).toBeVisible();
+ expect(await balao.locator("p").evaluate((e) => getComputedStyle(e).color)).toBe("rgb(255, 255, 255)");
+ expect(await ilegiveis(balao)).toEqual([]);
+ // Celular: o botão Novo e a barra inferior nunca cobrem o campo de escrever.
+ if (info.project.name === "mobile") {
+  const campo = await page.evaluate(() => {
+   const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+   const form = r(".agt-form"), novo = r(".bb-new > span"), barra = r(".bottom-bar");
+   const cx = (form.left + form.right) / 2, cy = (form.top + form.bottom) / 2;
+   const noCentro = document.elementFromPoint(cx, cy);
+   return { form, novo, barra, centroEhCampo: Boolean(noCentro?.closest(".agt-form")) };
+  });
+  expect(campo.centroEhCampo, `centro do campo livre: ${JSON.stringify(campo)}`).toBe(true);
+  expect(campo.form.bottom, `campo acima do botão Novo: ${JSON.stringify(campo)}`).toBeLessThanOrEqual(campo.novo.top + 1);
+ }
  await prop.getByRole("button", { name: "Confirmar" }).click();
  await expect(page.getByText(/Pronto: despesa de R\$ 25,00 salva em Alimentação/)).toBeVisible();
 

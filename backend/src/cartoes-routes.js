@@ -56,6 +56,8 @@ export function parseCardInput(body, { partial = false } = {}) {
 }
 
 const hojeAqui = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
+// Quem está num fuso à frente do Brasil já vive o dia seguinte: só é futuro a data que não chegou em lugar nenhum (UTC+14). A tela confere pelo relógio do aparelho.
+export const dataAindaNaoChegou = (date, agora = Date.now()) => date > new Date(agora + 14 * 3600000).toISOString().slice(0, 10);
 const mesmoId = (a, b) => String(a) === String(b);
 const mesmoNome = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 const reais = (valor) => `R$ ${Number(valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -207,7 +209,7 @@ export function registerCardRoutes(app, { auth, cartoes, Transaction, userCanAcc
     if (requestId) { const igual = await Transaction.findOne({ spaceId: meuEspaco, requestId }); if (igual) return { transaction: igual, card: await achar(req, viewIds), duplicate: true }; }
     const amount = Math.round(moneyValue(req.body?.amount === "" ? NaN : req.body?.amount, { label: "Valor", min: 0.01 }) * 100) / 100;
     const date = isoDate(req.body?.date ?? hojeAqui());
-    if (date > hojeAqui()) throw new InputError("A data do pagamento não pode ser no futuro.");
+    if (dataAindaNaoChegou(date)) throw new InputError("A data do pagamento não pode ser no futuro.");
     const antigo = pagamentoId ? (mongoose.isValidObjectId(pagamentoId) ? await Transaction.findOne({ _id: pagamentoId, cardId: req.params.cardId, type: "pagamento_fatura" }) : null) : null;
     if (pagamentoId && !antigo) throw recusa(404, "Pagamento não encontrado.");
     if (antigo && !mesmoId(antigo.createdBy, req.user._id)) throw recusa(403, "Somente quem pagou pode corrigir o pagamento.");

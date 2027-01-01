@@ -8,6 +8,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { calculateSummary, calculateAccountBalances } from "./finance-core.js";
 import { mesDaFatura, somaMes } from "./fatura-core.js";
+import { dataAindaNaoChegou } from "./cartoes-routes.js";
 
 let mongo, server, base, db, logs = "", n = 0;
 const origin = "http://localhost:5173", hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
@@ -237,4 +238,12 @@ test("API do assistente: lê cartões, lança no cartão, não paga fatura nem t
   const pago = await pagar(p, await cartaoDe(p, card._id), 70);
   assert.equal((await api(`transactions/${pago.body.transaction._id}`, { amount: 1 }, "PATCH")).status, 409);
   assert.equal((await api("balances")).body.saldoTotal, 930);
+});
+
+test("data do pagamento: vale o hoje de quem está num fuso à frente do Brasil; além disso é futuro", () => {
+  const noite = Date.parse("2027-01-01T00:30:00Z"); // 21h30 de 31/12 no Brasil, já 01/01 em Lisboa
+  assert.equal(dataAindaNaoChegou("2026-12-31", noite), false);
+  assert.equal(dataAindaNaoChegou("2027-01-01", noite), false);
+  assert.equal(dataAindaNaoChegou("2027-01-02", noite), true);
+  assert.equal(dataAindaNaoChegou("2027-01-02", Date.parse("2027-01-01T10:30:00Z")), false); // já é dia 2 em Kiritimati
 });

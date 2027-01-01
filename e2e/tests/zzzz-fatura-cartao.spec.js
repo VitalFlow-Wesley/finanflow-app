@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import { actor, useActor, call, transaction } from "../financial-fixtures.js";
+import { actor, useActor, call, hoje, transaction } from "../financial-fixtures.js";
 // Cartões e fatura. Contas descartáveis "cartoes", "cartoesvoz", "cartoesgratis", "cartoesa" e "cartoesb", criadas em server.mjs. Dados e finais inventados.
 const dir = process.env.PRINTS_DIR;
 const print = async (page, info, nome) => {
@@ -8,7 +8,7 @@ const print = async (page, info, nome) => {
  await mkdir(dir, { recursive: true }); await page.waitForTimeout(900);
  await page.screenshot({ path: `${dir}/${info.project.name === "mobile" ? "celular" : "pc"}-${nome}.png` });
 };
-const HOJE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+const HOJE = hoje();
 const abrir = (page, nome) => page.getByRole("button", { name: nome, exact: true }).first().click();
 const ir = async (page, info, leque, lateral) => {
  if (info.project.name === "mobile") { await page.getByRole("button", { name: /Novo: abrir atalhos/ }).click(); await page.getByRole("menuitem", { name: leque, exact: true }).click(); }
@@ -174,8 +174,11 @@ test("Contas em abas: deslizar com o dedo, carrossel com o próximo à vista, ca
    for (let k = 1; k <= 6; k += 1) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: de + ((ate - de) * k) / 6, y }] });
    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
+  // O dedo vale mesmo com a aba ainda entrando (animação segurada no começo): antes o gesto caía na área vazia e se perdia.
+  const lenta = await page.addStyleTag({ content: ".ca-palco[data-lado]{animation-duration:60s!important}" });
+  await aba(page, "Conta").click(); await aba(page, "Resumo").click();
   await arrastar(340, 80); await expect(aba(page, "Conta")).toHaveAttribute("aria-selected", "true");
-  await page.waitForTimeout(400);
+  await lenta.evaluate((el) => el.remove()); await page.waitForTimeout(400);
   await arrastar(80, 340); await expect(aba(page, "Resumo")).toHaveAttribute("aria-selected", "true");
  }
  await aba(page, "Cartões").click();

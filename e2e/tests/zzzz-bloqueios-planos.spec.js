@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { actor, useActor, call, transaction } from "../financial-fixtures.js";
+import { actor, useActor, call, month, transaction } from "../financial-fixtures.js";
 import { varredura } from "../botoes.js";
 import { ilegiveis } from "../contraste.js";
 // Travas por plano, no servidor e na tela. Contas descartáveis "gratis", "plus", "premium" e "emteste", criadas em server.mjs.
@@ -21,7 +21,7 @@ const cartao = (page, nome) => page.getByRole("region", { name: `${nome}: recurs
 const TELAS = [["Planejamento", "Planejamento"], ["Assistente", "Assistente"], ["Importar extrato", "Importar extrato"], ["Conectar assistente", "Assistente"]];
 // O que o servidor responde em cada recurso da tabela, por fora da tela.
 async function servidor(page, eu) {
- const s = `/api/spaces/${eu.spaceId}`, mes = new Date().toISOString().slice(0, 7);
+ const s = `/api/spaces/${eu.spaceId}`, mes = month();
  const pedidos = {
   relatorios: [["/api/reports/generate", { tipo: "diario" }], [`${s}/report-export?de=${mes}&ate=${mes}`]],
   planejamento: [[`${s}/purchase-plans`], [`${s}/category-limits`], [`${s}/debt-plan`], [`${s}/transactions`, transaction({ type: "meta", description: "Reserva", amount: 10, status: "pago" })]],

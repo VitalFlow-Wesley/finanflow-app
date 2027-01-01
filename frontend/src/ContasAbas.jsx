@@ -54,8 +54,9 @@ export default function ContasAbas({ alvo, children, ...dados }) {
       <i aria-hidden="true" style={{ transform: `translateX(${indice * 100}%)` }} />
       {ABAS.map(([id, nome]) => <button type="button" role="tab" key={id} id={`aba-${id}`} ref={(no) => { botoes.current[id] = no; }} aria-selected={aba === id} aria-controls="aba-painel" tabIndex={aba === id ? 0 : -1} onClick={() => ir(id)}>{nome}</button>)}
     </div>
-    <div className="ca-janela">
-      <div className="ca-palco" ref={palco} key={aba} data-lado={lado} role="tabpanel" id="aba-painel" aria-labelledby={`aba-${aba}`} onTouchStart={comeca} onTouchMove={anda} onTouchEnd={solta} onTouchCancel={() => { toque.current = null; mover(0); }}>
+    {/* O gesto é ouvido na janela, que não se mexe: a aba que entra ainda está deslocada e o dedo pode cair ao lado dela. */}
+    <div className="ca-janela" onTouchStart={comeca} onTouchMove={anda} onTouchEnd={solta} onTouchCancel={() => { toque.current = null; mover(0); }}>
+      <div className="ca-palco" ref={palco} key={aba} data-lado={lado} role="tabpanel" id="aba-painel" aria-labelledby={`aba-${aba}`}>
         {aba === "resumo" && <ResumoContas {...dados} ir={ir} />}
         {aba === "conta" && children}
         {aba === "cartoes" && <Suspense fallback={<Carga tipo="contas" rotulo="Carregando cartões…" />}><Cartoes {...dados} pedido={pedido} /></Suspense>}

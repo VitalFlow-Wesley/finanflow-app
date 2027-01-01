@@ -5,8 +5,8 @@
 html body #root .ca-abas button:not(#_){position:relative;min-width:0;min-height:44px;padding:8px 4px;border:0!important;background:transparent!important;box-shadow:none!important;color:#4B5570!important;font-size:var(--t2);font-weight:700;border-radius:12px;transition:color .2s}
 html body #root .ca-abas button[aria-selected="true"]:not(#_){color:#F8F5EC!important}
 html body #root .ca-abas button:not(#_):focus-visible{outline:2px solid #C9A24A;outline-offset:2px}
-.ca-janela{min-width:0;margin-inline:-16px;padding-inline:16px;overflow-x:clip}
-.ca-palco{min-width:0;min-height:50vh;touch-action:pan-y}
+.ca-janela{min-width:0;margin-inline:-16px;padding-inline:16px;overflow-x:clip;touch-action:pan-y}
+.ca-palco{min-width:0;min-height:50vh}
 .ca-palco[data-lado="direita"]{animation:ca-direita .28s cubic-bezier(.2,.8,.3,1)}
 .ca-palco[data-lado="esquerda"]{animation:ca-esquerda .28s cubic-bezier(.2,.8,.3,1)}
 @keyframes ca-direita{from{transform:translateX(40%);opacity:0}}

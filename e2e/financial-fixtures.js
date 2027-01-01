@@ -9,5 +9,7 @@ export async function call(request,path,body,method=body?"POST":"GET"){
  const response=await request.fetch(base+path,{method,headers:{Origin:base},...(body?{data:body}:{})});
  return {status:response.status(),body:await response.json()};
 }
-export const month=()=>new Date().toISOString().slice(0,7);
+// Data de hoje no relógio da máquina, o mesmo do navegador: em UTC, das 21h à meia-noite no Brasil já seria amanhã.
+export const hoje=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+export const month=()=>hoje().slice(0,7);
 export const transaction=(extra={})=>({type:"despesa",description:"Fixture expense",amount:100,date:month()+"-10",category:"Moradia",status:"pendente",recurrence:"none",installmentCount:1,...extra});

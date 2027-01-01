@@ -1083,9 +1083,9 @@ app.patch("/api/me/profile", auth, async (req, res) => {
     if (profilePhoto !== "" && !isProfilePhoto(profilePhoto)) {
       return res.status(400).json({ message: "A foto de perfil não é válida ou ficou muito grande." });
     }
-    const user = await User.findByIdAndUpdate(req.user._id, { name, profilePhoto }, { new: true, runValidators: true }).select("name email profilePhoto");
+    const user = await User.findByIdAndUpdate(req.user._id, { name, profilePhoto }, { new: true, runValidators: true }).select("-passwordHash");
     await Transaction.updateMany({ createdBy: user._id }, { responsibleName: name.split(/\s+/)[0] });
-    res.json({ user: publicUser(user), message: "Perfil atualizado." });
+    res.json({ user: publicUser(user, req.authSession?.mfaVerified), message: "Perfil atualizado." });
   } catch (error) {
     if (error instanceof InputError) return res.status(400).json({ message: error.message });
     res.status(500).json({ message: "Erro ao salvar o perfil." });

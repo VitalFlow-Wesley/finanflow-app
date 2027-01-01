@@ -64,7 +64,9 @@ export default function Assistant({ api, spaceId }) {
   }
 
   if (!status) return <section className="ast" aria-busy="true"><p className="ast-card">Carregando…</p></section>;
-  if (!status.available) return <section className="ast"><div className="ast-card"><h2>Assistente indisponível</h2><p>{status.reason === "unconfigured" ? "O assistente ainda não foi configurado." : "O assistente não está disponível no momento."}</p></div></section>;
+  // Sem chave de IA não há o que avisar: o agente de regras, logo acima, já atende.
+  if (status.reason === "unconfigured") return null;
+  if (!status.available) return <section className="ast"><div className="ast-card"><h2>Assistente indisponível</h2><p>O assistente não está disponível no momento.</p></div></section>;
 
   if (!status.consent?.accepted) {
     return (

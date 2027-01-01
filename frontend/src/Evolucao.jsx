@@ -1,19 +1,20 @@
 import { useMemo, useState } from "react";
-import { money, monthLabel } from "./app-shared.js";
+import { monthLabel } from "./app-shared.js";
+import { comOlho } from "./brl.js";
 import { DashboardSelect, Empty } from "./app-parts.jsx";
 import { mesAtual } from "./mes-atual.js";
 import { pontosDaEvolucao } from "./evolucao.js";
 import "./evolucao.css";
 const OPCOES = [{ value: "1", label: "Mês atual" }, { value: "3", label: "3 meses" }, { value: "6", label: "6 meses" }];
 // Abre sempre no mês do calendário (não no mês escolhido em Lançamentos), como o cartão de saldo.
-export default function Evolucao({ transactions, proprias }) {
+export default function Evolucao({ transactions, proprias, hideValues }) {
   const [period, setPeriod] = useState("1");
   const periodCount = Number(period), mes = mesAtual();
   const { pontos: points, movimentos } = useMemo(() => pontosDaEvolucao(transactions, periodCount, mes, proprias), [transactions, periodCount, mes, proprias]);
   const min = Math.min(0, ...points.map((item) => item.value));
   const max = Math.max(0, ...points.map((item) => item.value));
   const range = Math.max(max - min, 1);
-  const compactMoney = (value) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  const compactMoney = comOlho(hideValues, (value) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(value));
   const chartPoints = points.map((item, index) => ({ x: 32 + index * (256 / Math.max(points.length - 1, 1)), y: 112 - ((item.value - min) / range) * 88 }));
   const linePath = chartPoints.reduce((path, point, index) => {
     if (index === 0) return `M ${point.x} ${point.y}`;
@@ -34,7 +35,7 @@ export default function Evolucao({ transactions, proprias }) {
       </div>
       {movimentos ? (
         <div className="balance-chart">
-          <span className="chart-current">{money(currentValue)}</span>
+          <span className="chart-current">{comOlho(hideValues)(currentValue)}</span>
           <svg viewBox="0 0 300 145" role="img" aria-label={`Evolução financeira: ${titulo.toLowerCase()}`}>
             <defs><clipPath id="chartUp"><rect x="0" y="0" width="300" height={min >= 0 ? 145 : max <= 0 ? 0 : zeroY} /></clipPath><clipPath id="chartDown"><rect x="0" y={min >= 0 ? 145 : max <= 0 ? 0 : zeroY} width="300" height="145" /></clipPath></defs>
             {[24, 68, 112].map((y) => <line key={y} x1="28" y1={y} x2="290" y2={y} className="chart-grid-line" />)}

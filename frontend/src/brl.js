@@ -7,3 +7,6 @@ export function formatBRL(value) {
 }
 // Saída/despesa mostrada como valor negativo (recebe o valor positivo).
 export const formatBRLNegative = (value) => formatBRL(-Math.abs(Number(value || 0)));
+// Olho fechado: o mesmo formato, com •••• no lugar do valor.
+export const MASK = "••••";
+export const comOlho = (esconder, formato = formatBRL) => (esconder ? () => MASK : formato);

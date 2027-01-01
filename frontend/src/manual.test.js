@@ -6,7 +6,7 @@ import { IMAGENS_MANUAL } from "./manual-imagens.js";
 
 test("manual: 4 etapas e páginas de tela completas, na ordem do manual aprovado", () => {
   assert.equal(ETAPAS_MANUAL.length, 4);
-  assert.equal(PAGINAS_MANUAL.length, 12);
+  assert.equal(PAGINAS_MANUAL.length, 13);
   const etapaIds = new Set(ETAPAS_MANUAL.map((e) => e.id));
   const vistos = new Set();
   for (const pagina of PAGINAS_MANUAL) {

@@ -13,6 +13,7 @@ export function refusalReason(row, userId, action) {
   if (!row) return "Lançamento não encontrado.";
   if (["transferencia_enviada", "transferencia_recebida"].includes(row.type)) return `Transferência entre pessoas: não dá para ${verb}.`;
   if (String(row.createdBy) !== String(userId)) return `Só quem criou o lançamento pode ${verb}.`;
+  if (row.cardId && action !== "excluir") return "Lançamento de cartão não muda de status: pague a fatura.";
   if (row.type === "transferencia" && action !== "excluir") return "Transferência entre contas não muda de status.";
   return "";
 }

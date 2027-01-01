@@ -2,6 +2,7 @@
 //  1) /api/assistant-keys  → o usuário (logado, no app) gera, lista e revoga as chaves dele.
 //  2) /api/assistant-api/v1 → o assistente usa a chave. Só existe o que está listado aqui: não há
 //     rota para senha, exclusão de conta/usuário, outro usuário, plano ou permissão.
+import { faturasAPagar } from "./fatura-core.js";
 import mongoose from "mongoose";
 import { InputError } from "./validation.js";
 import { featureEnabledForUser, parseAccountInput } from "./accounts.js";
@@ -59,11 +60,11 @@ const publicTransaction = (item) => {
   out.origin = plain.origin || "app";
   // Qualquer origem é editável (app, assistente, importação). Só transferência entre pessoas não se edita, nem no app;
   // transferência entre contas próprias pode virar despesa/receita (correção de lançamento errado).
-  out.editavelPeloAssistente = !(plain.type === "transferencia_enviada" || plain.type === "transferencia_recebida");
+  out.editavelPeloAssistente = !["transferencia_enviada", "transferencia_recebida", "pagamento_fatura"].includes(plain.type);
   return out;
 };
 
-export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction, atualizarPlano = async () => undefined }) {
+export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction, atualizarPlano = async () => undefined, cartoes }) {
   const overLimit = createKeyLimiter(undefined, KEY_RATE_PER_MINUTE);
   const failures = createFailureLimiter(undefined, FAIL_PER_MINUTE);
   // O IP nunca é guardado em claro: só um resumo curto, suficiente para agrupar tentativas.
@@ -191,7 +192,9 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
   });
   const record = (req, status, summary, entityIds = []) => AssistantKeyLog.create({ keyId: req.key._id, userId: req.key.userId, action: `${req.method} ${req.route?.path || req.path}`.slice(0, 60), status, summary: String(summary).slice(0, 240), entityIds: entityIds.map(String) }).catch(() => undefined);
 
+  const spacesOf = (key) => (key.coupleSpaceId ? spaceViewIds(key.coupleSpaceId) : [key.spaceId]);
   async function loadData(key) {
+    await cartoes.confirmarCompras(await spacesOf(key));
     if (key.coupleSpaceId) {
       // Mesma visão do app no modo casal: o conjunto dos espaços individuais dos membros. Nada além disso.
       const viewIds = await spaceViewIds(key.coupleSpaceId);
@@ -200,14 +203,14 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
         Transaction.find({ spaceId: { $in: viewIds } }).lean(),
         Space.find({ _id: { $in: viewIds } }).select("reserve").lean()
       ]);
-      return { accounts, transactions, reserve: spaces.reduce((total, item) => total + Number(item.reserve || 0), 0), today: today(), detailed: true, describe: publicTransaction };
+      return { cards: await cartoes.carregar(viewIds, key.userId), accounts, transactions, reserve: spaces.reduce((total, item) => total + Number(item.reserve || 0), 0), today: today(), detailed: true, describe: publicTransaction };
     }
     const [accounts, transactions, space] = await Promise.all([
       Account.find({ spaceId: key.spaceId }).select("name balance archived isPrimary").lean(),
       Transaction.find({ spaceId: key.spaceId }).lean(),
       Space.findById(key.spaceId).select("reserve").lean()
     ]);
-    return { accounts, transactions, reserve: Number(space?.reserve ?? 0), today: today(), detailed: true, describe: publicTransaction };
+    return { cards: await cartoes.carregar([key.spaceId], key.userId), accounts, transactions, reserve: Number(space?.reserve ?? 0), today: today(), detailed: true, describe: publicTransaction };
   }
   const readEndpoint = (path, produce) => app.get(`/api/assistant-api/v1/${path}`, keyAuth("read"), wrap(async (req, res) => {
     const data = await loadData(req.key);
@@ -230,9 +233,11 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
   readEndpoint("transactions", tool("list_transactions", (req) => ({ ...(req.query.month ? { month: String(req.query.month) } : {}), ...(req.query.from ? { from: String(req.query.from) } : {}), ...(req.query.to ? { to: String(req.query.to) } : {}), ...(req.query.type ? { type: String(req.query.type) } : {}), ...(req.query.status ? { status: String(req.query.status) } : {}), limit: num(req.query.limit) || 20 })));
   readEndpoint("recent-transactions", tool("list_transactions", () => ({ limit: 10 })));
   readEndpoint("spending-by-category", tool("spending_by_category", (req) => (req.query.month ? { month: String(req.query.month) } : {})));
-  readEndpoint("dues", (req, data) => ({ hoje: data.today, vencimentos: dueItems(data.transactions, data.today, Math.min(90, Math.max(1, Number(req.query.days) || 30))) }));
+  readEndpoint("dues", (req, data) => ({ hoje: data.today, vencimentos: dueItems(data.transactions, data.today, Math.min(90, Math.max(1, Number(req.query.days) || 30)), faturasAPagar(data.cards)) }));
+  // Cartões e faturas: só leitura. Pagar fatura e mexer no cadastro do cartão continuam só no app.
+  readEndpoint("cards", (_req, data) => ({ cartoes: data.cards.map((card) => ({ id: String(card._id), nome: card.name, banco: card.banco, dono: card.dono, limite: card.limit, usado: card.usado, disponivel: card.disponivel, acimaDoLimite: card.estouro, arquivado: Boolean(card.archived), faturaAtual: card.atual, faturas: card.faturas })), observacao: "O mês da fatura é o mês em que ela fecha. Para lançar compra no cartão, mande cardId (o id daqui) numa despesa. Compra no cartão não sai do saldo; o pagamento da fatura é feito no app." }));
   readEndpoint("reserve", (_req, data) => {
-    const summary = calculateSummary(data.accounts, data.transactions, data.reserve, data.today.slice(0, 7));
+    const summary = calculateSummary(data.accounts, data.transactions, data.reserve, data.today.slice(0, 7), data.cards);
     return { reservaMinima: data.reserve, saldoAtual: summary.balance, saldoLivreSeguro: summary.free };
   });
   readEndpoint("purchase-simulation", tool("can_i_buy", (req) => ({ total: num(req.query.total), installments: num(req.query.installments) || 1 })));
@@ -244,10 +249,16 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
       const duplicate = await Transaction.findOne({ spaceId: key.spaceId, requestId: String(body.requestId).slice(0, 80) });
       if (duplicate) return { duplicate: true, document: duplicate };
     }
-    const accountId = await accountFor(req, body?.accountId, undefined);
-    const input = transactionInput(body, accountId, user);
-    const document = await Transaction.create({ ...input, spaceId: key.spaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "assistente", assistantKeyId: key._id, ...(body?.requestId ? { requestId: String(body.requestId).slice(0, 80) } : {}) });
-    await recordAudit({ spaceId: key.spaceId, user, action: "create", entityType: "transaction", entityId: document._id, summary: `Assistente criou: ${input.description}`.slice(0, 180), actorKind: "assistente", actorName: key.name, after: document });
+    const card = await cartoes.paraCompra(body?.cardId, await spacesOf(key));
+    const spaceId = card ? card.spaceId : key.spaceId;
+    if (card && body.accountId) throw new InputError("Mande cardId ou accountId, não os dois: compra no cartão não sai de conta.");
+    if (card && body.requestId) {
+      const duplicate = await Transaction.findOne({ spaceId, requestId: String(body.requestId).slice(0, 80) });
+      if (duplicate) return { duplicate: true, document: duplicate };
+    }
+    const input = card ? cartoes.camposDaCompra(transactionInput(body, undefined, user), card) : transactionInput(body, await accountFor(req, body?.accountId, undefined), user);
+    const document = await Transaction.create({ ...input, spaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "assistente", assistantKeyId: key._id, ...(body?.requestId ? { requestId: String(body.requestId).slice(0, 80) } : {}) });
+    await recordAudit({ spaceId, user, action: "create", entityType: "transaction", entityId: document._id, summary: `Assistente criou: ${input.description}`.slice(0, 180), actorKind: "assistente", actorName: key.name, after: document });
     return { document };
   }
 
@@ -287,6 +298,8 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     if (!existing) return notFound(res);
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
     if (isPersonTransfer(existing.type)) return res.status(409).json({ code: "transfer_locked", message: "Transferências entre pessoas aceitas não são editadas (nem no app)." });
+    if (existing.type === "pagamento_fatura") return res.status(409).json({ code: "card_payment_locked", message: "Pagamento de fatura se corrige no app, em Contas → Cartões." });
+    if (existing.cardId && ["accountId", "status", "paymentMethod", "fundingSource", "reminderDays"].some((field) => body[field] !== undefined)) return res.status(409).json({ code: "card_purchase_locked", message: "Compra no cartão não tem conta nem status próprios: ela é paga na fatura. Dá para corrigir valor, descrição, data e categoria." });
     // Transferência entre contas próprias só se edita virando despesa/receita (era lançamento errado, não transferência).
     if (existing.type === "transferencia" && !["despesa", "receita"].includes(body.type)) return res.status(409).json({ code: "transfer_locked", message: "Transferência entre contas próprias só se corrige virando despesa ou receita (mande type). Para mudar valor ou contas, exclua e crie outra." });
     const sent = Object.keys(body);
@@ -296,8 +309,10 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const unknown = sent.filter((field) => !PATCHABLE.includes(field));
     if (unknown.length) throw new InputError(`Campos desconhecidos: ${unknown.join(", ")}. Campos aceitos: ${PATCHABLE.join(", ")}.`);
     // Parcela/recorrência: edita só ESTA linha (mesmos campos da criação); as demais parcelas e a série não são tocadas.
-    const accountId = await accountFor(req, body.accountId, existing.accountId, existing.spaceId);
-    const input = transactionInput({ ...existing.toObject(), ...body }, accountId, req.keyUser);
+    const card = await cartoes.paraCompra(existing.cardId, [existing.spaceId], existing.cardId);
+    const accountId = card ? undefined : await accountFor(req, body.accountId, existing.accountId, existing.spaceId);
+    const dados = transactionInput({ ...existing.toObject(), ...body }, accountId, req.keyUser);
+    const input = card ? { ...cartoes.camposDaCompra(dados, card), status: existing.status } : dados;
     const before = existing.toObject();
     for (const field of PATCHABLE) if (field !== "accountId") existing.set(field, input[field]);
     existing.accountId = accountId;
@@ -353,8 +368,13 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     if (!Array.isArray(items) || !items.length) throw new InputError("Envie a lista em transactions.");
     if (items.length > MAX_BATCH_ITEMS) throw new InputError(`O lote aceita até ${MAX_BATCH_ITEMS} lançamentos.`);
     items.forEach((item, index) => {
-      try { transactionInput(item, undefined, req.keyUser); } catch (error) { throw new InputError(`Item ${index + 1}: ${error.message}`); }
+      try { const dados = transactionInput(item, undefined, req.keyUser); if (item.cardId && dados.type !== "despesa") throw new InputError("No cartão de crédito só dá para lançar despesa."); } catch (error) { throw new InputError(`Item ${index + 1}: ${error.message}`); }
     });
+    // Cartão errado em qualquer item recusa o lote inteiro antes de gravar.
+    const spaceIds = await spacesOf(req.key);
+    for (const [index, item] of items.entries()) {
+      try { const card = await cartoes.paraCompra(item.cardId, spaceIds); if (card) cartoes.camposDaCompra(transactionInput(item, undefined, req.keyUser), card); if (card && item.accountId) throw new InputError("Mande cardId ou accountId, não os dois."); } catch (error) { throw new InputError(`Item ${index + 1}: ${error.message}`); }
+    }
     const created = [];
     for (const item of items) created.push((await createOne(req, item)).document);
     await record(req, 201, `Lote importado: ${created.length} lançamento(s)`, created.map((item) => item._id));

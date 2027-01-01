@@ -1,0 +1,39 @@
+/* Contas em três abas: Resumo | Conta | Cartões */
+.ca{display:grid;gap:16px;min-width:0}
+.ca-abas{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border:1px solid #E7DFC9;border-radius:16px;background:#fff;box-sizing:border-box}
+.ca-abas>i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:12px;background:#0F1B4D;transition:transform .28s cubic-bezier(.3,.8,.3,1)}
+html body #root .ca-abas button:not(#_){position:relative;min-width:0;min-height:44px;padding:8px 4px;border:0!important;background:transparent!important;box-shadow:none!important;color:#4B5570!important;font-size:var(--t2);font-weight:700;border-radius:12px;transition:color .2s}
+html body #root .ca-abas button[aria-selected="true"]:not(#_){color:#F8F5EC!important}
+html body #root .ca-abas button:not(#_):focus-visible{outline:2px solid #C9A24A;outline-offset:2px}
+.ca-janela{min-width:0;margin-inline:-16px;padding-inline:16px;overflow-x:clip;touch-action:pan-y}
+.ca-palco{min-width:0;min-height:50vh}
+.ca-palco[data-lado="direita"]{animation:ca-direita .28s cubic-bezier(.2,.8,.3,1)}
+.ca-palco[data-lado="esquerda"]{animation:ca-esquerda .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes ca-direita{from{transform:translateX(40%);opacity:0}}
+@keyframes ca-esquerda{from{transform:translateX(-40%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ca-palco[data-lado]{animation:none}.ca-abas>i{transition:none}}
+
+/* Resumo */
+.rc{display:grid;gap:16px;color:#0F1B4D}
+.rc-saldo{position:relative;display:grid;gap:8px;padding:24px 16px;border-radius:20px;background:linear-gradient(135deg,#0F1B4D,#1B2A6B)}
+html body #root .rc-saldo>span:not(#_){color:#E8C873!important;font-size:var(--t2);font-weight:700}
+html body #root .rc-saldo>strong:not(#_){color:#fff!important;font-size:var(--t4);line-height:1.1;overflow-wrap:anywhere}
+html body #root .rc-saldo>small:not(#_),html body #root .rc-saldo>small b:not(#_){color:#F8F5EC!important;font-size:var(--t1)}
+html body #root .rc-olho:not(#_):not(#__):not(#___){position:absolute;top:12px;right:12px;display:grid!important;place-items:center;width:32px!important;height:32px!important;min-width:0!important;min-height:0!important;padding:0!important;border:1px solid rgba(232,200,115,.45)!important;border-radius:50%!important;background:rgba(255,255,255,.08)!important;box-shadow:none!important;color:#F8F5EC!important}
+html body #root .rc-olho:not(#_)::before{content:"";position:absolute;inset:-8px}
+.rc-bloco{display:grid;gap:8px;min-width:0;padding:16px;border:1px solid #E7DFC9;border-radius:20px;background:#fff}
+html body #root .rc-bloco h2:not(#_){margin:0;color:#0F1B4D!important;font-size:var(--t3);line-height:1.2}
+html body #root .rc-bloco>:is(small,p):not(#_){margin:0;color:#5B6385!important;font-size:var(--t1)}
+html body #root .rc-bloco>p.rc-vazio:not(#_){font-size:var(--t2)}
+.rc-lista{display:grid;margin:0;padding:0;list-style:none}
+.rc-lista>li+li{border-top:1px solid #F1ECDD}
+html body #root .rc-lista button:not(#_){display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;min-height:64px;padding:8px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#0F1B4D!important;text-align:left}
+.rc-lista button>span:nth-child(2){display:grid;gap:4px;min-width:0}
+html body #root .rc-lista strong:not(#_){color:#0F1B4D!important;font-size:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #root .rc-lista small:not(#_){font-weight:500!important;color:#5B6385!important;font-size:var(--t1)}
+html body #root .rc-lista small.rc-atraso:not(#_){color:#B3261E!important;font-weight:700}
+html body #root .rc-lista b:not(#_){color:#0F1B4D!important;font-size:var(--t2);white-space:nowrap}
+html body #root .rc .bank-mark:not(#_){color:#fff!important;width:40px;height:40px;flex-basis:40px}
+html body #root .rc .bank-mark.has-logo:not(#_){background:#fff!important;border:1px solid #E7DFC9}
+html body #root .rc-acao:not(#_){display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 16px;border:1.5px solid #0F1B4D!important;border-radius:12px;background:#fff!important;color:#0F1B4D!important;font-size:var(--t2);font-weight:700}
+@media (min-width:900px){.rc{grid-template-columns:1fr 1fr;align-items:start}.rc-saldo,.rc>.rc-acao{grid-column:1/-1}.rc-saldo+.rc-bloco{grid-row:span 2}}

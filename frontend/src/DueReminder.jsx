@@ -10,11 +10,11 @@ const today = new Date().toLocaleDateString("en-CA");
 const money = formatBRL;
 
 // Aviso de vencimentos da tela inicial. Carregado sob demanda para não pesar no início do app.
-export default function DueReminder({ transactions, open, setOpen, markPaid, snooze, loading, currentUserId, activeMode, justPaid = [], weekText = "" }) {
+export default function DueReminder({ transactions, open, setOpen, markPaid, snooze, loading, currentUserId, activeMode, justPaid = [], weekText = "", pagarFatura }) {
   const [deviceState, setDeviceState] = useState("unsupported");
   useEffect(() => { import("./device-notice.js").then((module) => setDeviceState(module.deviceNoticeState())).catch(() => undefined); }, []);
   async function enableDevice() { const module = await import("./device-notice.js"); setDeviceState(await module.enableDeviceNotice()); }
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString("en-CA");
   const snoozed = useSaved("snooze");
   const [snoozeItem, setSnoozeItem] = useState(null);
   const [snoozeDate, setSnoozeDate] = useState(tomorrow);
@@ -26,9 +26,10 @@ export default function DueReminder({ transactions, open, setOpen, markPaid, sno
       <div className="due-reminder-list">
         {justPaid.map((item) => <article key={`paid-${item._id}`} className="due-paid"><span><strong>{item.description}</strong><small>Confirmado</small></span><em>✓ Salvo</em></article>)}
         {transactions.slice(0, 5).map((item) => {
+          const fatura = item.type === "fatura";
           const isOwner = String(item.createdBy || "") === String(currentUserId || "");
           const responsible = String(item.responsibleName || "Responsável").trim().split(/\s+/)[0];
-          return <article key={item._id}><span><TituloComSimbolo item={item} /><small>{activeMode === "couple" && <b>{responsible} · </b>}{noticeLabel({ days: daysUntil(item.date, today) })} · {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</small></span><em className={item.type === "receita" ? "income" : ""}>{item.type === "receita" ? "+" : "−"}{money(item.amount)}</em>{isOwner ? <div className="due-reminder-actions"><button type="button" disabled={loading} onClick={() => markPaid(item)}>{item.type === "receita" ? "Marcar recebido" : "Marcar pago"}</button><button type="button" className="pending-action" disabled={loading} onClick={() => { setSnoozeItem(item); setSnoozeDate(tomorrow); }}>Continuar pendente</button></div> : <button type="button" className="waiting-owner" disabled>Aguardando confirmação de {responsible}</button>}</article>;
+          return <article key={item._id}><span><TituloComSimbolo item={item} /><small>{activeMode === "couple" && !fatura && <b>{responsible} · </b>}{noticeLabel({ days: daysUntil(item.date, today) })} · {new Intl.DateTimeFormat("pt-BR").format(new Date(`${item.date}T12:00:00`))}</small></span><em className={item.type === "receita" ? "income" : ""}>{item.type === "receita" ? "+" : "−"}{money(item.amount)}</em>{fatura ? <div className="due-reminder-actions"><button type="button" onClick={() => pagarFatura(item)}>Pagar fatura</button></div> : isOwner ? <div className="due-reminder-actions"><button type="button" disabled={loading} onClick={() => markPaid(item)}>{item.type === "receita" ? "Marcar recebido" : "Marcar pago"}</button><button type="button" className="pending-action" disabled={loading} onClick={() => { setSnoozeItem(item); setSnoozeDate(tomorrow); }}>Continuar pendente</button></div> : <button type="button" className="waiting-owner" disabled>Aguardando confirmação de {responsible}</button>}</article>;
         })}
       </div>
       {transactions.length > 5 && <small className="due-reminder-more">Mais {transactions.length - 5} pendências no extrato.</small>}

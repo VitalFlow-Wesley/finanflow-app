@@ -99,17 +99,18 @@ const RESERVA_AVISO_MS = 2 * 60000; // o envio leva no máximo 10 s; reserva mai
 const INSISTIR_AVISO_MS = 24 * 3600000; // aviso que não chegou é tentado de novo a cada rodada, por até um dia
 const MAX_POR_RODADA = 31; // atraso maior que isso continua na rodada seguinte; nada é pulado
 
-export function criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied, adminEmails, atualizarPlano = async () => undefined, push = criarPush() }) {
+export function criarRelatorios({ User, Space, Account, Transaction, CategoryLimit, accessDenied, adminEmails, atualizarPlano = async () => undefined, cartoes, push = criarPush() }) {
   async function dadosDaPessoa(userId) {
     const espaco = await Space.findOne({ type: "individual", ownerId: userId }).select("_id").lean();
     if (!espaco) return { accounts: [], transactions: [], limites: [] };
     const meu = { spaceId: espaco._id };
+    const cards = cartoes ? await cartoes.carregar([espaco._id]) : [];
     const [accounts, transactions, limites] = await Promise.all([
       Account.find(meu).select("name balance").lean(),
-      Transaction.find(meu).select("type description amount date status fundingSource category accountId toAccountId").lean(),
+      Transaction.find(meu).select("type description amount date status fundingSource category accountId toAccountId cardId").lean(),
       CategoryLimit.find(meu).select("category limit").sort({ category: 1 }).lean(),
     ]);
-    return { accounts, transactions, limites };
+    return { accounts, transactions, limites, cards };
   }
 
   // Devolve { relatorio, novo }. "novo" = agora existe um relatório agendado que antes não existia.

@@ -85,12 +85,12 @@ export function simulate(debts, extra, strategy, today, { rollover = true, limit
 // obligations, capped by cash on hand after reserve and commitments. Also protect
 // older overdue and the next month's known obligations/recurrences. A balance is
 // never described as guaranteed recurring income. Re-evaluated on every request.
-export function capacity(accounts, transactions, reserve, debts, today) {
+export function capacity(accounts, transactions, reserve, debts, today, faturas = []) {
   const month = today.slice(0, 7), nextMonth = monthAt(today, 1);
   let balance = sum(accounts.map(a => cents(a.balance))), received = 0, paid = 0, pending = 0, future = 0;
   const recurring = new Map();
   for (const t of transactions) {
-    if (t.type === "transferencia") continue;
+    if (t.type === "transferencia" || (t.cardId && t.type === "despesa")) continue; // compra no cartão sai na fatura
     if (t.fundingSource === "meal" || (t.type === "receita" && /vale[-\s]?(refei|alimenta)/i.test(t.description || ""))) continue;
     const value = cents(t.amount), period = t.date.slice(0, 7), outgoing = t.type !== "receita";
     if (t.status === "pago") {
@@ -105,6 +105,7 @@ export function capacity(accounts, transactions, reserve, debts, today) {
       if (!prior || prior.date < t.date) recurring.set(t.seriesId, t);
     }
   }
+  for (const f of faturas) { const period = f.date.slice(0, 7); if (period <= month) pending += cents(f.amount); else if (period === nextMonth) future += cents(f.amount); }
   for (const t of recurring.values()) if (t.date.slice(0, 7) < nextMonth) future += cents(t.amount);
   const unlinkedMinimums = sum(debts.filter(d => !d.sourceKey && d.currentBalance > 0).map(d => Math.min(d.minimumPayment, d.currentBalance)));
   const protectedAmount = cents(reserve);

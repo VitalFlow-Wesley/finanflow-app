@@ -5,7 +5,7 @@
 export const ETAPAS_MANUAL = [
   { id: "entrar", numero: 1, titulo: "Entrar", texto: "Login e digital" },
   { id: "lancar", numero: 2, titulo: "Lançar", texto: "Falando ou na mão" },
-  { id: "organizar", numero: 3, titulo: "Organizar", texto: "Contas, carteira, cofre e casal" },
+  { id: "organizar", numero: 3, titulo: "Organizar", texto: "Contas, cartões, cofre e casal" },
   { id: "decidir", numero: 4, titulo: "Decidir", texto: "Planejamento e relatórios" },
 ];
 
@@ -104,6 +104,22 @@ export const PAGINAS_MANUAL = [
       "Carteira é o dinheiro que você carrega; Cofre é o guardado em casa ou na empresa.",
       "Fora do banco, só o nome é opcional (ex.: Cofre da empresa) e o saldo inicial.",
       "Ela entra no saldo total e aceita lançamento e transferência, igual a uma conta de banco.",
+    ],
+  },
+  {
+    id: "cartoes",
+    etapa: "organizar",
+    titulo: "Cartões e fatura",
+    intro: "Cada cartão de crédito com a própria fatura, o limite e o vencimento. A compra conta uma vez só, no dia em que foi feita.",
+    imagem: "cartoes",
+    legenda: "Contas, aba Cartões",
+    passos: [
+      "Em Contas, abra a aba Cartões (toque ou deslize) e use Adicionar cartão: banco, limite, dia do fechamento e do vencimento.",
+      "Na despesa, escolha Cartão de crédito: a tela mostra em qual fatura a compra entra. O saldo da conta não muda.",
+      "Toque no cartão e em Pagar fatura: tudo ou uma parte, com a conta que você escolher. Só aí o saldo diminui.",
+      "O pagamento não vira outra despesa. Errou? Use Desfazer. O aplicativo não calcula juros.",
+      "Nunca digite o número completo nem o código de segurança: só os 4 últimos números, se quiser.",
+      "O plano Gratuito tem 1 cartão ativo; vários cartões fazem parte do Plus e do Premium.",
     ],
   },
   {

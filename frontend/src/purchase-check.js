@@ -12,6 +12,9 @@ const addMonths = (monthKey, offset) => {
 };
 export const MAX_INSTALLMENTS = 24;
 
+// O que ainda sai do bolso: compra no cartão não sai da conta, quem sai é a fatura (linha "fatura", com o valor em aberto).
+const sai = (item, tipos) => item.type === "fatura" || (tipos.includes(item.type) && !item.cardId);
+
 export function normalizePurchase({ total, installments }) {
   const value = Math.max(0, Number(total) || 0);
   const count = Math.min(MAX_INSTALLMENTS, Math.max(1, Math.floor(Number(installments) || 1)));
@@ -63,7 +66,7 @@ export function analyzePurchase({ total, installments, today, transactions = [],
   const months = monthTotals(items);
   const typical = typicalValues(months, currentMonth);
   // Saldo livre do mês atual: saldo − compromissos pendentes do mês − reserva (a mesma regra do resumo do app).
-  const pendingMonth = items.filter((item) => item.status === "pendente" && monthOf(item.date) === currentMonth && item.fundingSource !== "meal" && ["despesa", "divida", "meta"].includes(item.type)).reduce((sum, item) => sum + cents(item.amount), 0);
+  const pendingMonth = items.filter((item) => item.status === "pendente" && monthOf(item.date) === currentMonth && item.fundingSource !== "meal" && sai(item, ["despesa", "divida", "meta"])).reduce((sum, item) => sum + cents(item.amount), 0);
   const freeNowCents = free === undefined || free === null ? cents(balance) - pendingMonth - cents(reserve) : cents(free);
   const inputs = { months, typical, currentMonth, freeNow: reais(freeNowCents) };
   const installmentCents = cents(purchase.installment);
@@ -76,7 +79,7 @@ export function analyzePurchase({ total, installments, today, transactions = [],
   const pending = items.filter((item) => item.status === "pendente" && item.date >= today);
   const nextIncome = pending.filter((item) => item.type === "receita" && item.fundingSource !== "meal").map((item) => item.date).sort()[0] || "";
   const horizon = nextIncome || addMonths(today.slice(0, 7), 1) + "-01";
-  const billsBefore = pending.filter((item) => (item.type === "despesa" || item.type === "divida") && item.date <= horizon && (!nextIncome || item.date < nextIncome));
+  const billsBefore = pending.filter((item) => sai(item, ["despesa", "divida"]) && item.date <= horizon && (!nextIncome || item.date < nextIncome));
   const billsBeforeCents = billsBefore.reduce((sum, item) => sum + cents(item.amount), 0);
   const cashBeforeIncome = cents(balance) - billsBeforeCents - installmentCents;
 

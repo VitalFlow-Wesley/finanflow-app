@@ -1,6 +1,6 @@
 // "Evolução financeira" do Início: resultado (receitas menos saídas) do mês atual dia a dia, ou dos últimos meses.
 // Mesma conta do cartão de saldo: pago + pendente, sem metas, sem transferências e sem as próprias lançadas à mão (`fora`).
-const FORA = ["meta", "transferencia", "transferencia_enviada", "transferencia_recebida"];
+const FORA = ["meta", "transferencia", "transferencia_enviada", "transferencia_recebida", "pagamento_fatura"];
 const doisDigitos = (n) => String(n).padStart(2, "0");
 export function pontosDaEvolucao(lancamentos, meses, mes, fora) {
   const [ano, numero] = mes.split("-").map(Number), ultimoDia = new Date(ano, numero, 0).getDate();

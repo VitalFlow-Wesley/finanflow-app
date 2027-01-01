@@ -5,9 +5,9 @@ import "./agente.css";
 
 // Agente do FinanFlow: entende frases curtas por regras do servidor (sem IA externa, sem custo).
 // Nada é salvo antes do toque em Confirmar. Histórico só nesta tela.
-const SUGESTOES = ["Gastei 25 na padaria no débito", "Quanto gastei com alimentação este mês?", "Qual meu saldo?", "O que vence esta semana?"];
+const SUGESTOES = ["Gastei 25 na padaria no débito", "Quanto gastei com alimentação este mês?", "Qual meu saldo?", "O que vence esta semana?", "Quanto está a fatura do cartão?"];
 
-export default function Agente({ api, spaceId, onChanged, onExtrato, onConectar, ia = null }) {
+export default function Agente({ api, spaceId, onChanged, onExtrato, onConectar, onCartao, ia = null }) {
   const [msgs, setMsgs] = useState([]);
   const [texto, setTexto] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ export default function Agente({ api, spaceId, onChanged, onExtrato, onConectar,
     setTexto(""); setBusy(true); setErro("");
     try {
       const r = await api(`/api/spaces/${spaceId}/agent/message`, { method: "POST", body: JSON.stringify(extra ? { text: "", ...extra } : { text: t }) });
-      add({ de: "ag", texto: r.reply, tipo: r.tipo, proposta: r.proposta, opcoes: r.opcoes, campo: r.campo, rascunho: r.rascunho, comandos: r.comandos, guardada: r.fraseGuardada });
+      add({ de: "ag", texto: r.reply, tipo: r.tipo, proposta: r.proposta, opcoes: r.opcoes, campo: r.campo, rascunho: r.rascunho, comandos: r.comandos, semCartao: r.semCartao, guardada: r.fraseGuardada });
     } catch (e) { setErro(e.message); } finally { setBusy(false); }
   }
   async function confirmar(m) {
@@ -88,13 +88,14 @@ export default function Agente({ api, spaceId, onChanged, onExtrato, onConectar,
             {m.estado === "done" && <b className="agt-feito">✓ Pronto</b>}
           </div>}
           {m.opcoes && m === ultima && <div className="agt-chips" role="group" aria-label="Escolha uma opção">{m.opcoes.map((o) => <button key={o} type="button" disabled={busy} onClick={() => enviar("", { rascunho: m.rascunho, campo: m.campo, resposta: o }, o)}>{o}</button>)}</div>}
+          {m.semCartao && onCartao && <div className="agt-chips"><button type="button" onClick={onCartao}>Criar cartão</button></div>}
           {m.campo && !m.opcoes && m === ultima && <small>Responda no campo abaixo.</small>}
         </div>)}
         {busy && <div className="agt-msg ag" aria-live="polite"><span className="cg-mini cg-tarde" role="status" aria-label="Pensando" /></div>}
         <div ref={fim} />
       </div>
       {erro && <p className="agt-erro" role="alert">{erro}</p>}
-      <form className="agt-form" onSubmit={(e) => { e.preventDefault(); if (ultima?.campo && !ultima.opcoes && ultima.rascunho) enviar(texto, { rascunho: ultima.rascunho, campo: ultima.campo, resposta: texto }, texto); else enviar(); }}>
+      <form className="agt-form" onSubmit={(e) => { e.preventDefault(); if (ultima?.campo && !ultima.opcoes && ultima.rascunho) enviar(texto, { rascunho: ultima.rascunho, campo: ultima.campo, resposta: texto }, texto); else enviar(texto); }}>
         <textarea value={texto} rows={1} maxLength={300} aria-label="Escreva ou fale" placeholder="Ex.: gastei 25 na padaria no débito" onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit(); } }} />
         {podeFalar && <button type="button" className="agt-mic" aria-pressed={ouvindo} aria-label={ouvindo ? "Parar de ouvir" : "Falar"} onClick={ditar}><Mic size={22} aria-hidden="true" /></button>}
         <button type="submit" className="agt-send" aria-label="Enviar" disabled={busy || !texto.trim()}><Send size={22} aria-hidden="true" /></button>

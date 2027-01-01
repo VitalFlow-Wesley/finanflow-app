@@ -36,7 +36,7 @@ test("Planejamento abre com dados reais, com e sem histórico, sem exceção", a
   const spaces = (await call(page.request, "/api/spaces")).body.spaces;
   const space = spaces.find(item => item.type === "individual")._id;
   for (const offset of [-3, -2, -1]) {
-    const date = new Date(); date.setUTCDate(10); date.setUTCMonth(date.getUTCMonth() + offset);
+    const now = new Date(), date = new Date(Date.UTC(now.getFullYear(), now.getMonth() + offset, 10));
     const day = date.toISOString().slice(0, 10);
     expect((await call(page.request, `/api/spaces/${space}/transactions`, transaction({ type: "receita", description: "Salário histórico", amount: 3000, date: day, status: "pago", category: "Salário", requestId: `plan-in-${info.project.name}-${offset}` }))).status).toBe(201);
     expect((await call(page.request, `/api/spaces/${space}/transactions`, transaction({ description: "Mercado histórico", amount: 800, date: day, status: "pago", requestId: `plan-out-${info.project.name}-${offset}` }))).status).toBe(201);

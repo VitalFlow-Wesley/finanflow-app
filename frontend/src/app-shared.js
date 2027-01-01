@@ -94,4 +94,5 @@ export function retryableError(message) {
 
 // Transferências: entre contas próprias ("transferencia") e entre pessoas (enviada/recebida). Nenhuma é receita nem despesa.
 export const isPersonTransfer = (item) => item?.type === "transferencia_enviada" || item?.type === "transferencia_recebida";
-export const isAnyTransfer = (item) => item?.type === "transferencia" || isPersonTransfer(item);
+// Pagamento de fatura também só muda dinheiro de lugar: a despesa já foi contada na compra.
+export const isAnyTransfer = (item) => item?.type === "transferencia" || item?.type === "pagamento_fatura" || isPersonTransfer(item);

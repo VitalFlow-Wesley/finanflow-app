@@ -77,7 +77,7 @@ function Transferir() {
 
 const STEPS = [
   { title: "Bem-vindo ao FinanFlow", text: "Suas finanças organizadas, sem complicação.", Demo: Saldo },
-  { title: "Suas contas num lugar só", text: "Banco, carteira ou cofre: a conta nasce pronta. Arraste pra mudar a ordem.", Demo: Contas },
+  { title: "Suas contas num lugar só", text: "Banco, carteira, cofre e cartão com fatura. Arraste pra mudar a ordem.", Demo: Contas },
   { title: "Lance falando", text: "Fale o gasto e o app monta o lançamento pra você.", Demo: Voz },
   { title: "Transfira sem complicação", text: "Entre suas contas ou para outra pessoa pelo ID, só pra controle.", Demo: Transferir },
 ];

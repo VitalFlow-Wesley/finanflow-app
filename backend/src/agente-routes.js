@@ -8,6 +8,7 @@ import { executeAssistantTool } from "./assistant-tools.js";
 import { dueItems } from "./assistant-key.js";
 import { CATEGORIAS_DESPESA, CATEGORIAS_RECEITA, COMANDOS, acharData, acharValor, anonimizar, categoriaPorNome, categorizar, interpretar, ehParcelado, lerValor, norm } from "./regras.js";
 import { exigirPlano } from "./planos.js";
+import { datasDaFatura, faturasAPagar, mesDaFatura, temNumeroDeCartao } from "./fatura-core.js";
 import { idLinha, lerExtrato, marcaDuplicado, MAX_LINHAS } from "./extrato.js";
 
 const AGENTE = "Agente FinanFlow";
@@ -22,22 +23,27 @@ const AgentPhrase = mongoose.models.AgentPhrase || mongoose.model("AgentPhrase",
   createdAt: { type: Date, default: Date.now, expires: 90 * 86400 }
 }, { versionKey: false }));
 
-export function registerAgentRoutes(app, { auth, User, Account, Transaction, userCanAccessSpace, userWriteSpaceId, spaceViewIds, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit }) {
+export function registerAgentRoutes(app, { auth, User, Account, Transaction, userCanAccessSpace, userWriteSpaceId, spaceViewIds, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, cartoes }) {
   async function contexto(req) {
     if (!(await userCanAccessSpace(req.user._id, req.params.spaceId))) { const e = new Error("Sem acesso ao espaço."); e.status = 403; throw e; }
     const writeSpaceId = await userWriteSpaceId(req.params.spaceId, req.user._id);
     const viewIds = await spaceViewIds(req.params.spaceId);
     return { writeSpaceId, viewIds };
   }
-  const carregar = async (viewIds) => {
+  const carregar = async (viewIds, userId) => {
+    const cards = await cartoes.carregar(viewIds, userId);
     const [accounts, transactions] = await Promise.all([
       Account.find({ spaceId: { $in: viewIds } }).select("name balance archived isPrimary").lean(),
-      Transaction.find({ spaceId: { $in: viewIds } }).select("type description amount date status fundingSource category accountId toAccountId createdBy createdAt seriesId goalTarget requestId").lean()
+      Transaction.find({ spaceId: { $in: viewIds } }).select("type description amount date status fundingSource category accountId toAccountId createdBy createdAt seriesId goalTarget requestId cardId").lean()
     ]);
-    return { accounts, transactions, reserve: 0, today: hojeFortaleza() };
+    return { cards, accounts, transactions, reserve: 0, today: hojeFortaleza() };
   };
   const ultimo = (transactions, userId) => transactions.filter((t) => String(t.createdBy) === String(userId) && !t.seriesId && ["receita", "despesa", "divida"].includes(t.type)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] || null;
   const resumoTx = (t) => [["Descrição", t.description], ["Valor", reais(t.amount)], ["Data", dataBr(t.date)], ["Categoria", t.category || "Outro"]];
+
+  // Dois cartões com o mesmo nome (um de cada pessoa do casal) aparecem com o dono.
+  const rotulo = (card, todos) => (todos.filter((x) => norm(x.name) === norm(card.name)).length > 1 ? `${card.name} (${card.dono})` : card.name);
+  const daFatura = (card, data) => { const f = datasDaFatura(card, mesDaFatura(card, data)); return `fecha ${dataBr(f.fecha).slice(0, 5)} • vence ${dataBr(f.vence).slice(0, 5)}`; };
 
   // ---------- preferência: guardar frases não entendidas ----------
   app.get("/api/agent/prefs", auth, wrap(async (req, res) => {
@@ -55,6 +61,8 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
     const { writeSpaceId, viewIds } = await contexto(req);
     const hoje = hojeFortaleza();
     let lido;
+    if (temNumeroDeCartao(req.body?.text) || temNumeroDeCartao(req.body?.resposta)) return res.json({ tipo: "resposta", reply: "Por segurança, não mande o número do cartão. Diga só o nome, por exemplo: gastei 30 no cartão do Nubank." });
+    const data = await carregar(viewIds, req.user._id), ativos = data.cards.filter((card) => !card.archived);
     const rascunho = req.body?.rascunho && typeof req.body.rascunho === "object" ? req.body.rascunho : null;
     const texto = typeof req.body?.text === "string" ? req.body.text.trim().slice(0, 300) : "";
     if (rascunho) {
@@ -67,16 +75,16 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       else if (campo === "valor") { const l = lerValor(resposta); const v = l?.centavos ? acharValor(resposta) : l; if (v?.valor == null) return res.json({ tipo: "pergunta", reply: "Não achei o valor. Diga só o valor, por exemplo: 120 ou 45,90.", campo: "valor", rascunho: lido }); lido.valor = v.valor; delete lido.conta; if (v.conta) lido.conta = v.conta; }
       else if (campo === "data") { const d = acharData(resposta, hoje); if (!d.explicita) return res.json({ tipo: "pergunta", reply: "Não entendi a data. Diga, por exemplo: dia 10, amanhã ou hoje.", campo: "data", rascunho: lido }); lido.data = d.data; }
       else if (campo === "descricao") { if (!resposta) return res.json({ tipo: "pergunta", reply: "O que foi? Diga o lugar ou o nome, por exemplo: Luz.", campo: "descricao", rascunho: lido }); lido.descricao = resposta.charAt(0).toUpperCase() + resposta.slice(1); }
+      else if (campo === "cartao") { const card = ativos.find((c) => norm(rotulo(c, ativos)) === norm(resposta)); if (!card) throw new InputError("Escolha um dos cartões da lista."); lido.cartoes = [String(card._id)]; lido.credito = true; lido.formaPagamento = "Cartão de crédito"; }
       else throw new InputError("Resposta inválida.");
     } else {
       if (!texto) throw new InputError("Escreva ou fale o que você quer.");
-      lido = interpretar(texto, { hoje });
+      lido = interpretar(texto, { hoje, cartoes: ativos.map((card) => ({ id: String(card._id), name: card.name, banco: card.banco })) });
     }
 
     // Nunca lançar o valor inteiro de uma compra parcelada: só pelo formulário, que cria as parcelas certas.
     if (["lancar", "lembrete"].includes(lido.intencao) && texto && ehParcelado(texto)) return res.json({ tipo: "resposta", reply: "Compra parcelada eu ainda não lanço por aqui, para não registrar o valor errado. Use Novo lançamento → Lançamento manual → Mais → Parcelamento." });
 
-    const data = await carregar(viewIds);
     switch (lido.intencao) {
       case "separar": {
         return res.json({ tipo: "resposta", reply: `Achei mais de um lançamento na mesma frase (${lido.partes.map(reais).join(" e ")}). Para não misturar, me diga um de cada vez.` });
@@ -92,8 +100,19 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
           return res.json({ tipo: "pergunta", reply: lido.cada ? `Achei ${achados.join(" e ")} cada, mas não tenho certeza da quantidade. Qual foi o valor total?` : `Achei mais de um valor (${achados.join(" e ")}). Qual foi o valor total?`, campo: "valor", rascunho: lido });
         }
         if (!lido.data) return res.json({ tipo: "pergunta", reply: "Para qual dia? Diga, por exemplo: dia 10.", campo: "data", rascunho: lido });
+        let card = null;
+        if (lido.credito && lido.tipo === "despesa") {
+          if (!ativos.length) return res.json({ tipo: "resposta", semCartao: true, reply: "Você ainda não tem cartão de crédito cadastrado, então não salvei nada. Crie em Contas → Cartões e repita a frase." });
+          const ditos = (Array.isArray(lido.cartoes) ? lido.cartoes : []).map((id) => ativos.find((c) => String(c._id) === String(id))).filter(Boolean);
+          card = ditos.length === 1 ? ditos[0] : ativos.length === 1 && !ditos.length && !lido.cartaoDito ? ativos[0] : null;
+          if (!card) return res.json({ tipo: "pergunta", reply: lido.cartaoDito && !ditos.length ? `Não achei um cartão “${String(lido.cartaoDito).slice(0, 40)}”. Em qual cartão foi?` : `${reais(lido.valor)} em qual cartão?`, campo: "cartao", opcoes: (ditos.length ? ditos : ativos).map((c) => rotulo(c, ativos)), rascunho: lido });
+        }
         if (!lido.categoria) return res.json({ tipo: "pergunta", reply: `Entendi ${lido.tipo === "receita" ? "uma receita" : "uma despesa"} de ${reais(lido.valor)}${lido.descricao ? ` (${lido.descricao})` : ""}, mas não sei a categoria. Qual é?`, campo: "categoria", opcoes: lido.tipo === "receita" ? CATEGORIAS_RECEITA : CATEGORIAS_DESPESA, rascunho: lido });
         const descricao = lido.descricao || lido.categoria;
+        if (card) {
+          const dados = { tipo: "despesa", valor: lido.valor, descricao, categoria: lido.categoria, data: lido.data, cartaoId: String(card._id) };
+          return res.json({ tipo: "confirmar", reply: "Entendi assim. Confirma?", proposta: { acao: "lancar", dados, resumo: [["Cartão", rotulo(card, ativos)], ["Descrição", descricao], ["Valor", `${reais(dados.valor)}${lido.conta ? ` (${String(lido.conta).slice(0, 120)})` : ""}`], ["Categoria", dados.categoria], ["Data", dataBr(dados.data)], ["Fatura", daFatura(card, dados.data)], ...(card.limit && Number(dados.valor) > card.disponivel ? [["Atenção", `Passa do limite disponível (${reais(card.disponivel)})`]] : [])] } });
+        }
         const dados = { tipo: lido.tipo, valor: lido.valor, descricao, categoria: lido.categoria, formaPagamento: lido.formaPagamento || "Não informado", data: lido.data, status: lido.data > hoje ? "pendente" : lido.status || "pago" }; // futuro nunca é pago
         return res.json({ tipo: "confirmar", reply: "Entendi assim. Confirma?", proposta: { acao: "lancar", dados, resumo: [["Tipo", dados.tipo === "receita" ? "Receita" : "Despesa"], ["Descrição", dados.descricao], ["Valor", `${reais(dados.valor)}${lido.conta ? ` (${String(lido.conta).slice(0, 120)})` : ""}`], ["Categoria", dados.categoria], ["Forma de pagamento", dados.formaPagamento], ["Data", dataBr(dados.data)], ["Situação", dados.status === "pago" ? (dados.tipo === "receita" ? "Recebido" : "Pago") : dados.tipo === "receita" ? "A receber" : "Pendente"]] } });
       }
@@ -122,8 +141,23 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
         const contas = b.accounts.filter((c) => !data.accounts.find((a) => String(a._id) === String(c.id))?.archived);
         return res.json({ tipo: "resposta", reply: `Seu saldo total é ${reais(b.total)}.${contas.length > 1 ? `\n${contas.map((c) => `• ${c.name}: ${reais(c.balance)}`).join("\n")}` : ""}` });
       }
+      case "pagar_fatura":
+        return res.json({ tipo: "resposta", reply: "Pagamento de fatura eu não lanço por aqui, para não contar duas vezes. Abra Contas → Cartões, toque no cartão e em Pagar fatura." });
+      case "fatura": case "limite_cartao": case "vence_fatura": {
+        if (!data.cards.length) return res.json({ tipo: "resposta", semCartao: true, reply: "Você ainda não tem cartão de crédito cadastrado. Crie em Contas → Cartões." });
+        const ditos = data.cards.filter((c) => lido.cartoes.includes(String(c._id)));
+        if (!ditos.length && lido.nome) return res.json({ tipo: "resposta", reply: `Não achei um cartão “${lido.nome}”. Seus cartões: ${ativos.map((c) => rotulo(c, ativos)).join(", ")}.` });
+        const linhas = (ditos.length ? ditos : ativos).map((c) => {
+          const nome = rotulo(c, ativos), atual = c.faturas.find((f) => f.mes === c.atual), antes = c.faturas.filter((f) => f.aberto > 0 && f.mes < c.atual);
+          if (lido.intencao === "limite_cartao") return !c.limit ? `${nome}: limite não informado; usado ${reais(c.usado)}.` : c.estouro ? `${nome}: passou ${reais(c.estouro)} do limite de ${reais(c.limit)}.` : `${nome}: faltam ${reais(c.disponivel)} do limite de ${reais(c.limit)} (usado ${reais(c.usado)}).`;
+          const devendo = antes.map((f) => ` Fatura fechada: ${reais(f.aberto)} em aberto, ${f.vence < hoje ? "venceu" : "vence"} em ${dataBr(f.vence)}.`).join("");
+          if (lido.intencao === "vence_fatura") return `${nome}: a fatura atual fecha em ${dataBr(atual.fecha)} e vence em ${dataBr(atual.vence)}.${devendo}`;
+          return `${nome}: fatura atual ${reais(atual.total)}${atual.pago ? `, já pago ${reais(atual.pago)}, falta ${reais(atual.aberto)}` : ""}; fecha em ${dataBr(atual.fecha)} e vence em ${dataBr(atual.vence)}.${devendo}`;
+        });
+        return res.json({ tipo: "resposta", reply: linhas.join("\n") });
+      }
       case "vencimentos": {
-        const itens = dueItems(data.transactions, hoje, lido.dias);
+        const itens = dueItems(data.transactions, hoje, lido.dias, faturasAPagar(data.cards));
         if (!itens.length) return res.json({ tipo: "resposta", reply: lido.dias === 0 ? "Nada vence hoje." : lido.ate ? `Nada vence até ${dataBr(lido.ate)}.` : "Nada vence nos próximos 7 dias." });
         const total = itens.reduce((s, i) => s + i.valor, 0);
         return res.json({ tipo: "resposta", reply: `${lido.dias === 0 ? "Vence hoje" : lido.ate ? `Vence até ${dataBr(lido.ate)} (e atrasados)` : "Vence nos próximos 7 dias (e atrasados)"}:\n${itens.slice(0, 10).map((i) => `• ${dataBr(i.data)} ${i.descricao}: ${reais(i.valor)}${i.atrasado ? " (atrasado)" : ""}`).join("\n")}\nTotal: ${reais(total)}.` });
@@ -167,14 +201,17 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
     const nome = String(req.user.name || "Usuário");
     if (acao === "lancar") {
       const d = req.body?.dados || {};
+      const card = await cartoes.paraCompra(d.cartaoId, viewIds);
+      const spaceId = card ? card.spaceId : writeSpaceId;
       const requestId = typeof req.body?.requestId === "string" ? req.body.requestId.slice(0, 80) : "";
-      if (requestId) { const igual = await Transaction.findOne({ spaceId: writeSpaceId, requestId }); if (igual) return res.json({ reply: "Já estava salvo.", duplicate: true }); }
-      const accountId = await normalizeAccountIdForSpace(undefined, writeSpaceId, nome, { multi: await multiAccountOn(req.user) });
-      const input = transactionInput({ type: d.tipo, description: d.descricao, amount: d.valor, date: d.data, status: String(d.data) > hojeFortaleza() ? "pendente" : d.status, category: d.categoria, paymentMethod: d.formaPagamento, ...(d.lembrete ? { reminderDays: [1, 0] } : {}) }, accountId, req.user);
+      if (requestId) { const igual = await Transaction.findOne({ spaceId, requestId }); if (igual) return res.json({ reply: "Já estava salvo.", duplicate: true }); }
+      const accountId = card ? undefined : await normalizeAccountIdForSpace(undefined, writeSpaceId, nome, { multi: await multiAccountOn(req.user) });
+      let input = transactionInput({ type: d.tipo, description: d.descricao, amount: d.valor, date: d.data, status: String(d.data) > hojeFortaleza() ? "pendente" : d.status, category: d.categoria, paymentMethod: d.formaPagamento, ...(d.lembrete ? { reminderDays: [1, 0] } : {}) }, accountId, req.user);
       if (!["receita", "despesa"].includes(input.type)) throw new InputError("O agente só lança despesa e receita.");
-      const doc = await Transaction.create({ ...input, spaceId: writeSpaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "agente", ...(requestId ? { requestId } : {}) });
-      await recordAudit({ spaceId: writeSpaceId, user: req.user, action: "create", entityType: "transaction", entityId: doc._id, summary: `Agente lançou: ${input.description}`.slice(0, 180), after: doc, actorKind: "assistente", actorName: AGENTE });
-      return res.status(201).json({ reply: d.lembrete ? `Pronto: conta a pagar criada com aviso (${reais(input.amount)}, ${dataBr(input.date)}).` : `Pronto: ${input.type === "receita" ? "receita" : "despesa"} de ${reais(input.amount)} salva em ${input.category}.`, id: String(doc._id) });
+      if (card) input = cartoes.camposDaCompra(input, card);
+      const doc = await Transaction.create({ ...input, spaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "agente", ...(requestId ? { requestId } : {}) });
+      await recordAudit({ spaceId, user: req.user, action: "create", entityType: "transaction", entityId: doc._id, summary: `Agente lançou: ${input.description}`.slice(0, 180), after: doc, actorKind: "assistente", actorName: AGENTE });
+      return res.status(201).json({ reply: card ? `Pronto: ${reais(input.amount)} no cartão ${card.name}, em ${input.category} (${daFatura(card, input.date)}).` : d.lembrete ? `Pronto: conta a pagar criada com aviso (${reais(input.amount)}, ${dataBr(input.date)}).` : `Pronto: ${input.type === "receita" ? "receita" : "despesa"} de ${reais(input.amount)} salva em ${input.category}.`, id: String(doc._id) });
     }
     const alvo = mongoose.isValidObjectId(req.body?.id) ? await Transaction.findOne({ _id: req.body.id, spaceId: { $in: viewIds } }) : null;
     if (!alvo) throw new InputError("Lançamento não encontrado.");
@@ -206,7 +243,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
     const lido = lerExtrato(req.body?.nome, req.body.conteudo);
     if (lido.erro) return res.status(400).json({ message: lido.erro });
     const datas = lido.linhas.map((l) => l.data).sort();
-    const data = await carregar(viewIds);
+    const data = await carregar(viewIds, req.user._id);
     const margem = (iso, d) => { const x = new Date(`${iso}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); };
     const existentes = data.transactions.filter((t) => t.date >= margem(datas[0], -2) && t.date <= margem(datas.at(-1), 2));
     const saldoAntes = calculateAccountBalances(data.accounts, data.transactions).total;

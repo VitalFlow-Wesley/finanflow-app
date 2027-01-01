@@ -1,6 +1,7 @@
 // Agente de regras do FinanFlow: entende frases curtas SEM IA externa e SEM custo.
 // Puro (sem banco, sem rede): recebe o texto e devolve o que entendeu. Nada é salvo aqui;
 // quem salva é a rota, só depois da confirmação da pessoa. Nunca inventa valor nem categoria.
+import { cartaoNaFrase } from "./fatura-core.js";
 export const norm = (value) => String(value || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export const CATEGORIAS_DESPESA = ["Alimentação", "Mercado", "Moradia", "Transporte", "Saúde", "Educação", "Lazer", "Assinaturas", "Compras", "Serviços", "Impostos", "Pets", "Família", "Outras despesas"];
@@ -37,7 +38,8 @@ export function categoriaPorNome(texto) {
   return [...CATEGORIAS_DESPESA, ...CATEGORIAS_RECEITA].find((c) => norm(c) === t) || null;
 }
 
-export const FORMAS = [["Cartão de crédito", ["credito", "cartao de credito", "no cartao", "cartao"]], ["Cartão de débito", ["debito", "cartao de debito"]], ["Pix", ["pix"]], ["Dinheiro", ["dinheiro", "especie"]], ["Boleto", ["boleto"]]];
+// Débito vem antes: "cartão de débito" também tem a palavra "cartão".
+export const FORMAS = [["Cartão de débito", ["debito", "cartao de debito"]], ["Cartão de crédito", ["credito", "cartao de credito", "no cartao", "cartao"]], ["Pix", ["pix"]], ["Dinheiro", ["dinheiro", "especie"]], ["Boleto", ["boleto"]]];
 const UNID = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900 };
 const ehNumeroPalavra = (w) => w in UNID || w === "mil";
 
@@ -207,6 +209,7 @@ export const ehParcelado = (texto) => /\b(em|por) (\d{1,2}|duas|dois|tres|quatro
 export const COMANDOS = [
   "Lançar: “gastei 25 na padaria no débito”, “recebi 1500 de salário”",
   "Consultar: “quanto gastei com alimentação este mês”, “qual meu saldo”, “o que vence esta semana”, “quanto falta pra meta viagem”",
+  "Cartão: “gastei 30 no cartão do Nubank”, “quanto está a fatura do Nubank?”, “quanto falta do limite?”",
   "Lembrete: “me lembra de pagar a luz de 120 reais dia 10”, “amanhã vence o boleto de 340 do condomínio”",
   "Corrigir: “corrige a categoria do último para Saúde”",
   "Apagar: “apaga o último lançamento” (vai para a lixeira)"
@@ -247,7 +250,8 @@ const NEGADO = /\b(nao|nunca) (gastei|paguei|comprei|recebi|pago|recebo|(vou|vam
 const PERGUNTA = /\?\s*$|\b(o que|quais|qual|quant[oa]s?|quando|onde|como|por que|alguma?|sera que)\b/;
 const FEIRA = /\bfiz (a |uma |umas |as )?(feira|compras?|mercado)\b/;
 
-export function interpretar(textoBruto, { hoje } = {}) {
+// cartoes: [{ id, name, banco }] do espaço. Só serve para reconhecer o nome dito; quem confere e calcula é a rota.
+export function interpretar(textoBruto, { hoje, cartoes = [] } = {}) {
   const texto = String(textoBruto || "").normalize("NFC").replace(/\s+/g, " ").trim().slice(0, 300);
   const t = norm(texto);
   if (!texto) return { intencao: "desconhecido" };
@@ -268,6 +272,15 @@ export function interpretar(textoBruto, { hoje } = {}) {
   const lembra = /\b(lembra|lembre|lembrete|avisa|me avise)\b/.test(t);
 
   const pergunta = PERGUNTA.test(t), passado = PASSADO.test(t);
+  const noCartao = cartaoNaFrase(texto, cartoes), idsCartao = noCartao.cartoes.map((c) => c.id);
+  // Fatura e limite do cartão: o número vem do servidor. "Limite de Lazer" (categoria) não entra aqui.
+  if (/\bfaturas?\b/.test(t) || (/\blimite\b/.test(t) && !categorizar(t) && ![...CATEGORIAS_DESPESA].some((c) => t.includes(norm(c))))) {
+    const quais = idsCartao.length ? idsCartao : cartaoNaFrase(`cartao ${texto}`, cartoes).cartoes.map((c) => c.id);
+    const base = { cartoes: quais, nome: quais.length ? "" : (/\b(?:fatura|cartao|limite) (?:do|da) (?!cartao|credito|limite|mes)([a-z0-9]+)/.exec(t) || [])[1] || "" };
+    if (/\blimite\b/.test(t)) return { intencao: "limite_cartao", ...base };
+    if (!lido && !lembra && !passado && !/\b(pagar|paga|pago)\b/.test(t)) return { intencao: /\b(vence|vencimento|fecha|fechamento)\b/.test(t) ? "vence_fatura" : "fatura", ...base };
+    return { intencao: "pagar_fatura", ...base };
+  }
   // "amanhã vence o boleto de 340 do condomínio" conta uma conta a pagar; "o que vence amanhã" consulta.
   const venceConta = !lembra && !passado && !pergunta && !/\bcontas a pagar\b|\bvencimentos\b/.test(t) && (lido
     ? /\b(vence|vencem|vencimento|a pagar|(pra|para) pagar)\b/.test(t)
@@ -310,6 +323,7 @@ export function interpretar(textoBruto, { hoje } = {}) {
 
   let forma = null; const formaTokens = new Set();
   for (const [nome, chaves] of FORMAS) for (const c of chaves) if (new RegExp(`\\b${c}\\b`).test(t)) { if (!forma) forma = nome; c.split(" ").forEach((p) => formaTokens.add(p)); }
+  if (noCartao.credito) { forma = "Cartão de crédito"; noCartao.palavras.forEach((p) => formaTokens.add(p)); }
   const palavras = limpo.split(" ");
   const semValor = lido ? palavras.filter((_, i) => !lido.usados.includes(i)).join(" ") : limpo.replace(/\buma (nota|grana|fortuna)( preta)?\b/gi, " ");
   const assunto = categorizar(semValor);
@@ -350,7 +364,7 @@ export function interpretar(textoBruto, { hoje } = {}) {
     if (futuro && tipo === "despesa") return { intencao: "lembrete", valor, ...conta, data: dataFutura, descricao: desc, categoria, formaPagamento: forma };
     // "paguei a luz que vence dia 10": o dia 10 é do vencimento, não do pagamento.
     const data = futuro ? dataFutura : acharData(t.replace(/\bque (vence|vencia|ia vencer)\b.*$/, ""), hoje, { passado: true }).data;
-    return { intencao: "lancar", tipo, valor, ...conta, ...(valor == null ? { valores: lido?.valores || [], ...(lido?.cada ? { cada: true } : {}), ...(lido?.centavos ? { centavos: true } : {}) } : {}), descricao: desc, categoria, formaPagamento: forma, data, status: futuro ? "pendente" : "pago" };
+    return { intencao: "lancar", tipo, valor, ...conta, ...(valor == null ? { valores: lido?.valores || [], ...(lido?.cada ? { cada: true } : {}), ...(lido?.centavos ? { centavos: true } : {}) } : {}), descricao: desc, categoria, formaPagamento: forma, ...(noCartao.credito && tipo === "despesa" ? { credito: true, cartoes: idsCartao, cartaoDito: noCartao.nome } : {}), data, status: futuro ? "pendente" : "pago" };
   }
   return { intencao: "desconhecido" };
 }

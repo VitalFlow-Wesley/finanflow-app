@@ -20,13 +20,13 @@ function destacar(seletor, tentativas = 40) {
 }
 
 // Paleta do Ctrl+K. Só leva a pessoa até o lugar: nunca salva, paga nem exclui nada.
-export default function Busca({ semLimites = false, onClose, spaceId, transactions, accounts, plans, ligados, hideValues, go, setMonth, openNew, openTransfer }) {
+export default function Busca({ semLimites = false, onClose, spaceId, transactions, accounts, cards, plans, ligados, hideValues, go, abrirCartao, setMonth, openNew, openTransfer }) {
   const [texto, setTexto] = useState("");
   const [ativo, setAtivo] = useState(0);
   const [limits, setLimits] = useState([]);
   const lista = useRef(null), campo = useRef(null);
   const lugares = useMemo(() => destinos(ligados), [ligados.transferir, ligados.planejamento, ligados.relatorios]);
-  const grupos = useMemo(() => buscar(texto, { transactions, accounts, plans, limits, destinos: lugares, hoje: today }), [texto, transactions, accounts, plans, limits, lugares]);
+  const grupos = useMemo(() => buscar(texto, { transactions, accounts, cards, plans, limits, destinos: lugares, hoje: today }), [texto, transactions, accounts, cards, plans, limits, lugares]);
   const itens = grupos.flatMap((grupo) => grupo.itens);
 
   useEffect(() => {
@@ -51,8 +51,9 @@ export default function Busca({ semLimites = false, onClose, spaceId, transactio
     if (item.id === "lancamento") return openNew();
     if (item.id === "transferir") return openTransfer();
     if (item.grupo === "Telas") return go(item.id);
+    if (item.grupo === "Cartões") return abrirCartao({ cardId: item.id });
     if (item.grupo === "Lançamentos") setMonth(String(item.item.date).slice(0, 7));
-    go(item.grupo);
+    if (item.grupo === "Contas") abrirCartao({ aba: "conta" }); else go(item.grupo);
     destacar(ALVOS[item.alvo] || `[data-achar="${item.id}"]`);
   }
   function teclar(event) {
@@ -77,7 +78,7 @@ export default function Busca({ semLimites = false, onClose, spaceId, transactio
           <p className="busca-grupo" aria-hidden="true">{grupo}</p>
           {doGrupo.map((item) => {
             posicao += 1;
-            const i = posicao, Icone = ICONES[item.id] || (grupo === "Contas" ? CreditCard : Target);
+            const i = posicao, Icone = ICONES[item.id] || (grupo === "Contas" || grupo === "Cartões" ? CreditCard : Target);
             return <div role="option" id={`busca-${i}`} aria-selected={i === ativo} className="busca-item" key={item.id} onMouseMove={() => setAtivo(i)} onClick={() => escolher(item)}>
               {item.item ? <Simbolo item={item.item} /> : <span className="busca-icone"><Icone size={18} aria-hidden="true" /></span>}
               <span className="busca-texto"><strong>{item.titulo}</strong><small>{item.item?.status === "pendente" ? "Pendente · " : ""}{item.detalhe}</small></span>

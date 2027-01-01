@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import { actor, useActor, call, base, transaction } from "../financial-fixtures.js";
+import { actor, useActor, call, base, hoje, transaction } from "../financial-fixtures.js";
 // Conta Carteira/Cofre: dinheiro fora do banco. Contas descartáveis "carteira", "carteiraa", "carteirab" e "gratis", criadas em server.mjs.
 const dir = process.env.PRINTS_DIR;
 const print = async (page, info, nome) => {
@@ -8,7 +8,7 @@ const print = async (page, info, nome) => {
  await mkdir(dir, { recursive: true }); await page.waitForTimeout(900);
  await page.screenshot({ path: `${dir}/${info.project.name === "mobile" ? "celular" : "pc"}-${nome}.png` });
 };
-const HOJE = new Date().toISOString().slice(0, 10);
+const HOJE = hoje();
 const abrir = (page, nome) => page.getByRole("button", { name: nome, exact: true }).first().click();
 const cartao = (page, nome) => page.locator(".multi-account-card").filter({ has: page.locator(".multi-account-title strong", { hasText: new RegExp(`^${nome}( ★ Principal)?$`) }) });
 const digitar = async (campo, centavos) => { await campo.click(); await campo.pressSequentially(centavos); };
@@ -196,6 +196,8 @@ test("Plano Gratuito: a carteira conta como conta e não fura a trava de 1 conta
 
 test("Primeira conta: dá para começar só com a carteira", async ({ page, context }, info) => {
  await useActor(context, await actor(info.project.name, "accounts"));
+ // Outros testes deixam contas vencendo neste usuário: o lembrete fica atrás do cartão e não atrapalha, então não se tenta fechá-lo.
+ await page.removeLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }));
  let criada = null; const enviados = [];
  await page.route(/\/api\/spaces\/[^/]+\/accounts$/, async (rota) => {
   if (rota.request().method() !== "POST") return rota.fulfill({ json: { accounts: criada ? [criada] : [] } });

@@ -42,9 +42,10 @@ const LOJAS = {
 };
 
 export default function Simbolo({ item, className = "" }) {
-  const transferencia = isAnyTransfer(item);
-  const loja = transferencia ? "" : lojaDe(item.description);
-  const categoria = normalizar(item.category);
+  const fatura = item.type === "pagamento_fatura" || item.type === "fatura";
+  const transferencia = !fatura && isAnyTransfer(item);
+  const loja = transferencia || fatura ? "" : lojaDe(item.description);
+  const categoria = fatura ? "cartao de credito" : normalizar(item.category);
   const { Icone, fg, bg } = transferencia ? TRANSFERENCIA : CATEGORIAS[categoria] || TIPOS[item.type] || TIPOS.despesa;
   const [fundo, traco, desenho] = LOJAS[loja] || [bg, fg];
   return <span className={`simbolo ${className}`} aria-hidden="true" data-simbolo={loja || (transferencia ? "transferencia" : categoria)} style={{ "--ri-fg": traco, "--ri-bg": fundo }}>

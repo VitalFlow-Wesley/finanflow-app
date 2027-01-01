@@ -1,0 +1,10 @@
+/* Despesa: conta ou cartão de crédito */
+html body #root .ec:not(#_){display:grid;gap:8px;min-width:0;color:#0F1B4D}
+html body #root .ec>span:not(#_){color:#4B5570!important;font-size:var(--t1);font-weight:600}
+.ec-duas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body #root .ec-duas button:not(#_):not(#__){display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:56px;padding:8px;border:1.5px solid #D9D2BC!important;border-radius:12px;background:#fff!important;color:#0F1B4D!important;box-shadow:none!important;font-size:var(--t2);font-weight:700;line-height:1.2;text-align:left}
+html body #root .ec-duas button[aria-pressed="true"]:not(#_):not(#__){background:#0F1B4D!important;border-color:#C9A24A!important;color:#F8F5EC!important}
+html body #root .ec-duas button:not(#_):disabled{opacity:.6}
+html body #root .ec p:not(#_){margin:0;padding:8px 16px;border-radius:12px;font-size:var(--t2);line-height:1.4}
+html body #root .ec .ec-fatura:not(#_){background:#F5EFE0;color:#0F1B4D!important}
+html body #root .ec .ec-passa:not(#_){background:#FDECEA;color:#B3261E!important;font-weight:600}

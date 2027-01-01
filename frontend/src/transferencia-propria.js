@@ -15,7 +15,7 @@ const SEM_NOME = lista("banco bank conta contas principal corrente poupanca do d
 const centavos = (item) => Math.round(Number(item.amount || 0) * 100);
 const dia = (item) => Date.parse(`${String(item.date || "").slice(0, 10)}T12:00:00Z`) / 864e5;
 const autor = (item) => String(item.createdBy?._id || item.createdBy || "");
-const serve = (item) => (item.type === "despesa" || item.type === "receita") && item.fundingSource !== "meal" && !(item.installmentCount > 1) && centavos(item) > 0 && Number.isFinite(dia(item));
+const serve = (item) => !item.cardId && (item.type === "despesa" || item.type === "receita") && item.fundingSource !== "meal" && !(item.installmentCount > 1) && centavos(item) > 0 && Number.isFinite(dia(item));
 
 // Lê a descrição: que contas ela cita, se fala em transferência e se sobrou alguma palavra desconhecida.
 function ler(item, contas, titular) {

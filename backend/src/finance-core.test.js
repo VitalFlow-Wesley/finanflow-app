@@ -21,7 +21,8 @@ function scenario(random) {
   const accountIds = [...accounts.map((account) => account._id), undefined, null, "desconhecida"];
   const months = ["2026-09", "2026-10", "2026-11", "2026-12", "2027-01"];
   const transactions = Array.from({ length: Math.floor(random() * 40) }, () => ({
-    type: pick(["receita", "despesa", "divida", "meta", "transferencia", "transferencia_enviada", "transferencia_recebida"]),
+    type: pick(["receita", "despesa", "divida", "meta", "transferencia", "transferencia_enviada", "transferencia_recebida", "pagamento_fatura"]),
+    cardId: random() < 0.25 ? "cartao1" : undefined,
     toAccountId: pick(accountIds),
     status: pick(["pago", "pendente"]),
     fundingSource: pick(["cash", "cash", "meal"]),
@@ -30,7 +31,8 @@ function scenario(random) {
     date: `${pick(months)}-${pick(["05", "10", "20", "28"])}`,
     accountId: pick(accountIds)
   }));
-  return { accounts, transactions, reserve: Math.round(random() * 100000) / 100, month: pick([...months, ""]) };
+  const cards = [{ _id: "cartao1", faturas: months.map((mes) => ({ mes, vence: `${mes}-10`, aberto: Math.round(random() * 50000) / 100 })) }];
+  return { cards, accounts, transactions, reserve: Math.round(random() * 100000) / 100, month: pick([...months, ""]) };
 }
 
 test("o backend expõe as mesmas funções do frontend", () => {
@@ -44,8 +46,8 @@ test("o backend expõe as mesmas funções do frontend", () => {
 test("resumo financeiro idêntico ao do frontend em 600 cenários aleatórios", () => {
   const random = prng(20261206);
   for (let round = 0; round < 600; round += 1) {
-    const { accounts, transactions, reserve, month } = scenario(random);
-    assert.deepEqual(backend.calculateSummary(accounts, transactions, reserve, month), frontendFinance.calculateSummary(accounts, transactions, reserve, month), `rodada ${round}`);
+    const { cards, accounts, transactions, reserve, month } = scenario(random);
+    assert.deepEqual(backend.calculateSummary(accounts, transactions, reserve, month, cards), frontendFinance.calculateSummary(accounts, transactions, reserve, month, cards), `rodada ${round}`);
   }
 });
 
@@ -60,9 +62,9 @@ test("saldos por conta idênticos aos do frontend em 600 cenários aleatórios",
 test("relatório por período idêntico ao do frontend", () => {
   const random = prng(99);
   for (let round = 0; round < 300; round += 1) {
-    const { accounts, transactions, reserve } = scenario(random);
+    const { cards, accounts, transactions, reserve } = scenario(random);
     const base = accounts.reduce((sum, account) => sum + account.balance, 0);
-    assert.deepEqual(backend.calculateReportBalances(base, transactions, reserve, "2026-10", "2026-12"), frontendFinance.calculateReportBalances(base, transactions, reserve, "2026-10", "2026-12"), `rodada ${round}`);
+    assert.deepEqual(backend.calculateReportBalances(base, transactions, reserve, "2026-10", "2026-12", cards), frontendFinance.calculateReportBalances(base, transactions, reserve, "2026-10", "2026-12", cards), `rodada ${round}`);
   }
 });
 
@@ -90,4 +92,16 @@ test("um exemplo conhecido: saldo, vale-refeição e valor livre", () => {
   assert.equal(summary.balance, 1349.5);
   assert.equal(summary.mealBalance, 550);
   assert.equal(summary.free, 1349.5 - 200 - 100);
+});
+
+test("cartão: a compra não mexe no saldo, o pagamento sai uma vez e não vira despesa, a fatura aberta é compromisso", () => {
+  const accounts = [{ _id: "a", name: "Nubank", balance: 1000 }];
+  const compra = { type: "despesa", status: "pago", amount: 300, date: "2026-12-05", description: "Mercado", cardId: "c" };
+  const pagamento = { type: "pagamento_fatura", status: "pago", amount: 100, date: "2026-12-20", description: "Fatura", cardId: "c", accountId: "a" };
+  const cards = [{ faturas: [{ vence: "2026-12-28", aberto: 200 }, { vence: "2027-01-28", aberto: 50 }] }];
+  const antes = backend.calculateSummary(accounts, [compra], 0, "2026-12");
+  assert.deepEqual([antes.balance, antes.cardExpenses, antes.paidExpenses, antes.expenses], [1000, 300, 0, 0]);
+  const depois = backend.calculateSummary(accounts, [compra, pagamento], 0, "2026-12", cards);
+  assert.deepEqual([depois.balance, depois.paidExpenses, depois.paidInvoices, depois.invoices, depois.free], [900, 0, 100, 200, 700]);
+  assert.equal(backend.calculateAccountBalances(accounts, [compra, pagamento]).accounts[0].balance, 900);
 });

@@ -134,7 +134,7 @@ export async function authorizeDebtSpace({ Space, Member }, userId, spaceId) {
   return space;
 }
 export function registerDebtPlanRoutes(app, deps) {
-  const { auth, Space, Member, Account, Transaction } = deps;
+  const { auth, Space, Member, Account, Transaction, cartoes } = deps;
   const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(error => {
     if (error.name === "VersionError" || error.code === 11000) return res.status(409).json({ message: "O plano mudou em outra sessão. Recarregue e tente novamente." });
     next(error);
@@ -156,7 +156,7 @@ export function registerDebtPlanRoutes(app, deps) {
     const debts = effectiveDebts(items, sources);
     // Couple reserve is locally configured only. Individual reserves and balances
     // are never fetched here; a shared budget must be explicitly recorded here.
-    const financialCapacity = capacity(accounts, transactions, space.reserve, debts, today);
+    const financialCapacity = capacity(accounts, transactions, space.reserve, debts, today, cartoes ? await cartoes.pendencias([space._id]) : []);
     return { plan, debts, today, financialCapacity, members: members.filter(m => m.userId).map(m => ({ id: String(m.userId._id), name: m.userId.name })) };
   };
   const payload = (ctx, space) => ({ ...buildPlan(ctx.debts, ctx.plan || {}, ctx.financialCapacity, ctx.today),

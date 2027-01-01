@@ -28,7 +28,7 @@ function inRange(transaction, { month, from, to }) {
 
 function summaryTool(input, data) {
   const month = input.month || monthOf(data.today);
-  const summary = calculateSummary(data.accounts, data.transactions, data.reserve, month);
+  const summary = calculateSummary(data.accounts, data.transactions, data.reserve, month, data.cards);
   return {
     mes: month,
     saldoAtual: summary.balance,
@@ -37,13 +37,16 @@ function summaryTool(input, data) {
     receitasPrevistasNoMes: summary.income,
     despesasPagasNoMes: summary.paidExpenses,
     despesasPendentesNoMes: summary.expenses,
+    comprasNoCartaoNoMes: summary.cardExpenses,
+    faturasPagasNoMes: summary.paidInvoices,
+    faturasAVencerNoMes: summary.invoices,
     dividasPagasNoMes: summary.paidDebt,
     dividasPendentesNoMes: summary.debt,
     metasPendentesNoMes: summary.goals,
     compromissosPendentes: summary.commitments,
     reservaMinima: data.reserve,
     saldoLivreSeguro: summary.free,
-    observacao: "Saldo atual soma o saldo inicial das contas com tudo que já foi pago (receitas somam; despesas, dívidas e valores separados para metas saem). Saldo livre seguro = saldo atual - compromissos pendentes do mês - reserva mínima. O vale-refeição é um saldo separado."
+    observacao: "Saldo atual soma o saldo inicial das contas com tudo que já foi pago (receitas somam; despesas, dívidas e valores separados para metas saem). Compra no cartão de crédito é despesa do mês, mas não sai do saldo: quem sai é o pagamento da fatura. Saldo livre seguro = saldo atual - compromissos pendentes do mês - reserva mínima. O vale-refeição é um saldo separado."
   };
 }
 
@@ -72,6 +75,7 @@ function listTransactionsTool(input, data) {
       status: item.status,
       categoria: clip(item.category || "Outro", 50),
       conta: names.get(String(item.accountId)) ?? null,
+      ...(item.cardId ? { cartao: (data.cards || []).find((card) => String(card._id) === String(item.cardId))?.name ?? "Cartão" } : {}),
       contaDestino: item.toAccountId ? names.get(String(item.toAccountId)) ?? null : undefined,
       valeRefeicao: isMealTransaction(item),
       // Só na API com chave: todos os campos do lançamento (id, accountId, notas...). O assistente do app não recebe isso.
@@ -125,7 +129,7 @@ function spendingTool(input, data) {
 }
 
 function canIBuyTool(input, data) {
-  const summary = calculateSummary(data.accounts, data.transactions, data.reserve, monthOf(data.today));
+  const summary = calculateSummary(data.accounts, data.transactions, data.reserve, monthOf(data.today), data.cards);
   const result = calculatePurchase(input.total, input.installments, summary.free);
   return {
     valorTotal: input.total,

@@ -16,7 +16,7 @@ const MAX_MESSAGE_CHARS = 2000;
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const todayInFortaleza = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
 
-export function registerAssistantRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, userCanAccessSpace, spaceViewIds, createClient }) {
+export function registerAssistantRoutes(app, { auth, User, Space, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, userCanAccessSpace, spaceViewIds, createClient, cartoes }) {
   let client;
   const getClient = () => (client ??= createClient ? createClient() : new Anthropic({ maxRetries: 2, timeout: 90_000 }));
   const hasApiKey = () => Boolean(process.env.ANTHROPIC_API_KEY);
@@ -75,10 +75,10 @@ export function registerAssistantRoutes(app, { auth, User, Space, Account, Trans
     const viewIds = await spaceViewIds(req.params.spaceId);
     const [accounts, transactions, space] = await Promise.all([
       Account.find({ spaceId: { $in: viewIds } }).select("name balance archived").lean(),
-      Transaction.find({ spaceId: { $in: viewIds } }).select("type description amount date status fundingSource category accountId toAccountId").lean(),
+      Transaction.find({ spaceId: { $in: viewIds } }).select("type description amount date status fundingSource category accountId toAccountId cardId").lean(),
       Space.findById(req.params.spaceId).select("reserve").lean()
     ]);
-    const data = { accounts, transactions, reserve: Number(space?.reserve ?? 0), today: todayInFortaleza() };
+    const data = { accounts, transactions, reserve: Number(space?.reserve ?? 0), today: todayInFortaleza(), cards: cartoes ? await cartoes.carregar(viewIds, req.user._id) : [] };
 
     let result;
     try {

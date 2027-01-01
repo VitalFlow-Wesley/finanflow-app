@@ -67,12 +67,12 @@ export const PROTECTED_TRANSACTION_FIELDS = Object.freeze([
 export const HIDDEN_TRANSACTION_FIELDS = Object.freeze(["_id", "__v", "spaceId", "createdBy", "assistantKeyId", "transferRequestId", "lastEditedByUserId"]);
 
 // Lançamentos a vencer: despesas/dívidas pendentes de hoje até hoje+dias (e atrasadas).
-export function dueItems(transactions, today, days = 30) {
+export function dueItems(transactions, today, days = 30, faturas = []) {
   const limit = new Date(`${today}T00:00:00Z`);
   limit.setUTCDate(limit.getUTCDate() + days);
   const until = limit.toISOString().slice(0, 10);
-  return transactions
-    .filter((item) => ["despesa", "divida"].includes(item.type) && item.status === "pendente" && String(item.date) <= until)
+  return [...transactions, ...faturas]
+    .filter((item) => (item.type === "fatura" || (["despesa", "divida"].includes(item.type) && !item.cardId)) && item.status === "pendente" && String(item.date) <= until)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .map((item) => ({
       id: String(item._id), data: item.date, descricao: String(item.description || "").slice(0, 80), tipo: item.type,

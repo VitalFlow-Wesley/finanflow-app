@@ -107,7 +107,7 @@ test("casal compartilha o livro financeiro, protege espaços individuais e isola
 
 test("edição da escolhida e pendentes seguintes preserva pagamentos e identificadores",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"series");await useActor(context,fixture);
- const now=new Date(),previousMonth=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-1,10)).toISOString().slice(0,10),basePath=`/api/spaces/${fixture.spaceId}/transactions`;
+ const now=new Date(),previousMonth=new Date(Date.UTC(now.getFullYear(),now.getMonth()-1,10)).toISOString().slice(0,10),basePath=`/api/spaces/${fixture.spaceId}/transactions`;
  const created=await call(page.request,basePath,transaction({description:"Series editing fixture",amount:10,date:previousMonth,status:"pago",installmentCount:4}));expect(created.status).toBe(201);
  expect((await call(page.request,basePath+"/"+created.body.transactions[2]._id+"/status",{status:"pago"},"PATCH")).status).toBe(200);
  const before=(await call(page.request,basePath)).body.transactions.sort((a,b)=>a.installmentNumber-b.installmentNumber);

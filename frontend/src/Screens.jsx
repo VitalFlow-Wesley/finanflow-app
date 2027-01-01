@@ -6,6 +6,7 @@ import { csvRows } from "./csv.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { ArrowLeft, Copy, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
+import { faturasAPagar } from "./fatura-core.js";
 import { createTransactionForm, localToday } from "./form-state.js";
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
 import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransaction, suggestFromHistory, templateToForm } from "./quick-entry.js";
@@ -27,7 +28,7 @@ import incomeWalletIcon from "./assets/financial-icons/income-wallet.webp";
 import commitmentsCalendarIcon from "./assets/financial-icons/commitments-calendar.webp";
 import safeShieldIcon from "./assets/financial-icons/safe-shield.webp";
 // `bloqueio` (plano sem relatórios completos): só o básico do mês atual, com o cartão que diz como liberar o resto.
-export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: mesEscolhido, activeMode, summary, reserve, relatorioId, abrirRelatorio, hideValues }) {
+export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: mesEscolhido, activeMode, summary, reserve, cards = [], relatorioId, abrirRelatorio, hideValues }) {
   const selectedMonthKey = bloqueio ? currentMonthKey : mesEscolhido;
   const [debtReportState, setDebtReportState] = useState(null);
   const [erroPlanilha, setErroPlanilha] = useState("");
@@ -46,7 +47,7 @@ export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: 
   const inRange = (item, start, end) => { const value = monthNumber(String(item.date || "").slice(0, 7)); return value >= start && value <= end; };
   const realized = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && !isAnyTransfer(item) && !isMealTransaction(item) && inRange(item, startMonth, endMonth));
   const previous = transactions.filter((item) => item.status === "pago" && item.type !== "meta" && !isAnyTransfer(item) && !isMealTransaction(item) && inRange(item, previousStart, startMonth - 1));
-  const pending = transactions.filter((item) => item.status !== "pago" && !isMealTransaction(item) && inRange(item, startMonth, endMonth));
+  const pending = [...transactions.filter((item) => !item.cardId), ...faturasAPagar(cards)].filter((item) => item.status !== "pago" && !isMealTransaction(item) && inRange(item, startMonth, endMonth));
   const totals = (items) => items.reduce((result, item) => {
     const amount = Number(item.amount || 0);
     if (item.type === "receita") result.income += amount;
@@ -87,7 +88,7 @@ export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: 
   const totalOutflow = currentTotals.expenses + currentTotals.debt;
   const pendingTotal = pending.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const firstReportMonth = evolution[0].key;
-  const { initialBalance, finalBalance, safeBalance, mealBalance, savedInPeriod } = calculateReportBalances(summary?.baseBalance || 0, transactions, reserve, firstReportMonth, selectedMonthKey);
+  const { initialBalance, finalBalance, safeBalance, mealBalance, savedInPeriod } = calculateReportBalances(summary?.baseBalance || 0, transactions, reserve, firstReportMonth, selectedMonthKey, cards);
   const expenseRatio = currentTotals.income > 0 ? (totalOutflow / currentTotals.income) * 100 : null;
   const topCategory = categories[0] || null;
   const generatedAt = new Date().toLocaleString("pt-BR");
@@ -201,13 +202,13 @@ export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: 
   );
 }
 
-export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPlan, api, spaceId, summary, hasData, buyForm, setBuyForm, purchasePlans, savePurchasePlan, deletePurchasePlan, transactions, goalForm, setGoalForm, saveGoal, editGoal, deleteGoal, editingGoalId, cancelGoalEdit, loading, activeMode, currentUserId, reserve }) {
+export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPlan, api, spaceId, summary, hasData, buyForm, setBuyForm, purchasePlans, savePurchasePlan, deletePurchasePlan, transactions, goalForm, setGoalForm, saveGoal, editGoal, deleteGoal, editingGoalId, cancelGoalEdit, loading, activeMode, currentUserId, reserve, cards = [] }) {
   const goals = transactions.filter((item) => item.type === "meta" && item.status === "pago");
   const [goalFormOpen, setGoalFormOpen] = useState(false);
   const savedGoal = useSaved("goal");
   const formVisible = goalFormOpen || Boolean(editingGoalId);
   const receitas = Number(summary.received || 0) + Number(summary.income || 0);
-  const despesas = Number(summary.paidExpenses || 0) + Number(summary.expenses || 0) + Number(summary.paidDebt || 0) + Number(summary.debt || 0);
+  const despesas = Number(summary.paidExpenses || 0) + Number(summary.expenses || 0) + Number(summary.cardExpenses || 0) + Number(summary.paidDebt || 0) + Number(summary.debt || 0);
   const sobra = receitas - despesas;
   const sobraPct = receitas > 0 ? Math.max(0, Math.min(100, (sobra / receitas) * 100)) : 0;
   return (
@@ -234,7 +235,7 @@ export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPla
           return <article key={goal._id} className="goal-card"><span className="goal-icon"><ShieldCheck size={19} aria-hidden="true" /></span><div className="goal-name"><strong>{goal.description || "Objetivo"}</strong><small>{activeMode === "couple" ? `${responsible} · ` : ""}{target > 0 ? `Meta: ${money(target)}` : "Sem valor da meta. Toque em Editar."}</small></div>{pct !== null ? <div className="goal-bar" role="img" aria-label={`${pct}% da meta`}><i style={{ width: `${pct}%` }} /></div> : <div className="goal-bar goal-bar-empty" aria-hidden="true"><i style={{ width: "0%" }} /></div>}<span className="goal-saved"><small>Guardado</small><b>{money(goal.amount)}</b></span><span className="goal-pct">{pct !== null ? `${pct}%` : "—"}</span>{isOwner && <span className="goal-actions"><button type="button" className="ghost-button" disabled={loading} onClick={() => editGoal(goal)}>Editar</button><button type="button" className="danger-button" disabled={loading} onClick={() => deleteGoal(goal)}>Excluir</button></span>}</article>;
         })}</div> : <div className="planning-empty"><ShieldCheck size={26} aria-hidden="true" /><span><strong>Nenhum valor separado ainda</strong><small>Crie uma reserva, um sonho ou outro objetivo.</small></span></div>}
       </section>
-      <PurchaseCheck transactions={transactions} balance={summary.balance} reserve={reserve} hasData={hasData} onPlan={(plan) => { setBuyForm({ ...buyForm, ...plan, months: String(Math.max(1, Math.ceil(Number(plan.total) / Math.max(0.01, Number(plan.monthlyLimit))))) }); document.getElementById("planejar-compra")?.scrollIntoView?.({ block: "start" }); }} />
+      <PurchaseCheck transactions={[...transactions, ...faturasAPagar(cards)]} balance={summary.balance} reserve={reserve} hasData={hasData} onPlan={(plan) => { setBuyForm({ ...buyForm, ...plan, months: String(Math.max(1, Math.ceil(Number(plan.total) / Math.max(0.01, Number(plan.monthlyLimit))))) }); document.getElementById("planejar-compra")?.scrollIntoView?.({ block: "start" }); }} />
       <div id="planejar-compra"><Decision buyForm={buyForm} setBuyForm={setBuyForm} ready={hasData} free={summary.free} transactions={transactions} plans={purchasePlans} savePlan={savePurchasePlan} deletePlan={deletePurchasePlan} loading={loading} activeMode={activeMode} currentUserId={currentUserId} reserve={reserve} /></div>
       <CategoryLimits api={api} spaceId={spaceId} transactions={transactions} monthKey={monthKey} />
       <section className="plan-summary" aria-label="Resumo do mês">

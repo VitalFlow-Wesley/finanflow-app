@@ -3,6 +3,7 @@ import SegurarBotao from "./SegurarBotao.jsx";
 import BotaoAcao from "./BotaoAcao.jsx";
 import MoneyInput from "./MoneyInput.jsx";
 import { csvRows } from "./csv.js";
+import { comOlho } from "./brl.js";
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { ArrowLeft, Copy, Mic, Mail, Plus, Ellipsis, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, BarChart3, CalendarClock, CalendarDays, Camera, ChartPie, Check, ChevronDown, CircleDollarSign, CreditCard, Database, Download, Eye, EyeOff, FileDown, FileText, Fuel, HandCoins, Heart, HeartHandshake, History, House, LockKeyhole, LogOut, Megaphone, MonitorSmartphone, Music2, Printer, ReceiptText, RotateCcw, Server, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Trash2, TrendingUp, UserRound, Utensils, Wallet, X } from "lucide-react";
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
@@ -29,6 +30,7 @@ import commitmentsCalendarIcon from "./assets/financial-icons/commitments-calend
 import safeShieldIcon from "./assets/financial-icons/safe-shield.webp";
 // `bloqueio` (plano sem relatórios completos): só o básico do mês atual, com o cartão que diz como liberar o resto.
 export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: mesEscolhido, activeMode, summary, reserve, cards = [], relatorioId, abrirRelatorio, hideValues }) {
+  const money = comOlho(hideValues);
   const selectedMonthKey = bloqueio ? currentMonthKey : mesEscolhido;
   const [debtReportState, setDebtReportState] = useState(null);
   const [erroPlanilha, setErroPlanilha] = useState("");
@@ -103,7 +105,7 @@ export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: 
   const chartX = (index) => (evolution.length === 1 ? 160 : 32 + (index * 256) / (evolution.length - 1));
   const chartZero = chartY(0);
   const chartPath = chartNets.map((value, index) => `${index ? "L" : "M"} ${chartX(index)} ${chartY(value)}`).join(" ");
-  const chartCompact = (value) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  const chartCompact = comOlho(hideValues, (value) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(value));
 
   // Os lançamentos da planilha vêm do servidor, que confere o plano.
   async function exportCsv() {
@@ -196,7 +198,7 @@ export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: 
         {pending.length ? <article className="panel report-pending-card"><div className="report-section-head"><div><span className="eyebrow">Situação atual</span><h2>Pendências e compromissos</h2></div><small>{countLabel(pending.length,"item","itens")}</small></div><div className={pendingTotal > 0 ? "pending-summary alert" : "pending-summary"}><ReceiptText size={28}/><strong>{money(pendingTotal)}</strong><p>{pendingTotal > 0 ? "Valor total que ainda aguarda pagamento ou recebimento." : "Parabéns! Você não possui compromissos pendentes no período."}</p></div></article> : <article className="panel report-pending-card"><div className="report-section-head"><div><span className="eyebrow">Situação atual</span><h2>Pendências e compromissos</h2></div></div><p className="report-empty-line">Nada pendente neste período.</p></article>}
       </section>
       <section className="panel report-insights"><div className="report-section-head"><div><span className="eyebrow">Leitura inteligente</span><h2>Insights do período</h2></div><small>Gerados somente com seus dados</small></div><div className="report-insight-grid"><article className={net < 0 ? "negative" : "positive"}><strong>{net < 0 ? "Período negativo" : "Período positivo"}</strong><p>O resultado financeiro foi de {money(net)} no período.</p></article><article className="orange"><strong>Peso das despesas</strong><p>{expenseRatio === null ? "Não houve receitas recebidas para calcular a proporção." : `As saídas representam ${expenseRatio.toFixed(1).replace(".", ",")}% das receitas.`}</p></article><article className="blue"><strong>Maior categoria</strong><p>{topCategory ? `${topCategory.name} concentrou ${((topCategory.amount / totalOutflow) * 100).toFixed(0)}% dos gastos (${money(topCategory.amount)}).` : "Não houve gastos pagos por categoria."}</p></article><article className={pendingTotal > 0 ? "orange" : "positive"}><strong>Pendências</strong><p>{pendingTotal > 0 ? `${money(pendingTotal)} ainda aguardam pagamento ou recebimento.` : "Não há compromissos pendentes no período."}</p></article></div></section>
-      <DebtPlanReport key={spaceId} api={api} spaceId={spaceId} onReady={setDebtReportState} />
+      <DebtPlanReport hideValues={hideValues} key={spaceId} api={api} spaceId={spaceId} onReady={setDebtReportState} />
       <footer className="report-print-footer"><span>https://vitalflow.ia.br</span><strong>FinanFlow · organização financeira com tranquilidade</strong><span>{generatedAt}</span></footer>
     </section>
   );

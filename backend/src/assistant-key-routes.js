@@ -180,15 +180,15 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     if (!looksLikeKey(token)) return invalid();
     const key = await AssistantKey.findOne({ keyHash: hashKey(token) });
     if (!key) return invalid();
-    if (key.revokedAt) return res.status(401).json({ code: "key_revoked", message: "Esta chave foi revogada pelo dono da conta. Gere outra em Configurações → Acesso do assistente." });
-    if (key.expiresAt && key.expiresAt <= new Date()) return res.status(401).json({ code: "key_expired", message: "A validade desta chave terminou. Gere uma nova em Configurações → Acesso do assistente (botão Renovar)." });
+    if (key.revokedAt) return res.status(401).json({ code: "key_revoked", message: "Esta chave foi revogada pelo dono da conta. Gere outra em Configurações → Conectar meu assistente." });
+    if (key.expiresAt && key.expiresAt <= new Date()) return res.status(401).json({ code: "key_expired", message: "A validade desta chave terminou. Gere uma nova em Configurações → Conectar meu assistente (botão Renovar)." });
     const user = await User.findById(key.userId).select("-passwordHash");
     if (!user || pendente(user) || user.accessStatus === "blocked" || user.accessStatus === "suspended") return res.status(403).json({ code: "account_unavailable", message: "A conta não está disponível." });
     if (!(await enabledFor(user))) return res.status(403).json({ code: "feature_off", message: "O acesso do assistente está desligado." });
     await atualizarPlano(user);
     if (!recursoLiberado(user, "assistente", adminEmails)) return res.status(403).json({ ...recusaDePlano("assistente"), code: "plan_required" });
     // Chave de casal: o vínculo com o espaço do casal é conferido a CADA chamada. Saiu do casal = sem acesso, na hora.
-    if (key.coupleSpaceId && !(await Member.exists({ userId: key.userId, spaceId: key.coupleSpaceId }))) return res.status(403).json({ code: "space_unavailable", message: "O dono desta chave não faz mais parte do espaço do casal. Revogue-a e gere outra em Configurações → Acesso do assistente." });
+    if (key.coupleSpaceId && !(await Member.exists({ userId: key.userId, spaceId: key.coupleSpaceId }))) return res.status(403).json({ code: "space_unavailable", message: "O dono desta chave não faz mais parte do espaço do casal. Revogue-a e gere outra em Configurações → Conectar meu assistente." });
     if (!hasPermission(key, permission)) return res.status(403).json({ code: "permission_denied", message: `Esta chave não tem a permissão "${permission}".` });
     if (overLimit(key._id)) return res.status(429).set("Retry-After", "60").json({ code: "rate_limited", message: "Muitas chamadas seguidas. Aguarde um minuto." });
     await AssistantKey.updateOne({ _id: key._id }, { $set: { lastUsedAt: new Date() }, $inc: { uses: 1 } });

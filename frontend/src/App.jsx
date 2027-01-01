@@ -12,6 +12,7 @@ import { changeForm, createTransactionForm, formSummary, localToday } from "./fo
 import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
 import { duplicateToForm, findLikelyDuplicate, lastTransaction, suggestFromHistory } from "./quick-entry.js";
 import { getCoupleMenuState } from "./space-menu.js";
+import { comOlho, MASK } from "./brl.js";
 import { API_URL, MAX_MONEY, countLabel, currentMonthKey, getApiUrl, money, moneyNegative, moneyOrWaiting, monthDate, monthLabel, readStoredUser, api, today, isAnyTransfer, isPersonTransfer } from "./app-shared.js";
 import FinanFlowMark from "./FinanFlowMark.jsx";
 import { abertura } from "./abertura.js";
@@ -78,7 +79,6 @@ const MfaPanel = lazy(() => import("./MfaPanel.jsx"));
 const ACTIVE_MODE_KEY = "finanflow_active_mode";
 const HIDE_VALUES_KEY = "finanflow_hide_values";
 const OFERTA_KEY = "finanflow_oferta_digital";
-const MASK = "••••";
 const transactionCategories = {
   receita: ["Salário", "Renda extra", "Benefícios", "Investimentos", "Reembolso", "Presente", "Outras receitas"],
   despesa: ["Alimentação", "Moradia", "Transporte", "Saúde", "Educação", "Lazer", "Assinaturas", "Compras", "Serviços", "Impostos", "Pets", "Família", "Outras despesas"],
@@ -1388,7 +1388,8 @@ function dueSoon(transactions) {
     .map((item) => ({ ...item, when: item.date === today ? "Hoje" : "Amanhã" }));
 }
 
-function HomeHero({ transactions }) {
+function HomeHero({ hideValues, transactions }) {
+  const money = comOlho(hideValues);
   const dues = dueSoon(transactions);
   if (!dues.length) return null;
   return (
@@ -1401,7 +1402,8 @@ function HomeHero({ transactions }) {
   );
 }
 
-function HomeSide({ proprias, transactions, selectedMonthKey, setActiveMenu }) {
+function HomeSide({ hideValues, proprias, transactions, selectedMonthKey, setActiveMenu }) {
+  const money = comOlho(hideValues);
   const base = new Date(`${today}T12:00:00`);
   const limit = new Date(base.getTime() + 14 * 86_400_000).toLocaleDateString("en-CA");
   const due = transactions
@@ -1429,12 +1431,13 @@ function HomeSide({ proprias, transactions, selectedMonthKey, setActiveMenu }) {
 }
 
 function Inicio({ faturas, proprias, hideValues, onPlanning, summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode }) {
+  const money = comOlho(hideValues);
   const hasNegativeFreeBalance = hasData && summary.free < 0, comFaturas = [...transactions, ...faturas];
   return (
     <>
-      <HomeHero transactions={comFaturas} />
-      <Suspense fallback={<section className="panel recent-panel" aria-busy="true"><div className="skeleton-row" aria-hidden="true" /></section>}><RecentTransactions transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} /></Suspense>
-      <HomeSide proprias={proprias} transactions={comFaturas} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
+      <HomeHero hideValues={hideValues} transactions={comFaturas} />
+      <Suspense fallback={<section className="panel recent-panel" aria-busy="true"><div className="skeleton-row" aria-hidden="true" /></section>}><RecentTransactions hideValues={hideValues} transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} /></Suspense>
+      <HomeSide hideValues={hideValues} proprias={proprias} transactions={comFaturas} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
       <Suspense fallback={null}><MetaDoMes transactions={transactions} hideValues={hideValues} onOpen={onPlanning} /></Suspense>
       <section className="stats-grid">
         <StatCard title="Saldo atual" value={hasData ? money(summary.balance) : "Aguardando dados"} text="Contas cadastradas no espaço atual" tone={hasData && summary.balance < 0 ? "red" : "cyan"} />
@@ -1445,10 +1448,10 @@ function Inicio({ faturas, proprias, hideValues, onPlanning, summary, hasData, s
         <StatCard title="Livre após reserva" value={hasData ? money(summary.free) : "Aguardando dados"} text={hasNegativeFreeBalance ? `Faltam ${money(Math.abs(summary.free))} após proteger ${money(reserve)}` : `Limite protegido: ${money(reserve)}`} tone={hasNegativeFreeBalance ? "red" : "blue"} />
       </section>
 
-      {activeMode === "couple" && <CoupleContributions transactions={transactions} selectedMonthKey={selectedMonthKey} />}
+      {activeMode === "couple" && <CoupleContributions hideValues={hideValues} transactions={transactions} selectedMonthKey={selectedMonthKey} />}
 
       <section className="dashboard-grid">
-        <Suspense fallback={<section className="panel monthly-overview evolucao-lugar" />}><Evolucao transactions={transactions} proprias={proprias} /></Suspense>
+        <Suspense fallback={<section className="panel monthly-overview evolucao-lugar" />}><Evolucao hideValues={hideValues} transactions={transactions} proprias={proprias} /></Suspense>
       </section>
 
       <section className="quick-start panel">
@@ -1671,7 +1674,8 @@ function AdminPanel() {
   </section>;
 }
 
-function CoupleContributions({ transactions, selectedMonthKey }) {
+function CoupleContributions({ hideValues, transactions, selectedMonthKey }) {
+  const dinheiro = comOlho(hideValues), saida = comOlho(hideValues, moneyNegative);
   const contributors = Array.from(transactions
     .filter((item) => String(item.date || "").slice(0, 7) === selectedMonthKey && item.type !== "meta" && !isAnyTransfer(item))
     .reduce((map, item) => {
@@ -1697,7 +1701,7 @@ function CoupleContributions({ transactions, selectedMonthKey }) {
           <article key={person.name}>
             <span className="contributor-avatar"><UserRound size={17} aria-hidden="true" /></span>
             <div><strong>{person.name}</strong><small>{person.count} {person.count === 1 ? "lançamento" : "lançamentos"} neste mês</small></div>
-            <dl><div><dt>Entradas</dt><dd>+{money(person.income)}</dd></div><div><dt>Saídas</dt><dd>{moneyNegative(person.outflow)}</dd></div></dl>
+            <dl><div><dt>Entradas</dt><dd>{hideValues ? "" : "+"}{dinheiro(person.income)}</dd></div><div><dt>Saídas</dt><dd>{saida(person.outflow)}</dd></div></dl>
           </article>
         ))}
       </div>

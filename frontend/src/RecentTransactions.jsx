@@ -1,10 +1,11 @@
 import { ArrowDownLeft, ArrowUpRight, ChevronRight } from "lucide-react";
 import { Empty } from "./app-parts.jsx";
 import { isAnyTransfer, money, moneyNegative } from "./app-shared.js";
+import { comOlho } from "./brl.js";
 import Simbolo from "./Simbolo.jsx";
 import "./recentes.css";
 
-export default function RecentTransactions({ transactions, setActiveMenu, selectedMonthKey, activeMode }) {
+export default function RecentTransactions({ transactions, setActiveMenu, selectedMonthKey, activeMode, hideValues }) {
   const recent = transactions
     .filter((item) => item.type !== "meta" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === selectedMonthKey)
     .sort((left, right) => String(right.createdAt || "").localeCompare(String(left.createdAt || "")) || String(right.date || "").localeCompare(String(left.date || "")))
@@ -23,7 +24,7 @@ export default function RecentTransactions({ transactions, setActiveMenu, select
               <article className={`recent-item ${item.type}`} key={item._id}>
                 <Simbolo item={item} className="recent-icon" />
                 <span className="recent-copy"><strong>{item.description}</strong><small>{activeMode === "couple" && <b>{item.responsibleName || "Casal"} • </b>}{item.category} • {item.status !== "pago" && "pendente • "}<span className="nw">{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(`${item.date}T12:00:00`)).replace(".", "")}</span></small></span>
-                <span className="recent-amount"><span className={`recent-arrow ${income ? "in" : "out"}`} aria-hidden="true">{income ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}</span><strong className="recent-value">{income ? money(item.amount) : moneyNegative(item.amount)}</strong></span>
+                <span className="recent-amount"><span className={`recent-arrow ${income ? "in" : "out"}`} aria-hidden="true">{income ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}</span><strong className="recent-value">{comOlho(hideValues, income ? money : moneyNegative)(item.amount)}</strong></span>
               </article>
             );
           })}

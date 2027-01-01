@@ -1,7 +1,7 @@
 # FinanFlow (→ ORION) — memória do projeto
 
 Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatórios sempre em **português, curtos**.
-Última atualização deste arquivo: 2027-01-01 (Confirmação por e-mail no cadastro).
+Última atualização deste arquivo: 2027-01-01 (Correções do teste real).
 
 ## Regras combinadas com o Wesley (obrigatórias)
 
@@ -141,6 +141,14 @@ Repositório: `WesleyFinanflow/finanflow-app` (público). Dono: Wesley. Relatór
 - **Limite conhecido**: quem cadastra um e-mail alheio e tenta entrar com a senha que escolheu descobre se ele era novo ("falta confirmar") ou já tinha conta ("inválidos"). É consequência de o login avisar quem está pendente.
 - Código: `confirmacao.js`; telas `ConfirmarEmail.jsx` e `entrada-pecas.jsx` (lazy). `RESEND_BASE_URL` só existe para os testes.
 - **Testes que precisam de conta**: `cadastrar()` de `backend/test-apoio/correio.js` ou `e2e/correio.js` (provedor de e-mail local; cadastra e confirma pelo caminho de verdade). Google de mentira: `test-apoio/google-falso.js`. Testes: `confirmacao-email.test.js` e `zzzz-confirmacao-email.spec.js`. Prints em `docs/prints-confirmacao-email/`.
+
+## Correções do teste real (01/01/2027, backend)
+
+- **Olho fechado = `••••` em todo valor do Início e dos Relatórios** (inclusive gráficos, dicas e plano de dívidas), no texto e não só borrado. Tela nova com dinheiro: `const money = comOlho(hideValues)` (`brl.js`). O PDF sai como está na tela: com o olho fechado, sai mascarado; a planilha traz sempre os valores.
+- **Salvar o perfil devolve a pessoa completa** (plano, teste, e-mail confirmado), igual ao `GET /api/me`.
+- **Chat de IA sem chave configurada não mostra nada** na tela Assistente; outros motivos seguem avisando.
+- **Segundo fator** (`/api/auth/mfa/setup` e `/confirm`) pede só o papel de administrador, sem confirmar a Administração antes; já era assim e agora tem teste.
+- Testes: `teste-real-correcoes.test.js` e `zzzz-teste-real-correcoes.spec.js` (usuário `olho`). Prints em `docs/prints-teste-real-correcoes/`.
 
 ## Estado: o que já entrou na `main`
 

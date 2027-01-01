@@ -92,7 +92,7 @@ export function cartaoNaFrase(frase, cartoes = []) {
 // ---------- segurança ----------
 // Número completo de cartão (13 a 19 dígitos que passam na conta de verificação) nunca é aceito em texto nenhum.
 export function temNumeroDeCartao(texto) {
-  return (String(texto ?? "").match(/\d(?:[ .-]?\d){12,18}/g) || []).some((trecho) => {
+  return ((typeof texto === "string" || typeof texto === "number" ? String(texto) : "").match(/\d(?:[ .-]?\d){12,18}/g) || []).some((trecho) => {
     const digitos = trecho.replace(/\D/g, "");
     let soma = 0;
     for (let i = 0; i < digitos.length; i += 1) { let d = Number(digitos[digitos.length - 1 - i]); if (i % 2) { d *= 2; if (d > 9) d -= 9; } soma += d; }

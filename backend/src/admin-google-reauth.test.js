@@ -27,8 +27,10 @@ before(async () => {
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* subindo */ } await new Promise((r) => setTimeout(r, 100)); }
   assert.ok(ready, logs);
+  // O e-mail de administrador não nasce pelo cadastro por senha: a conta é criada com outro e o endereço é trocado no banco.
   for (const email of ["gadmin@example.test", "padmin@example.test", "plain@example.test"]) {
-    assert.equal((await request("/api/auth/register", null, { name: email.split("@")[0], email, password, acceptLegal: true })).status, 201);
+    assert.equal((await request("/api/auth/register", null, { name: email.split("@")[0], email: `cad.${email}`, password, acceptLegal: true })).status, 201);
+    await users.updateOne({ email: `cad.${email}` }, { $set: { email } });
   }
   // gadmin: entra só pelo Google (sem senha, com googleId). padmin: só senha. plain: pessoa comum.
   await users.updateOne({ email: "gadmin@example.test" }, { $set: { googleId: "g-gadmin" }, $unset: { passwordHash: 1 } });

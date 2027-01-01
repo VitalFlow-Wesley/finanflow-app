@@ -353,6 +353,10 @@ test("Relatórios, Configurações, Perfil, assistente e casal", async ({ page, 
  await aba(page, info, "Configurações");
  await page.locator(".aj-row", { hasText: "Zerar dados financeiros" }).click();
  await janela.locator(".confirmation-type input").fill("ZERAR");
+ const senhaZerar = janela.getByLabel("Sua senha", { exact: true });
+ await senhaZerar.fill("senha-errada-123"); await nomeExato(janela, "Zerar dados").click();
+ await expect(janela.getByRole("alert")).toHaveText("Senha incorreta. Nada foi apagado."); await v.print("dados-zerar-senha-errada");
+ await senhaZerar.fill("Browser-test-only-947!");
  await v.aciona("Dados · Zerar dados", nomeExato(janela, "Zerar dados"), { url: /\/reset$/, metodo: "DELETE", fazendo: /Aguarde/, texto: "Dados financeiros zerados.", enquanto: () => v.print("dados-zerando") });
  await expect(janela).toHaveCount(0);
  v.fim("Relatórios, Configurações e casal");

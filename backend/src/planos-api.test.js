@@ -18,8 +18,10 @@ async function pedir(path, pessoa, body, method = body ? "POST" : "GET", extra =
 }
 let conta = 0;
 async function criar(nome) {
-  const r = await pedir("/api/auth/register", null, { name: nome, email: nome === "admin" ? "admin@example.test" : `${nome}${conta += 1}@example.test`, password, acceptLegal: true });
+  const r = await pedir("/api/auth/register", null, { name: nome, email: `${nome}${conta += 1}@example.test`, password, acceptLegal: true });
   assert.equal(r.status, 201, JSON.stringify(r.body));
+  // O e-mail de administrador não nasce pelo cadastro por senha: a conta é criada com outro e o endereço é trocado no banco.
+  if (nome === "admin") await db.collection("users").updateOne({ _id: oid(r.body.user.id) }, { $set: { email: "admin@example.test" } });
   const pessoa = { id: r.body.user.id, cookie: r.cookie };
   pessoa.espaco = (await pedir("/api/spaces", pessoa)).body.spaces[0]._id;
   return pessoa;

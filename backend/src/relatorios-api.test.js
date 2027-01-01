@@ -250,7 +250,7 @@ test("push: sem chaves ou com chave inválida fica desligado; só serviços conh
 test("apagar a conta e zerar os dados levam os relatórios junto", async () => {
   const val = await person("Val");
   await ligar(val); await request("/api/push/devices", val.cookie, aparelho("val")); await request("/api/reports/generate", val.cookie, { tipo: "diario", fuso });
-  assert.equal((await request(`/api/spaces/${val.space}/reset`, val.cookie, undefined, "DELETE")).status, 200);
+  assert.equal((await request(`/api/spaces/${val.space}/reset`, val.cookie, { password }, "DELETE")).status, 200);
   assert.equal((await relatorios(val)).length, 0); assert.ok((await config(val)).ativo);
   await request("/api/reports/generate", val.cookie, { tipo: "diario", fuso });
   assert.equal((await request("/api/me", val.cookie, { password }, "DELETE")).status, 200);

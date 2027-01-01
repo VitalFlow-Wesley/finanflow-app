@@ -43,7 +43,9 @@ test("simulação completa", { timeout: 170000 }, async () => {
   let space = {}, txId, planId;
   // ---------- Pessoa comum: Maria ----------
   for (const [key, u] of Object.entries(U)) await step(key === "chefe" ? "Admin" : key, "criar conta", async () => {
-    const r = await http("/api/auth/register", null, { name: key, email: u.email, password, acceptLegal: true });
+    const r = await http("/api/auth/register", null, { name: key, email: `cad.${u.email}`, password, acceptLegal: true });
+    // O e-mail de administrador não nasce pelo cadastro por senha: a conta é criada com outro e o endereço é trocado no banco.
+    await mongoose.connection.collection("users").updateOne({ email: `cad.${u.email}` }, { $set: { email: u.email } });
     u.cookie = r.cookie; u.id = r.body?.user?._id || r.body?.user?.id; return expectStatus(r, 201);
   });
   await step("Maria", "conta nova sem aceitar termos é recusada", async () => expectStatus(await http("/api/auth/register", null, { name: "x", email: "sem@example.test", password }), 400));
@@ -133,7 +135,7 @@ test("simulação completa", { timeout: 170000 }, async () => {
   });
   await step("Maria", "zera dados do espaço (exige sessão válida)", async () => {
     const c = (await http("/api/auth/login", null, { email: U.maria.email, password: U.maria.password })).cookie; U.maria.cookie = c;
-    expectStatus(await http(`/api/spaces/${space.maria}/reset`, c, {}, "DELETE"), 200);
+    expectStatus(await http(`/api/spaces/${space.maria}/reset`, c, { password: U.maria.password }, "DELETE"), 200);
     assert.equal((await http(`/api/spaces/${space.maria}/transactions`, c)).body.transactions.length, 0); return "espaço vazio";
   });
   await step("João", "sai normalmente e o cookie para de valer", async () => {

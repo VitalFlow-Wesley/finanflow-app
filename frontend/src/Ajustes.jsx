@@ -236,14 +236,17 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", onSecurit
     finally { setRestoring(""); setRestoredId(""); }
   }
 
-  const [abrindo, setAbrindo] = useState(false);
-  async function askDeleteAccount() {
-    setAbrindo(true);
+  const [abrindo, setAbrindo] = useState("");
+  // Zerar e apagar pedem a senha, conferida no servidor.
+  async function askDestructive(acao, janela) {
+    setAbrindo(acao);
     // Conta só do Google não tem senha: o servidor confere se a pessoa entrou há pouco.
     const { hasPassword } = await api("/api/me/password-status").catch(() => ({}));
-    setConfirmation({ eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", typeToConfirm: "APAGAR", askPassword: hasPassword !== false, action: deleteUserAccount });
-    setAbrindo(false);
+    setConfirmation({ ...janela, askPassword: hasPassword !== false });
+    setAbrindo("");
   }
+  const askDeleteAccount = () => askDestructive("apagar", { eyebrow: "Exclusão definitiva", title: "Apagar sua conta?", description: "Seus dados individuais serão removidos e você sairá dos espaços compartilhados.", note: "Esta ação não pode ser desfeita.", confirmLabel: "Apagar minha conta", typeToConfirm: "APAGAR", action: deleteUserAccount });
+  const askReset = () => askDestructive("zerar", { eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData });
 
   async function confirmDestructiveAction(password) {
     // A janela fica aberta enquanto trabalha: mostra "Aguarde...", o "✓ Pronto" e, se falhar, o erro.
@@ -342,8 +345,8 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", onSecurit
         <Row icon={FileDown} tone="green" title="Exportar dados" text={exportado || "Baixe seus dados financeiros"} onClick={exportData} />
         <Row icon={FileText} tone="grey" title="Termos de uso" text="As regras para usar o FinanFlow" href="/termos" />
         <Row icon={ShieldCheck} tone="grey" title="Política de Privacidade" text="Como tratamos seus dados" href="/privacidade" />
-        <Row danger icon={Database} tone="red" title="Zerar dados financeiros" text="Remove lançamentos e saldos deste espaço" disabled={loading} onClick={() => setConfirmation({ eyebrow: "Recomeçar este espaço", title: "Zerar dados financeiros?", description: "Todos os lançamentos e saldos cadastrados neste espaço serão apagados.", note: "Seu acesso, configurações e outros espaços continuarão preservados.", confirmLabel: "Zerar dados", typeToConfirm: "ZERAR", action: resetSpaceData })} />
-        <Row danger icon={Trash2} tone="red" title="Apagar conta" text={abrindo ? "Abrindo..." : "Ação irreversível."} disabled={loading || abrindo} onClick={askDeleteAccount} />
+        <Row danger icon={Database} tone="red" title="Zerar dados financeiros" text={abrindo === "zerar" ? "Abrindo..." : "Remove lançamentos e saldos deste espaço"} disabled={loading || Boolean(abrindo)} onClick={askReset} />
+        <Row danger icon={Trash2} tone="red" title="Apagar conta" text={abrindo === "apagar" ? "Abrindo..." : "Ação irreversível."} disabled={loading || Boolean(abrindo)} onClick={askDeleteAccount} />
       </Group>
       <span className="visually-hidden" role="status">{exportado}</span>
       <p className="aj-foot">FinanFlow · Feito para você cuidar melhor do seu dinheiro</p>

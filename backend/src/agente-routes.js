@@ -2,7 +2,7 @@
 // O usuário e o espaço vêm SEMPRE da sessão. O que muda dados só acontece em /confirm (e na confirmação da importação).
 import crypto from "node:crypto";
 import mongoose from "mongoose";
-import { InputError } from "./validation.js";
+import { InputError, plainNumber } from "./validation.js";
 import { calculateAccountBalances } from "./finance-core.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { dueItems } from "./assistant-key.js";
@@ -12,6 +12,7 @@ import { datasDaFatura, faturasAPagar, mesDaFatura, temNumeroDeCartao } from "./
 import { idLinha, lerExtrato, marcaDuplicado, MAX_LINHAS } from "./extrato.js";
 
 const AGENTE = "Agente FinanFlow";
+const RASCUNHOS = ["lancar", "lembrete", "corrigir_categoria"]; // as únicas conversas em que o agente pergunta algo
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const hojeFortaleza = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
 const reais = (valor) => `R$ ${Number(valor || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -67,9 +68,10 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
     const texto = typeof req.body?.text === "string" ? req.body.text.trim().slice(0, 300) : "";
     if (rascunho) {
       // Resposta a uma pergunta do agente: completa só o campo perguntado.
+      if (!RASCUNHOS.includes(rascunho.intencao)) throw new InputError("Resposta inválida.");
       lido = { ...rascunho };
       const campo = String(req.body?.campo || "");
-      const resposta = String(req.body?.resposta ?? "").trim().slice(0, 120);
+      const resposta = (["string", "number"].includes(typeof req.body?.resposta) ? String(req.body.resposta) : "").trim().slice(0, 120);
       if (campo !== "descricao" && /^(cancel|deixa (pra|para) la|esquec|desist)/.test(norm(resposta))) return res.json({ tipo: "resposta", reply: "Tudo bem, não salvei nada." });
       if (campo === "categoria") { const c = categoriaPorNome(resposta); if (!c) throw new InputError("Escolha uma das categorias da lista."); lido.categoria = c; }
       else if (campo === "valor") { const l = lerValor(resposta); const v = l?.centavos ? acharValor(resposta) : l; if (v?.valor == null) return res.json({ tipo: "pergunta", reply: "Não achei o valor. Diga só o valor, por exemplo: 120 ou 45,90.", campo: "valor", rascunho: lido }); lido.valor = v.valor; delete lido.conta; if (v.conta) lido.conta = v.conta; }
@@ -272,7 +274,7 @@ export function registerAgentRoutes(app, { auth, User, Account, Transaction, use
       const categoria = categoriaPorNome(l.categoria);
       if (!categoria) throw new InputError(`Escolha a categoria do item ${i + 1} (${String(l.descricao || "").slice(0, 40)}).`);
       let input;
-      try { input = transactionInput({ type: tipo, description: String(l.descricao || "").slice(0, 160), amount: Math.abs(Number(l.valor)), date: l.data, status: "pago", category: categoria, paymentMethod: "Extrato importado" }, accountId, req.user); }
+      try { input = transactionInput({ type: tipo, description: typeof l.descricao === "string" ? l.descricao.slice(0, 160) : l.descricao, amount: Math.abs(plainNumber(l.valor)), date: l.data, status: "pago", category: categoria, paymentMethod: "Extrato importado" }, accountId, req.user); }
       catch (error) { throw new InputError(`Item ${i + 1}: ${error.message}`); }
       docs.push({ ...input, spaceId: writeSpaceId, recurrence: "none", installmentNumber: 1, installmentCount: 1, totalAmount: input.amount, origin: "importacao", requestId: ids[i] });
     });

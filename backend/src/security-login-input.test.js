@@ -24,7 +24,7 @@ after(async () => { if (server && server.exitCode === null) { server.kill(); awa
 
 test("login: senha que não é texto (objeto, lista, número, texto enorme) dá 401 e nunca 500", async () => {
   let n = 0;
-  for (const bad of [{ $ne: "x" }, { $gt: "" }, ["a"], 123456789012, true, "x".repeat(5000)]) {
+  for (const bad of [{ ne: "x" }, { gt: "" }, ["a"], 123456789012, true, "x".repeat(5000)]) {
     // uma conta por tentativa: 5 erros seguidos bloqueiam a conta (429), e aqui queremos ver o 401 de cada formato
     const email = `u${n++}@example.test`;
     assert.equal((await post("/api/auth/register", { name: "U", email, password, acceptLegal: true })).status, 201);

@@ -10,6 +10,7 @@ import { exigirPlano, recursoLiberado, recusaDePlano } from "./planos.js";
 import { executeAssistantTool } from "./assistant-tools.js";
 import { calculateSummary, calculateAccountBalances } from "./finance-core.js";
 import crypto from "node:crypto";
+import { TETO_DA_REDE, origemDe } from "./origem.js";
 import { KEY_PERMISSIONS, KEY_VALID_DAYS, MAX_ACTIVE_KEYS, createFailureLimiter, expiryFrom, keyState, MAX_BATCH_ITEMS, PROTECTED_TRANSACTION_FIELDS, HIDDEN_TRANSACTION_FIELDS, createKeyLimiter, dueItems, generateKey, hasPermission, hashKey, looksLikeKey, normalizePermissions } from "./assistant-key.js";
 
 export const ASSISTANT_ACCESS_FLAG = "acesso_do_assistente";
@@ -67,8 +68,9 @@ const publicTransaction = (item) => {
 export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit, isPersonTransfer, rowsToRemove, trashTransaction, atualizarPlano = async () => undefined, cartoes }) {
   const overLimit = createKeyLimiter(undefined, KEY_RATE_PER_MINUTE);
   const failures = createFailureLimiter(undefined, FAIL_PER_MINUTE);
+  const falhasDaRede = createFailureLimiter(undefined, FAIL_PER_MINUTE * TETO_DA_REDE);
   // O IP nunca é guardado em claro: só um resumo curto, suficiente para agrupar tentativas.
-  const ipTag = (req) => crypto.createHash("sha256").update(String(req.ip || "")).digest("hex").slice(0, 12);
+  const ipTag = (req) => crypto.createHash("sha256").update(origemDe(req).pessoa).digest("hex").slice(0, 12);
 
   async function enabledFor(user) {
     const flag = await FeatureFlag.findOne({ key: ASSISTANT_ACCESS_FLAG }).lean();
@@ -165,9 +167,11 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
     res.set("Cache-Control", "no-store");
     // Bloqueio por IP: muitas chaves inválidas seguidas. Resposta genérica, sem consultar o banco.
-    if (failures.isBlocked(req.ip)) return res.status(429).set("Retry-After", "60").json({ code: "too_many_attempts", message: "Muitas tentativas. Aguarde um minuto e tente de novo." });
+    const origem = origemDe(req);
+    if (failures.isBlocked(origem.pessoa) || falhasDaRede.isBlocked(origem.rede)) return res.status(429).set("Retry-After", "60").json({ code: "too_many_attempts", message: "Muitas tentativas. Aguarde um minuto e tente de novo." });
     const invalid = async () => {
-      const { count, justBlocked } = failures.recordFailure(req.ip);
+      const { count, justBlocked } = failures.recordFailure(origem.pessoa);
+      falhasDaRede.recordFailure(origem.rede);
       // Registra só a primeira falha e o momento do bloqueio (evita encher o banco). Nunca guarda a chave tentada.
       if (count === 1 || justBlocked) await AssistantKeyLog.create({ origin: "desconhecido", action: justBlocked ? "key.blocked" : "key.invalid", status: justBlocked ? 429 : 401, summary: justBlocked ? `IP ${ipTag(req)} bloqueado por 1 minuto após ${count} tentativas inválidas` : `Tentativa com chave inválida (origem ${ipTag(req)})` }).catch(() => undefined);
       return res.status(401).json({ code: "key_invalid", message: "Chave do assistente ausente ou inválida." });

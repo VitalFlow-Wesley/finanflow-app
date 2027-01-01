@@ -8,10 +8,10 @@ const hoje = dia(0, agora.getDate()), REAIS = /R\$\s?-?\d/;
 async function print(page, info, nome) {
  if (!dir) return;
  fs.mkdirSync(dir, { recursive: true });
- await page.waitForTimeout(600);
+ await page.waitForTimeout(1500);
  await page.screenshot({ path: `${dir}/${info.project.name === "mobile" ? "celular" : "pc"}-${nome}.png`, fullPage: true });
 }
-const tamanho = async (page, info) => { if (dir) await page.setViewportSize(info.project.name === "mobile" ? { width: 400, height: 860 } : { width: 1280, height: 900 }); };
+const tamanho = async (page, info) => { if (!dir) return; await page.emulateMedia({ reducedMotion: "reduce" }); await page.setViewportSize(info.project.name === "mobile" ? { width: 400, height: 860 } : { width: 1280, height: 900 }); };
 async function abrir(page, info, leque, lateral) {
  if (info.project.name === "mobile") {
   await page.getByRole("button", { name: /Novo: abrir atalhos/ }).click();

@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 // Onda 3: "Lembrar de mim" (30 dias só para pessoa comum) e "Sair de todos os dispositivos".
 let mongo, server, base, sessions, logs = "";
@@ -26,8 +27,8 @@ async function lifetime(res) {
 }
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 5 * 60000, `esperado ~${expected / HOUR}h, veio ${(actual / HOUR).toFixed(2)}h`);
 async function account(email) {
-  const r = await request("/api/auth/register", null, { name: email.split("@")[0], email: `cad.${email}`, password, acceptLegal: true });
-  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const r = await cadastrar((c, b) => request(c, null, b), { name: email.split("@")[0], email: `cad.${email}`, password, acceptLegal: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
   // O e-mail de administrador não nasce pelo cadastro por senha: a conta é criada com outro e o endereço é trocado no banco.
   await mongoose.connection.collection("users").updateOne({ email: `cad.${email}` }, { $set: { email } });
 }
@@ -39,7 +40,7 @@ before(async () => {
   sessions = mongoose.connection.collection("sessions");
   const probe = createServer().listen(0, "127.0.0.1"); await once(probe, "listening");
   const port = probe.address().port; await new Promise((resolve) => probe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("remember"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "boss@example.test", AUTH_RATE_LIMIT_MAX: "500", CORS_ORIGIN: origin, RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("remember"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "boss@example.test", AUTH_RATE_LIMIT_MAX: "500", CORS_ORIGIN: origin, ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (c) => logs += c); server.stderr.on("data", (c) => logs += c);
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* subindo */ } await new Promise((r) => setTimeout(r, 100)); }

@@ -2,6 +2,7 @@
 //  1) /api/assistant-keys  → o usuário (logado, no app) gera, lista e revoga as chaves dele.
 //  2) /api/assistant-api/v1 → o assistente usa a chave. Só existe o que está listado aqui: não há
 //     rota para senha, exclusão de conta/usuário, outro usuário, plano ou permissão.
+import { pendente } from "./confirmacao.js";
 import { faturasAPagar } from "./fatura-core.js";
 import mongoose from "mongoose";
 import { InputError } from "./validation.js";
@@ -182,7 +183,7 @@ export function registerAssistantKeyRoutes(app, { auth, User, Space, Member, spa
     if (key.revokedAt) return res.status(401).json({ code: "key_revoked", message: "Esta chave foi revogada pelo dono da conta. Gere outra em Configurações → Acesso do assistente." });
     if (key.expiresAt && key.expiresAt <= new Date()) return res.status(401).json({ code: "key_expired", message: "A validade desta chave terminou. Gere uma nova em Configurações → Acesso do assistente (botão Renovar)." });
     const user = await User.findById(key.userId).select("-passwordHash");
-    if (!user || user.accessStatus === "blocked" || user.accessStatus === "suspended") return res.status(403).json({ code: "account_unavailable", message: "A conta não está disponível." });
+    if (!user || pendente(user) || user.accessStatus === "blocked" || user.accessStatus === "suspended") return res.status(403).json({ code: "account_unavailable", message: "A conta não está disponível." });
     if (!(await enabledFor(user))) return res.status(403).json({ code: "feature_off", message: "O acesso do assistente está desligado." });
     await atualizarPlano(user);
     if (!recursoLiberado(user, "assistente", adminEmails)) return res.status(403).json({ ...recusaDePlano("assistente"), code: "plan_required" });

@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 // Simulação de jornadas reais pela API: pessoas comuns (Maria, João) e administrador (Chefe).
 // Cada passo vira uma linha "SIM|<persona>|<passo>|OK/FALHA|detalhe" no log para o relatório.
@@ -27,7 +28,7 @@ before(async () => {
   await mongoose.connect(mongo.getUri("sim"));
   const probe = createServer().listen(0, "127.0.0.1"); await once(probe, "listening");
   const port = probe.address().port; await new Promise((resolve) => probe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("sim"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "chefe@example.test", AUTH_RATE_LIMIT_MAX: "1000", CORS_ORIGIN: origin, RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("sim"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "chefe@example.test", AUTH_RATE_LIMIT_MAX: "1000", CORS_ORIGIN: origin, ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (c) => logs += c); server.stderr.on("data", (c) => logs += c);
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await http("/api/ready")).status === 200) { ready = true; break; } } catch { /* subindo */ } await new Promise((r) => setTimeout(r, 100)); }
@@ -43,14 +44,14 @@ test("simulação completa", { timeout: 170000 }, async () => {
   let space = {}, txId, planId;
   // ---------- Pessoa comum: Maria ----------
   for (const [key, u] of Object.entries(U)) await step(key === "chefe" ? "Admin" : key, "criar conta", async () => {
-    const r = await http("/api/auth/register", null, { name: key, email: `cad.${u.email}`, password, acceptLegal: true });
+    const r = await cadastrar((c, b) => http(c, null, b), { name: key, email: `cad.${u.email}`, password, acceptLegal: true });
     // O e-mail de administrador não nasce pelo cadastro por senha: a conta é criada com outro e o endereço é trocado no banco.
     await mongoose.connection.collection("users").updateOne({ email: `cad.${u.email}` }, { $set: { email: u.email } });
-    u.cookie = r.cookie; u.id = r.body?.user?._id || r.body?.user?.id; return expectStatus(r, 201);
+    u.cookie = r.cookie; u.id = r.body?.user?._id || r.body?.user?.id; return expectStatus(r, 200);
   });
   await step("Maria", "conta nova sem aceitar termos é recusada", async () => expectStatus(await http("/api/auth/register", null, { name: "x", email: "sem@example.test", password }), 400));
   await step("Maria", "senha fraca é recusada", async () => expectStatus(await http("/api/auth/register", null, { name: "x", email: "fraca@example.test", password: "123", acceptLegal: true }), 400));
-  await step("Maria", "e-mail repetido é recusado", async () => expectStatus(await http("/api/auth/register", null, { name: "x", email: U.maria.email, password, acceptLegal: true }), 400, 409));
+  await step("Maria", "e-mail repetido recebe a resposta genérica, sem sessão", async () => expectStatus(await http("/api/auth/register", null, { name: "x", email: U.maria.email, password, acceptLegal: true }), 202));
   for (const key of ["maria", "joao"]) await step(key, "espaço individual criado", async () => {
     const r = await http("/api/spaces", U[key].cookie); space[key] = r.body.spaces.find((s) => s.type === "individual")._id; expectStatus(r, 200); return `role=${r.body.spaces[0].role}`;
   });

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { call, transaction } from "../financial-fixtures.js";
 import { contrastes, ilegiveis } from "../contraste.js";
 import fs from "node:fs";
+import { cadastrar } from "../correio.js";
 // Primeiro uso e casal: aviso que não bloqueia nada, textos legíveis, menu Novo com nomes inteiros, convite honesto e teste vencido explicado.
 const dir = process.env.PRINTS_DIR, password = "Browser-test-only-947!";
 async function shot(page, info, nome) {
@@ -14,8 +15,8 @@ async function shot(page, info, nome) {
 }
 const dia = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString("en-CA");
 async function pessoa(page, info, nome, conta = true) {
- const r = await call(page.request, "/api/auth/register", { name: nome, email: `${nome}-${info.project.name}-${Date.now()}@example.test`.toLowerCase(), password, acceptLegal: true });
- expect(r.status, JSON.stringify(r.body)).toBe(201);
+ const r = await cadastrar((caminho, corpo) => call(page.request, caminho, corpo), { name: nome, email: `${nome}-${info.project.name}-${Date.now()}@example.test`.toLowerCase(), password, acceptLegal: true });
+ expect(r.status, JSON.stringify(r.body)).toBe(200);
  await call(page.request, "/api/me/tour", { seen: true }, "PATCH");
  const espaco = (await call(page.request, "/api/spaces")).body.spaces.find((item) => item.type === "individual")._id;
  if (conta) await call(page.request, `/api/spaces/${espaco}/accounts`, { name: "Nubank", balance: 1000 });

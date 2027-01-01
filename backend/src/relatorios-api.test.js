@@ -10,6 +10,7 @@ import { generateVAPIDKeys } from "web-push";
 import { criarPush, criarRelatorios, enderecoPushValido, registerReportRoutes, relatoriosInteligentesLiberado, PushDevice, ReportConfig, SmartReport } from "./relatorios.js";
 import { canAccessAdmin } from "./admin-policy.js";
 import { corpoDoAviso, dataLocal, somarDias } from "./relatorio-core.js";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 // Rotas de verdade (servidor à parte, com chaves VAPID descartáveis) e o agendador aqui dentro, com relógio controlado, no mesmo banco.
 let mongo, server, base, db, servico, outroProcesso, comEnvio, baseComEnvio, foraDoAr = false, logs = "";
@@ -29,8 +30,8 @@ let count = 0;
 async function person(name) {
   count += 1;
   const email = `${name.toLowerCase()}${count}@example.test`;
-  const r = await request("/api/auth/register", null, { name, email, password, acceptLegal: true });
-  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const r = await cadastrar((c, b) => request(c, null, b), { name, email, password, acceptLegal: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
   const space = (await request("/api/spaces", r.cookie)).body.spaces.find((item) => item.type === "individual")._id;
   return { id: r.body.user.id, email, cookie: r.cookie, space };
 }
@@ -50,7 +51,7 @@ before(async () => {
   db = mongoose.connection;
   const probe = createServer().listen(0, "127.0.0.1"); await once(probe, "listening");
   const port = probe.address().port; await new Promise((resolve) => probe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, ...env, PORT: String(port), MONGODB_URI: mongo.getUri("relatorios"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", AUTH_RATE_LIMIT_MAX: "1000", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, ...env, PORT: String(port), MONGODB_URI: mongo.getUri("relatorios"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", AUTH_RATE_LIMIT_MAX: "1000", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (chunk) => logs += chunk); server.stderr.on("data", (chunk) => logs += chunk);
   let ready = false;
   for (let i = 0; i < 150 && !ready; i += 1) { try { ready = (await request("/api/ready")).status === 200; } catch { /* ainda subindo */ } if (!ready) await new Promise((resolve) => setTimeout(resolve, 100)); }

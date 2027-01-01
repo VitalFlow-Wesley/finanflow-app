@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 let mongo, server, base, db, ana, bia, carla, casal, logs = "";
 const origin = "http://localhost:5173", password = "Test-only-secret-947!";
@@ -31,15 +32,15 @@ before(async () => {
   db = mongoose.connection;
   const sonda = createServer().listen(0, "127.0.0.1"); await once(sonda, "listening");
   const port = sonda.address().port; await new Promise((ok) => sonda.close(ok)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("lote"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("lote"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (x) => logs += x); server.stderr.on("data", (x) => logs += x);
   let pronto = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await pedir("/api/ready")).status === 200) { pronto = true; break; } } catch { /* ainda subindo */ } await new Promise((ok) => setTimeout(ok, 100)); }
   assert.ok(pronto, logs);
   const pessoas = [];
   for (const nome of ["ana", "bia", "carla"]) {
-    const r = await pedir("/api/auth/register", null, { name: nome, email: `${nome}@example.test`, password, acceptLegal: true });
-    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const r = await cadastrar((c, b) => pedir(c, null, b), { name: nome, email: `${nome}@example.test`, password, acceptLegal: true });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
     const pessoa = { ...r.body.user, cookie: r.cookie };
     pessoa.espaco = (await pedir("/api/spaces", pessoa)).body.spaces.find((s) => s.type === "individual")._id;
     pessoas.push(pessoa);

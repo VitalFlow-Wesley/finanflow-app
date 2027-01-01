@@ -43,7 +43,7 @@ test("cadastro no mesmo visual, troca deslizando entre entrar e criar conta", as
   await page.goto("/");
   await page.getByRole("button", { name: "Criar conta", exact: true }).click();
   // durante a troca as duas telas existem; ao fim só a do cadastro fica visível
-  await expect(page.getByRole("button", { name: "Criar conta e entrar", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Criar conta", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Continuar com Google/ })).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -54,7 +54,7 @@ test("cadastro no mesmo visual, troca deslizando entre entrar e criar conta", as
   await semCorte(page);
   await shot(page, "criar-conta", info);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Criar conta e entrar", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Continuar com Google/ })).toBeVisible();
 });
 

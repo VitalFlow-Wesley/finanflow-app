@@ -22,6 +22,7 @@ export const PAGINAS_MANUAL = [
       "“Lembrar de mim” ligado mantém a sessão por 30 dias.",
       "Esqueceu a senha? O link fica logo abaixo do campo de senha.",
       "Primeira vez: Criar conta pede nome, e-mail e senha de 12+ caracteres.",
+      "Depois, abra o link que chega no seu e-mail (olhe o spam) e confirme com a senha. Ele vale 24 horas.",
     ],
   },
   {

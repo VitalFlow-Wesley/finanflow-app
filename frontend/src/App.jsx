@@ -36,6 +36,7 @@ const Config = screen("Config", () => import("./Ajustes.jsx"));
 const Casal = screen("Casal", () => import("./Ajustes.jsx"));
 const Planejamento = screen("Planejamento");
 const AuthScreen = lazy(() => import("./Entrada.jsx"));
+const ConfirmarEmail = lazy(() => import("./ConfirmarEmail.jsx"));
 const FormScreen = lazy(() => import("./FormScreen.jsx"));
 const RecentTransactions = lazy(() => import("./RecentTransactions.jsx"));
 const TituloComSimbolo = lazy(() => import("./Simbolo.jsx").then((m) => ({ default: m.TituloComSimbolo })));
@@ -513,22 +514,6 @@ export default function App() {
     marcaOferta(method === "digital" ? "" : data.user.id);
     try { localStorage.setItem("finanflow_last_method", method); } catch { /* sem armazenamento */ }
     setMessage(text);
-  }
-
-  async function handleAuth(event) {
-    event.preventDefault();
-    setLoading(true);
-    setMessage("");
-    try {
-      const path = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
-      setMessage("Conectando ao servidor. O primeiro acesso pode levar um minuto...");
-      const data = await api(path, { method: "POST", body: JSON.stringify(authMode === "login" ? { ...authForm, remember: authForm.remember !== false } : { ...authForm, remember: undefined }) });
-      finishLogin(data, "email");
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setLoading(false);
-    }
   }
 
   async function updateAccount(account) {
@@ -1058,11 +1043,8 @@ export default function App() {
   if (window.location.pathname === "/status") return <StatusPage />;
 
   if (emailVerificationToken) {
-    return <VerifyEmailScreen token={emailVerificationToken} onComplete={() => {
-      window.history.replaceState({}, "", "/");
-      setEmailVerificationToken("");
-      if (user) api("/api/me").then((data) => { localStorage.setItem("finanflow_user", JSON.stringify(data.user)); setUser(data.user); }).catch(() => undefined);
-    }} />;
+    const sair = () => { window.history.replaceState({}, "", "/"); setEmailVerificationToken(""); };
+    return <Suspense fallback={<BootLoading />}><ConfirmarEmail token={emailVerificationToken} onSair={sair} onEntrar={(data) => { sair(); finishLogin(data, "email", "E-mail confirmado. Acesso realizado com sucesso."); }} /></Suspense>;
   }
 
   if (passwordResetToken) {
@@ -1106,7 +1088,7 @@ export default function App() {
   if (user && !user.mfaRequired && !dataReady && window.location.pathname !== "/admin") return <BootLoading tipo={activeMenu === "Lançamentos" ? "lancamentos" : activeMenu === "Contas" ? "contas" : "inicio"} />;
 
   if (!user) {
-    return <Suspense fallback={<BootLoading />}><AuthScreen pendingInvite={pendingInvite} authMode={authMode} setAuthMode={setAuthMode} authForm={authForm} setAuthForm={setAuthForm} handleAuth={handleAuth} finishLogin={finishLogin} loading={loading} message={message} setMessage={setMessage} /></Suspense>;
+    return <Suspense fallback={<BootLoading />}><AuthScreen pendingInvite={pendingInvite} authMode={authMode} setAuthMode={setAuthMode} authForm={authForm} setAuthForm={setAuthForm} finishLogin={finishLogin} message={message} setMessage={setMessage} /></Suspense>;
   }
 
   if (user.mfaRequired || securityOpen) return <Suspense fallback={<p role="status">Carregando segurança...</p>}><MfaPanel api={api} user={user} challenge={user.mfaRequired} onUser={next => { localStorage.setItem("finanflow_user", JSON.stringify(next)); setUser(next); }} onClose={() => setSecurityOpen(false)} onLogout={logout} /></Suspense>;
@@ -1258,7 +1240,7 @@ function LegalPage({ type, onBack }) {
       <p className="legal-lead">{privacy ? "Esta política explica, em linguagem simples, como tratamos seus dados pessoais e financeiros conforme a LGPD." : "Estes termos definem as regras para usar o FinanFlow com segurança e transparência."}</p>
       {privacy ? <>
         <h2>1. Dados tratados</h2><p>Tratamos nome, e-mail, foto opcional, credenciais protegidas, lançamentos financeiros, contas, metas, preferências, registros de segurança e dados do espaço compartilhado que você decidir criar. Ao entrar com o Google, recebemos apenas nome, e-mail e foto de perfil; nunca recebemos sua senha do Google nem acesso a outros dados dele.</p>
-        <h2>2. Para que usamos</h2><p>Os dados são usados para autenticar seu acesso, prestar as funções do aplicativo, sincronizar dispositivos, gerar relatórios, recuperar sua conta, prevenir fraude e atender solicitações.</p>
+        <h2>2. Para que usamos</h2><p>Os dados são usados para autenticar seu acesso, prestar as funções do aplicativo, sincronizar dispositivos, gerar relatórios, confirmar seu e-mail, recuperar sua conta, prevenir fraude e atender solicitações.</p>
         <h2>3. Compartilhamento e operadores</h2><p>Usamos fornecedores de infraestrutura e comunicação, como Vercel (site), Render (servidor), MongoDB (banco de dados) e Resend (e-mails). Eles recebem somente o necessário para operar o serviço. O Assistente financeiro, que aparece na tela Assistente do app, só consulta seus dados e não altera nada. Ele só fica disponível quando liberado para a sua conta e só funciona depois do seu consentimento específico, que você pode revogar a qualquer momento na própria tela. Quando você o usa, as suas perguntas e os resultados das consultas necessárias são processados pela Anthropic, empresa que desenvolve o Claude, como prestadora do serviço de inteligência artificial, possivelmente em servidores fora do Brasil. Sem o seu consentimento, as suas perguntas não são enviadas.</p>
         <p style={{ marginTop: 12 }}><strong>No modo casal</strong>, depois do aceite, a outra pessoa passa a ver seu nome, sua foto e os seus dados individuais: todos os lançamentos, inclusive os antigos (descrição, valor, data, categoria e observação), contas e saldos, metas, planos de compra, limites por categoria e o histórico de alterações. Você também vê os dela. Hoje não dá para esconder um lançamento. Se um de vocês usar o Assistente financeiro ou conectar um assistente próprio com acesso à visão do casal, ele também pode consultar os dados do outro. O compartilhamento termina para os dois quando um sai do espaço do casal.</p>
         <h2>4. Armazenamento e segurança</h2><p>Aplicamos autenticação, senhas com hash, controle de acesso, limitação de tentativas e comunicação HTTPS. Nenhum sistema é infalível; por isso, não compartilhe sua senha e mantenha seu dispositivo protegido.</p>
@@ -1267,7 +1249,7 @@ function LegalPage({ type, onBack }) {
         <h2>7. Contato</h2><p>Para dúvidas ou solicitações de privacidade, use o Fale conosco do app (Configurações → Fale conosco). Nunca envie sua senha ou dados bancários completos.</p>
       </> : <>
         <h2>1. O serviço</h2><p>O FinanFlow ajuda a registrar receitas, despesas, dívidas, metas, lembretes e informações compartilhadas. Ele é uma ferramenta de organização e não substitui orientação contábil, jurídica ou de investimentos.</p>
-        <h2>2. Sua conta</h2><p>O FinanFlow é destinado apenas a maiores de 18 anos; ao criar uma conta, você declara ter 18 anos ou mais. Forneça informações corretas, proteja sua senha e avise sobre uso não autorizado. Você responde pelos lançamentos e pelas decisões tomadas com base neles.</p>
+        <h2>2. Sua conta</h2><p>O FinanFlow é destinado apenas a maiores de 18 anos; ao criar uma conta, você declara ter 18 anos ou mais. No cadastro por e-mail e senha, a conta só é liberada depois que você confirma o e-mail pelo link enviado. Forneça informações corretas, proteja sua senha e avise sobre uso não autorizado. Você responde pelos lançamentos e pelas decisões tomadas com base neles.</p>
         <h2>3. Modo casal</h2><p>O compartilhamento só começa depois da aceitação do convite. A partir daí, cada um vê os dados individuais do outro: todos os lançamentos, inclusive os antigos, contas e saldos, metas, planos de compra, limites por categoria e o histórico de alterações. Hoje não dá para esconder um lançamento.</p>
         <p style={{ marginTop: 12 }}>Só quem criou um lançamento pode editar, confirmar o pagamento ou excluir. Já os limites por categoria podem ser removidos por qualquer um dos dois, e a remoção vale para ambos. Se um sair do espaço do casal, o compartilhamento termina para os dois e os dados individuais de cada um continuam preservados.</p>
         <h2>4. Disponibilidade</h2><p>Buscamos manter o aplicativo disponível e os cálculos corretos, mas podem ocorrer manutenções ou falhas de terceiros. Faça conferências antes de decisões financeiras importantes e mantenha exportações periódicas.</p>
@@ -1289,13 +1271,6 @@ function StatusPage() {
     <a className="legal-back" href="/">← Voltar ao FinanFlow</a><span className="eyebrow">Status do serviço</span><h1>FinanFlow está {status?.ok ? "operando normalmente" : "com instabilidade"}</h1><p className="legal-lead">Acompanhe em tempo real os serviços essenciais do FinanFlow.</p>
     {error ? <div className="status-box">Não foi possível consultar o status agora. {error}</div> : !status ? <p>Consultando serviços…</p> : <section className="service-status-list">{Object.entries(services).map(([name, value]) => <div key={name}><span className={value === "operational" ? "service-ok" : "service-alert"} /><strong>{serviceNames[name]}</strong><small>{value === "operational" ? "Operacional" : "Indisponível"}</small></div>)}<p>Última atualização: {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "medium" }).format(new Date(status.checkedAt))}</p></section>}
   </article></main>;
-}
-
-function VerifyEmailScreen({ token, onComplete }) {
-  const [state, setState] = useState("confirming");
-  const [message, setMessage] = useState("");
-  useEffect(() => { api("/api/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) }).then((data) => { setState("success"); setMessage(data.message); }).catch((error) => { setState("error"); setMessage(error.message); }); }, [token]);
-  return <main className="auth-page"><section className="auth-card"><span className="eyebrow">Segurança da conta</span><h1>{state === "confirming" ? "Confirmando…" : state === "success" ? "E-mail confirmado" : "Não foi possível confirmar"}</h1><p>{message || "Validando seu link de segurança."}</p><a className="auth-submit verify-return" href="/" onClick={onComplete}>{state === "success" ? "Continuar para o FinanFlow" : "Voltar ao FinanFlow"}</a></section></main>;
 }
 
 function ResetPasswordScreen({ token, onComplete }) {

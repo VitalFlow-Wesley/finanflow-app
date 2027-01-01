@@ -26,6 +26,7 @@ import { registerAgentRoutes } from "./agente-routes.js";
 import { registerBatchRoutes } from "./lote-routes.js";
 import { Card, criarCartoes, registerCardRoutes } from "./cartoes-routes.js";
 import { AssistantLog, AssistantUsage } from "./assistant-usage.js";
+import { RECUSA_PENDENTE, criarConfirmacao, liberadoPendente, pendente, planoInicial } from "./confirmacao.js";
 import { apagarRelatorios, criarRelatorios, esquecerAparelhos, registerReportRoutes } from "./relatorios.js";
 import { PROXIES, TETO_DA_REDE, origemDe, temCampoProibido } from "./origem.js";
 import { exigirPlano, recursoLiberado, recursosDe, recusaDePlano } from "./planos.js";
@@ -45,6 +46,8 @@ const configuredEmailFrom = String(process.env.EMAIL_FROM || "").trim();
 const EMAIL_FROM = configuredEmailFrom && !configuredEmailFrom.includes("@resend.dev")
   ? configuredEmailFrom
   : "FinanFlow <nao-responda@vitalflow.ia.br>";
+// Endereço do provedor de e-mail. Só muda nos testes, que apontam para um servidor local.
+const EMAIL_API_URL = `${String(process.env.RESEND_BASE_URL || "https://api.resend.com").replace(/\/+$/, "")}/emails`;
 const FRONTEND_URL = String(process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
 const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || "").trim();
 const GOOGLE_CLIENT_SECRET = String(process.env.GOOGLE_CLIENT_SECRET || "").trim();
@@ -145,6 +148,8 @@ const userSchema = new mongoose.Schema(
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpiresAt: { type: Date, select: false },
     emailVerified: { type: Boolean, default: false },
+    // Só em cadastro novo por e-mail e senha: sem confirmar, não entra (ver confirmacao.js).
+    confirmationRequired: { type: Boolean },
     emailVerificationTokenHash: { type: String, select: false },
     emailVerificationExpiresAt: { type: Date, select: false },
     failedLoginAttempts: { type: Number, default: 0, select: false },
@@ -471,31 +476,15 @@ function hashResetToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-async function sendPasswordResetEmail(email, token) {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: EMAIL_FROM,
-      to: [email],
-      subject: "Redefina sua senha do FinanFlow",
-      html: `<p>Recebemos uma solicitação para redefinir sua senha.</p><p><a href="${FRONTEND_URL}/recuperar-senha?token=${encodeURIComponent(token)}">Criar uma nova senha</a></p><p>Este link expira em 30 minutos. Se você não fez a solicitação, ignore este e-mail.</p>`,
-    }),
-  });
-  if (!response.ok) throw new Error("Falha ao enviar e-mail de recuperação.");
-}
-
-async function sendEmailVerificationEmail(email, token) {
-  const response = await fetch("https://api.resend.com/emails", {
+async function enviarEmail(email, subject, html) {
+  const response = await fetch(EMAIL_API_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: EMAIL_FROM, to: [email], subject: "Confirme seu e-mail no FinanFlow", html: `<p>Confirme que este e-mail é seu para reforçar a segurança da sua conta.</p><p><a href="${FRONTEND_URL}/verificar-email?token=${encodeURIComponent(token)}">Confirmar meu e-mail</a></p><p>Este link expira em 24 horas. Se você não criou uma conta no FinanFlow, ignore este e-mail.</p>` }),
+    body: JSON.stringify({ from: EMAIL_FROM, to: [email], subject, html }),
   });
-  if (!response.ok) throw new Error("Falha ao enviar e-mail de confirmação.");
+  if (!response.ok) throw new Error(`O provedor de e-mail recusou o envio (${response.status}).`);
 }
+const sendPasswordResetEmail = (email, token) => enviarEmail(email, "Redefina sua senha do FinanFlow", `<p>Recebemos uma solicitação para redefinir sua senha.</p><p><a href="${FRONTEND_URL}/recuperar-senha?token=${encodeURIComponent(token)}">Criar uma nova senha</a></p><p>Este link expira em 30 minutos. Se você não fez a solicitação, ignore este e-mail.</p>`);
 
 async function auth(req, res, next) {
   try {
@@ -525,6 +514,7 @@ async function auth(req, res, next) {
     if (Number(decoded.passwordVersion || 0) !== Number(user.passwordVersion || 0)) {
       return res.status(401).json({ message: "Sua senha foi alterada. Entre novamente." });
     }
+    if (pendente(user) && !liberadoPendente(req)) return res.status(403).json(RECUSA_PENDENTE);
     req.user = user;
     req.authSession = currentSession;
     // Sem o segundo fator só dá para LER a própria sessão (a tela do código precisa); apagar a conta também é /api/me e fica de fora.
@@ -583,22 +573,6 @@ function superAdminOnly(req,res,next){adminOnly(req,res,()=>canAccessSuperAdmin(
 async function sendRecoveryForUser(user){
   if(!RESEND_API_KEY||!EMAIL_FROM) throw new InputError("Envio de e-mail ainda não configurado.");
   const token=crypto.randomBytes(32).toString("base64url");user.passwordResetTokenHash=hashResetToken(token);user.passwordResetExpiresAt=new Date(Date.now()+30*60*1000);await user.save();await sendPasswordResetEmail(user.email,token);
-}
-
-async function sendVerificationForUser(user) {
-  if (!RESEND_API_KEY || !EMAIL_FROM) throw new InputError("Envio de e-mail ainda não configurado.");
-  if (user.emailVerified) return false;
-  const token = crypto.randomBytes(32).toString("base64url");
-  user.emailVerificationTokenHash = hashResetToken(token);
-  user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  await user.save();
-  try { await sendEmailVerificationEmail(user.email, token); } catch (error) {
-    user.emailVerificationTokenHash = undefined;
-    user.emailVerificationExpiresAt = undefined;
-    await user.save();
-    throw error;
-  }
-  return true;
 }
 
 async function spaceViewIds(spaceId) {
@@ -815,6 +789,8 @@ async function createIndividualSpaceForUser(user) {
   return space;
 }
 
+const confirmacao = criarConfirmacao({ User, Space, Subscription, AppConfig, adminEmails: ADMIN_EMAILS, emailPronto: Boolean(RESEND_API_KEY && EMAIL_FROM), enviarEmail, frontendUrl: FRONTEND_URL, cheio, contar, criarEspaco: createIndividualSpaceForUser, loginDenied });
+
 app.get("/api/health", (_req, res) => {
   // "commit" vem do próprio Render (RENDER_GIT_COMMIT): mostra qual versão está no ar, sem expor dados.
   res.json({ ok: true, app: "FinanFlow API", database: mongoose.connection.readyState === 1 ? "connected" : "disconnected", commit: (process.env.RENDER_GIT_COMMIT || "").slice(0, 7) || null });
@@ -866,19 +842,23 @@ app.get("/api/auth/google/callback", authLimiter, async (req, res) => {
       const platformConfig = await AppConfig.findOne({ key: "global" }).lean();
       if (platformConfig?.registrationsOpen === false) throw new InputError("Novos cadastros estão temporariamente fechados.");
       const acceptedAt = new Date();
-      const trialEnabled = platformConfig?.trialEnabled !== false;
-      const trialEndsAt = trialEnabled ? new Date(Date.now() + Number(platformConfig?.defaultTrialDays || 30) * 86400000) : undefined;
-      user = await User.create({ name: requiredText(profile.name || email.split("@")[0], "Nome", 80), email, googleId: profile.sub, emailVerified: true, termsAcceptedAt: acceptedAt, privacyAcceptedAt: acceptedAt, legalVersion: LEGAL_VERSION, accessStatus: trialEnabled ? "trial" : "active", trialStartedAt: trialEnabled ? acceptedAt : undefined, trialEndsAt, trialStatus: trialEnabled ? "ACTIVE" : "NOT_STARTED", planCode: trialEnabled ? (platformConfig?.trialPlanCode || "PREMIUM") : (platformConfig?.defaultPlanCode || "FREE") });
+      const plano = planoInicial(platformConfig, acceptedAt);
+      user = await User.create({ name: requiredText(profile.name || email.split("@")[0], "Nome", 80), email, googleId: profile.sub, emailVerified: true, termsAcceptedAt: acceptedAt, privacyAcceptedAt: acceptedAt, legalVersion: LEGAL_VERSION, ...plano });
       await createIndividualSpaceForUser(user);
-      if (trialEnabled) await Subscription.create({ userId: user._id, planCode: user.planCode, startsAt: acceptedAt, endsAt: trialEndsAt, status: "TRIAL", origin: "TRIAL" });
+      if (plano.accessStatus === "trial") await Subscription.create({ userId: user._id, planCode: user.planCode, startsAt: acceptedAt, endsAt: plano.trialEndsAt, status: "TRIAL", origin: "TRIAL" });
     } else {
       const deniedMessage = loginDenied(user);
       if (deniedMessage) throw new InputError(deniedMessage);
       if (user.googleId && user.googleId !== profile.sub) throw new InputError("Este e-mail já está vinculado a outra conta Google.");
-      if (!user.googleId) user.googleId = profile.sub;
-      user.emailVerified = true;
-      user.lastLoginAt = new Date();
-      await user.save();
+      // Cadastro por senha à espera da confirmação: o Google prova o e-mail e ativa a conta.
+      const ativado = pendente(user) ? await confirmacao.ativarPeloGoogle(user, profile.sub) : null;
+      if (ativado) user = ativado;
+      else {
+        if (!user.googleId) user.googleId = profile.sub;
+        user.emailVerified = true;
+        user.lastLoginAt = new Date();
+        await user.save();
+      }
     }
     const exchange = crypto.randomBytes(32).toString("base64url");
     user.oauthExchangeHash = hashResetToken(exchange);
@@ -899,23 +879,14 @@ app.post("/api/auth/register", registerLimiter, async (req, res) => {
     const email = emailAddress(rawEmail);
     validatePassword(password);
     if (acceptLegal !== true) throw new InputError("Aceite os Termos de Uso e a Política de Privacidade para criar a conta.");
-    // E-mail de ADMIN_EMAILS vira administrador: pelo cadastro por senha, que não prova o e-mail, ele nunca nasce (só pelo Google).
-    // A resposta é a mesma de e-mail já usado, para não revelar quem é administrador.
-    const existing = ADMIN_EMAILS.has(email) || await User.exists({ email });
-    if (existing) return res.status(409).json({ message: "Este e-mail já está cadastrado." });
+    if (!RESEND_API_KEY || !EMAIL_FROM) return res.status(503).json({ message: confirmacao.semEmail });
     const passwordHash = await bcrypt.hash(password, 10);
     const acceptedAt = new Date();
-    const trialEnabled=platformConfig?.trialEnabled!==false;
-    const trialEndsAt=trialEnabled?new Date(Date.now()+Number(platformConfig?.defaultTrialDays||30)*86400000):undefined;
-    const user = await User.create({ name, email, passwordHash, termsAcceptedAt: acceptedAt, privacyAcceptedAt: acceptedAt, legalVersion: LEGAL_VERSION,accessStatus:trialEnabled?"trial":"active",trialStartedAt:trialEnabled?acceptedAt:undefined,trialEndsAt,trialStatus:trialEnabled?"ACTIVE":"NOT_STARTED",planCode:trialEnabled?(platformConfig?.trialPlanCode||"PREMIUM"):(platformConfig?.defaultPlanCode||"FREE") });
-    await createIndividualSpaceForUser(user);
-    if(trialEnabled)await Subscription.create({userId:user._id,planCode:user.planCode,startsAt:acceptedAt,endsAt:trialEndsAt,status:"TRIAL",origin:"TRIAL"});
-    try { await sendVerificationForUser(user); } catch { /* The account remains available; the user can resend from Settings. */ }
-    await setSession(res, user);
-    res.status(201).json({ user: publicUser(user) });
+    // Responde antes de procurar a conta: nem o texto nem o tempo dizem se o e-mail já tem conta ou é de administrador.
+    res.status(202).json({ ok: true, message: "Confira seu e-mail para continuar." });
+    confirmacao.concluirCadastro({ name, email, passwordHash, termsAcceptedAt: acceptedAt, privacyAcceptedAt: acceptedAt, legalVersion: LEGAL_VERSION, config: platformConfig }).catch((error) => console.error("Falha ao concluir o cadastro:", error?.name, error?.code || ""));
   } catch (error) {
     if (error instanceof InputError) return res.status(400).json({ message: error.message });
-    if (error?.code === 11000) return res.status(409).json({ message: "Este e-mail já está cadastrado." });
     res.status(500).json({ message: "Erro ao criar cadastro." });
   }
 });
@@ -969,37 +940,11 @@ app.post("/api/auth/reset-password", authLimiter, async (req, res) => {
     await user.save();
     // Quem redefine por e-mail pode estar recuperando a conta: digitais ativadas antes deixam de valer.
     await Passkey.deleteMany({ userId: user._id });
+    await confirmacao.ativarPelaSenhaNova(user);
     res.json({ ok: true, message: "Senha redefinida. Entre novamente." });
   } catch (error) {
     if (error instanceof InputError) return res.status(400).json({ message: error.message });
     res.status(500).json({ message: "Erro ao redefinir senha." });
-  }
-});
-
-app.post("/api/auth/verify-email", authLimiter, async (req, res) => {
-  try {
-    const token = requiredText(req.body?.token, "Token", 100);
-    const user = await User.findOne({ emailVerificationTokenHash: hashResetToken(token), emailVerificationExpiresAt: { $gt: new Date() } }).select("+emailVerificationTokenHash +emailVerificationExpiresAt");
-    if (!user) return res.status(400).json({ message: "Este link é inválido ou expirou. Solicite um novo link nas Configurações." });
-    user.emailVerified = true;
-    user.emailVerificationTokenHash = undefined;
-    user.emailVerificationExpiresAt = undefined;
-    await user.save();
-    res.json({ ok: true, message: "E-mail confirmado com sucesso." });
-  } catch (error) {
-    if (error instanceof InputError) return res.status(400).json({ message: error.message });
-    res.status(500).json({ message: "Não foi possível confirmar seu e-mail agora." });
-  }
-});
-
-app.post("/api/auth/resend-verification", authLimiter, auth, async (req, res) => {
-  try {
-    if (req.user.emailVerified) return res.json({ ok: true, alreadyVerified: true, message: "Seu e-mail já está confirmado." });
-    await sendVerificationForUser(req.user);
-    res.json({ ok: true, message: "Enviamos um novo link de confirmação para seu e-mail." });
-  } catch (error) {
-    if (error instanceof InputError) return res.status(503).json({ message: error.message });
-    res.status(502).json({ message: "Não foi possível enviar o e-mail agora. Tente novamente." });
   }
 });
 
@@ -1032,6 +977,7 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
     if (deniedMessage) return res.status(403).json({ message: deniedMessage });
     user.failedLoginAttempts = 0;
     user.loginLockedUntil = undefined;
+    if (pendente(user)) { await user.save(); return res.status(403).json(RECUSA_PENDENTE); } // só quem sabe a senha chega aqui
     user.lastLoginAt = new Date();
     await user.save();
     await setSession(res, user, false, req.body?.remember === true);
@@ -1046,7 +992,7 @@ app.post("/api/auth/session", authLimiter, async (req, res) => {
   const code = typeof req.body?.code === "string" ? req.body.code : "";
   if (!code || code.length > 100) return res.status(401).json({ message: "Confirmação de login inválida." });
   const user = await User.findOneAndUpdate({ oauthExchangeHash: hashResetToken(code), oauthExchangeExpiresAt: { $gt: new Date() } }, { $unset: { oauthExchangeHash: 1, oauthExchangeExpiresAt: 1 } }, { new: true });
-  if (!user || loginDenied(user)) return res.status(401).json({ message: "Confirmação de login expirada." });
+  if (!user || loginDenied(user) || pendente(user)) return res.status(401).json({ message: "Confirmação de login expirada." });
   await setSession(res, user, false, req.body?.remember === true);
   res.json({ user: publicUser(user, false) });
 });
@@ -1060,8 +1006,9 @@ app.post("/api/auth/logout-all", auth, asyncHandler(async (req, res) => {
 }));
 app.post("/api/auth/logout", async (req, res) => { if (!CORS_ORIGINS.includes(req.headers.origin)) return res.status(403).json({message:"Origem inválida."}); const token=readCookie(req,SESSION_COOKIE); if(token){const h=hashResetToken(token);const session=await Session.findOneAndDelete({$or:[{tokenHash:h},{previousTokenHash:h}]});if(session)await esquecerAparelhos({sessionId:session._id});} res.clearCookie(SESSION_COOKIE, sessionOptions); res.set("Cache-Control","no-store"); res.json({ ok: true }); });
 
+confirmacao.registrarRotas(app, { authLimiter, auth, confirmPassword, setSession, publicUser });
 registerMfaRoutes(app, { User, Session, auth, adminOnly: adminRoleOnly, authLimiter, confirmPassword, setSession, publicUser, JWT_SECRET });
-registerPasskeyRoutes(app, { User, auth, authLimiter, confirmPassword, setSession, publicUser, loginDenied, frontendUrl: FRONTEND_URL, origins: CORS_ORIGINS });
+registerPasskeyRoutes(app, { User, auth, authLimiter, confirmPassword, setSession, publicUser, loginDenied: (user) => loginDenied(user) || (pendente(user) ? RECUSA_PENDENTE.message : ""), frontendUrl: FRONTEND_URL, origins: CORS_ORIGINS });
 
 app.get("/api/auth/admin-reauth", auth, adminRoleOnly, asyncHandler(async (req, res) => {
   const until = req.authSession?.adminVerifiedUntil;

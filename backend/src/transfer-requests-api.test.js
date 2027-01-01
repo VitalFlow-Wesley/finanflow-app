@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 // Pedidos de transferência entre pessoas: pendente / aceito / recusado e bloqueios de segurança.
 let mongo, server, base, db, alice, bob, carol, aliceSpace, bobSpace, carolSpace, logs = "";
@@ -26,15 +27,15 @@ before(async () => {
   db = mongoose.connection;
   const portProbe = createServer().listen(0, "127.0.0.1"); await once(portProbe, "listening");
   const port = portProbe.address().port; await new Promise((resolve) => portProbe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("transp"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("transp"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (chunk) => logs += chunk); server.stderr.on("data", (chunk) => logs += chunk);
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* ainda subindo */ } await new Promise((resolve) => setTimeout(resolve, 100)); }
   assert.ok(ready, logs);
   const fixtures = [];
   for (const email of ["alice@example.test", "bob@example.test", "carol@example.test"]) {
-    const r = await request("/api/auth/register", null, { name: email.split("@")[0], email, password, acceptLegal: true });
-    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const r = await cadastrar((c, b) => request(c, null, b), { name: email.split("@")[0], email, password, acceptLegal: true });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
     fixtures.push({ ...r.body.user, cookie: r.cookie });
   }
   [alice, bob, carol] = fixtures;
@@ -189,7 +190,7 @@ test("CANCELADO pelo remetente: sem efeito no saldo; aceitar depois dá 409", as
 });
 
 test("destinatário sem conta não aceita; conta de origem arquivada cai na principal do remetente", async () => {
-  const dave = (await request("/api/auth/register", null, { name: "dave", email: "dave@example.test", password, acceptLegal: true }));
+  const dave = (await cadastrar((c, b) => request(c, null, b), { name: "dave", email: "dave@example.test", password, acceptLegal: true }));
   const davePublic = (await request("/api/me", dave.cookie)).body.user.publicId;
   const toDave = await ask(alice, davePublic, { amount: 5 });
   assert.equal((await request(`/api/transfer-requests/${toDave.body.request.id}/accept`, dave.cookie, {})).status, 400, "sem conta");

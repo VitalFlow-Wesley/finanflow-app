@@ -8,6 +8,7 @@ import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import crypto from "node:crypto";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 let mongo, server, base, users, owner, alice, bob, admin, logs = "";
 const origin = "http://localhost:5173", password = "Test-only-secret-947!";
@@ -21,15 +22,15 @@ before(async () => {
   users = mongoose.connection.collection("users");
   const portProbe = createServer().listen(0, "127.0.0.1"); await once(portProbe, "listening");
   const port = portProbe.address().port; await new Promise(r => portProbe.close(r)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("security"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "owner@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("security"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "owner@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", x => logs += x); server.stderr.on("data", x => logs += x);
   let ready = false;
   for (let i = 0; i < 120; i++) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch {} await new Promise(r => setTimeout(r, 100)); }
   assert.ok(ready, logs);
   const fixtures = [];
   for (const email of ["owner@example.test", "alice@example.test", "bob@example.test", "admin@example.test"]) {
-    const r = await request("/api/auth/register", null, { name: email.split("@")[0], email: `cad.${email}`, password, acceptLegal: true, role: "SUPER_ADMIN" });
-    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const r = await cadastrar((c, b) => request(c, null, b), { name: email.split("@")[0], email: `cad.${email}`, password, acceptLegal: true, role: "SUPER_ADMIN" });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.token, undefined); fixtures.push({ ...r.body.user, email, cookie: r.cookie });
     // O e-mail de administrador não nasce pelo cadastro por senha: a conta é criada com outro e o endereço é trocado no banco.
     await users.updateOne({ email: `cad.${email}` }, { $set: { email } });

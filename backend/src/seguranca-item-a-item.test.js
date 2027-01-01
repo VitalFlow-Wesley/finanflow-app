@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { totp } from "./mfa-crypto.js";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 let mongo, server, base, ana, bia, caio, davi, chefe, logs = "";
 const origin = "http://localhost:5173", password = "Senha-so-de-teste-947!";
@@ -46,7 +47,7 @@ before(async () => {
   await mongoose.connect(mongo.getUri("auditoria"));
   const sonda = createServer().listen(0, "127.0.0.1"); await once(sonda, "listening");
   const port = sonda.address().port; await new Promise((r) => sonda.close(r)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("auditoria"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: SEM_CONTA, CORS_ORIGIN: origin, NODE_ENV: "test", AUTH_RATE_LIMIT_MAX: "1000", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ANTHROPIC_API_KEY: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("auditoria"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: SEM_CONTA, CORS_ORIGIN: origin, NODE_ENV: "test", AUTH_RATE_LIMIT_MAX: "1000", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ANTHROPIC_API_KEY: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (x) => logs += x); server.stderr.on("data", (x) => logs += x);
   let pronto = false;
   for (let i = 0; i < 300 && !pronto; i++) { try { pronto = (await request("/api/ready")).status === 200; } catch { /* subindo */ } if (!pronto) await new Promise((r) => setTimeout(r, 100)); }
@@ -54,8 +55,8 @@ before(async () => {
   await col("featureflags").updateMany({ key: { $in: ["multiconta", "acesso_do_assistente"] } }, { $set: { active: true, audience: "ALL" } });
   const pessoas = [];
   for (const nome of ["ana", "bia", "caio", "davi", "chefe"]) {
-    const r = await request("/api/auth/register", null, { name: `${nome} Teste`, email: `${nome}@example.test`, password, acceptLegal: true });
-    assert.equal(r.status, 201, r.texto);
+    const r = await cadastrar((c, b) => request(c, null, b), { name: `${nome} Teste`, email: `${nome}@example.test`, password, acceptLegal: true });
+    assert.equal(r.status, 200, r.texto);
     const pessoa = { ...r.body.user, cookie: r.cookie };
     pessoa.espaco = String((await col("spaces").findOne({ ownerId: oid(pessoa.id), type: "individual" }))._id);
     const conta = await request(`/api/spaces/${pessoa.espaco}/accounts`, pessoa, { name: `Conta ${nome}`, balance: 100 });
@@ -87,14 +88,15 @@ test("1. toda rota de administração: 401 sem login, 403 para usuário comum e 
   assert.equal((await col("users").findOne({ _id: oid(bia.id) })).accessStatus, "trial");
 });
 
-test("1. cadastro por senha com e-mail da lista de administradores é recusado como e-mail já usado", async () => {
+test("1. cadastro por senha com e-mail da lista de administradores não cria conta e responde igual a e-mail já usado", async () => {
   const igual = await request("/api/auth/register", null, { name: "X", email: ana.email, password, acceptLegal: true });
   for (const email of [SEM_CONTA, ` ${SEM_CONTA.toUpperCase()} `]) {
     const r = await request("/api/auth/register", null, { name: "Invasor", email, password, acceptLegal: true });
-    assert.equal(r.status, 409, r.texto);
+    assert.equal(r.status, 202, r.texto); assert.equal(r.cookie, undefined);
     assert.deepEqual(r.body, igual.body); // não revela que o e-mail é de administrador
   }
-  assert.equal(await col("users").countDocuments({ email: SEM_CONTA }), 0);
+  await correio.esperar(ana.email, /já tem conta/); // o trabalho depois da resposta já rodou
+  assert.equal(await col("users").countDocuments({ email: SEM_CONTA }), 0); assert.equal(correio.de(SEM_CONTA).length, 0);
 });
 
 test("1. segundo fator: configurar não ativa, código errado ou vencido recusa e sem ele nada abre nem apaga", async () => {
@@ -238,11 +240,14 @@ test("2. casal: os dois veem o conjunto, um não mexe no que é do outro, e quem
 test("3. campos forjados no corpo não viram papel, plano, dono nem identificador", async () => {
   const falso = "64b0000000000000000000ff";
   const poder = { isAdmin: true, role: "SUPER_ADMIN", plan: "PREMIUM", planCode: "PREMIUM", planExpiresAt: "2099-01-01", trialEndsAt: "2099-01-01", trialStatus: "CONVERTED", accessStatus: "active", accessOrigin: "COURTESY", emailVerified: true, mfaEnabled: true, publicId: "FF-AAAAAAAA", googleId: "1", _id: falso, id: falso };
-  const novo = await request("/api/auth/register", null, { name: "Eva", email: "eva@example.test", password, acceptLegal: true, ...poder });
-  assert.equal(novo.status, 201);
+  assert.equal((await request("/api/auth/register", null, { name: "Eva", email: "eva@example.test", password, acceptLegal: true, ...poder })).status, 202);
+  const token = await correio.token("eva@example.test"), crua = await col("users").findOne({ email: "eva@example.test" });
+  assert.equal(crua.emailVerified, false); assert.equal(crua.confirmationRequired, true); assert.equal(crua.trialEndsAt, undefined); assert.equal(crua.planCode, "FREE");
+  const novo = await request("/api/auth/verify-email", null, { token, password, ...poder });
+  assert.equal(novo.status, 200);
   const conferir = async () => {
     const u = await col("users").findOne({ email: "eva@example.test" });
-    assert.notEqual(String(u._id), falso); assert.equal(u.role, "USER"); assert.equal(u.emailVerified, false); assert.equal(u.mfaEnabled, false); assert.equal(u.accessStatus, "trial"); assert.equal(u.accessOrigin, undefined); assert.equal(u.googleId, undefined); assert.notEqual(u.publicId, "FF-AAAAAAAA"); assert.ok(u.trialEndsAt < new Date(Date.now() + 32 * 86400000));
+    assert.notEqual(String(u._id), falso); assert.equal(u.role, "USER"); assert.equal(u.mfaEnabled, false); assert.equal(u.accessStatus, "trial"); assert.equal(u.accessOrigin, undefined); assert.equal(u.googleId, undefined); assert.notEqual(u.publicId, "FF-AAAAAAAA"); assert.ok(u.trialEndsAt < new Date(Date.now() + 32 * 86400000));
   };
   await conferir();
   assert.equal((await request("/api/me/profile", novo.cookie, { name: "Eva", ...poder }, "PATCH")).status, 200);

@@ -1,3 +1,4 @@
+import { localToday } from "./form-state.js";
 import { TituloComSimbolo } from "./Simbolo.jsx";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import MoneyInput from "./MoneyInput.jsx";
@@ -34,7 +35,7 @@ const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || 
 
 const shiftMonth = (key, delta) => { const [y, m] = key.split("-").map(Number); const d = new Date(y, m - 1 + delta, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const monthName = (key) => new Date(`${key}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-const currentMonth = () => new Date().toISOString().slice(0, 7);
+const currentMonth = () => localToday().slice(0, 7);
 
 export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false, onToggleHide, userId, bloqueio }) {
   const hide = (text) => (hideValues ? "••••" : text);

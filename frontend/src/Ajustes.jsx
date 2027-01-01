@@ -1,3 +1,4 @@
+import { localToday } from "./form-state.js";
 import { TituloComSimbolo } from "./Simbolo.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Bell, BookOpen, Camera, Check, ChevronRight, Copy, Crown, Database, Download, Eye, EyeOff, FileDown, FileText, Gift, Headphones, History, Heart, HeartHandshake, KeyRound, LockKeyhole, LogOut, MonitorSmartphone, Pencil, Play, Send, ShieldCheck, ShieldHalf, Trash2, UserPlus, Wallet, BarChart3 } from "lucide-react";
@@ -17,7 +18,7 @@ import "./carregando.css";
 // Tudo claro, marinho/dourado, botões redondos. As regras de negócio são as mesmas de antes.
 const RelatoriosConfig = lazy(() => import("./RelatoriosConfig.jsx"));
 const Manual = lazy(() => import("./Manual.jsx")); // manual só baixa ao tocar em "Manual" (fora do carregamento inicial)
-const today = new Date().toISOString().slice(0, 10);
+const today = localToday();
 
 function resizeProfilePhoto(file) {
   return new Promise((resolve, reject) => {

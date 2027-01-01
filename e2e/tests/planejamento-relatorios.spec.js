@@ -16,7 +16,7 @@ async function seed(page, context, info) {
   const space = spaces.find(item => item.type === "individual")._id;
   const tag = info.project.name;
   for (const offset of [-5, -4, -3, -2, -1, 0]) {
-    const date = new Date(); date.setUTCDate(8); date.setUTCMonth(date.getUTCMonth() + offset);
+    const now = new Date(), date = new Date(Date.UTC(now.getFullYear(), now.getMonth() + offset, 8));
     const day = date.toISOString().slice(0, 10);
     const salary = [3000, 3200, 2800, 3100, 2600, 3400][offset + 5];
     const rent = [1200, 1500, 3300, 1700, 2900, 1300][offset + 5];

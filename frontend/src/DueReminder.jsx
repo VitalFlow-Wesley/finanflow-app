@@ -14,7 +14,7 @@ export default function DueReminder({ transactions, open, setOpen, markPaid, sno
   const [deviceState, setDeviceState] = useState("unsupported");
   useEffect(() => { import("./device-notice.js").then((module) => setDeviceState(module.deviceNoticeState())).catch(() => undefined); }, []);
   async function enableDevice() { const module = await import("./device-notice.js"); setDeviceState(await module.enableDeviceNotice()); }
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString("en-CA");
   const snoozed = useSaved("snooze");
   const [snoozeItem, setSnoozeItem] = useState(null);
   const [snoozeDate, setSnoozeDate] = useState(tomorrow);

@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 // Defeitos críticos do teste real de 21/12/2026: data que derrubava a API, conta mensal duplicada e conta apagada com restos.
 let mongo, server, base, db, logs = "";
@@ -19,8 +20,8 @@ async function request(path, cookie, body, method = body ? "POST" : "GET") {
 let count = 0;
 async function person(name) {
   count += 1;
-  const r = await request("/api/auth/register", null, { name, email: `${name.toLowerCase()}${count}@example.test`, password, acceptLegal: true });
-  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const r = await cadastrar((c, b) => request(c, null, b), { name, email: `${name.toLowerCase()}${count}@example.test`, password, acceptLegal: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
   const cookie = r.cookie, me = (await request("/api/me", cookie)).body.user;
   const space = (await request("/api/spaces", cookie)).body.spaces.find((item) => item.type === "individual")._id;
   return { id: r.body.user.id, email: r.body.user.email, publicId: me.publicId, cookie, space };
@@ -37,7 +38,7 @@ before(async () => {
   db = mongoose.connection;
   const portProbe = createServer().listen(0, "127.0.0.1"); await once(portProbe, "listening");
   const port = portProbe.address().port; await new Promise((resolve) => portProbe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("criticos"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", AUTH_RATE_LIMIT_MAX: "1000", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("criticos"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", AUTH_RATE_LIMIT_MAX: "1000", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (chunk) => logs += chunk); server.stderr.on("data", (chunk) => logs += chunk);
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* ainda subindo */ } await new Promise((resolve) => setTimeout(resolve, 100)); }

@@ -9,6 +9,7 @@ import mongoose from "mongoose";
 import { calculateSummary, calculateAccountBalances } from "./finance-core.js";
 import { mesDaFatura, somaMes } from "./fatura-core.js";
 import { dataAindaNaoChegou } from "./cartoes-routes.js";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 let mongo, server, base, db, logs = "", n = 0;
 const origin = "http://localhost:5173", hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
@@ -18,8 +19,8 @@ async function pedir(path, pessoa, body, method = body ? "POST" : "GET", extra =
   return { status: r.status, body: await r.json().catch(() => null), cookie: r.headers.get("set-cookie")?.split(";")[0] };
 }
 async function criar(nome, planCode = "PREMIUM") {
-  const r = await pedir("/api/auth/register", null, { name: nome, email: `cartao${n += 1}@example.test`, password: "Test-only-secret-947!", acceptLegal: true });
-  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const r = await cadastrar((c, b) => pedir(c, null, b), { name: nome, email: `cartao${n += 1}@example.test`, password: "Test-only-secret-947!", acceptLegal: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
   const pessoa = { id: r.body.user.id, cookie: r.cookie };
   await db.collection("users").updateOne({ _id: oid(pessoa.id) }, { $set: { planCode, accessStatus: "active", accessOrigin: "COURTESY", trialStatus: "CONVERTED" }, $unset: { trialEndsAt: 1 } });
   pessoa.espaco = (await pedir("/api/spaces", pessoa)).body.spaces[0]._id;
@@ -45,7 +46,7 @@ before(async () => {
   await db.collection("featureflags").insertMany(["multiconta", "acesso_do_assistente", "modo_casal"].map((key) => ({ key, name: key, audience: "ALL", active: true })));
   const sonda = createServer().listen(0, "127.0.0.1"); await once(sonda, "listening");
   const port = sonda.address().port; await new Promise((ok) => sonda.close(ok)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("cartoes"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "", CORS_ORIGIN: origin, NODE_ENV: "production", AUTH_RATE_LIMIT_MAX: "1000", ANTHROPIC_API_KEY: "", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("cartoes"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "", CORS_ORIGIN: origin, NODE_ENV: "production", AUTH_RATE_LIMIT_MAX: "1000", ANTHROPIC_API_KEY: "", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (x) => logs += x); server.stderr.on("data", (x) => logs += x);
   let pronto = false;
   for (let i = 0; i < 150 && !pronto; i += 1) { try { pronto = (await pedir("/api/ready")).status === 200; } catch { /* ainda subindo */ } if (!pronto) await new Promise((ok) => setTimeout(ok, 100)); }

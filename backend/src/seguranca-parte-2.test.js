@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { lerExtrato } from "./extrato.js";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 let mongo, server, base, ana, bia, logs = "", serie = 0;
 const origin = "http://localhost:5173", password = "Senha-so-de-teste-947!";
@@ -28,17 +29,14 @@ async function request(path, quem, body, { method = body === undefined ? "GET" :
 }
 const login = (email, senha, opcoes) => request("/api/auth/login", null, { email, password: senha }, opcoes);
 
-// Troca só o envio de e-mail: demora e falha, e escreve no log para quem foi.
-const SEM_EMAIL = `data:text/javascript,${encodeURIComponent(`const real=globalThis.fetch;globalThis.fetch=async(u,o)=>{if(!String(u).includes("api.resend.com"))return real(u,o);console.log("ENVIO "+JSON.parse(o.body).to[0]);await new Promise(r=>setTimeout(r,400));return new Response("{}",{status:500});};`)}`;
-
 before(async () => {
   mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(mongo.getUri("auditoria2"));
   const sonda = createServer().listen(0, "127.0.0.1"); await once(sonda, "listening");
   const port = sonda.address().port; await new Promise((r) => sonda.close(r)); base = `http://127.0.0.1:${port}`;
-  const env = { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("auditoria2"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "", CORS_ORIGIN: origin, NODE_ENV: "test", RESEND_API_KEY: "so-de-teste", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ANTHROPIC_API_KEY: "" };
+  const env = { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("auditoria2"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "", CORS_ORIGIN: origin, NODE_ENV: "test", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ANTHROPIC_API_KEY: "" };
   delete env.AUTH_RATE_LIMIT_MAX;
-  server = spawn(process.execPath, ["--import", SEM_EMAIL, "src/server.js"], { env, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (x) => logs += x); server.stderr.on("data", (x) => logs += x);
   let pronto = false;
   for (let i = 0; i < 300 && !pronto; i++) { try { pronto = (await request("/api/ready")).status === 200; } catch { /* subindo */ } if (!pronto) await espera(100); }
@@ -46,8 +44,8 @@ before(async () => {
   await col("featureflags").updateMany({ key: { $in: ["multiconta", "acesso_do_assistente"] } }, { $set: { active: true, audience: "ALL" } });
   const pessoas = [];
   for (const nome of ["ana", "bia"]) {
-    const r = await request("/api/auth/register", null, { name: `${nome} Teste`, email: `${nome}@example.test`, password, acceptLegal: true });
-    assert.equal(r.status, 201, r.texto);
+    const r = await cadastrar((c, b) => request(c, null, b), { name: `${nome} Teste`, email: `${nome}@example.test`, password, acceptLegal: true });
+    assert.equal(r.status, 200, r.texto);
     const pessoa = { ...r.body.user, cookie: r.cookie };
     pessoa.espaco = String((await col("spaces").findOne({ ownerId: oid(pessoa.id), type: "individual" }))._id);
     assert.equal((await request(`/api/spaces/${pessoa.espaco}/accounts`, pessoa, { name: `Conta ${nome}`, balance: 100 })).status, 201);
@@ -128,14 +126,16 @@ test("5. X-Forwarded-For forjado não fura o limite nem gasta o de outra pessoa"
 
 test("5. esqueci a senha: mesma resposta e mesmo tempo com ou sem conta, e no máximo 5 e-mails por hora para a mesma pessoa", async () => {
   const pedir = async (email) => { const t = Date.now(); const r = await request("/api/auth/forgot-password", null, { email }); return { ...r, ms: Date.now() - t }; };
+  correio.demora = 400; correio.falhar = true; // provedor lento e com erro: nada disso aparece na resposta
   const com = await pedir(bia.email), sem = await pedir("ninguem@example.test");
   assert.equal(com.status, 200, com.texto); assert.equal(sem.status, 200);
   assert.deepEqual(com.body, sem.body);
   assert.ok(com.ms < 350, `com conta demorou ${com.ms} ms: o tempo entrega que a conta existe`);
   for (let i = 0; i < 8; i++) assert.equal((await pedir(bia.email)).status, 200);
   await espera(800);
-  assert.equal(logs.split("\n").filter((l) => l.trim() === `ENVIO ${bia.email}`).length - 1, 5); // o outro é o de confirmação do cadastro
-  assert.ok(!logs.includes("ENVIO ninguem@example.test"));
+  correio.demora = 0; correio.falhar = false;
+  assert.equal(correio.de(bia.email, /^Redefina/).length, 5);
+  assert.equal(correio.de("ninguem@example.test").length, 0);
 });
 
 test("5. chave do assistente: erro de um não bloqueia o outro, e endereço inventado não dá tentativa sem fim", async () => {

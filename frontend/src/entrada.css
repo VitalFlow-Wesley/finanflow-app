@@ -21,6 +21,7 @@ html body #root .ent-shell .ent-name { color: #fff !important; }
 
 .ent-ico svg { width: 52%; height: 52%; }
 .ent-stage { position: relative; width: 100%; overflow: hidden; padding: 6px 2px 2px; margin: -6px -2px -2px; }
+.ent-logo + .ent-stage { margin-top: calc(var(--u) * 1.8); }
 .ent-panel { display: grid; gap: clamp(8px, calc(var(--u) * 1.4), 14px); }
 .ent-panel.is-leaving { position: absolute; top: 6px; left: 2px; right: 2px; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -78,3 +79,18 @@ html body #root .ent-shell button.ent-digital:not(#_) .ent-digital-nome { color:
 html body #root .ent-shell .modal-card:not(#_) :is(h2, p) { color: #0F1B4D !important; }
 html body #root .ent-shell .modal-card:not(#_) .eyebrow { color: #7D5A17 !important; }
 html body #root .ent-shell .modal-card:not(#_) button { background: #0F1B4D !important; color: #fff !important; }
+
+/* Confirmação do e-mail: "Confira seu e-mail", tela do link e aviso de login sem confirmar. */
+.ent-caixa { width: 100%; margin-top: calc(var(--u) * 3); justify-items: center; text-align: center; }
+html body #root .ent-shell .ent-caixa h1 { margin: 0; color: #fff !important; font-size: var(--t3); line-height: 1.2; font-weight: 700; }
+html body #root .ent-shell .ent-caixa p { margin: 0; color: #F6EAD6; font-size: var(--t2); line-height: 1.4; overflow-wrap: anywhere; }
+html body #root .ent-shell .ent-caixa strong { color: #E8C873; }
+.ent-caixa h1:focus { outline: 0; }
+.ent-caixa small { color: #C8CFEA; font-size: var(--t1); line-height: 1.4; }
+.ent-caixa .ent-field { width: 100%; }
+.ent-ico.ent-ok { border-color: #1FA85A; color: #5FE39A; }
+html body #root .ent-shell a.ent-link { color: #E8C873; font-size: var(--t2); font-weight: 600; text-decoration: none; }
+html body #root .ent-shell button.ent-claro:not(#_) { border-color: #C9A24A !important; background: transparent !important; color: #F6EAD6 !important; box-shadow: none !important; }
+html body #root .ent-shell .ent-retorno { width: 100%; margin: 0; padding: 8px 12px; border: 1px solid #C9A24A; border-radius: 14px; background: rgba(201, 162, 74, .12); color: #F6EAD6; font-size: var(--t2); line-height: 1.35; text-align: center; }
+.ent-falta { display: grid; gap: 8px; text-align: center; }
+.ent-falta p { margin: 0; }

@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 // Gerenciar contas: editar, principal, excluir só vazia e mesclar.
 let mongo, server, base, db, alice, bob, aliceSpace, bobSpace, deletedNubankId, logs = "";
@@ -26,15 +27,15 @@ before(async () => {
   db = mongoose.connection;
   const portProbe = createServer().listen(0, "127.0.0.1"); await once(portProbe, "listening");
   const port = portProbe.address().port; await new Promise((resolve) => portProbe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("transf"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("transf"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (chunk) => logs += chunk); server.stderr.on("data", (chunk) => logs += chunk);
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* ainda subindo */ } await new Promise((resolve) => setTimeout(resolve, 100)); }
   assert.ok(ready, logs);
   const fixtures = [];
   for (const email of ["alice@example.test", "bob@example.test"]) {
-    const r = await request("/api/auth/register", null, { name: email.split("@")[0], email, password, acceptLegal: true });
-    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const r = await cadastrar((c, b) => request(c, null, b), { name: email.split("@")[0], email, password, acceptLegal: true });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
     fixtures.push({ ...r.body.user, cookie: r.cookie });
   }
   [alice, bob] = fixtures;
@@ -158,8 +159,8 @@ test("mesclar: bloqueia mesma conta, destino arquivado, conta de outra pessoa e 
 });
 
 test("migração: a conta automática antiga vira conta comum (renomeável, principal por padrão) sem perder lançamento", async () => {
-  const dave = await request("/api/auth/register", null, { name: "dave", email: "dave@example.test", password, acceptLegal: true });
-  assert.equal(dave.status, 201, JSON.stringify(dave.body));
+  const dave = await cadastrar((c, b) => request(c, null, b), { name: "dave", email: "dave@example.test", password, acceptLegal: true });
+  assert.equal(dave.status, 200, JSON.stringify(dave.body));
   const user = { ...dave.body.user, cookie: dave.cookie };
   const space = (await request("/api/spaces", user.cookie)).body.spaces.find((item) => item.type === "individual")._id;
   await setFlag(false);
@@ -205,8 +206,8 @@ test("caso Wesley: renomear a principal para um nome já usado por conta vazia �
 
 test("usuário novo com Multiconta ligada: nenhuma Conta principal criada; lançar exige criar conta; a primeira vira a padrão", async () => {
   await setFlag(true);
-  const carol = await request("/api/auth/register", null, { name: "carol", email: "carol@example.test", password, acceptLegal: true });
-  assert.equal(carol.status, 201, JSON.stringify(carol.body));
+  const carol = await cadastrar((c, b) => request(c, null, b), { name: "carol", email: "carol@example.test", password, acceptLegal: true });
+  assert.equal(carol.status, 200, JSON.stringify(carol.body));
   const user = { ...carol.body.user, cookie: carol.cookie };
   const space = (await request("/api/spaces", user.cookie)).body.spaces.find((item) => item.type === "individual")._id;
   assert.deepEqual(await accountsOf(user, space), [], "o sistema não cria conta nenhuma");

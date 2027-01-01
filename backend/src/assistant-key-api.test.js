@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 // Fase 2: chave de acesso do assistente. Servidor REAL, banco em memória, sem rede externa.
 let mongo, server, base, db, alice, bob, aliceSpace, bobSpace, logs = "";
@@ -27,15 +28,15 @@ before(async () => {
   db = mongoose.connection;
   const portProbe = createServer().listen(0, "127.0.0.1"); await once(portProbe, "listening");
   const port = portProbe.address().port; await new Promise((resolve) => portProbe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), ASSISTANT_KEY_FAIL_PER_MINUTE: "5", MONGODB_URI: mongo.getUri("chaveassistente"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ASSISTANT_DAILY_REQUESTS_PER_USER: "6", ASSISTANT_REQUESTS_PER_MINUTE: "100", ASSISTANT_MONTHLY_BUDGET_USD: "10" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), ASSISTANT_KEY_FAIL_PER_MINUTE: "5", MONGODB_URI: mongo.getUri("chaveassistente"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ASSISTANT_DAILY_REQUESTS_PER_USER: "6", ASSISTANT_REQUESTS_PER_MINUTE: "100", ASSISTANT_MONTHLY_BUDGET_USD: "10" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (chunk) => { logs += chunk; }); server.stderr.on("data", (chunk) => { logs += chunk; });
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* ainda subindo */ } await new Promise((resolve) => setTimeout(resolve, 100)); }
   assert.ok(ready, logs);
   const fixtures = [];
   for (const email of ["alice@example.test", "bob@example.test"]) {
-    const r = await request("/api/auth/register", null, { name: email.split("@")[0], email, password, acceptLegal: true });
-    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const r = await cadastrar((c, b) => request(c, null, b), { name: email.split("@")[0], email, password, acceptLegal: true });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
     fixtures.push({ ...r.body.user, cookie: r.cookie });
   }
   [alice, bob] = fixtures;
@@ -283,8 +284,8 @@ test("todos os usuários: chave de casal lê só o casal; chave individual não 
   assert.equal(String(stored.spaceId), String(aliceSpace), "escrita só no espaço individual do dono da chave");
 
   // Quem não está no casal não consegue gerar chave de casal; e nunca usa a de outra pessoa.
-  const carolReg = await request("/api/auth/register", null, { name: "carol", email: "carol@example.test", password, acceptLegal: true });
-  assert.equal(carolReg.status, 201, JSON.stringify(carolReg.body));
+  const carolReg = await cadastrar((c, b) => request(c, null, b), { name: "carol", email: "carol@example.test", password, acceptLegal: true });
+  assert.equal(carolReg.status, 200, JSON.stringify(carolReg.body));
   const carol = { ...carolReg.body.user, cookie: carolReg.cookie };
   assert.equal((await request("/api/assistant-keys", carol.cookie, { name: "Carol", permissions: ["read"], scope: "couple", consent: true })).status, 400);
   const carolKey = await request("/api/assistant-keys", carol.cookie, { name: "Carol", permissions: ["read"], consent: true });
@@ -323,8 +324,8 @@ test("liberação para todos: a migração troca ADMINS por ALL uma única vez e
 
 test("transferência entre contas próprias: a API do assistente debita a origem e credita o destino (caso real Nubank → Banco PAN)", async () => {
   await db.collection("featureflags").updateOne({ key: "multiconta" }, { $set: { key: "multiconta", name: "Multiconta", active: true, audience: "ALL" } }, { upsert: true });
-  const reg = await request("/api/auth/register", null, { name: "transf", email: "transf-real2@example.test", password, acceptLegal: true });
-  assert.equal(reg.status, 201, JSON.stringify(reg.body));
+  const reg = await cadastrar((c, b) => request(c, null, b), { name: "transf", email: "transf-real2@example.test", password, acceptLegal: true });
+  assert.equal(reg.status, 200, JSON.stringify(reg.body));
   const carol = { ...reg.body.user, cookie: reg.cookie };
   const space = (await request("/api/spaces", carol.cookie)).body.spaces.find((item) => item.type === "individual")._id;
   const nubank = (await request(`/api/spaces/${space}/accounts`, carol.cookie, { name: "Nubank", balance: 1183.61 })).body.account;

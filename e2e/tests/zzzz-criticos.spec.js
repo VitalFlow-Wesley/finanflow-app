@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { call } from "../financial-fixtures.js";
 import fs from "node:fs";
+import { cadastrar } from "../correio.js";
 // Defeitos críticos do teste real: ano absurdo travava a API pela tela, e a conta era apagada sem pedir a senha.
 const dir = process.env.PRINTS_DIR, password = "Browser-test-only-947!";
 async function shot(page, info, nome) {
@@ -11,8 +12,8 @@ async function shot(page, info, nome) {
 }
 async function novaPessoa(page, info, nome) {
  const email = `${nome}-${info.project.name}-${Date.now()}@example.test`;
- const r = await call(page.request, "/api/auth/register", { name: nome, email, password, acceptLegal: true });
- expect(r.status, JSON.stringify(r.body)).toBe(201);
+ const r = await cadastrar((caminho, corpo) => call(page.request, caminho, corpo), { name: nome, email, password, acceptLegal: true });
+ expect(r.status, JSON.stringify(r.body)).toBe(200);
  await call(page.request, "/api/me/tour", { seen: true }, "PATCH");
  const espaco = (await call(page.request, "/api/spaces")).body.spaces.find((item) => item.type === "individual")._id;
  await call(page.request, `/api/spaces/${espaco}/accounts`, { name: "Nubank", balance: 1000 });

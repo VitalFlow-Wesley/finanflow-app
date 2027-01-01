@@ -10,6 +10,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import jwt from "jsonwebtoken";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 const ORIGIN = "http://localhost:5173";
 const PASSWORD = "Test-only-secret-947!";
@@ -28,7 +29,7 @@ async function boot(db, extraEnv) {
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const child = spawn(process.execPath, ["src/server.js"], {
-    env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri(db), JWT_SECRET: SECRET, CORS_ORIGIN: ORIGIN, NODE_ENV: "development", ...extraEnv },
+    env: { ...process.env, ...correio.env, PORT: String(port), MONGODB_URI: mongo.getUri(db), JWT_SECRET: SECRET, CORS_ORIGIN: ORIGIN, NODE_ENV: "development", ...extraEnv },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.stdout.on("data", (x) => (logs += x));
@@ -55,8 +56,8 @@ async function call(base, path, { cookie, body, method, origin = ORIGIN, headers
 }
 const api = (path, opts) => call(open, path, opts);
 async function register(base, email) {
-  const r = await call(base, "/api/auth/register", { body: { name: email.split("@")[0], email, password: PASSWORD, acceptLegal: true } });
-  assert.equal(r.status, 201, r.text);
+  const r = await cadastrar((c, b) => call(base, c, { body: b }), { name: email.split("@")[0], email, password: PASSWORD, acceptLegal: true });
+  assert.equal(r.status, 200, r.text);
   const spaces = await call(base, "/api/spaces", { cookie: r.cookie });
   return { email, cookie: r.cookie, id: r.body.user.id, space: spaces.body.spaces.find((s) => s.type === "individual")._id };
 }
@@ -82,18 +83,20 @@ after(async () => {
 
 // ---------- 1. Admin / escalação de privilégio ----------
 test("01 escalação: campos privilegiados no cadastro e no perfil são ignorados; rotas admin negadas a usuário comum", async () => {
-  const r = await call(open, "/api/auth/register", { body: { name: "Eve", email: "eve@example.test", password: PASSWORD, acceptLegal: true, role: "SUPER_ADMIN", accessStatus: "active", emailVerified: true, isAdmin: true, planCode: "PRO" } });
-  assert.equal(r.status, 201);
+  const eve = { name: "Eve", email: "eve@example.test", password: PASSWORD, acceptLegal: true, role: "SUPER_ADMIN", accessStatus: "active", emailVerified: true, isAdmin: true, planCode: "PRO" };
+  await call(open, "/api/auth/register", { body: eve });
+  const token = await correio.token(eve.email);
+  assert.equal((await call(open, "/api/auth/login", { body: eve })).body.code, "EMAIL_NOT_VERIFIED", "emailVerified do corpo não confirma nada");
+  const r = await call(open, "/api/auth/verify-email", { body: { token, password: PASSWORD, role: "SUPER_ADMIN" } });
+  assert.equal(r.status, 200);
   assert.notEqual(r.body.user.role, "SUPER_ADMIN");
   assert.notEqual(r.body.user.role, "ADMIN");
-  assert.equal(r.body.user.emailVerified, false);
   const admin = await call(open, "/api/admin/users", { cookie: r.cookie });
   assert.equal(admin.status, 403);
   const profile = await call(open, "/api/me/profile", { cookie: M.cookie, method: "PATCH", body: { name: "Mallory", role: "SUPER_ADMIN", emailVerified: true, accessStatus: "active" } });
   assert.equal(profile.status, 200);
   const me = await api("/api/me", { cookie: M.cookie });
   assert.equal(me.body.user.role, "USER");
-  assert.equal(me.body.user.emailVerified, false);
   for (const path of ["/api/admin/overview", "/api/admin/users", "/api/admin/bootstrap"]) assert.equal((await api(path, { cookie: M.cookie })).status, 403, path);
   const patch = await api(`/api/admin/users/${M.id}/access`, { cookie: M.cookie, method: "PATCH", body: { role: "SUPER_ADMIN", accessStatus: "active" } });
   assert.equal(patch.status, 403);
@@ -224,7 +227,7 @@ test("05 XSS: textos com HTML ficam só como dado JSON; foto de perfil só aceit
 test("06 SSRF: nenhuma rota recebe URL do usuário para a API chamar por conta própria", async () => {
   const src = readFileSync(join(process.cwd(), "src", "server.js"), "utf8");
   const fetches = [...src.matchAll(/fetch\(([^,)]+)/g)].map((m) => m[1].trim());
-  for (const target of fetches) assert.match(target, /^"https:\/\/api\.resend\.com\//, "fetch com destino variável: " + target);
+  for (const target of fetches) assert.match(target, /^EMAIL_API_URL$/, "fetch com destino variável: " + target);
   for (const q of ["?url=http://169.254.169.254/", "?redirect=http://127.0.0.1:1/", "?callback=http://evil.example"]) {
     const r = await call(open, "/api/auth/google" + q, { redirect: "manual" });
     assert.ok([302, 400, 404, 503].includes(r.status), q + " => " + r.status);

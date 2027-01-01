@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 const origin = "http://localhost:5173", password = "Test-only-secret-947!";
 let mongo, server, base, logs = "";
@@ -15,15 +16,15 @@ before(async () => {
   mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   const probe = createServer().listen(0, "127.0.0.1"); await once(probe, "listening");
   const port = probe.address().port; await new Promise((r) => probe.close(r)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("invites"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", CORS_ORIGIN: origin, AUTH_RATE_LIMIT_MAX: "1000", INVITE_RATE_LIMIT_MAX: "12", NODE_ENV: "development" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, ...correio.env, PORT: String(port), MONGODB_URI: mongo.getUri("invites"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", CORS_ORIGIN: origin, AUTH_RATE_LIMIT_MAX: "1000", INVITE_RATE_LIMIT_MAX: "12", NODE_ENV: "development" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (x) => logs += x); server.stderr.on("data", (x) => logs += x);
   for (let i = 0; i < 150; i++) { try { if ((await fetch(base + "/api/ready")).status === 200) break; } catch { /* subindo */ } await new Promise((r) => setTimeout(r, 100)); }
 }, { timeout: 180000 });
 after(async () => { if (server && server.exitCode === null) { server.kill(); await once(server, "exit"); } await mongo?.stop(); });
 
 test("convite: código novo é longo e imprevisível, e a consulta legítima continua funcionando", async () => {
-  const alice = await call("/api/auth/register", { body: { name: "Alice", email: "alice@example.test", password, acceptLegal: true } });
-  assert.equal(alice.status, 201, logs);
+  const alice = await cadastrar((c, b) => call(c, { body: b }), { name: "Alice", email: "alice@example.test", password, acceptLegal: true });
+  assert.equal(alice.status, 200, logs);
   const couple = await call("/api/spaces/couple", { cookie: alice.cookie, body: { partnerName: "Bob" } });
   assert.equal(couple.status, 201, JSON.stringify(couple.body));
   assert.match(couple.body.invite.code, /^FF-[A-HJ-NP-Z2-9]{16}$/);

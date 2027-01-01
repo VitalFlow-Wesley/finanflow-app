@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 // Agente de regras e importação de extrato. Servidor REAL, banco em memória, sem rede externa e sem IA.
 let mongo, server, base, db, alice, bob, aliceSpace, logs = "";
@@ -23,15 +24,15 @@ before(async () => {
   db = mongoose.connection;
   const probe = createServer().listen(0, "127.0.0.1"); await once(probe, "listening");
   const port = probe.address().port; await new Promise((resolve) => probe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("agente"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", RESEND_API_KEY: "", EMAIL_FROM: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("agente"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "admin-nobody@example.test", CORS_ORIGIN: origin, NODE_ENV: "production", ...correio.env, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (c) => { logs += c; }); server.stderr.on("data", (c) => { logs += c; });
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* subindo */ } await new Promise((r) => setTimeout(r, 500)); }
   assert.ok(ready, logs);
   const fixtures = [];
   for (const email of ["ana@example.test", "beto@example.test"]) {
-    const r = await request("/api/auth/register", null, { name: email.split("@")[0], email, password, acceptLegal: true });
-    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const r = await cadastrar((c, b) => request(c, null, b), { name: email.split("@")[0], email, password, acceptLegal: true });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
     fixtures.push({ ...r.body.user, cookie: r.cookie });
   }
   [alice, bob] = fixtures;

@@ -6,6 +6,7 @@ import { createServer } from "node:net";
 import { createHash } from "node:crypto";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import { cadastrar, correio } from "../test-apoio/correio.js";
 
 // Confirmação da Administração pelo Google: servidor com Google "configurado" (valores de teste; nenhuma chamada real ao Google no caminho feliz do vínculo).
 let mongo, server, base, users, sessions, logs = "";
@@ -22,14 +23,14 @@ before(async () => {
   users = mongoose.connection.collection("users"); sessions = mongoose.connection.collection("sessions");
   const probe = createServer().listen(0, "127.0.0.1"); await once(probe, "listening");
   const port = probe.address().port; await new Promise((resolve) => probe.close(resolve)); base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, PORT: String(port), MONGODB_URI: mongo.getUri("admingoogle"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "gadmin@example.test,padmin@example.test", CORS_ORIGIN: origin, FRONTEND_URL: "https://app.example.test", NODE_ENV: "development", AUTH_RATE_LIMIT_MAX: "1000", GOOGLE_CLIENT_ID: "test-client-id.apps.example", GOOGLE_CLIENT_SECRET: "test-secret", GOOGLE_REDIRECT_URI: "https://api.example.test/api/auth/google/callback" }, stdio: ["ignore", "pipe", "pipe"] });
+  server = spawn(process.execPath, ["src/server.js"], { env: { ...process.env, ...correio.env, PORT: String(port), MONGODB_URI: mongo.getUri("admingoogle"), JWT_SECRET: "test-only-session-key-482fa7440037d9e7", ADMIN_EMAILS: "gadmin@example.test,padmin@example.test", CORS_ORIGIN: origin, FRONTEND_URL: "https://app.example.test", NODE_ENV: "development", AUTH_RATE_LIMIT_MAX: "1000", GOOGLE_CLIENT_ID: "test-client-id.apps.example", GOOGLE_CLIENT_SECRET: "test-secret", GOOGLE_REDIRECT_URI: "https://api.example.test/api/auth/google/callback" }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout.on("data", (c) => logs += c); server.stderr.on("data", (c) => logs += c);
   let ready = false;
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* subindo */ } await new Promise((r) => setTimeout(r, 100)); }
   assert.ok(ready, logs);
   // O e-mail de administrador não nasce pelo cadastro por senha: a conta é criada com outro e o endereço é trocado no banco.
   for (const email of ["gadmin@example.test", "padmin@example.test", "plain@example.test"]) {
-    assert.equal((await request("/api/auth/register", null, { name: email.split("@")[0], email: `cad.${email}`, password, acceptLegal: true })).status, 201);
+    assert.equal((await cadastrar((c, b) => request(c, null, b), { name: email.split("@")[0], email: `cad.${email}`, password, acceptLegal: true })).status, 200);
     await users.updateOne({ email: `cad.${email}` }, { $set: { email } });
   }
   // gadmin: entra só pelo Google (sem senha, com googleId). padmin: só senha. plain: pessoa comum.

@@ -193,10 +193,11 @@ test("tela de entrada: benefícios, botões, formulário de e-mail e cadastro na
  await expect(page.getByLabel("Senha",{exact:true})).toHaveCount(1);
  for(const name of ["Nome","E-mail"])await expect(page.getByRole("textbox",{name,exact:true})).toBeVisible();
  await expect(page.getByLabel("Senha",{exact:true})).toBeVisible();
- await expect(page.getByRole("button",{name:"Criar conta e entrar",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Criar conta",exact:true})).toBeVisible();
+ await expect(page.getByLabel("Nome",{exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Entrar",exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Entrar",exact:true}).click();
- await expect(page.getByRole("button",{name:"Criar conta e entrar",exact:true})).toHaveCount(0);
+ await expect(page.getByLabel("Nome",{exact:true})).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Continuar com Google"})).toBeVisible();
 });
 
@@ -218,7 +219,7 @@ test("cadastro por e-mail abre sem caixa de aceite: o texto 'Ao continuar' vale 
  await page.getByRole("textbox",{name:"Nome",exact:true}).fill("Pessoa Teste");
  await page.getByRole("textbox",{name:"E-mail",exact:true}).fill("nova.pessoa@example.test");
  await page.getByLabel("Senha",{exact:true}).fill("Senha-so-de-teste-947!");
- await page.getByRole("button",{name:"Criar conta e entrar",exact:true}).click();
+ await page.getByRole("button",{name:"Criar conta",exact:true}).click();
  expect((await envio).postDataJSON().acceptLegal).toBe(true);
 });
 test("reabrir o app logado: carregamento neutro enquanto a sessão é conferida, sem piscar o login",async({page},info)=>{

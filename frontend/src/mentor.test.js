@@ -147,3 +147,13 @@ test("trava: o grátis não tem o mentor; Plus, Premium, administrador, teste vi
 test("a educação aberta não traz número nem veredito de ninguém", () => {
   for (const [parte, licao] of Object.entries(EDUCACAO)) assert.ok(licao.titulo && licao.pontos.length >= 2 && !/R\$|Agora não/.test(JSON.stringify(licao)), parte);
 });
+
+test("saldo negativo sem dívida: a sobra vai para o saldo e não é prometida de novo à reserva nem à meta", () => {
+  const transactions = [["receita", "Salário", 3000], ["despesa", "Moradia", 2000]].map(([type, category, amount]) => ({ type, category, amount, status: "pago", date: "2027-01-01" }));
+  const r = retrato({ transactions, balance: -500, today: "2027-01-15" });
+  assert.deepEqual(proximoPasso(r), { passo: "saldo", valor: 100000 });
+  assert.equal(r.livre, 0);
+  assert.equal(planoDaReserva(r).estado, "dividas");
+  assert.equal(planoDaMeta(r, { alvo: 100000, guardado: 0, ate: "2027-12" }).estado, "dividas");
+  assert.equal(vereditoDaCompra(r, { total: 100 }).motivo, "dividas");
+});

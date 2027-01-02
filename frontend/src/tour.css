@@ -12,7 +12,7 @@ html body .tour-progress i.on:not(#_) { width: 38px; background: linear-gradient
 html body .tour-actions:not(#_) { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr); gap: 8px; align-items: center; }
 html body .tour-actions.tour-so-um:not(#_) { grid-template-columns: 1fr; }
 html body .tour-actions.tour-so-um .tour-main:not(#_) { grid-column: 1; }
-html body .tour-actions button:not(#_) { min-height: 56px; padding: 0 16px; border-radius: 999px; font-size: var(--t2); font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+html body .tour-actions button:not(#_) { min-height: 56px; padding: 0 16px; border-radius: 999px !important; font-size: var(--t2); font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 html body .tour-actions .tour-voltar:not(#_) { background: #EAEDF6 !important; color: #3A4672 !important; border: 0 !important; box-shadow: none !important; }
 html body .tour-actions .tour-main:not(#_) { grid-column: 2; background: linear-gradient(180deg, #14297A, #0A1B58) !important; color: #fff !important; border: 0 !important; box-shadow: 0 10px 22px rgba(15,27,77,.28), inset 0 -2px 0 rgba(232,200,115,.55) !important; }
 html body .tour-card button:focus-visible:not(#_) { outline: 3px solid #E8C873; outline-offset: 2px; }
@@ -70,7 +70,7 @@ html body .tour-card .tour-fala:not(#_), html body .tour-card .tour-resposta:not
 /* Tela baixa (PC pequeno, celular deitado): a coruja e os espaços encolhem para o botão continuar à vista. */
 @media (max-height: 740px) {
   .tour-capa { width: 224px; } .tour-capa .mascote { width: 184px; height: 184px; }
-  .tour-tela { gap: 8px; padding-top: 32px; } .tour-tela .tour-casal { margin-top: 8px; }
+  .tour-tela { gap: 8px; } .tour-tela .tour-casal { margin-top: 8px; }
   .tour-linha { padding: 8px 12px; } .tour-saldo { padding: 12px 20px; }
 }
 

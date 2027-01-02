@@ -228,6 +228,7 @@ test("mentor: no Gratuito a educação é aberta e o plano do mentor fica no con
  await expect(page.getByRole("button", { name: "Aceitar plano" })).toHaveCount(0);
  const r = await call(page.request, rota(eu, "category-limits"), { category: "Lazer", limit: 100 }, "PUT");
  expect([r.status, r.body.code]).toEqual([403, "PLAN_REQUIRED"]);
+ await expect(page.locator("#abertura")).toHaveCount(0);
  if (process.env.PRINTS_DIR) await page.screenshot({ path: `${process.env.PRINTS_DIR}/${info.project.name === "mobile" ? "celular" : "pc"}-mentor-8-gratuito.png`, fullPage: true });
 });
 

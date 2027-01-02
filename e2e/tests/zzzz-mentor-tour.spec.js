@@ -83,7 +83,7 @@ test("mentor: plano da meta com cortes, limites, resumo e olho", async ({ page, 
  await expect(confirma).toContainText(nbsp("Limite de Fast-food passa a R$ 200,00 por mês."));
  expect(escritas).toEqual([]);
  await v.falha("Mentor · Aceitar plano da meta", confirma.getByRole("button", { name: "Confirmar" }), { url: /\/transactions\/[a-f0-9]+$/, metodo: "PUT" });
- await v.aciona("Mentor · Aceitar plano da meta", confirma.getByRole("button", { name: /Confirmar|Tentar/ }), { url: /\/transactions\/[a-f0-9]+$/, metodo: "PUT" });
+ await v.aciona("Mentor · Aceitar plano da meta", confirma.getByRole("button", { name: "Confirmar" }), { url: /\/transactions\/[a-f0-9]+$/, metodo: "PUT", enquanto: () => expect(confirma.getByRole("button", { name: "Voltar" }), "não dá para fechar no meio do salvamento").toBeDisabled() });
  await expect(meta).toContainText("Plano aceito:");
  await expect(page.locator(".goal-card", { hasText: "Viagem" })).toContainText(nbsp("Plano: R$ 1.500,00 por mês até"));
  await expect(bloco(page, "aviso de Fast-food")).toContainText(nbsp("passou R$ 120,00 do limite"));

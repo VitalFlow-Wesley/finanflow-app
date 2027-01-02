@@ -30,6 +30,7 @@ const PrimeiroDividas = ({ r }) => <p>{r.ativas.length ? "Primeiro as dívidas: 
 // `aoAbrir` avisa a tela enquanto a confirmação está aberta: ela não troca de lugar antes de a pessoa ver o "✓ Pronto" ou o erro.
 function Aceitar({ rotulo = "Aceitar plano", itens, fazer, disabled, aoAbrir, children }) {
   const [pedido, setPedido] = useState(null), [erro, setErro] = useState("");
+  const trava = useState(false); // salvando: o "Voltar" não pode receber o segundo toque de um toque duplo
   const caixa = useRef(null);
   useEffect(() => { if (pedido) caixa.current?.scrollIntoView({ block: "nearest" }); }, [pedido]);
   const fechar = () => { setPedido(null); aoAbrir?.(false); };
@@ -39,8 +40,8 @@ function Aceitar({ rotulo = "Aceitar plano", itens, fazer, disabled, aoAbrir, ch
     <ul>{pedido.itens.map((item) => <li key={item}>{item}</li>)}</ul>
     {erro && <p className="form-error" role="alert">{erro}</p>}
     <div className="mentor-botoes">
-      <BotaoAcao className="mentor-sim" onErro={setErro} fazer={async () => { setErro(""); await pedido.fazer(); window.setTimeout(fechar, 900); }}>Confirmar</BotaoAcao>
-      <button type="button" onClick={fechar}>Voltar</button>
+      <BotaoAcao className="mentor-sim" trava={trava} onErro={setErro} fazer={async () => { setErro(""); await pedido.fazer(); window.setTimeout(fechar, 900); }}>Confirmar</BotaoAcao>
+      <button type="button" disabled={trava[0]} onClick={fechar}>Voltar</button>
     </div>
   </div>;
 }

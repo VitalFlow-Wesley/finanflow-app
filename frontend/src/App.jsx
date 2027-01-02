@@ -1220,7 +1220,7 @@ export default function App() {
         {message && <div className="floating-message" role="status" aria-live="polite">{message}</div>}
       </section>
       {switchingSpace && !tourOpen && <BootLoading cover />}
-      {tourOpen && <Suspense fallback={<BootLoading cover />}><Tour onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
+      {tourOpen && <Suspense fallback={<BootLoading cover />}><Tour primeira={multiAccount && !accounts.length} onClose={() => closeTour()} onFinish={() => closeTour()} /></Suspense>}
       {needsFirstAccount && <Suspense fallback={<BootLoading cover />}><FirstAccount api={api} spaceId={activeSpaceId} reload={async () => { await loadSpaceData(activeSpaceId); setActiveMenu("Início"); }} setMessage={setMessage} onLogout={logout} /></Suspense>}
       {ofertaOpen && <Suspense fallback={null}><OfertaDigital userId={user.id} onClose={(text) => { marcaOferta(""); if (text) setMessage(text); }} /></Suspense>}
       {avisosAbertos && <Suspense fallback={null}><Avisos api={api} onRelatorio={(id) => { setAvisosAbertos(false); setRelatorioId(id); }} geral={avisoGeral} comunicados={announcements} vencimentos={dueEntries} onClose={() => setAvisosAbertos(false)} onVencimentos={() => { setAvisosAbertos(false); setActiveMenu("Lançamentos"); }} /></Suspense>}

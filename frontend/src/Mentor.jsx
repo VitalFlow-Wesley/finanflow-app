@@ -24,7 +24,7 @@ export function Bloco({ selo, parte, escuro, children }) {
 const Conta = ({ linhas }) => <dl className="mentor-conta">{linhas.filter(Boolean).map(([rotulo, valor, forte]) => <div key={rotulo} className={forte ? "forte" : undefined}><dt>{rotulo}</dt><dd>{valor}</dd></div>)}</dl>;
 const Cortes = ({ cortes, m, titulo = "Onde cortar" }) => (cortes.length > 0 && <><p className="mentor-sub">{titulo}</p><ul className="mentor-cortes">{cortes.map((corte) => <li key={corte.nome}>{corte.nome}: de {m(corte.hoje)} para {m(corte.sugerido)} <b>(libera {m(corte.libera)})</b></li>)}</ul></>);
 const SemDados = ({ r }) => <p>{r.falta.length === 2 ? "Lance suas receitas e despesas do mês para o mentor calcular." : `Faltam as ${r.falta[0]} deste mês. Lance para o mentor calcular.`}</p>;
-const PrimeiroDividas = () => <p>Primeiro as dívidas: a sua sobra está reservada para o plano lá embaixo. Aceite o plano das dívidas, e o que restar volta para cá.</p>;
+const PrimeiroDividas = ({ r }) => <p>{r.ativas.length ? "Primeiro as dívidas: a sua sobra está reservada para o plano lá embaixo. Aceite o plano das dívidas, e o que restar volta para cá." : "Primeiro o saldo: ele está negativo, e a sua sobra vai para tirá-lo do vermelho. Depois ela volta para cá."}</p>;
 
 // Mostra o que vai acontecer e só grava no segundo toque. `itens` e `fazer` ficam congelados na hora em que a pessoa abre a confirmação.
 // `aoAbrir` avisa a tela enquanto a confirmação está aberta: ela não troca de lugar antes de a pessoa ver o "✓ Pronto" ou o erro.
@@ -78,7 +78,7 @@ function PlanoMeta({ r, metas, hideValues, onAceitar, onNovaMeta }) {
     {p.estado === "pronta" ? <p><strong>{meta.description}</strong> já está completa. Parabéns!</p>
       : p.estado === "sem-valor" ? <><p>Diga quanto custa <strong>{meta.description}</strong> para o mentor montar o plano.</p>{campos}</>
       : p.estado === "sem-dados" ? <SemDados r={r} />
-      : p.estado === "dividas" ? <PrimeiroDividas />
+      : p.estado === "dividas" ? <PrimeiroDividas r={r} />
       : mostraPlano ? <>
         <p className="mentor-frase"><strong>Plano aceito:</strong> guardar {m(aceito.porMes)} por mês em {meta.description}, até {mesAno(aceito.ate)}.</p>
         <Conta linhas={[["Falta guardar", m(p.falta)], p.precisa > aceito.porMes && ["Para chegar na data, agora seria por mês", m(p.precisa)]]} />
@@ -118,7 +118,7 @@ function PlanoReserva({ r, minha, hideValues, onAceitar }) {
       <p className="mentor-sub">Uma etapa de cada vez</p>
       <ul className="mentor-etapas">{p.etapas.map((etapa) => <li key={etapa.meses} className={p.etapa === etapa ? "atual" : undefined}><span>{meses(etapa.meses)}</span><span>{m(etapa.valor)}</span><Barra pct={etapa.pct} rotulo={`da etapa de ${meses(etapa.meses)}`} /><b>{etapa.pct}%</b></li>)}</ul>
       {p.estado === "sem-dados" && <SemDados r={r} />}
-      {p.estado === "dividas" && <PrimeiroDividas />}
+      {p.estado === "dividas" && <PrimeiroDividas r={r} />}
       {p.estado === "sem-sobra" && <p>Hoje não há sobra livre para a reserva, nem com cortes.{r.livrePara(p.meta?._id).prometido > 0 ? " Ela já está prometida a outros planos." : ""}</p>}
       {p.estado === "plano" && <>
         {!mostraPlano && <p>{p.mesesSemCorte ? <>Guardando a sobra de {m(p.disponivel)} por mês, chega em <strong>{meses(p.mesesSemCorte)}</strong>.</> : "Sem cortar nada, não há sobra livre para a reserva."}{p.mesesComCorte && p.mesesComCorte !== p.mesesSemCorte ? <> Com os cortes sugeridos (mais {m(p.liberavel)}), em <strong>{meses(p.mesesComCorte)}</strong>.</> : null}</p>}
@@ -151,7 +151,7 @@ export function MentorCompra({ r, v, parcelas, hideValues, onGuardar, onComprar,
     saldo: "À vista não cabe na sobra de um mês, mas cabe no dinheiro livre que você já tem no saldo.",
     sobra: `A parcela de ${m(v.parcela)} passa ${m(v.passa)} da sua sobra livre.`,
     caixa: `Faltariam ${m(v.faltaCaixa)} no saldo para pagar as contas do mês e a primeira parcela.`,
-    dividas: "Você tem dívida ativa, e a sua sobra vai para ela primeiro.",
+    dividas: r.ativas.length ? "Você tem dívida ativa, e a sua sobra vai para ela primeiro." : "Seu saldo está negativo, e a sua sobra vai para ele primeiro.",
   }[v.motivo];
   return <Bloco selo={VEREDITOS[v.veredito].toUpperCase()} parte="comprar" escuro>
     <p className="mentor-frase">{porque}</p>
@@ -169,7 +169,7 @@ export function MentorCompra({ r, v, parcelas, hideValues, onGuardar, onComprar,
 export function MentorLimites({ r, hideValues, onLimites, onAjustar }) {
   const m = emReais(hideValues), avisos = avisosDeLimite(r), [congelados, setCongelados] = useState(null), cortes = congelados || r.cortes, total = cortes.reduce((valor, corte) => valor + corte.libera, 0);
   return <>
-    {avisos.map((aviso) => <section key={aviso.nome} className="mentor mentor-aviso" aria-label={`Mentor: aviso de ${aviso.nome}`}>
+    {avisos.map((aviso) => <section key={aviso.nome} className={`mentor mentor-aviso${aviso.passou ? " passou" : ""}`} aria-label={`Mentor: aviso de ${aviso.nome}`}>
       <p className="mentor-selo"><Sparkles size={16} aria-hidden="true" />MENTOR · {aviso.passou ? "PASSOU DO LIMITE" : "PERTO DO LIMITE"}</p>
       <p className="mentor-frase">{aviso.passou ? <><strong>{aviso.nome}</strong> passou {m(aviso.passou)} do limite. Para a reserva do mês ficar inteira, segure {m(aviso.passou)} em outros gastos até {aviso.ultimoDia}.</>
         : aviso.resta ? <><strong>{aviso.nome}</strong> já usou {aviso.pct}% do limite. Gaste no máximo {m(aviso.resta)} até {aviso.ultimoDia} para a reserva do mês ficar inteira.</>
@@ -182,7 +182,7 @@ export function MentorLimites({ r, hideValues, onLimites, onAjustar }) {
         <ul className="mentor-limites">{cortes.map((corte) => <li key={corte.nome}><strong>{corte.nome}</strong><span>hoje {m(corte.hoje)}/mês, limite sugerido {m(corte.sugerido)}</span><Barra pct={Math.round((corte.sugerido / corte.hoje) * 100)} rotulo="do gasto de hoje" /><b>libera {m(corte.libera)}</b></li>)}</ul>
         <Conta linhas={[["Total liberado por mês", m(total), true]]} />
         <p>É daqui que saem os cortes dos outros planos: o mesmo valor, contado uma vez só.</p>
-        <Aceitar rotulo="Aceitar limites" aoAbrir={(aberta) => setCongelados(aberta ? r.cortes : null)} itens={textoDosCortes(cortes, m)} fazer={() => onLimites(cortes)}><button type="button" onClick={() => onAjustar({ nome: cortes[0].nome, limite: cortes[0].sugerido })}>Ajustar</button></Aceitar>
+        <Aceitar rotulo="Aceitar limites" aoAbrir={(aberta) => setCongelados(aberta ? r.cortes : null)} itens={textoDosCortes(cortes, m)} fazer={() => onLimites(cortes)}><button type="button" onClick={() => onAjustar({ nome: cortes[0].nome, limite: cortes[0].sugerido })}>Ajustar valor</button></Aceitar>
       </> : <p>{r.aceitos > 0 ? "Seus limites já cobrem os cortes que o mentor sugeriria." : r.suficiente ? "Nenhum gasto não essencial grande o bastante para cortar agora." : "Lance suas despesas do mês por categoria para o mentor sugerir limites."}</p>}
     </Bloco>
   </>;

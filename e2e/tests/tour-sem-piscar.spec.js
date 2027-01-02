@@ -44,13 +44,14 @@ test("tour sem piscar o Início: trocar de tela, pular, sair sem conta e entrar 
  expect(await piscadas(page),"Início apareceu antes do tour").toBe(0);
  await expect(tour.getByRole("heading",{name:"Bem-vindo ao FinanFlow"})).toBeVisible();
  await print("1-tour-tela-1");
- for(const titulo of ["Suas contas num lugar só","Lance falando","Transfira sem complicação"]){
-  await tour.getByRole("button",{name:"Próximo"}).click();
+ for(const titulo of ["Seu dinheiro no Início","Tudo começa no Novo","Contas, cartões e casal","Um assistente do seu jeito"]){
+  await tour.getByRole("button",{name:/^(Começar|Próximo)$/}).click();
   await expect(tour.getByRole("heading",{name:titulo})).toBeVisible();
  }
- await print("2-tour-tela-4");
+ await print("2-tour-tela-5");
+ await expect(tour.getByRole("button",{name:"Criar minha primeira conta"})).toBeVisible();
  await tour.getByRole("button",{name:"Voltar"}).click();
- await expect(tour.getByRole("heading",{name:"Lance falando"})).toBeVisible();
+ await expect(tour.getByRole("heading",{name:"Contas, cartões e casal"})).toBeVisible();
  expect(await piscadas(page),"Início apareceu entre as telas do tour").toBe(0);
 
  // 2) Pular: vai direto ao card da primeira conta, sem o Início no meio.

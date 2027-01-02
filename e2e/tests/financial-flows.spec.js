@@ -552,6 +552,8 @@ test("aparelho bloqueou notificações: mostra o aviso no app mesmo assim",async
 // Fase 4: "Posso comprar?" (regras locais, sem IA e sem rede).
 test("posso comprar: analisa no aparelho, explica o impacto e não envia nem bloqueia nada",async({page,context},info)=>{
  const fixture=await actor(info.project.name,"finance");await useActor(context,fixture);
+ // O veredito sai da sobra do mês: sem receita e despesa lançadas ele não responde.
+ for(const extra of [{type:"receita",category:"Salário",description:"Compra: salário",amount:4000},{description:"Compra: aluguel",amount:1000}])expect((await call(page.request,`/api/spaces/${fixture.spaceId}/transactions`,transaction({status:"pago",date:`${month()}-01`,...extra}))).status).toBe(201);
  await page.goto("/");
  await nav(page,"Planejamento");
  const painel=page.locator("section.purchase-check");
@@ -569,7 +571,7 @@ test("posso comprar: analisa no aparelho, explica o impacto e não envia nem blo
  await fillMoney(painel.getByLabel("Valor do item"),"9000000");
  await painel.getByLabel("Em quantas parcelas").fill("1");
  await painel.getByRole("button",{name:"Analisar compra"}).click();
- await expect(resultado).toContainText("Pesa demais agora");
+ await expect(resultado).toContainText("Agora não");
  await expect(resultado).toContainText("a decisão é sua");
  await expect(painel.getByRole("button",{name:"Analisar compra"})).toBeEnabled();
  expect(escritas).toEqual([]);

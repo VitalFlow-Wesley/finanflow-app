@@ -145,7 +145,11 @@ test("Planejamento: metas, limites, compra e dívidas", async ({ page, context }
  await expect(compra.locator(".purchase-plan-card")).toHaveCount(0);
  v.testados.push("Planejamento · Excluir compra");
 
- // Dívidas
+ // Dívidas: a parte só aparece no vermelho. Uma despesa paga deixa o saldo negativo e sai no fim.
+ await expect(page.locator(".debt-plan")).toHaveCount(0);
+ const vermelho = await criar(page, eu.spaceId, { description: "Varredura vermelho", amount: 50000, status: "pago", date: `${month()}-01` });
+ await page.reload();
+ await aba(page, info, "Planejamento");
  const dividas = page.locator(".debt-plan");
  await nomeExato(dividas, "Adicionar dívida").first().click();
  const janela = page.locator(".dp-dialog");
@@ -182,6 +186,7 @@ test("Planejamento: metas, limites, compra e dívidas", async ({ page, context }
  await nomeExato(dividas, "Marcar como quitada").click();
  await v.aciona("Dívidas · Confirmar quitação", nomeExato(janela, "Confirmar quitação"), { url: /mark-paid$/, fazendo: /Salvando/, texto: "Quitada" });
  await expect(dividas).toContainText("Parabéns! Você está sem dívidas.");
+ expect((await call(page.request, `/api/spaces/${eu.spaceId}/transactions/${vermelho._id || vermelho.transaction?._id}`, undefined, "DELETE")).status).toBe(200);
  v.fim("Planejamento");
 });
 

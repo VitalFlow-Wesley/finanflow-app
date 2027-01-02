@@ -30,7 +30,9 @@ test("Planejamento abre com dados reais, com e sem histórico, sem exceção", a
   await open(page, context, info);
   await openPlanning(page);
   await expect(page.getByText("Metas e reservas").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: /dívidas/i }).first()).toBeVisible();
+  // Fora do vermelho (sem dívida ativa e com saldo positivo) a parte de dívidas não aparece; o vermelho está em zzzz-mentor-tour.spec.js.
+  await expect(page.getByRole("region", { name: "Mentor: RESUMO DO MÊS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /dívidas/i })).toHaveCount(0);
   expect(seen.errors).toEqual([]);
   // Receitas e despesas em vários meses pela API real; a tela precisa continuar abrindo.
   const spaces = (await call(page.request, "/api/spaces")).body.spaces;

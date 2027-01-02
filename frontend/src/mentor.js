@@ -79,7 +79,8 @@ export function retrato({ transactions = [], limits = [], plans = [], dividas = 
   const compras = plans.filter((plano) => Number(plano.monthlyLimit) > 0 && somaMeses(mesDe(plano.createdAt) || hoje, Math.ceil(plano.total / plano.monthlyLimit)) > hoje);
   const ativas = (dividas?.debts || []).filter((divida) => divida.currentBalance > 0);
   const aceitoDividas = ativas.length && dividas.userPayment != null ? dividas.userPayment : null;
-  const dividasNaFrente = ativas.length > 0 && aceitoDividas === null;
+  // Saldo negativo sem dívida cadastrada também vem na frente: a sobra tira o saldo do vermelho antes de ir para reserva ou meta.
+  const dividasNaFrente = ativas.length > 0 ? aceitoDividas === null : cents(balance) < 0;
 
   // Quanto da sobra ainda não foi prometido. `menos` é a meta que está sendo replanejada (o plano dela não disputa com ela mesma).
   function livrePara(menos) {

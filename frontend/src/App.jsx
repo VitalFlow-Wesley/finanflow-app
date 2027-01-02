@@ -1478,7 +1478,7 @@ function Inicio({ faturas, proprias, hideValues, onPlanning, summary, hasData, s
 function Lancamentos({ cards = [], abrirCartao, spaceId, reload, onSettle, cancelRecurrence = () => {}, voiceOn = false, autoVoice, voiceDraft, dataReady = true, txForm, setTxForm, addTransaction, transactions, accounts, editingTransactionId, setEditingTransactionId, editTransaction, deleteTransaction, loading, formOpen, setFormOpen, selectedMonthKey, setSelectedMonthKey, activeMode, multiAccount = false, duplicateWarning = null, acknowledgeDuplicate = () => {} }) {
   const savedTransaction = useSaved("transaction");
   const [voiceNote, setVoiceNote] = useState("");
-  const [entryMode, setEntryMode] = useState(() => (txForm.cardId ? "manual" : "choice"));
+  const [entryMode, setEntryMode] = useState(() => (txForm.cardId || txForm.description ? "manual" : "choice"));
   const [mais, setMais] = useState(false);
   // Marcar vários: null = desligado; lista = ids marcados.
   const [marcados, setMarcados] = useState(null);

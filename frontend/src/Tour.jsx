@@ -1,92 +1,77 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, Crown, Eye, GripVertical, Mic, TrendingUp, Vault, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Bot, CreditCard, Eye, FileUp, House, Mic, PencilLine, Plus, ReceiptText, Settings, Wallet } from "lucide-react";
 import LogoOficial from "./LogoOficial.jsx";
+import Mascote from "./Mascote.jsx";
 import { BankMark } from "./BankPicker.jsx";
 import "./tour.css";
 
-// Tour de boas-vindas: 4 telas claras, uma frase curta por tela. Os desenhos são só de exemplo (aria-hidden).
+// Tour de boas-vindas: 5 telas com a coruja do app. Os desenhos imitam as telas de verdade, só com valores de
+// exemplo (aria-hidden); o anel dourado mostra onde olhar.
 
-function Saldo() {
+const Tela = ({ children, className = "" }) => <div className={`tour-tela ${className}`} aria-hidden="true"><span className="tour-exemplo">Exemplo</span>{children}</div>;
+const Linha = ({ marca, titulo, apoio, children }) => <div className="tour-linha">{marca}<span className="tour-texto"><strong>{titulo}</strong><small>{apoio}</small></span>{children}</div>;
+
+const BoasVindas = () => <div className="tour-capa" aria-hidden="true"><Mascote size={240} /></div>;
+
+function Inicio() {
   return (
-    <div className="tour-demo tour-demo-saldo" aria-hidden="true">
-      <div className="tour-saldo">
-        <span>Saldo total <Eye size={16} /></span>
-        <strong>R$ 3.780,00</strong>
-        <em><TrendingUp size={15} /> + 8% este mês</em>
-        <svg viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0 80 C60 80 80 40 140 52 S230 70 300 8" fill="none" stroke="#E8C873" strokeWidth="3" strokeLinecap="round" /><path d="M0 88 C80 70 120 90 190 50 S260 30 300 22" fill="none" stroke="rgba(232,200,115,.4)" strokeWidth="1.5" /></svg>
+    <Tela>
+      <div className="tour-saldo tour-anel"><span>Saldo total <Eye size={16} /></span><strong>R$ 3.780,00</strong></div>
+      <div className="tour-mes">
+        <div className="tour-entra"><i><ArrowUpRight size={16} /></i><span className="tour-texto"><small>Receitas do mês</small><strong>R$ 2.500,00</strong></span></div>
+        <div className="tour-sai"><i><ArrowDownRight size={16} /></i><span className="tour-texto"><small>Despesas do mês</small><strong>R$ 1.200,00</strong></span></div>
       </div>
-      <span className="tour-chip tour-chip-up"><i><ArrowUpRight size={16} /></i><b>Receitas<small>+ R$ 2.500,00</small></b></span>
-      <span className="tour-chip tour-chip-down"><i><ArrowDownRight size={16} /></i><b>Despesas<small>- R$ 1.200,00</small></b></span>
-    </div>
+    </Tela>
   );
 }
 
-const ACCOUNTS = [["260", "Nubank", "R$ 2.340,00", true], ["623", "Banco PAN", "R$ 560,00", false]];
-const LUGARES = [[Wallet, "Carteira", "Dinheiro · R$ 70,00"], [Vault, "Cofre", "Dinheiro · R$ 700,00"]];
+function Novo() {
+  return (
+    <Tela className="tour-tela-novo">
+      <Linha marca={<i className="tour-icone"><Mic size={20} /></i>} titulo="Falando" apoio="“Gastei 45 reais na farmácia”" />
+      <Linha marca={<i className="tour-icone"><PencilLine size={20} /></i>} titulo="Na mão" apoio="Receita ou despesa" />
+      <Linha marca={<i className="tour-icone"><FileUp size={20} /></i>} titulo="Importar extrato" apoio="Você confere antes de salvar" />
+      <div className="tour-barra"><House size={20} /><ReceiptText size={20} /><b className="tour-anel"><Plus size={28} /></b><Wallet size={20} /><Settings size={20} /></div>
+    </Tela>
+  );
+}
+
 function Contas() {
   return (
-    <div className="tour-demo tour-demo-contas" aria-hidden="true">
-      {ACCOUNTS.map(([code, name, balance, main], index) => (
-        <div key={code} className={`tour-conta${index === 1 ? " is-drag" : ""}`}>
-          <GripVertical size={20} className="tour-grip" />
-          <BankMark code={code} name={name} className="tour-bank" />
-          <span><strong>{name}</strong><small>{balance}</small></span>
-          {main && <em className="tour-principal"><Crown size={14} /> Principal</em>}
-        </div>
-      ))}
-      {LUGARES.map(([Icone, name, balance]) => (
-        <div key={name} className="tour-conta">
-          <GripVertical size={20} className="tour-grip" />
-          <span className="tour-bank tour-lugar"><Icone size={26} /></span>
-          <span><strong>{name}</strong><small>{balance}</small></span>
-        </div>
-      ))}
-    </div>
+    <Tela>
+      <Linha marca={<BankMark code="260" name="Nubank" className="tour-bank" />} titulo="Conta" apoio="O que você tem"><b className="tour-valor">R$ 2.340,00</b></Linha>
+      <Linha marca={<i className="tour-icone"><CreditCard size={20} /></i>} titulo="Fatura do cartão" apoio="O que você usa no mês"><b className="tour-valor">R$ 480,00</b></Linha>
+      <div className="tour-anel tour-casal"><Linha marca={<i className="tour-dupla"><b>A</b><b>B</b></i>} titulo="Espaço do casal" apoio="2 pessoas, 2 logins" /></div>
+    </Tela>
   );
 }
 
-function Voz() {
+const PERMISSOES = ["Ler", "Lançar", "Editar", "Excluir"];
+function Assistente() {
   return (
-    <div className="tour-demo tour-demo-voz" aria-hidden="true">
-      <div className="tour-balao"><p>Gastei cinco reais de pão no débito</p><span className="tour-onda"><i /><i /><i /><i /><i /><i /><i /></span></div>
-      <span className="tour-mic"><Mic size={32} /></span>
-      <div className="tour-lanc">
-        <span className="tour-criado"><Check size={14} /> Montado para confirmar</span>
-        <dl>
-          <div><dt>Descrição</dt><dd>Pão na padaria</dd></div>
-          <div><dt>Valor</dt><dd className="tour-valor">R$ 5,00</dd></div>
-          <div className="tour-duas"><div><dt>Categoria</dt><dd>Alimentação</dd></div><div><dt>Pagamento</dt><dd>Débito</dd></div></div>
-        </dl>
-      </div>
-    </div>
-  );
-}
-
-function Transferir() {
-  return (
-    <div className="tour-demo tour-demo-transf" aria-hidden="true">
-      <div className="tour-par">
-        <div className="tour-conta tour-conta-a"><BankMark code="260" name="Nubank" className="tour-bank" /><span><strong>Nubank</strong><small>R$ 2.340,00</small></span></div>
-        <span className="tour-valor-chip"><i>R$</i> 300,00 <ArrowRight size={16} /></span>
-        <div className="tour-conta tour-conta-b"><BankMark code="623" name="Banco PAN" className="tour-bank" /><span><strong>Banco PAN</strong><small>R$ 560,00</small></span></div>
-      </div>
-      <span className="tour-fake-confirmar"><Check size={22} /> Confirmar</span>
-    </div>
+    <Tela>
+      <p className="tour-fala">Quanto gastei com mercado?</p>
+      <p className="tour-resposta"><i className="tour-icone"><Bot size={20} /></i><span>R$ 620,00 neste mês.</span></p>
+      <div className="tour-permissoes tour-anel">{PERMISSOES.map((nome, indice) => <span key={nome}>{nome}<i className={indice < 3 ? "on" : ""} /></span>)}</div>
+    </Tela>
   );
 }
 
 const STEPS = [
-  { title: "Bem-vindo ao FinanFlow", text: "Suas finanças organizadas, sem complicação.", Demo: Saldo },
-  { title: "Suas contas num lugar só", text: "Banco, carteira, cofre e cartão com fatura. Arraste pra mudar a ordem.", Demo: Contas },
-  { title: "Lance falando", text: "Fale o gasto e o app monta o lançamento pra você.", Demo: Voz },
-  { title: "Transfira sem complicação", text: "Entre suas contas ou para outra pessoa pelo ID, só pra controle.", Demo: Transferir },
+  { title: "Bem-vindo ao FinanFlow", text: "Em um minuto eu mostro onde fica cada coisa.", Demo: BoasVindas },
+  { title: "Seu dinheiro no Início", text: "O saldo total soma suas contas. Receitas e despesas contam só o mês atual.", Demo: Inicio },
+  { title: "Tudo começa no Novo", text: "Toque no botão Novo para lançar falando, lançar na mão ou importar o extrato do banco.", Demo: Novo },
+  { title: "Contas, cartões e casal", text: "Conta é o que você tem. Cartão é o que você usa no mês. No casal, cada um entra com o próprio login, sem compartilhar senha.", Demo: Contas },
+  { title: "Um assistente do seu jeito", text: "Use o assistente do app ou conecte o seu. Você escolhe se ele pode ler, lançar, editar ou excluir, e desliga quando quiser.", Demo: Assistente },
 ];
 
-export default function Tour({ onClose, onFinish }) {
+// `primeira`: primeira entrada, sem conta criada. Ao fim, o app segue para o card "Crie sua primeira conta".
+export default function Tour({ primeira, onClose, onFinish }) {
   const [step, setStep] = useState(0);
   const cardRef = useRef(null);
   const last = step === STEPS.length - 1;
   const { title, text, Demo } = STEPS[step];
+  const principal = last ? (primeira ? "Criar minha primeira conta" : "Concluir") : step === 0 ? "Começar" : "Próximo";
 
   useEffect(() => { cardRef.current?.querySelector("button[data-autofocus]")?.focus(); }, [step]);
   useEffect(() => {
@@ -101,10 +86,10 @@ export default function Tour({ onClose, onFinish }) {
     <div className="tour-overlay" role="presentation">
       <section className="tour-card" role="dialog" aria-modal="true" aria-label="Tour do FinanFlow" ref={cardRef}>
         <header className="tour-top">
-          {step === 0 ? <LogoOficial /> : <span />}
+          {step === 0 ? <LogoOficial /> : <Mascote size={56} />}
           <button type="button" className="tour-pular" onClick={onClose}>Pular</button>
         </header>
-        <div className="tour-corpo" key={step}>
+        <div className={`tour-corpo${step === 0 ? " tour-corpo-capa" : ""}`} key={step}>
           <h2>{title}</h2>
           <p>{text}</p>
           <Demo />
@@ -112,9 +97,9 @@ export default function Tour({ onClose, onFinish }) {
         <div className="tour-progress" role="progressbar" aria-label="Progresso do tour" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>
           {STEPS.map((item, index) => <i key={item.title} className={index === step ? "on" : ""} />)}
         </div>
-        <div className="tour-actions">
-          {step > 0 ? <button type="button" className="tour-voltar" onClick={() => setStep(step - 1)}>Voltar</button> : <span />}
-          <button type="button" className="tour-main" data-autofocus onClick={() => (last ? onFinish() : setStep(step + 1))}>{last ? "Começar" : "Próximo"} <ArrowRight size={20} aria-hidden="true" /></button>
+        <div className={`tour-actions${step === 0 ? " tour-so-um" : ""}`}>
+          {step > 0 && <button type="button" className="tour-voltar" onClick={() => setStep(step - 1)}>Voltar</button>}
+          <button type="button" className="tour-main" data-autofocus onClick={() => (last ? onFinish() : setStep(step + 1))}>{principal} <ArrowRight size={20} aria-hidden="true" /></button>
         </div>
       </section>
     </div>

@@ -1,0 +1,65 @@
+/* Mentor: creme/dourado claro no Planejamento e translúcido no cartão escuro do "Posso comprar?". Lazy, junto com as telas. */
+html body #root .mentor:not(#_):not(#__) { --m-texto: #0F1B4D; --m-apoio: #4A5275; --m-selo: #75510B; --m-linha: rgba(117, 81, 11, .22); display: grid; gap: 8px; margin: 16px 0; padding: 16px; background: #FDF3D7 !important; border: 1px solid #E3C36F !important; border-radius: 20px !important; box-shadow: none !important; color: var(--m-texto) !important; min-width: 0; }
+html body #root .mentor.mentor-escuro:not(#_):not(#__) { --m-texto: #FFFFFF; --m-apoio: #E6DFCC; --m-selo: #F2D9A3; --m-linha: rgba(242, 217, 163, .3); background: rgba(255, 255, 255, .08) !important; border-color: #D1A64B !important; }
+html body #root .debt-plan .dp-debt .dp-maior-juros:not(#_) { grid-column: 1 / -1; }
+html body #root .mentor.mentor-aviso:not(#_):not(#__) { border-left: 4px solid #C9A24A !important; }
+html body #root .mentor.mentor-aviso.passou:not(#_):not(#__) { border-left-color: #D93B30 !important; }
+html body #root .mentor :is(p, strong, b, li, span, dt, dd, label, summary, h3):not(#_):not(#__) { color: var(--m-texto) !important; font-size: var(--t2) !important; line-height: 1.45; margin: 0; overflow-wrap: anywhere; }
+html body #root .mentor .mentor-selo:not(#_):not(#__) { display: flex; align-items: center; gap: 8px; color: var(--m-selo) !important; font-size: var(--t1) !important; font-weight: 800; letter-spacing: .08em; }
+html body #root .mentor .mentor-selo svg:not(#_) { color: var(--m-selo) !important; flex: none; }
+html body #root .mentor .mentor-sub:not(#_):not(#__) { font-weight: 800; margin-top: 8px; }
+html body #root .mentor .mentor-nota:not(#_):not(#__), html body #root .mentor .mentor-licao li:not(#_):not(#__) { color: var(--m-apoio) !important; }
+html body #root .mentor .mentor-alerta:not(#_):not(#__) { color: #A3241B !important; font-weight: 700; }
+html body #root .mentor .mentor-conta:not(#_) { display: grid; gap: 0; margin: 0; }
+html body #root .mentor .mentor-conta > div:not(#_) { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--m-linha); }
+html body #root .mentor .mentor-conta dt:not(#_):not(#__) { color: var(--m-apoio) !important; }
+html body #root .mentor .mentor-conta dd:not(#_):not(#__) { font-weight: 800; text-align: right; flex: none; max-width: 60%; }
+html body #root .mentor .mentor-conta .forte dt:not(#_):not(#__) { color: var(--m-texto) !important; font-weight: 800; }
+html body #root .mentor ul:not(#_), html body #root .mentor ol:not(#_) { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+html body #root .mentor .mentor-etapas:not(#_), html body #root .mentor .mentor-limites:not(#_) { list-style: none; padding: 0; gap: 8px; }
+html body #root .mentor .mentor-etapas li:not(#_) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px; border-radius: 12px; }
+html body #root .mentor .mentor-etapas li.atual:not(#_) { background: #fff; }
+html body #root .mentor .mentor-etapas li > span:nth-child(2):not(#_) { text-align: right; }
+html body #root .mentor .mentor-etapas b:not(#_):not(#__) { min-width: 4ch; text-align: right; }
+html body #root .mentor .mentor-limites li:not(#_) { display: grid; gap: 4px; }
+html body #root .mentor .mentor-fila li:not(#_) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; }
+html body #root .mentor .mentor-fila:not(#_) { list-style: none; padding: 0; counter-reset: fila; gap: 8px; }
+html body #root .mentor .mentor-fila li strong:not(#_)::before { counter-increment: fila; content: counter(fila) ". "; }
+html body #root .mentor .mentor-fila li span:not(#_):not(#__) { grid-column: 1; color: var(--m-apoio) !important; }
+html body #root .mentor .mentor-fila li b:not(#_) { grid-column: 2; grid-row: 1; }
+html body #root .mentor .mentor-licao:not(#_) { background: none !important; border: 0 !important; padding: 0; }
+html body #root .mentor .mentor-licao summary:not(#_):not(#__) { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 700; color: var(--m-selo) !important; text-decoration: underline; }
+
+/* botões redondos: o que aceita é marinho; os outros, brancos */
+html body #root .mentor .mentor-botoes:not(#_) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+html body #root .mentor .mentor-botoes button:not(#_):not(#__) { flex: 1 1 140px; min-height: 48px; padding: 8px 16px; border-radius: 999px !important; border: 1.5px solid #0F1B4D !important; background: #fff !important; color: #0F1B4D !important; font-size: var(--t2) !important; font-weight: 800; box-shadow: none !important; cursor: pointer; }
+html body #root .mentor .mentor-botoes button.mentor-sim:not(#_):not(#__) { background: #0F1B4D !important; color: #F2D9A3 !important; border-color: #D1A64B !important; }
+html body #root .mentor.mentor-escuro .mentor-botoes button.mentor-sim:not(#_):not(#__) { background: #D1A64B !important; color: #0F1B4D !important; }
+html body #root .mentor .mentor-botoes button:disabled:not([data-acao]):not(#_):not(#__) { opacity: .55; cursor: default; }
+html body #root .mentor .mentor-confirma:not(#_) { display: grid; gap: 8px; margin-top: 8px; padding: 16px; background: #fff; border: 1.5px solid #0F1B4D; border-radius: 16px; }
+html body #root .mentor .form-error:not(#_):not(#__) { color: #A3241B !important; font-weight: 700; }
+
+/* campos */
+html body #root .mentor .mentor-campos:not(#_) { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+html body #root .mentor label:not(#_):not(#__) { display: grid; gap: 4px; font-weight: 700; }
+html body #root .mentor label :is(input, select):not(#_):not(#__) { width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 8px 16px; background-color: #fff !important; color: #0F1B4D !important; border: 1px solid #C9B27A !important; border-radius: 14px !important; font-size: var(--t2) !important; box-shadow: none !important; }
+
+/* Meta | Reserva */
+html body #root .mentor-abas:not(#_):not(#__) { display: inline-flex; gap: 4px; margin-top: 16px; padding: 4px; background: #F1EAD6; border-radius: 999px; }
+html body #root .mentor-abas button:not(#_):not(#__) { min-height: 44px; padding: 8px 24px; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: #0F1B4D !important; font-size: var(--t2) !important; font-weight: 800; box-shadow: none !important; cursor: pointer; }
+html body #root .mentor-abas button[aria-pressed="true"]:not(#_):not(#__) { background: #0F1B4D !important; color: #F2D9A3 !important; }
+html body #root .goal-plano:not(#_):not(#__):not(#___) { color: #75510B !important; font-size: var(--t1) !important; font-weight: 700; }
+
+/* olho do Planejamento, na linha do mês */
+html body #root .plan-month.plan-month:not(#_) { align-items: center; gap: 8px; }
+html body #root .plan-month .plan-olho:not(#_):not(#__):not(#___) { position: relative; display: grid; place-items: center; width: 32px !important; height: 32px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; border: 1px solid #D5CDB6 !important; border-radius: 50% !important; background: #fff !important; color: #0F1B4D !important; box-shadow: none !important; cursor: pointer; }
+html body #root .plan-month .plan-olho:not(#_)::before { content: ""; position: absolute; inset: -8px; }
+html body #root .purchase-check .pc-parcelas:not(#_):not(#__) { margin: 0; align-self: center; color: #F2D9A3 !important; font-weight: 800; font-size: var(--t2); }
+
+/* aulas abertas (plano Gratuito) */
+html body #root .mentor-aulas:not(#_) { margin: 24px 0; }
+html body #root .mentor-aulas > :is(h2, p):not(#_):not(#__) { margin: 0 0 8px; color: #0F1B4D !important; }
+html body #root .mentor-aulas > h2:not(#_):not(#__) { font-size: var(--t3) !important; }
+html body #root .mentor-aulas-grade:not(#_) { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+html body #root .mentor-aulas .mentor:not(#_):not(#__) { margin: 0; }
+html body #root .mentor-aulas .mentor h3:not(#_):not(#__) { font-weight: 800; }

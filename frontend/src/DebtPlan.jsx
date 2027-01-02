@@ -7,13 +7,14 @@ import "./debt-plan.css";
 import "./debt-plan-status.css";
 import { comOlho, formatBRL } from "./brl.js";
 
-const money = cents => formatBRL(Number(cents || 0) / 100);
+const emReais = cents => formatBRL(Number(cents || 0) / 100);
 const dateLabel = month => month ? new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`)) : "Sem previsão";
 const strategies = { recommended: "Recomendado pelo FinanFlow", avalanche: "Avalanche", snowball: "Bola de neve" };
 const statuses = { ACTIVE: "Em dia", OVERDUE: "Atrasada", NEGATIVE_LISTED: "Negativada", PROTESTED: "Protestada", ACTIVE_DEBT: "Inscrita em dívida ativa", NEGOTIATED: "Negociada", PAID: "Quitada" };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
-function usePlan(api, spaceId) {
-  const [data, setData] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+// `inicial`: plano que a tela de Planejamento já baixou (evita pedir duas vezes).
+function usePlan(api, spaceId, inicial = null) {
+  const [data, setData] = useState(inicial), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const generation = useRef(0), lock = useRef(false);
   const base = `/api/spaces/${spaceId}`;
   const load = async () => {
@@ -22,7 +23,7 @@ function usePlan(api, spaceId) {
     try { const result = await api(`${base}/debt-plan`); if (request === generation.current) setData(result); }
     catch (e) { if (request === generation.current) setError(e.message); }
   };
-  useEffect(() => { if (spaceId) load(); return () => { generation.current++; }; }, [spaceId]);
+  useEffect(() => { if (spaceId && !inicial) load(); return () => { generation.current++; }; }, [spaceId]);
   const mutate = async (path, body = {}, method = "POST") => {
     if (lock.current) return false;
     lock.current = true; setBusy(true); setError("");
@@ -65,7 +66,7 @@ export class PlanningGuard extends Component {
 }
 
 export function DebtPlanReport({ api, spaceId, onReady, hideValues }) {
-  const valor = comOlho(hideValues, money);
+  const valor = comOlho(hideValues, emReais);
   const { data, error, load } = usePlan(api, spaceId);
   useEffect(() => { onReady?.({ spaceId: String(spaceId), ready: Boolean(data) && !error, failed: Boolean(error) }); }, [data, error, spaceId, onReady]);
   // Sem divida cadastrada, a secao some dos Relatorios (so ocupava espaco zerada).
@@ -79,8 +80,10 @@ export function DebtPlanReport({ api, spaceId, onReady, hideValues }) {
     </>}
   </section>;
 }
-export default function DebtPlanPage({ api, spaceId, currentUserId, back, embedded = false, monthlyOnly = false, openMonthly }) {
-  const { data, error, busy, load, mutate } = usePlan(api, spaceId);
+export default function DebtPlanPage({ api, spaceId, currentUserId, back, embedded = false, monthlyOnly = false, openMonthly, hideValues, inicial, onData, mentor }) {
+  const money = comOlho(hideValues, emReais);
+  const { data, error, busy, load, mutate } = usePlan(api, spaceId, inicial);
+  useEffect(() => { if (data) onData?.(data); }, [data]);
   const [modal, setModal] = useState(null), [filter, setFilter] = useState("all"), [typeFilter, setTypeFilter] = useState("all"), [payment, setPayment] = useState(""), [monthsVisible, setMonthsVisible] = useState(6);
   const [savingPayment, setSavingPayment] = useState(false), savedPayment = useSaved("debt-payment");
   const [choosing, setChoosing] = useState("");
@@ -93,14 +96,17 @@ export default function DebtPlanPage({ api, spaceId, currentUserId, back, embedd
   const monthlyView = monthlyOnly;
   const hasOpenDebt = Boolean(data?.debts?.some(debt => debt.currentBalance > 0));
   useEffect(() => { if (data) setPayment(data.userPayment == null ? "" : String(data.userPayment / 100)); }, [data]);
+  // Com o mentor na tela só ele sugere valor: dois "valores sugeridos" diferentes confundem.
+  const doMentor = !monthlyView && mentor?.({ busy, mutate, adicionar: () => setModal({ type: "add" }) });
   return <section className={`debt-plan ${monthlyView ? "dp-monthly" : "dp-overview"}`}>
     {(monthlyView || !embedded) && <header className="dp-header"><div>{!embedded && <button className="ghost-button" onClick={back}><ArrowLeft size={16} /> Planejamento</button>}<span className="eyebrow">Um passo de cada vez</span><h2>{monthlyView ? "Plano mensal para quitar dívidas" : "Plano para sair das dívidas"}</h2><p>{monthlyView ? "Acompanhe os pagamentos previstos e atualize o plano quando necessário." : "Organize prioridades e acompanhe seu caminho até a quitação."}</p></div><button onClick={() => setModal({ type: "add" })} disabled={!data || busy}><Plus size={18} />Adicionar dívida</button></header>}
     {error && <div className="dp-notice danger" role="alert">{error} <button onClick={load}>Recarregar plano</button></div>}
     {!data ? !error && <div className="panel" role="status">Carregando seu plano…</div> : <>
-      {!monthlyView && <section className="panel dp-overview-panel"><div className="dp-overview-title"><div><h2>Plano para sair das dívidas</h2><p>Organize sua saída das dívidas com estratégia, prioridade e previsão de quitação.</p></div><button onClick={() => setModal({ type: "add" })} disabled={busy}><Plus size={18} />Adicionar dívida</button></div><div className="dp-grid dp-overview-grid"><Kpi icon={CircleDollarSign} label="Total em dívidas" value={money(data.summary.remaining)} tone="danger" /><Kpi icon={WalletCards} label="Parcelas mensais" value={money(data.summary.monthlyCommitment)} /><Kpi icon={FileText} label="Dívidas ativas" value={data.summary.active} /><Kpi icon={TriangleAlert} label="Em atraso" value={data.summary.overdue} tone={data.summary.overdue ? "danger" : ""} /><Kpi icon={Target} label="Valor sugerido pelo FinanFlow" value={money(data.suggestedPayment)} tone="positive" /><Kpi icon={WalletCards} label="Valor que eu posso pagar" value={data.userPayment == null ? "Não informado" : money(data.userPayment)} /></div></section>}
+      {!monthlyView && <section className="panel dp-overview-panel"><div className="dp-overview-title"><div><h2>Plano para sair das dívidas</h2><p>Organize sua saída das dívidas com estratégia, prioridade e previsão de quitação.</p></div><button onClick={() => setModal({ type: "add" })} disabled={busy}><Plus size={18} />Adicionar dívida</button></div><div className="dp-grid dp-overview-grid"><Kpi icon={CircleDollarSign} label="Total em dívidas" value={money(data.summary.remaining)} tone="danger" /><Kpi icon={WalletCards} label="Parcelas mensais" value={money(data.summary.monthlyCommitment)} /><Kpi icon={FileText} label="Dívidas ativas" value={data.summary.active} /><Kpi icon={TriangleAlert} label="Em atraso" value={data.summary.overdue} tone={data.summary.overdue ? "danger" : ""} />{!doMentor && <Kpi icon={Target} label="Valor sugerido pelo FinanFlow" value={money(data.suggestedPayment)} tone="positive" />}<Kpi icon={WalletCards} label="Valor que eu posso pagar" value={data.userPayment == null ? "Não informado" : money(data.userPayment)} /></div></section>}
+      {doMentor}
       {data.status === "EMPTY" ? <div className="panel dp-empty"><HandCoins size={38} /><h2>Você ainda não cadastrou dívidas.</h2><p>Registre uma dívida para montar seu plano.</p><button onClick={() => setModal({ type: "add" })}>Adicionar primeira dívida</button></div> : data.status === "COMPLETED" && <div className="dp-notice positive"><Check /><h2>Parabéns! Você está sem dívidas.</h2><p>Seu histórico continua disponível abaixo.</p></div>}
       {!monthlyView && <section className="panel dp-plan-settings"><div className="dp-section-head"><div><span className="eyebrow">Estratégia</span><h2>Escolha a estratégia que melhor se adapta a você.</h2></div><BotaoAcao className="ghost-button" disabled={busy} fazendo="Atualizando..." fazer={() => agir("/debt-plan/recalculate")}><RefreshCw size={16} />Atualizar dados</BotaoAcao></div>
-        <div className="dp-notice"><ShieldCheck size={22} /><div><strong>Você pode direcionar até {money(data.capacity.recommended)} neste mês sem ultrapassar seu limite protegido.</strong><p>A estimativa usa receitas recebidas, obrigações e reserva de {money(data.capacity.protectedAmount)}. Confirme novamente a cada mês.</p></div></div>
+        {!doMentor && <div className="dp-notice"><ShieldCheck size={22} /><div><strong>Você pode direcionar até {money(data.capacity.recommended)} neste mês sem ultrapassar seu limite protegido.</strong><p>A estimativa usa receitas recebidas, obrigações e reserva de {money(data.capacity.protectedAmount)}. Confirme novamente a cada mês.</p></div></div>}
         {data.spaceType === "couple" && <p className="dp-muted">Este plano inclui apenas dívidas deste espaço. Os dados privados individuais não são importados. A capacidade usa somente valores registrados no espaço compartilhado.</p>}
         <details><summary>Como calculamos o valor disponível</summary><dl className="dp-facts"><div><dt>Receitas realizadas no mês</dt><dd>{money(data.capacity.received)}</dd></div><div><dt>Obrigações já pagas no mês</dt><dd>{money(data.capacity.paid)}</dd></div><div><dt>Obrigações pendentes e atrasadas</dt><dd>{money(data.capacity.pending)}</dd></div><div><dt>Compromissos conhecidos do próximo mês</dt><dd>{money(data.capacity.future)}</dd></div><div><dt>Parcelas exclusivas do plano</dt><dd>{money(data.capacity.unlinkedMinimums)}</dd></div><div><dt>Saldo disponível após proteção</dt><dd>{money(data.capacity.safeFree)}</dd></div></dl></details>
         <form className="dp-settings" onSubmit={async e => { e.preventDefault(); setSavingPayment(true); if (await mutate("/debt-plan", { strategy: data.strategy, monthlyPaymentAmount: payment === "" ? null : payment, generate: true }, "PUT")) flashSaved("debt-payment"); setSavingPayment(false); }}>
@@ -131,7 +137,7 @@ export default function DebtPlanPage({ api, spaceId, currentUserId, back, embedd
             <Progress value={progress} label={`Progresso de ${debt.name}`} />
             {debt.overdueDays > 0 && <p className="dp-critical">Atrasada há {debt.overdueDays} dia(s) · Vencida desde {new Date(`${debt.originalDueDate||debt.dueDate}T12:00:00Z`).toLocaleDateString("pt-BR")}</p>}{debt.isOldDebt&&<p className="dp-muted">Vencida há mais de 5 anos. Verifique as condições atuais de cobrança e negociação.</p>}
             {debt.currentBalance > 0 && dueIn >= 0 && dueIn <= 3 && <p className="dp-critical">{dueIn === 0 ? "Sua parcela vence hoje." : `Sua parcela vence em ${dueIn} dia(s).`}</p>}
-            {debt.currentBalance > 0 && debt.interestRateMonthly > 0 && debt.interestRateMonthly === Math.max(...data.debts.filter(d => d.currentBalance > 0).map(d => d.interestRateMonthly ?? 0)) && <p>Esta dívida tem a maior taxa de juros entre as cadastradas.</p>}
+            {debt.currentBalance > 0 && debt.interestRateMonthly > 0 && debt.interestRateMonthly === Math.max(...data.debts.filter(d => d.currentBalance > 0).map(d => d.interestRateMonthly ?? 0)) && <p className="dp-maior-juros">Esta dívida tem a maior taxa de juros entre as cadastradas.</p>}
             {debt.sourceRecurring && <p className="dp-notice warning">Lançamento recorrente: confirme se o saldo cadastrado representa toda a dívida.</p>}
             {debt.sourceMissing && <p className="dp-notice warning">Lançamento de origem não encontrado. Confira o saldo salvo antes de usar a previsão.</p>}
             <div className="dp-actions"><button className="ghost-button" onClick={() => setModal({ type: "details", debt, canEdit })}>Ver detalhes</button>{canEdit && debt.status !== "PAID" && <><button className="ghost-button" disabled={busy} onClick={() => setModal({ type: "negotiate", debt })}>Negociar</button><button disabled={busy} onClick={() => setModal({ type: "paid", debt })}>Marcar como quitada</button></>}</div>
@@ -140,11 +146,12 @@ export default function DebtPlanPage({ api, spaceId, currentUserId, back, embedd
       </section>}
       {!monthlyView && hasOpenDebt && <section className="panel dp-next-step"><div className="dp-next-step-copy"><span className="dp-next-step-icon"><Target size={26} /></span><div><span className="eyebrow">Próximo passo recomendado</span><h2>Confira sua ordem de ataque e gere seu plano mensal.</h2><p>Você poderá acompanhar os pagamentos previstos e recalcular o plano sempre que necessário.</p></div></div><BotaoAcao disabled={busy} fazendo="Abrindo..." fazer={async () => { if (!(await agir("/debt-plan", { strategy: data.strategy, monthlyPaymentAmount: payment === "" ? null : payment, generate: true }, "PUT"))) return false; openMonthly?.(); }}>{data.generated ? "Ver plano mensal" : "Gerar plano mensal"}<ArrowRight size={19} /></BotaoAcao></section>}
       {monthlyView && hasOpenDebt && data.simulation.months.length > 0 && <section className="panel dp-payment-plan">{(() => { const [current, ...upcoming] = data.simulation.months; const total = current.rows.reduce((sum, row) => sum + row.normal + row.extra, 0); return <><div className="dp-payment-plan-head"><div><h2>Plano do mês atual</h2><p>{dateLabel(current.month)}</p></div><strong>Total do mês: {money(total)}</strong></div><div className="dp-current-payments">{current.rows.map(row => <div key={row.debtId}><span><b>{row.name}</b>{row.extra > 0 && <small>Pagamento extra sugerido</small>}</span><strong>{money(row.normal + row.extra)}</strong></div>)}</div>{upcoming.length > 0 && <><h2 className="dp-upcoming-title">Próximos meses</h2><div className="dp-upcoming-months">{upcoming.slice(0, Math.max(3, monthsVisible - 1)).map(month => <article key={month.month}><span>{dateLabel(month.month)}</span><strong>{money(month.rows.reduce((sum, row) => sum + row.normal + row.extra, 0))}</strong></article>)}</div></>}{monthsVisible < data.simulation.months.length && <button className="ghost-button" onClick={() => setMonthsVisible(n => n + 3)}>Mostrar mais meses</button>}<p className="dp-payment-note">Você pode alterar o valor que consegue pagar. O FinanFlow recalcula o prazo automaticamente.</p></>; })()}</section>}
-      {modal && <DebtDialog key={`${modal.type}-${modal.debt?.id || "new"}`} modal={modal} close={() => setModal(null)} data={data} currentUserId={currentUserId} busy={busy} mutate={mutate} setModal={setModal} />}
+      {modal && <DebtDialog key={`${modal.type}-${modal.debt?.id || "new"}`} modal={modal} hideValues={hideValues} close={() => setModal(null)} data={data} currentUserId={currentUserId} busy={busy} mutate={mutate} setModal={setModal} />}
     </>}
   </section>;
 }
-function DebtDialog({ modal, close, data, currentUserId, busy, mutate, setModal }) {
+function DebtDialog({ modal, close, data, currentUserId, busy, mutate, setModal, hideValues }) {
+  const money = comOlho(hideValues, emReais);
   const dialog = useRef(null), debt = modal.debt;
   const [localError, setLocalError] = useState("");
   const saved = useSaved("debt");

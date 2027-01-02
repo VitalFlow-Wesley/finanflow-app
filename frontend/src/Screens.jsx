@@ -14,6 +14,8 @@ import { duplicateToForm, findLikelyDuplicate, frequentTemplates, lastTransactio
 import { getCoupleMenuState } from "./space-menu.js";
 import OrionBrand from "./OrionBrand.jsx";
 import PurchaseCheck from "./PurchaseCheck.jsx";
+import { MentorDividas, MentorLimites, MentorMetas, MentorResumo } from "./Mentor.jsx";
+import { lerPlano, noVermelho, reais, retrato, textoDoPlano } from "./mentor.js";
 import RelatorioCompleto from "./RelatorioCompleto.jsx";
 import Bloqueio from "./Bloqueio.jsx";
 import "./planejar-compra.css";
@@ -204,7 +206,57 @@ export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: 
   );
 }
 
-export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPlan, api, spaceId, summary, hasData, buyForm, setBuyForm, purchasePlans, savePurchasePlan, deletePurchasePlan, transactions, goalForm, setGoalForm, saveGoal, editGoal, deleteGoal, editingGoalId, cancelGoalEdit, loading, activeMode, currentUserId, reserve, cards = [] }) {
+export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPlan, api, spaceId, summary, hasData, buyForm, setBuyForm, purchasePlans, savePurchasePlan, deletePurchasePlan, transactions, goalForm, setGoalForm, saveGoal, editGoal, deleteGoal, editingGoalId, cancelGoalEdit, loading, activeMode, currentUserId, reserve, cards = [], hideValues, onToggleHide, proprias, reload, onComprar }) {
+  const money = comOlho(hideValues), ouAguardando = comOlho(hideValues, moneyOrWaiting);
+  // O mentor usa limites e dívidas na mesma conta: só calcula com os dois carregados, para não prometer a mesma sobra duas vezes.
+  const [limits, setLimits] = useState(null), [dividas, setDividas] = useState(null), [erroDividas, setErroDividas] = useState(""), [tentativa, setTentativa] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setLimits(null);
+    api(`/api/spaces/${spaceId}/category-limits`).then((data) => { if (alive) setLimits(Array.isArray(data?.limits) ? data.limits : []); }).catch(() => { if (alive) setLimits([]); });
+    return () => { alive = false; };
+  }, [api, spaceId]);
+  useEffect(() => {
+    let alive = true;
+    setDividas(null); setErroDividas("");
+    api(`/api/spaces/${spaceId}/debt-plan`).then((data) => { if (alive) setDividas(data); }).catch((failure) => { if (alive) setErroDividas(failure.message); });
+    return () => { alive = false; };
+  }, [api, spaceId, tentativa]);
+  const r = useMemo(() => (hasData && limits && dividas ? retrato({ transactions, limits, plans: purchasePlans, dividas, balance: summary.balance, free: summary.free, today, fora: proprias }) : null), [hasData, limits, dividas, transactions, purchasePlans, summary.balance, summary.free, proprias]);
+  // Dívidas: só no vermelho. Depois de aberta, a parte fica até sair da tela, para a pessoa ver o "Parabéns" ao quitar a última.
+  const vermelho = Boolean(dividas) && noVermelho({ balance: summary.balance, dividas });
+  const [abertas, setAbertas] = useState("");
+  useEffect(() => { if (vermelho) setAbertas(spaceId); }, [vermelho, spaceId]);
+  const mostraDividas = Boolean(dividas) && String(dividas.spaceId ?? spaceId) === String(spaceId) && (vermelho || abertas === spaceId);
+  const irPara = (alvo) => document.querySelector(alvo)?.scrollIntoView({ block: "start" });
+  const [pedidoLimite, setPedidoLimite] = useState(null);
+
+  async function salvarLimite(category, limit) {
+    const data = await api(`/api/spaces/${spaceId}/category-limits`, { method: "PUT", body: JSON.stringify({ category, limit }) });
+    setLimits((current) => [...(current || []).filter((item) => item.category !== data.limit.category), data.limit]);
+  }
+  async function aceitarLimites(cortes) { for (const corte of cortes) await salvarLimite(corte.nome, reais(corte.sugerido)); }
+  // Plano aceito: fica escrito na meta (existente ou nova) e os cortes viram limites. Repetir o toque depois de uma falha não duplica nada.
+  async function aceitarMeta({ meta, nome, alvo, porMes, ate, cortes, separar }) {
+    const notes = [textoDoPlano(porMes, ate), String(meta?.notes || "").replace(/Plano do mentor: guardar .*? até \d{2}\/\d{4}\.?/, "").trim()].filter(Boolean).join(" ").slice(0, 300);
+    const body = { type: "meta", description: meta?.description || nome, amount: meta ? Number(meta.amount) : reais(separar), goalTarget: reais(alvo), date: meta?.date || today, category: "Planejamento", status: "pago", recurrence: "none", installmentCount: 1, accountId: meta?.accountId || null, notes, ...(meta ? { responsibleName: meta.responsibleName } : {}) };
+    await aceitarLimites(cortes);
+    await api(`/api/spaces/${spaceId}/transactions${meta ? `/${meta._id}` : ""}`, { method: meta ? "PUT" : "POST", body: JSON.stringify(body) });
+    await reload();
+  }
+  async function aceitarDividas(mutate, plano) {
+    await aceitarLimites(plano.cortes);
+    if (!(await mutate("/debt-plan", { strategy: plano.estrategia, monthlyPaymentAmount: reais(plano.valor).toFixed(2), generate: true }, "PUT"))) throw new Error("Não foi possível salvar o plano das dívidas. Tente novamente.");
+  }
+  // "Guardar pra comprar": abre a meta já preenchida. Só vira meta quando a pessoa tocar em Separar dinheiro.
+  const [preenchida, setPreenchida] = useState(false);
+  function guardarPraComprar({ item, total, porMes, ate }) {
+    cancelGoalEdit();
+    const agora = Math.min(reais(porMes), Math.max(0, Number(summary.free || 0)));
+    setGoalForm({ description: item, target: String(total), amount: agora > 0 ? agora.toFixed(2) : "", notes: textoDoPlano(porMes, ate) });
+    setPreenchida(true); setGoalFormOpen(true);
+    requestAnimationFrame(() => irPara("#metas-reservas"));
+  }
   const goals = transactions.filter((item) => item.type === "meta" && item.status === "pago");
   const [goalFormOpen, setGoalFormOpen] = useState(false);
   const savedGoal = useSaved("goal");
@@ -215,18 +267,19 @@ export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPla
   const sobraPct = receitas > 0 ? Math.max(0, Math.min(100, (sobra / receitas) * 100)) : 0;
   return (
     <>
-      <div className="plan-month"><DashboardSelect compact label="Mês do planejamento" icon={CalendarDays} value={monthKey} onChange={onMonth} options={monthChoices} /></div>
+      <div className="plan-month"><button type="button" className="plan-olho" onClick={onToggleHide} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}</button><DashboardSelect compact label="Mês do planejamento" icon={CalendarDays} value={monthKey} onChange={onMonth} options={monthChoices} /></div>
       <section id="metas-reservas" className="panel planning-wallet">
         <div className="panel-head">
           <div><h2>Metas e reservas</h2><p>Valores separados deixam a conta principal, mas continuam sendo seus.</p></div>
           {!formVisible && <button type="button" className="text-action" onClick={() => setGoalFormOpen(true)}>Nova meta</button>}
         </div>
-        {formVisible && <form className="goal-form" onSubmit={async (event) => { if (!(await saveGoal(event))) return; await pause(900); cancelGoalEdit(); setGoalFormOpen(false); }}>
+        {formVisible && <form className="goal-form" onSubmit={async (event) => { if (!(await saveGoal(event))) return; await pause(900); cancelGoalEdit(); setGoalFormOpen(false); setPreenchida(false); }}>
+          {preenchida && !editingGoalId && <p className="plan-preview" role="status">Preenchido pelo mentor. Confira e toque em Separar dinheiro.</p>}
           <label>Nome da meta<input value={goalForm.description} onChange={(event) => setGoalForm({ ...goalForm, description: event.target.value })} placeholder="Ex: reserva, viagem, casa" maxLength={160} required /></label>
           <label>Valor da meta<MoneyInput value={goalForm.target ?? ""} onValue={(target) => setGoalForm({ ...goalForm, target })} /></label>
           <label>Valor a separar<MoneyInput value={goalForm.amount} onValue={(amount) => setGoalForm({ ...goalForm, amount })} required /></label>
           <button disabled={loading || savedGoal} data-acao={savedGoal ? "done" : loading ? "working" : undefined}>{savedGoal ? "✓ Pronto" : loading ? "Salvando..." : editingGoalId ? "Salvar alteração" : "Separar dinheiro"}</button>
-          <button type="button" className="ghost-button goal-cancel-edit" onClick={() => { cancelGoalEdit(); setGoalFormOpen(false); }}>Cancelar</button>
+          <button type="button" className="ghost-button goal-cancel-edit" onClick={() => { cancelGoalEdit(); setGoalFormOpen(false); setPreenchida(false); }}>Cancelar</button>
         </form>}
         <div className="planning-total"><span>Total separado</span><strong>{money(summary.savedGoals)}</strong></div>
         {goals.length ? <div className="goal-wallet-grid">{goals.map((goal) => {
@@ -234,32 +287,37 @@ export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPla
           const responsible = String(goal.responsibleName || "Responsável").trim().split(/\s+/)[0];
           const target = Number(goal.goalTarget || 0);
           const pct = target > 0 ? Math.min(100, Math.round((Number(goal.amount || 0) / target) * 100)) : null;
-          return <article key={goal._id} className="goal-card"><span className="goal-icon"><ShieldCheck size={19} aria-hidden="true" /></span><div className="goal-name"><strong>{goal.description || "Objetivo"}</strong><small>{activeMode === "couple" ? `${responsible} · ` : ""}{target > 0 ? `Meta: ${money(target)}` : "Sem valor da meta. Toque em Editar."}</small></div>{pct !== null ? <div className="goal-bar" role="img" aria-label={`${pct}% da meta`}><i style={{ width: `${pct}%` }} /></div> : <div className="goal-bar goal-bar-empty" aria-hidden="true"><i style={{ width: "0%" }} /></div>}<span className="goal-saved"><small>Guardado</small><b>{money(goal.amount)}</b></span><span className="goal-pct">{pct !== null ? `${pct}%` : "—"}</span>{isOwner && <span className="goal-actions"><button type="button" className="ghost-button" disabled={loading} onClick={() => editGoal(goal)}>Editar</button><button type="button" className="danger-button" disabled={loading} onClick={() => deleteGoal(goal)}>Excluir</button></span>}</article>;
+          const plano = lerPlano(goal.notes);
+          return <article key={goal._id} className="goal-card"><span className="goal-icon"><ShieldCheck size={19} aria-hidden="true" /></span><div className="goal-name"><strong>{goal.description || "Objetivo"}</strong><small>{activeMode === "couple" ? `${responsible} · ` : ""}{target > 0 ? `Meta: ${money(target)}` : "Sem valor da meta. Toque em Editar."}</small>{plano && pct < 100 && <small className="goal-plano">Plano: {money(reais(plano.porMes))} por mês até {plano.ate.split("-").reverse().join("/")}</small>}</div>{pct !== null ? <div className="goal-bar" role="img" aria-label={`${pct}% da meta`}><i style={{ width: `${pct}%` }} /></div> : <div className="goal-bar goal-bar-empty" aria-hidden="true"><i style={{ width: "0%" }} /></div>}<span className="goal-saved"><small>Guardado</small><b>{money(goal.amount)}</b></span><span className="goal-pct">{pct !== null ? `${pct}%` : "—"}</span>{isOwner && <span className="goal-actions"><button type="button" className="ghost-button" disabled={loading} onClick={() => editGoal(goal)}>Editar</button><button type="button" className="danger-button" disabled={loading} onClick={() => deleteGoal(goal)}>Excluir</button></span>}</article>;
         })}</div> : <div className="planning-empty"><ShieldCheck size={26} aria-hidden="true" /><span><strong>Nenhum valor separado ainda</strong><small>Crie uma reserva, um sonho ou outro objetivo.</small></span></div>}
+        {r && !formVisible && <MentorMetas key={spaceId} r={r} hideValues={hideValues} currentUserId={currentUserId} onAceitar={aceitarMeta} onNovaMeta={() => setGoalFormOpen(true)} />}
       </section>
-      <PurchaseCheck transactions={[...transactions, ...faturasAPagar(cards)]} balance={summary.balance} reserve={reserve} hasData={hasData} onPlan={(plan) => { setBuyForm({ ...buyForm, ...plan, months: String(Math.max(1, Math.ceil(Number(plan.total) / Math.max(0.01, Number(plan.monthlyLimit))))) }); document.getElementById("planejar-compra")?.scrollIntoView?.({ block: "start" }); }} />
-      <div id="planejar-compra"><Decision buyForm={buyForm} setBuyForm={setBuyForm} ready={hasData} free={summary.free} transactions={transactions} plans={purchasePlans} savePlan={savePurchasePlan} deletePlan={deletePurchasePlan} loading={loading} activeMode={activeMode} currentUserId={currentUserId} reserve={reserve} /></div>
-      <CategoryLimits api={api} spaceId={spaceId} transactions={transactions} monthKey={monthKey} />
+      <PurchaseCheck transactions={[...transactions, ...faturasAPagar(cards)]} balance={summary.balance} reserve={reserve} hasData={hasData} retrato={r} hideValues={hideValues} onGuardar={guardarPraComprar} onComprar={onComprar} />
+
+      <div id="planejar-compra"><Decision hideValues={hideValues} buyForm={buyForm} setBuyForm={setBuyForm} ready={hasData} free={summary.free} transactions={transactions} plans={purchasePlans} savePlan={savePurchasePlan} deletePlan={deletePurchasePlan} loading={loading} activeMode={activeMode} currentUserId={currentUserId} reserve={reserve} /></div>
+      <CategoryLimits api={api} spaceId={spaceId} transactions={transactions} monthKey={monthKey} hideValues={hideValues} limits={limits || []} setLimits={setLimits} salvarLimite={salvarLimite} pedido={pedidoLimite}>{r && monthKey === currentMonthKey && <MentorLimites r={r} hideValues={hideValues} onLimites={aceitarLimites} onAjustar={(alvo) => setPedidoLimite({ ...alvo })} />}</CategoryLimits>
       <section className="plan-summary" aria-label="Resumo do mês">
         <h2>Resumo do mês</h2>
         <div className="plan-summary-card">
           <div className="plan-summary-cols">
-            <span><small>Receitas</small><strong>{moneyOrWaiting(receitas, hasData)}</strong></span>
-            <span><small>Despesas previstas</small><strong>{moneyOrWaiting(despesas, hasData)}</strong></span>
-            <span><small>Sobra projetada</small><strong className={sobra < 0 ? "neg" : "gold"}>{moneyOrWaiting(sobra, hasData)}</strong></span>
+            <span><small>Receitas</small><strong>{ouAguardando(receitas, hasData)}</strong></span>
+            <span><small>Despesas previstas</small><strong>{ouAguardando(despesas, hasData)}</strong></span>
+            <span><small>Sobra projetada</small><strong className={sobra < 0 ? "neg" : "gold"}>{ouAguardando(sobra, hasData)}</strong></span>
           </div>
           <div className="plan-summary-bar" role="img" aria-label={`Sobra de ${Math.round(sobraPct)}% da renda`}><i style={{ width: `${sobraPct}%` }} /></div>
           <p>{!hasData ? "Aguardando dados." : receitas <= 0 ? "Sem receitas previstas neste mês." : sobra < 0 ? "As despesas previstas passam das receitas deste mês." : `Sobram ${Math.round(sobraPct)}% da sua renda prevista.`}</p>
         </div>
+        {r && monthKey === currentMonthKey && <MentorResumo r={r} hideValues={hideValues} irPara={irPara} />}
       </section>
-      <PlanningGuard resetKey={spaceId} title="Não foi possível mostrar o plano de dívidas"><DebtPlanPage api={api} spaceId={spaceId} currentUserId={currentUserId} embedded openMonthly={openDebtPlan} /></PlanningGuard>
+      {erroDividas && <section className="panel" role="alert"><h2>Não deu para conferir suas dívidas</h2><p>{erroDividas} Sem essa conferência, o mentor não calcula a sua sobra.</p><div className="row-actions"><button type="button" onClick={() => setTentativa((n) => n + 1)}>Tentar novamente</button></div></section>}
+      {mostraDividas && <div id="plano-dividas"><PlanningGuard resetKey={spaceId} title="Não foi possível mostrar o plano de dívidas"><DebtPlanPage key={spaceId} api={api} spaceId={spaceId} currentUserId={currentUserId} embedded openMonthly={openDebtPlan} hideValues={hideValues} inicial={dividas} onData={setDividas} mentor={({ busy, mutate, adicionar }) => vermelho && r && <MentorDividas r={r} hideValues={hideValues} busy={busy} adicionar={adicionar} onAceitar={(plano) => aceitarDividas(mutate, plano)} />} /></PlanningGuard></div>}
     </>
   );
 }
 
 // Limites mensais por categoria: o limite fica no servidor (por espaço); o gasto é o que já foi pago no mês escolhido.
-function CategoryLimits({ api, spaceId, transactions, monthKey }) {
-  const [limits, setLimits] = useState([]);
+function CategoryLimits({ api, spaceId, transactions, monthKey, hideValues, limits, setLimits, salvarLimite, pedido, children }) {
+  const money = comOlho(hideValues);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ category: "", limit: "" });
   const [busy, setBusy] = useState(false);
@@ -270,11 +328,10 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
   // A linha do limite salvo nasce no fim da lista, abaixo do botão: sem rolar, ficava atrás da barra de baixo.
   useEffect(() => { if (savedLimit) savedList.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" }); }, [savedLimit]);
   const [error, setError] = useState("");
-  useEffect(() => {
-    let alive = true;
-    api(`/api/spaces/${spaceId}/category-limits`).then((data) => { if (alive) setLimits(Array.isArray(data?.limits) ? data.limits : []); }).catch(() => { if (alive) setLimits([]); });
-    return () => { alive = false; };
-  }, [api, spaceId]);
+  // O mentor pede para ajustar uma categoria: abre o formulário já preenchido.
+  const formulario = useRef(null);
+  useEffect(() => { if (pedido) { setDraft({ category: pedido.nome, limit: String(reais(pedido.limite)) }); setEditing(true); setError(""); } }, [pedido]);
+  useEffect(() => { if (pedido && editing) { formulario.current?.scrollIntoView({ block: "center" }); formulario.current?.querySelector("[data-money-input]")?.focus({ preventScroll: true }); } }, [pedido, editing]);
   const spent = new Map();
   transactions.forEach((item) => { if ((item.type === "despesa" || item.type === "divida") && item.status === "pago" && !isAnyTransfer(item) && String(item.date || "").slice(0, 7) === monthKey) spent.set(item.category || "Outro", (spent.get(item.category || "Outro") || 0) + Number(item.amount || 0)); });
   const limitOf = new Map(limits.map((item) => [item.category, Number(item.limit)]));
@@ -287,8 +344,7 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
     if (!Number.isFinite(value) || value <= 0) return setError("Informe um limite maior que zero.");
     setBusy(true); setError("");
     try {
-      const data = await api(`/api/spaces/${spaceId}/category-limits`, { method: "PUT", body: JSON.stringify({ category: category.trim(), limit: value }) });
-      setLimits((current) => [...current.filter((item) => item.category !== data.limit.category), data.limit]);
+      await salvarLimite(category.trim(), value);
       setDraft({ category: "", limit: "" });
       flashSaved("limit");
     } catch (failure) { setError(failure.message); } finally { setBusy(false); }
@@ -308,7 +364,7 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
         const tone = pct === null ? "" : pct >= 100 ? "over" : pct >= 80 ? "warn" : "ok";
         return <li key={row.name} className={`limit-row ${tone}`}><span className="limit-name">{row.name}</span><span className="limit-values">{row.limit > 0 ? <>{money(row.spent)} de {money(row.limit)}</> : <>{money(row.spent)} · sem limite</>}</span>{pct !== null && <><div className="goal-bar" role="img" aria-label={`${pct}% do limite`}><i style={{ width: `${Math.min(100, pct)}%` }} /></div><span className="limit-pct">{pct}%</span></>}</li>;
       })}</ul> : <div className="planning-empty"><ChartPie size={26} aria-hidden="true" /><span><strong>Nenhum gasto neste mês</strong><small>Use Ajustar para definir um limite.</small></span></div>}
-      {editing && <form className="limit-form" onSubmit={(event) => { event.preventDefault(); save(draft.category, draft.limit); }}>
+      {editing && <form className="limit-form" ref={formulario} onSubmit={(event) => { event.preventDefault(); save(draft.category, draft.limit); }}>
         <label>Categoria<input list="limit-categories" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} placeholder="Ex: Alimentação" maxLength={50} required /></label>
         <datalist id="limit-categories">{known.map((name) => <option key={name} value={name} />)}</datalist>
         <label>Limite do mês<MoneyInput value={draft.limit} onValue={(limit) => setDraft({ ...draft, limit })} required /></label>
@@ -317,11 +373,13 @@ function CategoryLimits({ api, spaceId, transactions, monthKey }) {
       </form>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
+      {children}
     </section>
   );
 }
 
-function Decision({ buyForm, setBuyForm, ready, free, transactions, plans, savePlan, deletePlan, loading, activeMode, currentUserId, reserve }) {
+function Decision({ hideValues, buyForm, setBuyForm, ready, free, transactions, plans, savePlan, deletePlan, loading, activeMode, currentUserId, reserve }) {
+  const money = comOlho(hideValues);
   const savedPlan = useSaved("plan");
   const [aviso, setAviso] = useState({ id: "", texto: "" });
   async function excluir(plan) {

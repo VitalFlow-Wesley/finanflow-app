@@ -49,7 +49,7 @@ test("individual: só o mês atual entra, e trocar o mês em outra tela não mud
  // Escolhe o mês anterior no Planejamento e volta.
  const ir = async (tela) => (info.project.name === "desktop" ? page.locator(".sidebar-nav").getByRole("button", { name: tela, exact: true }).click() : tela === "Início" ? page.locator(".bottom-bar").getByRole("button", { name: tela }).click() : (await page.getByRole("button", { name: "Novo: abrir atalhos", exact: true }).click(), page.getByRole("menuitem", { name: tela }).or(page.locator(".leque button", { hasText: tela })).first().click()));
  await ir("Planejamento");
- const mes = page.locator(".plan-month button").first(), antes = await mes.innerText();
+ const mes = page.locator(".plan-month button:not(.plan-olho)").first(), antes = await mes.innerText();
  await mes.click();
  const curto = new Intl.DateTimeFormat("pt-BR", { month: "short" }).format(new Date(`${ANTES}-01T12:00:00`)).replace(".", "");
  await page.locator(".plan-month").getByRole("option", { name: new RegExp(`${curto}.*${ANTES.slice(0, 4)}`, "i") }).click();

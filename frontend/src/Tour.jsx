@@ -58,7 +58,7 @@ function Assistente() {
 }
 
 const STEPS = [
-  { title: "Bem-vindo ao FinanFlow", text: "Suas finanças em fluxo. Em um minuto eu mostro onde fica cada coisa.", Demo: BoasVindas },
+  { title: "Bem-vindo ao FinanFlow", text: "Em um minuto eu mostro onde fica cada coisa.", Demo: BoasVindas },
   { title: "Seu dinheiro no Início", text: "O saldo total soma suas contas. Receitas e despesas contam só o mês atual.", Demo: Inicio },
   { title: "Tudo começa no Novo", text: "Toque no botão Novo para lançar falando, lançar na mão ou importar o extrato do banco.", Demo: Novo },
   { title: "Contas, cartões e casal", text: "Conta é o que você tem. Cartão é o que você usa no mês. No casal, cada um entra com o próprio login, sem compartilhar senha.", Demo: Contas },
